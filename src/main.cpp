@@ -84,6 +84,7 @@
 #include "achievements.h"
 #include "dyno.h"
 #include "engine_sound.h"
+#include "place_sound.h"
 #include "paint.h"
 #include "paintlayers.h"
 #include "paintlayers.h"
@@ -751,7 +752,7 @@ int main(int argc, char** argv) {
                     for (const auto& [node, r] : ys) {
                         std::string low = node;
                         for (auto& ch : low) ch = char(std::tolower((unsigned char)ch));
-                        if ((r.first + r.second) / 2 >= overhead_cut || low.find("headliner") != std::string::npos ||
+                        if (r.first >= overhead_cut || low.find("headliner") != std::string::npos ||  // the rest is clipped
                             low == "$int_suede")
                             car_hidden.push_back(node);
                     }
@@ -1056,6 +1057,17 @@ int main(int argc, char** argv) {
         if (dlg.open()) later.push_back(std::move(d));
         else dlg = std::move(d);
     };
+    // Save safety (gap check P4): tell the player when a damaged save was swapped for its newest good copy.
+    auto show_rescued = [&](gh::Roster& r) {
+        if (r.recovered().empty()) return;
+        std::string text;
+        for (const auto& line : r.recovered()) text += (text.empty() ? "" : " ") + line;
+        show(gh::Dialog::message(gh::Dialog::Style::signin, "Save Rescued", text));
+        r.clear_recovered();
+    };
+    show_rescued(roster);
+    show_rescued(sandbox_roster);
+    show_rescued(practice_roster);
     // Achievements (Enhanced): what the save can't tell is gathered at sign-in (photos on disk, the player's own
     // cars); each check adds the workshop car's state, then any badge newly earned gets a box (one box for many).
     gh::BadgeFacts badge_facts;
@@ -1388,6 +1400,7 @@ int main(int argc, char** argv) {
     SDL_FPoint mouse_c{320, 240};  // the pointer in canvas units (wide screens), for drawing it
     bool mouse_c_set = false;
     std::vector<ScriptedClick> clicks = parse_clicks(opt.clicks);
+    if (const char* sd = getenv("GH_SEED")) SDL_srand(Uint64(std::strtoull(sd, nullptr, 10)));  // tests and screenshots: the same random rolls each run
     // Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centered on black as the display starts (0x46b10c "MVM Logo").
@@ -3200,7 +3213,7 @@ int main(int argc, char** argv) {
             }
             int met = 0, everyone = 0, most = 0;
             for (const auto& [id, l] : st.people) { met += l.jobs > 0; most = std::max(most, l.jobs); }
-            for (const auto& pp : talk_lib.cast) everyone += pp.kind != "story";
+            for (const auto& pp : talk_lib.cast) everyone += pp.walks_in();
             gh::best_stat(*m, "people_met", met);
             gh::best_stat(*m, "best_regular", most);
             if (everyone > 0 && met >= everyone) m->stats["met_everyone"] = 1;
@@ -3998,13 +4011,19 @@ int main(int argc, char** argv) {
     std::function<void()> yard_rows_show;
     auto yard_wreck_rect = [&]() {  // J8: Buy Whole Wreck, bottom left in the junkyard view
         const SDL_Rect& v = ui.current().view3d;
-        return SDL_FRect{float(v.x) + 6, float(v.y + v.h) - 26, 138, 20};
+        return SDL_FRect{float(v.x) + 6, float(v.y + v.h) - 26, 160, 20};
     };
     int yard_pick = -1;  // J8: the wreck picked in the yard (index into Mechanic.wrecks), -1 none
     auto yard_pile_rect = [&]() {  // J5: Sell Pile, bottom right in the junkyard view
         const SDL_Rect& v = ui.current().view3d;
         return SDL_FRect{float(v.x + v.w) - 124, float(v.y + v.h) - 26, 118, 20};
     };  // Enhanced: the wreck rows (set up with the lot's models below)
+    float yard_part_r = 0;          // the part on show's half size (camera close-up for O1)
+    gh::yardstock::Pull yard_pull;  // O1: the part being pulled off its wreck by the player, bolt by bolt
+    auto yard_pull_rect = [&]() {   // O1: Pull It Yourself / Stop Pulling, right of Buy Whole Wreck
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x) + 172, float(v.y + v.h) - 26, 116, 20};
+    };
     auto yard_show = [&]() {  // lays out the shelf and points the junkyard camera at the current part
         yard_hidden.clear();
         shelf_hidden.clear();
@@ -4452,6 +4471,7 @@ int main(int argc, char** argv) {
         yard_cam.min_distance = 40;
         yard_cam.max_distance = 9000;
         if (list.empty()) {  // the whole yard from above the gate
+            yard_pull = {};
             yard_cam.target = {-1100, gh::kYardGround, 0};
             yard_cam.yaw = 0.55f;
             yard_cam.pitch = 0.42f;
@@ -4461,6 +4481,7 @@ int main(int argc, char** argv) {
         yard_pos = std::min(yard_pos, list.size() - 1);
         if (list[yard_pos] >= enh_src.size()) return;
         const size_t w = enh_src[list[yard_pos]].first;
+        if (yard_pull.on() && (yard_pull.wreck != w || yard_pull.part != enh_src[list[yard_pos]].second)) yard_pull = {};
         const gh::PartDef* d = car_def.part(enh_yard.yard[list[yard_pos]].id);
         for (size_t i = 0; i < yard_draws.size(); ++i) if (yard_draws[i].wreck == w) yard_draw_on = int(i);
         if (yard_draw_on < 0 || !d) return;
@@ -4481,6 +4502,8 @@ int main(int argc, char** argv) {
         yard_cam.yaw = 3.14159265f - 0.55f;  // from the lane on the far side of the row
         yard_cam.pitch = 0.34f;
         yard_cam.distance = std::clamp(r * 4.0f, car_r * 1.3f, car_r * 2.6f);
+        yard_part_r = r;
+        if (yard_pull.on()) yard_cam.distance = std::max(70.0f, r * 2.4f);  // O1: up close to turn the bolts
     };
     // Moves the own workshop car out to the lot (Put Car In Lot).
     auto put_in_lot = [&]() {
@@ -4670,6 +4693,86 @@ int main(int argc, char** argv) {
             if (hit >= 0) return int(yd->wreck);
         }
         return -1;
+    };
+    // O1 pull it yourself: the bolts of the part on show, where they sit on its wreck in the view.
+    struct YardBolt { int bolt; SDL_FPoint at; bool in; };
+    auto yard_pull_spots = [&]() {
+        std::vector<YardBolt> out;
+        gh::Mechanic* m = mech();
+        if (!m || !yard_pull.on() || yard_draw_on < 0) return out;
+        const YardDraw& yd = yard_draws[size_t(yard_draw_on)];
+        const gh::PartDef* d = car_def.part(yard_pull.id);
+        const SDL_Rect& v = ui.current().view3d;
+        if (!d || v.w <= 0) return out;
+        for (int b = 0; b < yard_pull.bolts && b < int(d->bolts.size()); ++b) {
+            float nx = 0, ny = 0;
+            if (!gh::project_point(yd.place, yard_cam, view_aspect(v), {d->bolts[size_t(b)][0], d->bolts[size_t(b)][1], d->bolts[size_t(b)][2]}, nx, ny)) continue;
+            SDL_FPoint at{float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
+            if (at.x < v.x || at.y < v.y || at.x >= v.x + v.w || at.y >= v.y + v.h) continue;
+            out.push_back({b, at, !((yard_pull.out >> b) & 1u)});
+        }
+        return out;
+    };
+    auto yard_pull_under = [&](SDL_FPoint p) -> int {
+        int best = -1;
+        float bd = 9 * 9;
+        for (const auto& s : yard_pull_spots()) {
+            if (!s.in) continue;
+            const float dx = s.at.x - p.x, dy = s.at.y - p.y;
+            if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = s.bolt; }
+        }
+        return best;
+    };
+    auto yard_pull_offer = [&]() -> float {  // what pulling the part on show costs, 0 when it can't be pulled
+        gh::Mechanic* m = mech();
+        auto list = yard_list();
+        if (!m || !settings.updated() || yard_draw_on < 0 || list.empty() || yard_pos >= list.size() || list[yard_pos] >= enh_src.size()) return 0;
+        const gh::OwnedPart& op = enh_yard.yard[list[yard_pos]];
+        const gh::PartDef* d = car_def.part(op.id);
+        if (!d || d->bolts.empty()) return 0;
+        return gh::yardstock::pull_price(yard_cost(*d, op));
+    };
+    auto yard_pull_start = [&]() {
+        gh::Mechanic* m = mech();
+        auto list = yard_list();
+        const float price = yard_pull_offer();
+        if (!m || price <= 0) return;
+        if (m->cash < price) { show(gh::Dialog::message(gh::Dialog::Style::game, "* Bummer *", "You don't have the cash!")); return; }
+        const auto src = enh_src[list[yard_pos]];
+        if (src.first >= m->wrecks.size()) return;
+        const gh::PartDef* d = car_def.part(enh_yard.yard[list[yard_pos]].id);
+        yard_pull = gh::yardstock::start_pull(m->wrecks[src.first], src.second, int(d->bolts.size()), price, [] { return SDL_randf(); });
+        yard_pull.wreck = src.first;
+        yard_cam.distance = std::max(70.0f, yard_part_r * 2.4f);
+        sounds.play("sound/Sound16/ratchet/ratchet24.wav");
+    };
+    auto yard_pull_finish = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !yard_pull.done()) return;
+        const gh::yardstock::Pull pl = yard_pull;
+        yard_pull = {};
+        if (!spend(pl.price)) return;
+        gh::OwnedPart op = gh::yardstock::take(*m, pl.wreck, pl.part);
+        if (op.id < 0) return;
+        if (pl.snapped) op.condition = std::max(0, op.condition - 1);
+        shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
+        gh::add_stat(*m, "parts_bought");
+        gh::add_stat(*m, "yard_parts");
+        gh::add_stat(*m, "yard_pulls");
+        gh::add_stat(*m, "spent_parts", int(pl.price));
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        gather_yard();
+        save_mech();
+        yard_show();
+        if (pl.snapped)
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Snapped Bolt", "A rusted bolt snapped getting it off. It's yours for $" + money(pl.price) + ", a little rougher."));
+    };
+    auto yard_pull_turn = [&](int b) {
+        using gh::yardstock::Turn;
+        const Turn t = gh::yardstock::turn_bolt(yard_pull, b, [] { return SDL_randf(); });
+        if (t == Turn::none) return;
+        sounds.play(t == Turn::stuck ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
+        if (yard_pull.done()) yard_pull_finish();
     };
     std::string auction_note;  // what happened to the last car, along the top of the view
     int auction_last_price = 0;
@@ -4895,6 +4998,7 @@ int main(int argc, char** argv) {
             const float price = float(auction.price());
             const int n = gh::sellpile::sell_all(*m, pile_def, price, false);
             gh::add_stat(*m, "earned", price);
+            gh::best_stat(*m, "pile_best", n);  // gap check L3: Clean Sweep
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
             show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Your parts lot of " + std::to_string(n) +
@@ -5126,7 +5230,7 @@ int main(int argc, char** argv) {
         if (talk_on()) {
             std::vector<const gh::talk::Person*> pool;
             for (const auto& p : talk_lib.cast)
-                if (!p.portraits.empty() && p.kind != "story") pool.push_back(&p);
+                if (!p.portraits.empty() && p.walks_in()) pool.push_back(&p);
             if (!pool.empty()) {
                 const gh::talk::Person* who = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
                 const char* mood = buyer_offer.kind == gh::BuyerKind::lowball ? "smug"
@@ -5377,6 +5481,10 @@ int main(int argc, char** argv) {
         engine_until = dyno_start + Uint64(kDynoSecs * 1000);
         if (settings.workshop_bay() && !dyno_bay_on) { dyno_bay_on = true; ++dyno_bay_rev; dyno_session_runs = 0; }
         ++dyno_session_runs;
+        if (gh::Mechanic* dm = mech()) {  // gap check L3: Records and the dyno badges
+            gh::add_stat(*dm, "dyno_runs");
+            gh::best_stat(*dm, "dyno_best", dyno_live.hp);
+        }
         shop.status = "Strapped down on the dyno...";
         SDL_Log("dyno run: %d hp (factory %d)", dyno_live.hp, dyno_live.factory);
     };
@@ -7095,7 +7203,7 @@ int main(int argc, char** argv) {
                 car_index = action == "next_car" ? (car_index + 1) % n : (car_index + n - 1) % n;
                 if (load_car(car_list[car_index])) break;
             }
-        } else if (action == "lot_overview_pick" || action == "yardpile" || action == "yardwreck") {  // handled where the click landed
+        } else if (action == "lot_overview_pick" || action == "yardpile" || action == "yardwreck" || action == "yardpull") {  // handled where the click landed
         } else {
             SDL_Log("button '%s' (not built yet)", action.c_str());
         }
@@ -7904,6 +8012,18 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
+            if (!mech()) return;
+            std::error_code fec;
+            auto dir = gh::u8path(mech_dir) / "saves" / std::to_string(mech()->slot);
+            std::filesystem::create_directories(dir, fec);
+            dir = std::filesystem::absolute(dir, fec);
+            std::string p = gh::u8str(dir);
+            for (char& ch : p) if (ch == '\\') ch = '/';
+            if (!p.empty() && p[0] != '/') p = "/" + p;  // Windows: file:///C:/...
+            if (!SDL_OpenURL(("file://" + p).c_str())) SDL_Log("open save folder: %s", SDL_GetError());
+            return;
+        }
         if ((r.rfind("save:", 0) == 0 || r.rfind("load:", 0) == 0) && mech()) {  // the Saves page
             const int row = mech()->slot;
             const std::string id = r.substr(5);
@@ -8670,6 +8790,16 @@ int main(int argc, char** argv) {
                 dlg = gh::Dialog::message(gh::Dialog::Style::game, "Scrap Square",
                                           "Drag parts from the Parts Bin onto the Scrap Square to scrap them.");
         }
+        if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && yard_pull.on() && in_view3d(p)) {
+            if (in_rect(yard_pull_rect(), p)) { yard_pull = {}; yard_show(); }  // O1: Stop Pulling
+            else if (const int b = yard_pull_under(p); b >= 0) yard_pull_turn(b);
+            a = "yardpull";
+        }
+        if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && yard_pull_offer() > 0 &&
+            in_rect(yard_pull_rect(), p)) {  // O1: Pull It Yourself
+            yard_pull_start();
+            a = "yardpull";
+        }
         if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && !mech()->sell_pile.empty() &&
             in_rect(yard_pile_rect(), p)) {  // J5: the Sell Pile button in the view's corner
             yard_pile_start();
@@ -8796,6 +8926,9 @@ int main(int argc, char** argv) {
     bool text_on = false;
     std::string scripted_text = opt.type;
     std::string ambient_screen;
+    std::string place_screen;
+    gh::PlaceSounds place_now;        // N6: the place's beds and one-shots playing now (Enhanced)
+    Uint64 place_shot_at = 0, place_checked = 0;
     Uint64 crow_at = 0, depart_at = 0, shop_life_at = 0;
     std::string modeler_seen_name = "\x01";
     size_t modeler_seen_pieces = 0;
@@ -9512,8 +9645,32 @@ int main(int argc, char** argv) {
             } else {
                 modeler_seen_name = "\x01";  // re-synced on the next modeler frame
             }
+            if (SDL_GetTicks() >= splash_until && (now_screen != place_screen || SDL_GetTicks() >= place_checked)) {
+                // N6 (Enhanced): each place's quiet beds (rain on a wet day, crickets at night...) and now and then a
+                // short far-off sound. Looked at again every 30 s so the rain or the night comes in while you stay.
+                if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
+                const bool wet = weather_today && gh::season_snow(clock_month) < 0.5f;
+                const bool night = gh::outdoor_light(clock_hour).lamps > 0.3f;
+                const std::string holiday = gh::talk::holiday_mode() == gh::talk::HolidayMode::off ? std::string() : gh::talk::When::now().holiday();
+                gh::PlaceSounds want = gh::place_sounds(pack, now_screen, settings.updated(), wet, night, holiday);
+                if (!(want == place_now) || now_screen != place_screen) {
+                    for (const auto& b : place_now.beds)
+                        if (std::find(want.beds.begin(), want.beds.end(), b) == want.beds.end()) sounds.stop(b);
+                    for (const auto& b : want.beds) sounds.loop(b);
+                    if (!want.shots.empty())
+                        place_shot_at = SDL_GetTicks() + Uint64((want.gap_min + SDL_randf() * (want.gap_max - want.gap_min)) * 1000.0f);
+                    place_now = want;
+                }
+                place_screen = now_screen;
+                place_checked = SDL_GetTicks() + 30000;
+            }
+            if (!place_now.shots.empty() && SDL_GetTicks() >= place_shot_at) {
+                sounds.play(place_now.shots[size_t(SDL_rand(Sint32(place_now.shots.size())))]);
+                place_shot_at = SDL_GetTicks() + Uint64((place_now.gap_min + SDL_randf() * (place_now.gap_max - place_now.gap_min)) * 1000.0f);
+            }
             if (now_screen == "carlot") {
                 Uint64 t = SDL_GetTicks();
+                if (place_now.quiet_crows) crow_at = t + 30000;  // crows sleep at night; owls take over (N6)
                 if (t >= crow_at) {
                     sounds.play((++crow_count & 1) ? "sound/Sound16/ambient/crow1.wav" : "sound/Sound16/ambient/crow2.wav");
                     crow_at = t + Uint64(SDL_randf() * 30000.0f);
@@ -10353,6 +10510,10 @@ int main(int argc, char** argv) {
             if (car_state && overhead_cut < 1e29f) {  // INTERIOR tab cutaway: camera above the inside's top parts?
                 const bool off = cam.eye().y > car_place.point({0, overhead_cut, 0}).y;
                 if (off != overhead_off) { overhead_off = off; refresh_hidden(); }
+                // I1: from above, the inside is sliced flat at the cut like a doll's house (walls, cupboards
+                // and seats that reach past it are cut, not left out whole)
+                items[0].clip = overhead_off;
+                if (overhead_off) r3d.set_clip(true, 0, -1, 0, car_place.point({0, overhead_cut, 0}).y);
             }
             if (car_state) items[0].hidden_nodes = &car_hidden;
             refresh_car_stance();
@@ -11540,7 +11701,42 @@ int main(int argc, char** argv) {
                 }
             }
             draw_bin();  // the Purchase Bin shows the parts bin
-            if (settings.updated() && yard_draw_on >= 0) {  // J8: Buy Whole Wreck, the card button look
+            auto card_button = [&](const SDL_FRect& r, const std::string& label) {
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, r);
+                set_rgba(card_fill, 220);
+                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                fill_at(ren, draw, in);
+                const std::string t = font_std.fit(label, int(r.w) - 6);
+                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
+            };
+            if (yard_pull.on()) {  // O1: the part's bolts on the wreck (white = in, black = out), the BOLT arrow, the Air Ratchet box
+                for (const auto& sp : yard_pull_spots()) {
+                    SDL_FRect o{sp.at.x - 3, sp.at.y - 3, 6, 6}, r{sp.at.x - 2, sp.at.y - 2, 4, 4};
+                    const bool tried = ((yard_pull.tried >> sp.bolt) & 1u) && sp.in;
+                    SDL_SetRenderDrawColor(ren, tried ? 170 : 120, tried ? 60 : 120, tried ? 30 : 120, 255);
+                    fill_at(ren, draw, o);
+                    const Uint8 c = sp.in ? 255 : 0;
+                    SDL_SetRenderDrawColor(ren, c, c, c, 255);
+                    fill_at(ren, draw, r);
+                }
+                if (const int b = yard_pull_under(mouse); b >= 0)
+                    for (const auto& sp : yard_pull_spots())
+                        if (sp.bolt == b) draw.draw("gfx/Gfx24/overlays/boltarrow.png", sp.at.x - 133, sp.at.y - 121, true);
+                SDL_FRect box{float(v3.x) + 4, float(v3.y) + 56, float(v3.w) - 8, 36};
+                SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 190);
+                fill_at(ren, draw, box);
+                int left = 0;
+                for (int b = 0; b < yard_pull.bolts; ++b) left += ((yard_pull.out >> b) & 1u) ? 0 : 1;
+                font_std.draw(draw, "Air Ratchet   $" + money(yard_pull.price), box.x + 6, box.y + 2);
+                font_tiny.draw(draw, font_tiny.fit(std::to_string(left) + (left == 1 ? " bolt" : " bolts") + " to go. Rusty ones take a few turns.", int(box.w) - 12), box.x + 6, box.y + 21);
+                card_button(yard_pull_rect(), "Stop");
+            } else if (const float pp = yard_pull_offer(); pp > 0) {
+                card_button(yard_pull_rect(), "Pull It $" + std::to_string(int(pp)));
+            }
+            if (yard_pull.on()) {
+            } else if (settings.updated() && yard_draw_on >= 0) {  // J8: Buy Whole Wreck, the card button look
                 const SDL_FRect r = yard_wreck_rect();
                 set_rgba(card_edge, 255);
                 rect_at(ren, draw, r);
@@ -11553,7 +11749,7 @@ int main(int argc, char** argv) {
                 const std::string t = "Click a wreck to buy the whole thing.";
                 font_tiny.draw(draw, t, float(v3.x) + 8, float(v3.y + v3.h) - 18);
             }
-            if (settings.updated() && !mech()->sell_pile.empty()) {  // J5: Sell Pile (count), the card button look
+            if (settings.updated() && !yard_pull.on() && !mech()->sell_pile.empty()) {  // J5: Sell Pile (count), the card button look
                 const SDL_FRect r = yard_pile_rect();
                 set_rgba(card_edge, 255);
                 rect_at(ren, draw, r);

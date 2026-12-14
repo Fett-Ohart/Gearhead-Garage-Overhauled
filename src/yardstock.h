@@ -51,6 +51,27 @@ bool add_rare_part(YardWreck& w, const CarDef& def, const Rnd& rnd);
 // J3: the calendar's restock days (cal::weekday 1 and 4, Mondays and Thursdays): main marks the yard due.
 bool restock_day(int day);
 
+// O1 pull it yourself: the player turns the part's bolts off the wreck with the Air Ratchet for kPullRate of the
+// yard's price. A bolt may be seized (kSeizedTurns turns); a seized bolt can snap (once a pull), which knocks the
+// part down a grade. Barn find wrecks (rare) are rustier.
+inline constexpr float kPullRate = 0.55f, kSeizeOdds = 0.15f, kSeizeRustyOdds = 0.3f, kSnapOdds = 0.12f;
+inline constexpr int kSeizedTurns = 3;
+float pull_price(float yard_price);  // whole dollars, at least $1
+struct Pull {
+    size_t wreck = 0, part = 0;
+    int id = -1, bolts = 0;
+    uint32_t out = 0, seized = 0, tried = 0;
+    int turns[32] = {};
+    bool snapped = false;
+    float price = 0;
+    bool on() const { return id >= 0; }
+    bool done() const { return bolts > 0 && out == (bolts >= 32 ? 0xffffffffu : ((1u << bolts) - 1)); }
+};
+Pull start_pull(const YardWreck& w, size_t part, int bolts, float price, const Rnd& rnd);
+enum class Turn { out, stuck, snapped, none };
+// One turn of the ratchet on bolt b: out (it came off, also after a snap), stuck (seized, try again), none.
+Turn turn_bolt(Pull& p, int b, const Rnd& rnd);
+
 // Wrecks with a "new" tag (came in with the latest restock the player hasn't walked the yard after).
 int new_count(const Mechanic& m);
 bool is_new(const Mechanic& m, const YardWreck& w);
