@@ -4702,7 +4702,7 @@ int main(int argc, char** argv) {
             }
         if (gh::haul::first_load_due(m) && gh::haul::drivers(m).empty() && haul_ready(rig) && !gh::haul::on_road(m, rig.career_num)) {
             haul_first = gh::haul::first_load(m, day, tt, [] { return SDL_randf(); });
-            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Your first load", "A shipper in Millbrook needs " + haul_first.cargo + " taken to " + haul_first.to +
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Your first load", "A shipper in Millbrook needs " + (haul_first.cargo.empty() ? std::string() : char(std::tolower(haul_first.cargo[0])) + haul_first.cargo.substr(1)) + " taken to " + haul_first.to +
                                      " today, and no driver is on the payroll yet. It pays $" + money(haul_first.pay) + ".\nDrive it yourself?",
                                      "haulfirst:" + std::to_string(rig.career_num)));
         }

@@ -55,6 +55,10 @@ Staff* find_staff(Mechanic& m, const std::string& id) {
     for (auto& s : m.staff) if (s.id == id) return &s;
     return nullptr;
 }
+std::string lower_first(std::string s) {  // "Canned soup" in the middle of a sentence
+    if (!s.empty() && s[0] >= 'A' && s[0] <= 'Z' && !(s.size() > 1 && s[1] >= 'A' && s[1] <= 'Z')) s[0] = char(s[0] - 'A' + 'a');
+    return s;
+}
 int pick(const Rng& rnd, int n) { return std::clamp(int(rnd() * float(n)), 0, n - 1); }
 
 }  // namespace
@@ -298,7 +302,7 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
                              {"Chance it", "", {{"fine", 0.5}, {"say", "they chanced the scale house."}}}};
                 break;
             default:
-                q.question = s->name + ": the customer pays $300 more if the " + tr.load.cargo + " gets there a day early. Stick to the log book anyway?";
+                q.question = s->name + ": the customer pays $300 more if the " + lower_first(tr.load.cargo) + " gets there a day early. Stick to the log book anyway?";
                 q.choices = {{"Keep it safe", "", {{"say", "they kept to the speed limit and the log book."}}},
                              {"Drive on", "", {{"pay", 300}, {"due", -1}, {"wear", 0.1}, {"gamble", 0.25}, {"say", "they drove through the night for $300 more."}}}};
                 break;
@@ -314,7 +318,7 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
         float padded = 0;  // B2: a dishonest driver pads the fuel receipts
         if (s->honesty < 0.5f && rnd() < (0.5f - s->honesty) * 1.5f) padded = std::round(mo.fuel * 0.25f);
         Event e{Event::Kind::back, tr.driver, tr.rig, "", mo.yours - padded, tr.wear};
-        e.text = s->name + " is back from " + tr.load.to + " with the " + tr.load.cargo + (on_time ? ", on time" : ", " + std::to_string(tr.late) + (tr.late == 1 ? " day late" : " days late")) + ".";
+        e.text = s->name + " is back from " + tr.load.to + " with the " + lower_first(tr.load.cargo) + (on_time ? ", on time" : ", " + std::to_string(tr.late) + (tr.late == 1 ? " day late" : " days late")) + ".";
         out.push_back(e);
         s->jobs += 1;
         wk["loads"] = wk.value("loads", 0) + 1;
@@ -408,7 +412,7 @@ Load first_load(Mechanic& /*m*/, int d, const std::string& trailer, const Rng& r
 }
 Event finish_first_load(Mechanic& m, const Load& l, bool stop, const Rng& rnd) {
     float cash = l.pay - 150.0f * float(l.days);
-    std::string t = "You drove the " + l.cargo + " to " + l.to + " yourself. ";
+    std::string t = "You drove the " + lower_first(l.cargo) + " to " + l.to + " yourself. ";
     if (stop) {
         cash -= 60.0f;
         t += "You pulled in at the truck stop and fixed the marker light for $60, and the scale house waved you through.";
