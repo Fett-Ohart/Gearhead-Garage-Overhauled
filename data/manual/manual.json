@@ -285,6 +285,7 @@
    },
    "see": [
     "enhanced_original",
+    "look_3d",
     "ui_styles",
     "comfort",
     "keys"
@@ -303,12 +304,41 @@
     "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new."
    ],
    "see": [
-    "settings"
+    "settings",
+    "look_3d"
    ],
    "words": [
     "classic",
     "changes",
     "original game"
+   ]
+  },
+  {
+   "id": "look_3d",
+   "tab": "start",
+   "section": "Settings",
+   "title": "The 3D Look",
+   "basics": [
+    "Enhanced draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
+   ],
+   "depth": [
+    "Cars, bikes, rigs and people cast real shadows, softer at night when the lamps take over.",
+    "Paint finishes reflect the real surroundings: candy and chrome sharp, satin soft. Original keeps the 1999 3D."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "Clear coat, chrome and tinted glass in the bay."
+   },
+   "see": [
+    "enhanced_original",
+    "settings"
+   ],
+   "words": [
+    "graphics",
+    "shadows",
+    "reflections",
+    "glass",
+    "chrome"
    ]
   },
   {
@@ -1755,7 +1785,8 @@
     "Click Get A Job in the Workshop. Read the request, then OK takes the job. Fix what the customer asked for and the job ends."
    ],
    "depth": [
-    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
+    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
+    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -2244,6 +2275,8 @@
   "Class accessories": "new_parts",
   "Off-road": "offroad",
   "Car interiors": "interior",
+  "New 3D engine": "look_3d",
+  "Drive-out": "jobs_basics",
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
   "Deadlines grow with the work": "job_extras",
