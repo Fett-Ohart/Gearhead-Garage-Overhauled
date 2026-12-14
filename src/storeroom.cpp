@@ -1,0 +1,243 @@
+#include "storeroom.h"
+
+#include <algorithm>
+#include <cctype>
+
+#include "autocar.h"
+#include "records.h"
+#include "sellpile.h"
+
+namespace gh::storeroom {
+
+namespace {
+const PartDef* part_def(const DefFor& def, const OwnedPart& p) {
+    const CarDef* c = def ? def(p.car_id) : nullptr;
+    return c ? c->part(p.id) : nullptr;
+}
+std::string lower(std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+bool has(const std::string& s, const char* w) { return s.find(w) != std::string::npos; }
+}  // namespace
+
+int jobs_paid(const Mechanic& m) { return m.completed_job_count() + m.random_done; }
+
+int level(const Mechanic& m) { return m.sandbox ? kLevels : std::clamp(m.store_level, 0, kLevels); }
+bool open(const Mechanic& m) { return level(m) > 0; }
+int spots(const Mechanic& m) { return open(m) ? kSteps[level(m) - 1].spots : 0; }
+
+const Step* next_step(const Mechanic& m) {
+    const int lv = level(m);
+    return lv < kLevels ? &kSteps[lv] : nullptr;
+}
+
+bool for_sale(const Mechanic& m) {
+    if (!next_step(m)) return false;
+    return open(m) || jobs_paid(m) >= kUnlockJobs;
+}
+
+std::string buy_next(Mechanic& m) {
+    const Step* s = next_step(m);
+    if (!s) return "The StoreRoom is as big as it gets.";
+    if (!for_sale(m)) return "Finish a few more jobs first.";
+    if (m.cash < float(s->cost)) return "You don't have the cash!";
+    m.cash -= float(s->cost);
+    add_stat(m, "spent", s->cost);
+    m.store_level = level(m) + 1;
+    return "";
+}
+
+int size_q(const PartDef& d) {
+    if (d.store_size > 0) return d.store_size * 4;
+    const std::string n = lower(d.name);
+    if (d.sizes || has(n, "tire") || has(n, "tyre") || has(n, "rim") || has(n, "wheel") || has(n, "hubcap")) {
+        if (!has(n, "steering")) return 1;
+    }
+    if (has(n, "frame") || has(n, "chassis") || has(n, "body shell") || has(n, "cab") || has(n, "truck bed") ||
+        has(n, "pickup bed") || has(n, "flatbed") || has(n, "camper") || has(n, "roof"))
+        return 12;
+    if (has(n, "block") || has(n, "engine") || has(n, "transmission") || has(n, "gearbox") || has(n, "hood") ||
+        has(n, "door") || has(n, "trunk") || has(n, "tailgate") || has(n, "fender") || has(n, "bumper") ||
+        has(n, "quarter panel") || has(n, "axle") || has(n, "seat") || has(n, "convertible") || has(n, "hatch"))
+        return 8;
+    return 4;
+}
+
+int used_q(const DefFor& def, const Mechanic& m) {
+    int q = 0;
+    for (const auto& s : m.store)
+        if (const PartDef* d = part_def(def, s.part)) q += size_q(*d);
+        else q += 4;
+    return q;
+}
+
+int used_low_q(const DefFor& def, const Mechanic& m) {
+    int q = 0;
+    for (const auto& s : m.store)
+        if (const PartDef* d = part_def(def, s.part); d && big(*d)) q += size_q(*d);
+    return q;
+}
+
+int low_q(const Mechanic& m) { return spots(m) * 4 * std::clamp(m.store_low, 0, 4) / 4; }
+
+int used_spots(const DefFor& def, const Mechanic& m) { return (used_q(def, m) + 3) / 4; }
+
+std::string room_for(const DefFor& def, const Mechanic& m, const PartDef& d) {
+    if (!open(m)) return "You don't have a StoreRoom yet.";
+    const int q = size_q(d);
+    if (used_q(def, m) + q > spots(m) * 4) return "The StoreRoom shelves are full.";
+    if (big(d) && used_low_q(def, m) + q > low_q(m))
+        return "No low shelf free for the " + d.name + ". Set aside more low shelves in the rack setup.";
+    return "";
+}
+
+std::string put(const DefFor& def, Mechanic& m, OwnedPart p, const std::string& from) {
+    const PartDef* d = part_def(def, p);
+    if (!d) return "That part can't be stored.";
+    if (std::string why = room_for(def, m, *d); !why.empty()) return why;
+    p.bolted = true;
+    p.bolts_out = 0;
+    StoredPart s;
+    s.part = p;
+    s.stored_at = jobs_paid(m);
+    s.from = from.empty() ? "bin" : from;
+    m.store.push_back(s);
+    add_stat(m, "parts_stored");
+    return "";
+}
+
+OwnedPart take(Mechanic& m, size_t i, bool to_bin) {
+    if (i >= m.store.size()) return {};
+    const OwnedPart p = m.store[i].part;
+    m.store.erase(m.store.begin() + long(i));
+    if (to_bin) m.bank(p.car_id).bin.push_back(p);
+    return p;
+}
+
+float repair_price(const DefFor& def, const Mechanic& m, size_t i) {
+    if (i >= m.store.size()) return 0;
+    const OwnedPart& p = m.store[i].part;
+    const PartDef* d = part_def(def, p);
+    if (!d || p.condition >= 3 || p.condition <= 0) return 0;
+    return float(int(repair_cost(*d, p.condition, p.wiggle)));
+}
+
+std::string repair(const DefFor& def, Mechanic& m, size_t i) {
+    if (i >= m.store.size()) return "No such part.";
+    OwnedPart& p = m.store[i].part;
+    if (p.condition >= 3) return "That part's in perfect condition!";
+    if (p.condition <= 0) return "That part's too messed up to repair.";
+    const float price = repair_price(def, m, i);
+    if (m.cash < price) return "You don't have the cash!";
+    m.cash -= price;
+    add_stat(m, "spent", price);
+    add_stat(m, "parts_repaired");
+    p.condition = 3;
+    return "";
+}
+
+float scrap(const DefFor& def, Mechanic& m, size_t i) {
+    if (i >= m.store.size()) return 0;
+    const PartDef* d = part_def(def, m.store[i].part);
+    const float pay = d ? junk_value(*d, m.store[i].part.condition, m.store[i].part.wiggle) : 0.0f;
+    m.store.erase(m.store.begin() + long(i));
+    m.cash += pay;
+    add_stat(m, "earned", pay);
+    add_stat(m, "parts_scrapped");
+    return pay;
+}
+
+bool to_sell_pile(Mechanic& m, size_t i) {
+    if (i >= m.store.size() || int(m.sell_pile.size()) >= sellpile::kCap) return false;
+    SellItem it;
+    it.part = m.store[i].part;
+    m.store.erase(m.store.begin() + long(i));
+    m.sell_pile.push_back(it);
+    return true;
+}
+
+bool kept(const DefFor& def, const Mechanic& m, size_t i) {
+    if (i >= m.store.size()) return false;
+    return m.store[i].keep || sellpile::keep_flag(def, m.store[i].part);
+}
+
+bool fits_mine(const Mechanic& m, const OwnedPart& p) {
+    for (const auto& c : m.cars)
+        if (!c.job_car && c.car_id == p.car_id) return true;
+    return false;
+}
+
+int clean_up(const DefFor& def, Mechanic& m, int max_condition, float* paid) {
+    int n = 0;
+    float sum = 0;
+    for (size_t i = m.store.size(); i-- > 0;) {
+        const OwnedPart& p = m.store[i].part;
+        if (p.condition > max_condition || kept(def, m, i) || fits_mine(m, p)) continue;
+        sum += scrap(def, m, i);
+        ++n;
+    }
+    if (paid) *paid = sum;
+    return n;
+}
+
+int move_leftovers(const DefFor& def, Mechanic& m, int car_id) {
+    if (!open(m)) return 0;
+    for (const auto& c : m.cars)
+        if (c.car_id == car_id) return 0;  // still one of that model here (own or a customer's)
+    PartsBank& b = m.bank(car_id);
+    int n = 0;
+    for (size_t i = 0; i < b.bin.size();) {
+        OwnedPart p = b.bin[i];
+        p.car_id = car_id;
+        if (put(def, m, p, "leftover").empty()) {
+            b.bin.erase(b.bin.begin() + long(i));
+            ++n;
+        } else {
+            ++i;
+        }
+    }
+    return n;
+}
+
+std::vector<Project> projects(const Mechanic& m) {
+    std::vector<Project> out;
+    auto add = [&](int id, int k) {
+        for (auto& p : out)
+            if (p.car_id == id) { p.stored += k; return; }
+        out.push_back({id, k});
+    };
+    for (const auto& c : m.cars)
+        if (!c.job_car) add(c.car_id, 0);
+    for (const auto& s : m.store) add(s.part.car_id, 1);
+    std::stable_sort(out.begin(), out.end(), [](const Project& a, const Project& b) { return a.stored > b.stored; });
+    return out;
+}
+
+void add_note(Mechanic& m, const std::string& who, const std::string& text, const std::string& part) {
+    if (text.empty()) return;
+    for (const auto& n : m.store_notes)
+        if (n.who == who && n.part == part && n.state <= 1) return;
+    StoreNote n;
+    n.who = who;
+    n.text = text.substr(0, 200);
+    n.part = part;
+    n.job = jobs_paid(m);
+    m.store_notes.push_back(n);
+    if (m.store_notes.size() > 20) m.store_notes.erase(m.store_notes.begin());
+}
+
+void fade_notes(Mechanic& m) {
+    const int now = jobs_paid(m);
+    for (auto& n : m.store_notes)
+        if (n.state <= 1 && now - n.job >= kNoteJobs) n.state = 3;
+}
+
+std::string age_text(const Mechanic& m, const StoredPart& s) {
+    const int ago = jobs_paid(m) - s.stored_at;
+    if (ago <= 0) return "this job";
+    if (ago == 1) return "1 job ago";
+    return std::to_string(ago) + " jobs ago";
+}
+
+}  // namespace gh::storeroom
