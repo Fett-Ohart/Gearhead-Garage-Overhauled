@@ -96,6 +96,8 @@
  "Off-road": "072f20fc",
  "Car interiors": "be2c91e7",
  "American spelling": "7a4026c5",
+ "New 3D engine": "dc86bc92",
+ "Drive-out": "1ef3090b",
  "Full parts range": "5bd5ae24",
  "Deadlines grow with the work": "82622108",
  "Tuner and heavy-duty parts": "d80c9517",
@@ -103,5 +105,6 @@
  "More bays": "f285e464",
  "Shop bills": "297f49e7",
  "Owner mode": "a4c04805",
- "Trades": "b908f791"
+ "Trades": "b908f791",
+ "StoreRoom": "7722c757"
 }
