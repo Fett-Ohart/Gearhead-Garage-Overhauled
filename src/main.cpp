@@ -47,6 +47,7 @@
 #include "calendar.h"
 #include "bills.h"
 #include "crew.h"
+#include "shopplans.h"
 #include "sellpile.h"
 #include "talk.h"
 #include "trades.h"
@@ -2275,6 +2276,9 @@ int main(int argc, char** argv) {
             const int rpart = shop.ratchet.part;
             int r = b ? shop.ratchet_bolt(*car_state, b->bolt) : -1;
             if (r < 0) { sounds.play("sound/Sound16/air/air7.wav"); return; }
+            if (r == 0 && settings.updated() && mech() && gh::plans::air_tools(*mech()) && shop.ratchet.todo)  // Air Tools (E2): a second bolt with it
+                for (int bi = 0; bi < 32; ++bi)
+                    if ((shop.ratchet.todo >> bi) & 1u) { r = shop.ratchet_bolt(*car_state, bi); break; }
             if (gh::Mechanic* m = mech()) gh::add_stat(*m, "bolts");
             sounds.play(mode == 1 ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
             if (r == 1) {
@@ -2903,6 +2907,7 @@ int main(int argc, char** argv) {
     auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
     auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
         if (!talk_on()) return std::string();
+        if (j.talk.is_object() && j.talk.contains("caption")) return j.talk.value("caption", std::string());  // a party regular back (N11)
         std::string id = j.talk.is_object() ? j.talk.value("person", std::string()) : std::string();
         if (id.empty() && !j.person.empty() && pack.exists("faces/people/" + j.person + "/neutral.jpg")) id = j.person;
         if (id.empty()) {  // a story job: the person its old picture shows (storyfaces.h)
@@ -3530,15 +3535,36 @@ int main(int argc, char** argv) {
         }
         if (settings.updated() && (gh::recap::finale_due(*m, jobs) || (std::getenv("GH_FINALE") && !m->stats.count("finale")))) {  // N11: every chapter done: the regulars say goodbye
             gh::recap::mark_seen(*m);
-            const auto& bye = gh::recap::farewells();
-            for (size_t i = 0; i < bye.size(); ++i) {
-                const gh::recap::Farewell& f = bye[i];
-                const std::string old = "jobs/random/" + f.face + "-h.jpg";
-                std::string img = gh::painted_for_old(old, [&](const std::string& r) { return pack.exists(r); });
-                if (img.empty() && pack.exists(old)) img = old;
-                show(gh::Dialog::job(f.name.empty() ? "One More Thing" : f.name, f.text, img, "", "", i + 1 == bye.size() ? "finale" : "",
-                                     {"ok"}, f.name));
+            // the send-off party: the regulars you worked for, then up to two of your own best repeat customers
+            const auto st = gh::talk::State::from_json(m->talk);
+            auto jobs_with = [&](const std::string& face) { auto it = st.people.find(face); return it == st.people.end() ? 0 : it->second.jobs; };
+            struct Toast { std::string name, face, text; bool gift; std::string img; };
+            std::vector<Toast> toasts;
+            auto came = gh::recap::party(*m, jobs_with);
+            if (came.empty() && std::getenv("GH_FINALE"))  // tests/pictures on a short career: everyone comes
+                for (const auto& f : gh::recap::farewells()) came.push_back(&f);
+            for (const gh::recap::Farewell* f : came) toasts.push_back({f->name, f->face, f->text, true, ""});
+            if (talk_on()) {
+                auto met = gh::talk::met_people(talk_lib, st);
+                std::sort(met.begin(), met.end(), [](const auto& a, const auto& b) { return a.log.jobs > b.log.jobs; });
+                int guests = 0;
+                for (const auto& g : met) {
+                    if (guests >= 2 || g.log.jobs < 3) break;
+                    if (gh::recap::regular(g.person->id) || g.person->kind == "story") continue;
+                    const std::string name = !g.person->name.empty() ? g.person->name : g.person->call;
+                    toasts.push_back({name, g.person->id, gh::recap::guest_toast(name, SDL_randf()), false, gh::talk::portrait(*g.person, "happy", pack)});
+                    ++guests;
+                }
             }
+            for (size_t i = 0; i < toasts.size(); ++i) {
+                const Toast& t = toasts[i];
+                const std::string old = "jobs/random/" + t.face + "-h.jpg";
+                std::string img = !t.img.empty() ? t.img : gh::painted_for_old(old, [&](const std::string& r) { return pack.exists(r); });
+                if (img.empty() && pack.exists(old)) img = old;
+                if (t.gift) gh::recap::give_keepsake(*m, t.face);  // it goes up on the bay wall
+                show(gh::Dialog::job("Raise a Glass", t.text, img, "", "", i + 1 == toasts.size() ? "finale" : "", {"ok"}, t.name));
+            }
+            bay_gpu.reset();  // the keepsakes go up on the wall
         }
         if (m->completed_job_count() == 1) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Congratulations",
@@ -3658,6 +3684,53 @@ int main(int argc, char** argv) {
                  : "Run your ad in the trade magazine too? $" + money(gh::crew::kMagazineCost) + " a week; people with more years behind them read it.",
              mag ? "crewmag:keep" : "crewmag:start"));
     };
+    // Shop Plans sheet (G3): every step the shop can take, its price, the rank it needs, and a click to build it.
+    bool plans_open = false;
+    struct PlanRow { SDL_FRect r; std::string id; };
+    auto plans_layout = [&](SDL_FRect& panel) {
+        std::vector<PlanRow> rows;
+        gh::Mechanic* m = mech();
+        if (!plans_open || !m || ui.current_name() != "workshop") return rows;
+        const SDL_Rect& v = ui.current().view3d;
+        const auto all = gh::plans::steps(*m);
+        const float w = std::min(float(v.w) - 16, 420.0f), rh = 30, head = 24;
+        const float h = head + rh * float(all.size() + 1) + 6;
+        panel = SDL_FRect{float(v.x) + (float(v.w) - w) / 2, float(v.y) + std::max(46.0f, (float(v.h) - h) / 2), w, h};
+        float y = panel.y + head;
+        for (const auto& st : all) { rows.push_back({SDL_FRect{panel.x + 4, y, w - 8, rh - 2}, st.id}); y += rh; }
+        rows.push_back({SDL_FRect{panel.x + 4, y, w - 8, rh - 2}, "close"});
+        return rows;
+    };
+    auto plans_click = [&](float x, float y) {
+        SDL_FRect panel{};
+        const auto rows = plans_layout(panel);
+        if (rows.empty()) return false;
+        gh::Mechanic* m = mech();
+        sounds.play(ui.click_sound());
+        if (x < panel.x || x >= panel.x + panel.w || y < panel.y || y >= panel.y + panel.h) { plans_open = false; return true; }
+        for (const auto& row : rows) {
+            if (x < row.r.x || x >= row.r.x + row.r.w || y < row.r.y || y >= row.r.y + row.r.h) continue;
+            if (row.id == "close") { plans_open = false; return true; }
+            const auto all = gh::plans::steps(*m);
+            const gh::plans::Step* st = gh::plans::find(all, row.id);
+            if (!st) return true;
+            switch (gh::plans::can_buy(*m, row.id)) {
+                case gh::plans::Can::rank:
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", st->name + " needs a " + std::string(gh::skill_level(st->rank).name) + " mechanic. Keep at it."));
+                    break;
+                case gh::plans::Can::cash:
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", st->name + " costs $" + money(float(st->cost)) + ". You don't have enough cash."));
+                    break;
+                case gh::plans::Can::yes:
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shop Plans", (row.id == "bay" ? "Build " : "Get the ") + st->name + " for $" + money(float(st->cost)) + "?\n" + st->what,
+                                             row.id == "bay" ? std::string("buildbay") : "plan:" + row.id));
+                    break;
+                default: break;
+            }
+            return true;
+        }
+        return true;
+    };
     // The bay plates along the top of the Workshop view (Enhanced): one per bay, then "+ Bay" while the shop can
     // grow. bay -1 is the build plate. Empty when the shop has one bay and can't grow (Original, Sandbox).
     struct BayPlate { SDL_FRect r; int bay; };
@@ -3666,14 +3739,18 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m || !settings.updated() || m->sandbox || in_practice || ui.current_name() != "workshop") return out;
         const int n = gh::bays::count(*m, true);
-        const bool grow = gh::bays::build_price(m->bays) > 0;
-        if (n < 2 && !grow) return out;
         const SDL_Rect& v = ui.current().view3d;
         constexpr float w = 58, h = 18, gap = 4;
-        const int plates = n + (grow ? 1 : 0);
         float x = float(v.x) + 4;  // under the "Use arrow keys" strip, clear of ASSEMBLED and the dyno badge on the right
-        for (int b = 0; b < plates; ++b, x += w + gap) out.push_back({SDL_FRect{x, float(v.y) + 24, w, h}, b < n ? b : -1});
-        if (n > 1 || !gh::crew::crew(*m).empty()) out.push_back({SDL_FRect{x, float(v.y) + 24, w, h}, -2});  // CREW: hires and Help Wanted
+        float y = float(v.y) + 24;
+        if (n > 1) {
+            for (int b = 0; b < n; ++b, x += w + gap) out.push_back({SDL_FRect{x, y, w, h}, b});
+            x = float(v.x) + 4;  // PLANS and CREW on a row of their own, clear of ASSEMBLED and the dyno badge
+            y += h + gap;
+        }
+        out.push_back({SDL_FRect{x, y, w, h}, -1});  // PLANS: the Shop Plans sheet (G3)
+        x += w + gap;
+        if (n > 1 || !gh::crew::crew(*m).empty()) out.push_back({SDL_FRect{x, y, w, h}, -2});  // CREW: hires and Help Wanted
         return out;
     };
     auto bay_plate_click = [&](float x, float y) {
@@ -3684,17 +3761,7 @@ int main(int argc, char** argv) {
             if (p.bay >= 0) { switch_bay(p.bay); return true; }
             sounds.play(ui.click_sound());
             if (p.bay == -2) { crew_office(*m); return true; }
-            const int price = gh::bays::build_price(m->bays), rank = gh::bays::build_rank(m->bays);
-            const std::string what = "Bay " + std::to_string(m->bays + 1);
-            if (m->skill < rank)
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans",
-                     what + " needs a " + std::string(gh::skill_level(rank).name) + " mechanic. Keep at it."));
-            else if (m->cash < float(price))
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans",
-                     "Building " + what + " costs $" + money(float(price)) + ". You don't have enough cash."));
-            else
-                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shop Plans",
-                     "Build " + what + " onto the garage for $" + money(float(price)) + "?\nEach bay holds its own car and job.", "buildbay"));
+            plans_open = true;
             return true;
         }
         return false;
@@ -3854,10 +3921,33 @@ int main(int argc, char** argv) {
                         if (who.added && !job_offer->images.empty() && job_offer->images[0] == "jobs/random/" + sad) gh::add_stat(*m, "new_kid");
                     }
                 }
+                std::string back_face;  // N11 regulars stay regulars: a party guest back with a job after the story
+                if (job_offer && settings.updated() && visitor.empty() && rumor.empty() && m->stats.count("finale") &&
+                    gh::service::job_services(*job_offer).empty()) {
+                    const auto came = gh::recap::keepsakes(*m);
+                    if (!came.empty() && (std::getenv("GH_REGULAR") || SDL_randf() < gh::recap::kRegularBack))
+                        back_face = came[std::min(came.size() - 1, size_t(SDL_randf() * float(came.size())))];
+                }
                 if (job_offer && settings.updated()) {
                     sale_refresh();  // customers only ask for stickers the catalog sells
                     bool talked = false;
-                    if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
+                    if (const gh::recap::Farewell* who = gh::recap::regular(back_face); who && !who->back.empty()) {
+                        std::string damage;
+                        for (const auto& ph : job_offer->phases) if (ph.type == 1) { damage = ph.text; break; }
+                        const std::string line = who->back[std::min(who->back.size() - 1, size_t(SDL_randf() * float(who->back.size())))];
+                        for (auto& ph : job_offer->phases) if (ph.type == 0) { ph.text = line + (damage.empty() ? "" : " " + damage); ph.image = 0; break; }
+                        auto exists = [&](const std::string& r) { return pack.exists(r); };
+                        for (const char* end : {"-s.jpg", "-h.jpg"}) {
+                            const std::string old = "jobs/random/" + back_face + end;
+                            std::string img = gh::painted_for_old(old, exists);
+                            if (img.empty()) img = old;
+                            if (job_offer->images.size() < 2) job_offer->images.resize(2);
+                            job_offer->images[end[1] == 's' ? 0 : 1] = img;
+                        }
+                        job_offer->talk = nlohmann::json{{"caption", who->name}, {"regular", back_face}};
+                        talked = true;  // their own words: no talk dressing, the usual wishes below
+                        gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
+                    } else if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
                         auto st = gh::talk::State::from_json(m->talk);
                         auto in = talk_input(ci, &def);
                         // Enhanced diagnose job (gap check N5): now and then only a symptom, and a fault to hunt down
@@ -7815,6 +7905,23 @@ int main(int argc, char** argv) {
             }
             save_mech_raw();
         }
+        if (purpose.rfind("plan:", 0) == 0 && button == "yes" && mech()) {  // shop growth: a Shop Plans step (G3)
+            gh::Mechanic* m = mech();
+            const std::string id = purpose.substr(5);
+            const auto all = gh::plans::steps(*m);
+            const gh::plans::Step* st = gh::plans::find(all, id);
+            const float price = st ? float(st->cost) : 0;
+            const std::string name = st ? st->name : id;
+            if (gh::plans::buy(*m, id)) {
+                gh::add_stat(*m, "spent", price);
+                gh::first_date(*m, "plan_" + id, gh::date_today());
+                save_mech();
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                std::string note = "The " + name + " is in.";
+                if (id == "heavy_bay") note += " Word will get around to the truckers.";
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", note));
+            }
+        }
         if (purpose.rfind("haul", 0) == 0 && mech()) {  // G3 hauling: hire a driver, put them in a rig, send a load, who picks
             gh::Mechanic* m = mech();
             const auto colon = purpose.find(':');
@@ -8755,6 +8862,7 @@ int main(int argc, char** argv) {
             if (h.row == gh::kStockOutside) stock_open = false;
             return;
         }
+        if (plans_click(p.x, p.y)) { ui.mouse_up(-1, -1); return; }
         if (bay_plate_click(p.x, p.y)) { ui.mouse_up(-1, -1); return; }
         if (lot_list_open && ui.current_name() == "carlot") {
             const int k = gh::lot_list_at(int(lot_rows.size()), lot_list_scroll, p.x, p.y);
@@ -10843,6 +10951,7 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
+                    if (plans_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { plans_open = false; break; }  // the Shop Plans sheet
                     if (recap_roll.is_open()) {  // Esc ends the recap; other keys wait for it
                         if (ev.key.key == SDLK_ESCAPE && recap_roll.can_skip(SDL_GetTicks())) recap_roll.close();
                         break;
@@ -11443,6 +11552,9 @@ int main(int argc, char** argv) {
                         bay_holiday = holiday_now;
                         bay_floor_y = fy;
                         std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
+                        if (const gh::Mechanic* pm = mech(); pm && settings.updated())  // N11: the regulars' keepsakes from the send-off party
+                            for (const auto& face : gh::recap::keepsakes(*pm))
+                                if (auto im = pack.load_image("ui/keepsakes/" + face + ".png")) photos.push_back(std::move(*im));
                         if (const gh::Mechanic* pm = mech(); pm && settings.updated()) {  // trades C5: restored chassis first
                             std::vector<std::string> shots;
                             std::error_code ec;
@@ -11451,8 +11563,9 @@ int main(int argc, char** argv) {
                                 if (f.rfind("phoenix_", 0) == 0 && f.size() > 4 && f.compare(f.size() - 4, 4, ".png") == 0) shots.push_back(gh::u8str(e.path()));
                             }
                             std::sort(shots.rbegin(), shots.rend());
+                            const size_t phoenix_max = photos.size() + 3;
                             for (const auto& f : shots)
-                                if (photos.size() < 3)
+                                if (photos.size() < phoenix_max)
                                     if (auto im = pack.load_image(f)) photos.push_back(std::move(*im));
                         }
                         if (const gh::Mechanic* pm = mech(); pm && talk_on()) {
@@ -12561,7 +12674,7 @@ int main(int argc, char** argv) {
                 set_rgba(cur || hot ? card_edge : SDL_Color{120, 120, 120, 255}, 255);
                 rect_at(ren, draw, pl.r);
                 if (cur) { SDL_FRect in{pl.r.x + 1, pl.r.y + 1, pl.r.w - 2, pl.r.h - 2}; rect_at(ren, draw, in); }  // the bay you're in: a double gold edge
-                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : pl.bay == -2 ? "CREW" : "ADD BAY";
+                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : pl.bay == -2 ? "CREW" : "PLANS";
                 const float tx = pl.r.x + (pl.r.w - float(font_tiny.width(t))) / 2 - (pl.bay >= 0 ? 4 : 0);
                 font_tiny.draw(draw, t, tx, pl.r.y + std::floor((pl.r.h - float(font_tiny.height())) / 2));
                 if (pl.bay >= 0) {  // the bay's state: gray empty, yellow working, green done, red late
@@ -12576,6 +12689,39 @@ int main(int argc, char** argv) {
                     set_rgba(card_edge, 255);
                     SDL_FRect dot{pl.r.x + pl.r.w - 9, pl.r.y + 3, 5, 5};
                     fill_at(ren, draw, dot);
+                }
+            }
+        }
+        if (SDL_FRect panel{}; !photo_mode && !dlg.open()) {  // shop growth: the Shop Plans sheet
+            const auto rows = plans_layout(panel);
+            if (gh::Mechanic* m = mech(); m && !rows.empty()) {
+                SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                set_rgba(card_fill, 240);
+                fill_at(ren, draw, panel);
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, panel);
+                const std::string title = "SHOP PLANS   cash $" + money(m->cash);
+                font_tiny.draw(draw, title, panel.x + 8, panel.y + 6);
+                const auto all = gh::plans::steps(*m);
+                for (const auto& row : rows) {
+                    const bool hot = mouse.x >= row.r.x && mouse.x < row.r.x + row.r.w && mouse.y >= row.r.y && mouse.y < row.r.y + row.r.h;
+                    set_rgba(hot ? card_edge : SDL_Color{90, 90, 90, 255}, hot ? 255 : 160);
+                    rect_at(ren, draw, row.r);
+                    if (row.id == "close") {
+                        font_tiny.draw(draw, "CLOSE", row.r.x + (row.r.w - float(font_tiny.width("CLOSE"))) / 2, row.r.y + (row.r.h - float(font_tiny.height())) / 2);
+                        continue;
+                    }
+                    const gh::plans::Step* st = gh::plans::find(all, row.id);
+                    if (!st) continue;
+                    const auto can = gh::plans::can_buy(*m, row.id);
+                    std::string right = can == gh::plans::Can::owned ? "BUILT"
+                                      : can == gh::plans::Can::rank ? std::string(gh::skill_level(st->rank).name) + " needed"
+                                      : "$" + money(float(st->cost));
+                    if (st->cost <= 0 && row.id == "bay") right = "ALL BUILT";
+                    const float rw = float(font_tiny.width(right));
+                    font_tiny.draw(draw, st->name, row.r.x + 6, row.r.y + 2);
+                    font_tiny.draw(draw, right, row.r.x + row.r.w - rw - 6, row.r.y + 2);
+                    font_tiny.draw(draw, font_tiny.fit(st->what, int(row.r.w) - 12), row.r.x + 6, row.r.y + 2 + float(font_tiny.height()));
                 }
             }
         }

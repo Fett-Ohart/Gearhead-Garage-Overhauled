@@ -21,6 +21,9 @@ TEST(service_jobs) {
     add(5, "Front Brake Pads", 60);
     add(6, "Racing Brake Pads", 400, true);  // an upgrade is never a service part
     CHECK(gh::service::of(*d.part(3)) == "oil" && gh::service::of(*d.part(4)) == "oil" && gh::service::of(*d.part(6)).empty());
+    gh::PartDef shoes;
+    shoes.name = "Front Brake Shoes";  // a semi's air drums
+    CHECK(gh::service::of(shoes) == "brakes");
     CHECK(gh::service::offered(d) == (std::vector<std::string>{"oil", "brakes", "battery"}));
     gh::CommentBook book;
     float seq = 0;
