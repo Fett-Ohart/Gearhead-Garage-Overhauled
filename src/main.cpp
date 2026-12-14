@@ -3209,7 +3209,7 @@ int main(int argc, char** argv) {
             }
             int met = 0, everyone = 0, most = 0;
             for (const auto& [id, l] : st.people) { met += l.jobs > 0; most = std::max(most, l.jobs); }
-            for (const auto& pp : talk_lib.cast) everyone += pp.kind != "story";
+            for (const auto& pp : talk_lib.cast) everyone += pp.walks_in();
             gh::best_stat(*m, "people_met", met);
             gh::best_stat(*m, "best_regular", most);
             if (everyone > 0 && met >= everyone) m->stats["met_everyone"] = 1;
@@ -5136,7 +5136,7 @@ int main(int argc, char** argv) {
         if (talk_on()) {
             std::vector<const gh::talk::Person*> pool;
             for (const auto& p : talk_lib.cast)
-                if (!p.portraits.empty() && p.kind != "story") pool.push_back(&p);
+                if (!p.portraits.empty() && p.walks_in()) pool.push_back(&p);
             if (!pool.empty()) {
                 const gh::talk::Person* who = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
                 const char* mood = buyer_offer.kind == gh::BuyerKind::lowball ? "smug"
