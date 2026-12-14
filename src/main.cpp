@@ -751,7 +751,7 @@ int main(int argc, char** argv) {
                     for (const auto& [node, r] : ys) {
                         std::string low = node;
                         for (auto& ch : low) ch = char(std::tolower((unsigned char)ch));
-                        if ((r.first + r.second) / 2 >= overhead_cut || low.find("headliner") != std::string::npos ||
+                        if (r.first >= overhead_cut || low.find("headliner") != std::string::npos ||  // the rest is clipped
                             low == "$int_suede")
                             car_hidden.push_back(node);
                     }
@@ -10485,6 +10485,10 @@ int main(int argc, char** argv) {
             if (car_state && overhead_cut < 1e29f) {  // INTERIOR tab cutaway: camera above the inside's top parts?
                 const bool off = cam.eye().y > car_place.point({0, overhead_cut, 0}).y;
                 if (off != overhead_off) { overhead_off = off; refresh_hidden(); }
+                // I1: from above, the inside is sliced flat at the cut like a doll's house (walls, cupboards
+                // and seats that reach past it are cut, not left out whole)
+                items[0].clip = overhead_off;
+                if (overhead_off) r3d.set_clip(true, 0, -1, 0, car_place.point({0, overhead_cut, 0}).y);
             }
             if (car_state) items[0].hidden_nodes = &car_hidden;
             refresh_car_stance();
