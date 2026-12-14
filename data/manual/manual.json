@@ -2116,7 +2116,7 @@
    "depth": [
     "Each car shows what you paid, your time on it and your repair costs. Resting the pointer on a car shows its worth, missing parts and paint.",
     "Lot List shows every car's condition, worth and sale status, and sells 4 more spaces at a time, up to 12, across the lane.",
-    "Hitch Up parks a camper behind a pickup, SUV or RV. Truck Yard, bottom left, holds your semis and trailers: click one, then click it again to bring it in."
+    "Hitch Up parks a camper behind a pickup, SUV or RV. Semis and trailers park in the Truck Yard (bottom left)."
    ],
    "pic": {
     "file": "manual/pics/lot_spaces.png",
