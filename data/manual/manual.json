@@ -1422,6 +1422,34 @@
    ]
   },
   {
+   "id": "storeroom",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "The StoreRoom",
+   "basics": [
+    "Spare parts of any car can wait on the StoreRoom shelves for a future project. After a few paid jobs, buy it for $400 from the stock sheet: a corner rack with 8 spots.",
+    "Drag a part from the Parts Bin onto the STORE square at the end of the bin. Ctrl+click picks several first.",
+    "The clipboard on the Workshop wall, a click on STORE, or Y opens the stock sheet. Pick a part, then Take to Bin, Repair, Scrap, Add to Sell Pile or Keep Safe."
+   ],
+   "depth": [
+    "Four tires or rims share one spot. Big parts like blocks, hoods, doors and frames take two or three spots and sit on the low shelves. The Low buttons set how much of the rack is low shelving.",
+    "More shelving grows the room to 24, 48, 96 and 160 spots.",
+    "Tabs sort by Engine, Body and Running Gear. Fits My Cars shows parts for cars you own, and the tabs on the side hold one vehicle each. Notes keeps what customers said about parts.",
+    "When the last car of a model leaves, the parts still in its Parts Bin move onto the shelves instead of going out of sight.",
+    "Clean Up Worn scraps worn spares that fit none of your cars. Parts pinned Keep Safe and rare parts stay.",
+    "Y opens the stock sheet at the JunkYard, Catalog and Auction too, so you can check what you already have."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom.png",
+    "caption": "The stock sheet on its clipboard."
+   },
+   "see": [
+    "parts_bin",
+    "catalog",
+    "junkyard"
+   ]
+  },
+  {
    "id": "paint",
    "tab": "work",
    "section": "Paint and Decals",
@@ -2118,6 +2146,7 @@
   "Holidays": "holidays",
   "Class accessories": "new_parts",
   "Off-road": "offroad",
-  "Car interiors": "interior"
+  "Car interiors": "interior",
+  "StoreRoom": "storeroom"
  }
 }

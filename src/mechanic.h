@@ -42,6 +42,23 @@ struct PartsBank {
     bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
+// Enhanced StoreRoom (storeroom.h): a spare part kept on the shelves, of any car model. stored_at: jobs paid when it
+// went in (for "22 jobs ago"); from: how it came ("bin", "catalog", "junkyard", "trade", "leftover"); keep: the
+// player's own keep-safe pin (the sell pile's keep? flag is worked out from the part, sellpile::keep_flag).
+struct StoredPart {
+    OwnedPart part;
+    int stored_at = 0;
+    std::string from = "bin";
+    bool keep = false;
+};
+// A StoreRoom note (K3b): something a customer really said in a box the player read ("got a 302 block if you
+// trade"). state: 0 open, 1 asked (by phone or Shop Mail), 2 done, 3 faded. job: jobs paid when it was heard.
+struct StoreNote {
+    std::string who, text, part;
+    int job = 0, state = 0;
+    std::string reply;
+};
+
 // Enhanced sell pile (sellpile.h): a spare part set aside to sell in one go. keep_ok: the player said "sell it
 // anyway" to a part the keep? check flags (rare).
 struct SellItem {
@@ -107,6 +124,14 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
     int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
+    // Enhanced StoreRoom (storeroom.h): 0 not bought yet, else the shelving step (1 corner rack .. 5 full shed); the
+    // parts on the shelves; low_shelves 0..4 = quarters of the space set aside for big parts (the rack setup
+    // slider); racks = where each rack stands on the floor plan (x, y in plan cells, turned 0/1); notes heard.
+    int store_level = 0;
+    std::vector<StoredPart> store;
+    int store_low = 2;
+    std::vector<std::array<int, 3>> store_racks;
+    std::vector<StoreNote> store_notes;
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups

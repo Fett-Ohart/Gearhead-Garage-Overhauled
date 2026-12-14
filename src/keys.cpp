@@ -29,6 +29,7 @@ const std::vector<KeyAction>& key_actions() {
         {"view_reset", "Start View", SDLK_HOME},
         {"records", "Garage Records", SDLK_R},
         {"manual", "Shop Manual", SDLK_M},
+        {"stock_sheet", "StoreRoom Stock Sheet", SDLK_Y},  // Enhanced StoreRoom (stocksheet.h)
     };
     return a;
 }
