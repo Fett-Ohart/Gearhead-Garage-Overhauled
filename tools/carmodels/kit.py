@@ -115,7 +115,7 @@ def shocks(m, g):
 
 
 def perf_brakes(m, g):
-    """Big brake kit (aftermarket): a bigger drilled disc and a big caliper in the car's brake colour, at each corner;
+    """Big brake kit (aftermarket): a bigger drilled disc and a big caliper in the car's brake color, at each corner;
     swaps the stock brake. Clearly bigger and brighter than stock, seen through the rims."""
     R, wz, tw = g["R"], g["wz"], g["tw"]
     col = g.get("brake_color", (0.95, 0.75, 0.05))

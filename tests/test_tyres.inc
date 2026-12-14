@@ -121,7 +121,7 @@ TEST(tyres_in_the_kits_swap_with_the_wheel) {
         const bool wheels = part_named(off, "Front Left Wheel") >= 0;
         if (car == "Indycar") {
             CHECK(n == 20);
-            CHECK(part_named(d, "Front Left Whitewall Tyre") < 0 && part_named(d, "Front Left Drag Slick Tyre") >= 0);
+            CHECK(part_named(d, "Front Left Whitewall Tire") < 0 && part_named(d, "Front Left Drag Slick Tire") >= 0);
             ++cars;
             continue;
         }
