@@ -48,5 +48,6 @@
 #include "test_faces.inc"
 #include "test_naughty.inc"
 #include "test_dyno.inc"
+#include "test_sellpile.inc"
 
 int main() { return check::run_all(); }
