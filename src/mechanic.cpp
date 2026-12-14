@@ -1,5 +1,11 @@
 #include "mechanic.h"
 
+#include "haul.h"
+
+#include <SDL3/SDL_log.h>
+
+#include "saves.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -41,7 +47,7 @@ int Mechanic::own_car_count() const {
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
     for (auto& c : cars) {
-        if (c.job_car || c.in_workshop || c.parked_bay >= 0) continue;
+        if (c.job_car || c.in_workshop || c.parked_bay >= 0 || haul::on_road(*this, c.career_num)) continue;  // out hauling (haul.h)
         bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
         if (c.towed_by > 0)
             for (const auto& t : cars)
@@ -157,6 +163,8 @@ json Mechanic::to_json() const {
     j["chapter5_opened"] = chapter5_opened;
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
+    j["jobs_since_diag"] = jobs_since_diag;
+    if (diag_comeback.is_object()) j["diag_comeback"] = diag_comeback;
     if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
     if (!wrecks.empty()) {
         j["wrecks"] = json::array();
@@ -211,6 +219,7 @@ json Mechanic::to_json() const {
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
     j["titles"] = titles;
+    if (!shown_title.empty()) j["shown_title"] = shown_title;
     if (!dyno_wall.empty()) j["dyno_wall"] = dyno_wall_to_json(dyno_wall);
     if (!stats.empty()) j["stats"] = stats;
     if (!dates.empty()) j["dates"] = dates;
@@ -221,6 +230,7 @@ json Mechanic::to_json() const {
         for (const auto& st : staff) j["staff"].push_back(st.to_json());
     }
     if (crew.is_object() && !crew.empty()) j["crew"] = crew;
+    if (haul.is_object() && !haul.empty()) j["haul"] = haul;
     {
         const ShopBills& b = bills;
         if (b.owed > 0 || b.late_since || b.last_chance_used || b.loan > 0 || b.over || b.fresh_starts || b.power_cut)
@@ -270,6 +280,17 @@ json Mechanic::to_json() const {
         if (c.dyno.ran()) j["cars"].back()["dyno"] = dyno_to_json(c.dyno);
         if (c.dyno_runs > 0) j["cars"].back()["dyno_runs"] = c.dyno_runs;
         if (c.dyno_best > 0) j["cars"].back()["dyno_best"] = c.dyno_best;
+        if (!c.log.empty()) {
+            auto& lj = j["cars"].back()["log"] = json::array();
+            for (const auto& e : c.log) lj.push_back({e.day, e.kind, e.text});
+        }
+        if (c.log_snap.set) {
+            const LogSnap& s = c.log_snap;
+            j["cars"].back()["log_snap"] = {{"parts", s.parts}, {"paint", s.paint}, {"paint2", s.paint2}, {"finish", s.finish},
+                                            {"worn", s.worn}, {"frame", s.frame}, {"dyno_best", s.dyno_best}, {"style", s.style}};
+        }
+        if (c.show_trophies > 0) j["cars"].back()["show_trophies"] = c.show_trophies;
+        if (c.show_best > 0) j["cars"].back()["show_best"] = c.show_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -391,6 +412,9 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 w.told = e.value("told", std::string());
                 if (w.car_id >= 0 && w.part_id >= 0) m.wishlist.push_back(w);
             }
+        if (j.contains("diag_comeback") && j["diag_comeback"].is_object()) m.diag_comeback = j["diag_comeback"];
+        if (j.contains("jobs_since_diag") && j["jobs_since_diag"].is_number_integer())
+            m.jobs_since_diag = std::clamp(j["jobs_since_diag"].get<int>(), 0, 99);
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
@@ -425,6 +449,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.sandbox = j.value("sandbox", false);
         m.owner = j.value("owner", false);
         if (j.contains("crew") && j["crew"].is_object()) m.crew = j["crew"];
+        if (j.contains("haul") && j["haul"].is_object()) m.haul = j["haul"];
         if (j.contains("staff") && j["staff"].is_array())
             for (const auto& sj : j["staff"]) {
                 Staff st = Staff::from_json(sj);
@@ -477,6 +502,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("dyno_wall")) m.dyno_wall = dyno_wall_from_json(j["dyno_wall"]);
         if (j.contains("titles") && j["titles"].is_array())
             for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
+        if (j.contains("shown_title") && j["shown_title"].is_string()) m.shown_title = j["shown_title"].get<std::string>();
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])
@@ -505,6 +531,29 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 if (c.contains("dyno")) o.dyno = dyno_from_json(c["dyno"]);
                 o.dyno_runs = std::max(0, c.value("dyno_runs", 0));
                 o.dyno_best = std::clamp(c.value("dyno_best", 0), 0, 5000);
+                if (c.contains("log") && c["log"].is_array())
+                    for (const auto& e : c["log"])
+                        if (e.is_array() && e.size() == 3 && e[0].is_number_integer() && e[1].is_string() && e[2].is_string())
+                            o.log.push_back({std::max(0, e[0].get<int>()), e[1].get<std::string>(), e[2].get<std::string>()});
+                if (c.contains("log_snap") && c["log_snap"].is_object()) {
+                    const json& s = c["log_snap"];
+                    LogSnap& t = o.log_snap;
+                    t.set = true;
+                    if (s.contains("parts") && s["parts"].is_array())
+                        for (const auto& p : s["parts"])
+                            if (p.is_array() && p.size() == 4 && p[0].is_number_integer() && p[1].is_number_integer() &&
+                                p[2].is_number_integer() && p[3].is_number_integer())
+                                t.parts.push_back({p[0].get<int>(), p[1].get<int>(), p[2].get<int>(), p[3].get<int>()});
+                    t.paint = s.value("paint", 0);
+                    t.paint2 = s.value("paint2", -1);
+                    t.finish = s.value("finish", 0);
+                    t.worn = s.value("worn", 0);
+                    t.frame = s.value("frame", -1);
+                    t.dyno_best = s.value("dyno_best", 0);
+                    t.style = s.contains("style") && s["style"].is_string() ? s["style"].get<std::string>() : std::string();
+                }
+                o.show_trophies = std::clamp(c.value("show_trophies", 0), 0, 9999);
+                o.show_best = std::clamp(c.value("show_best", 0), 0, 100);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
@@ -663,19 +712,64 @@ std::string clean_mechanic_name(const std::string& s) {
     return out;
 }
 
+namespace {
+std::optional<Mechanic> read_mechanic(const std::filesystem::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return std::nullopt;
+    json j = json::parse(f, nullptr, false);
+    if (j.is_discarded() || !j.is_object()) return std::nullopt;
+    auto m = Mechanic::from_json(j);
+    if (m && m->name.empty()) return std::nullopt;
+    return m;
+}
+}  // namespace
+
 void Roster::load() {
+    recovered_.clear();
     for (int i = 0; i < Mechanic::kMaxSlots; ++i) {
         slots_[size_t(i)].reset();
-        std::ifstream f(file(i));
-        if (!f) continue;
-        json j = json::parse(f, nullptr, false);
-        if (j.is_discarded()) continue;
-        auto m = Mechanic::from_json(j);
+        std::error_code ec;
+        if (!std::filesystem::exists(file(i), ec)) continue;
+        auto m = read_mechanic(file(i));
+        if (!m && rescue(i)) m = read_mechanic(file(i));
         if (m) {
             m->slot = i;
             slots_[size_t(i)] = std::move(*m);
         }
     }
+}
+
+bool Roster::rescue(int slot) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path live = file(slot);
+    std::vector<std::pair<std::string, fs::path>> tries;  // where from (for the message), the copy's save
+    tries.push_back({"", fs::path(live) += ".prev"});
+    const fs::path saves = dir_ / "saves" / std::to_string(slot);
+    for (const auto& id : save_ids()) tries.push_back({id, saves / id / "save.json"});
+    for (const auto& [id, p] : tries) {
+        auto m = read_mechanic(p);
+        if (!m) continue;
+        fs::path damaged = live;
+        damaged += ".damaged";
+        fs::remove(damaged, ec);
+        fs::rename(live, damaged, ec);
+        bool ok = false;
+        std::string when;
+        if (id.empty()) ok = fs::copy_file(p, live, fs::copy_options::overwrite_existing, ec);
+        else {
+            ok = load_copy(u8str(dir_), slot, id);  // puts its car paint back too
+            for (const auto& si : list_saves(u8str(dir_), slot)) if (si.id == id) when = si.when;
+        }
+        if (!ok) { fs::rename(damaged, live, ec); continue; }
+        std::string from = id.empty() ? "the save before it" : id.rfind("auto", 0) == 0 ? "an autosave" : "a save slot";
+        if (!when.empty()) from += " from " + when;
+        recovered_.push_back(m->name + "'s save could not be read, so " + from + " was loaded.");
+        SDL_Log("saves: slot %d damaged, rescued from %s (bad copy kept as %s)", slot, u8str(p).c_str(), u8str(damaged).c_str());
+        return true;
+    }
+    SDL_Log("saves: slot %d damaged and no good copy found", slot);
+    return false;
 }
 
 Mechanic* Roster::create(int slot, const std::string& name) {
@@ -701,6 +795,16 @@ bool Roster::save(const Mechanic& m) const {
         f << m.to_json().dump(1);
         if (!f) { error_ = "can't write " + u8str(tmp); return false; }
     }
+    {   // check the new file reads back before it replaces the old one (gap check P4)
+        std::ifstream back(tmp, std::ios::binary);
+        if (!back || json::parse(back, nullptr, false).is_discarded()) { error_ = "save check failed for " + u8str(tmp); return false; }
+    }
+    if (std::filesystem::exists(path, ec)) {  // keep the save before this one as <slot>.json.prev
+        auto prev = path;
+        prev += ".prev";
+        std::filesystem::copy_file(path, prev, std::filesystem::copy_options::overwrite_existing, ec);
+        ec.clear();
+    }
     std::filesystem::rename(tmp, path, ec);  // replace in one step, so a crash never leaves half a save
     if (ec) { error_ = "can't save " + u8str(path) + ": " + ec.message(); return false; }
     return true;
@@ -710,8 +814,26 @@ void Roster::remove(int slot) {
     if (slot < 0 || slot >= Mechanic::kMaxSlots) return;
     std::error_code ec;
     std::filesystem::remove(file(slot), ec);
+    for (const char* ext : {".prev", ".damaged"}) {
+        auto p = file(slot);
+        p += ext;
+        std::filesystem::remove(p, ec);
+    }
     std::filesystem::remove_all(dir_ / "saves" / std::to_string(slot), ec);  // its autosaves and save slots (saves.h)
     slots_[size_t(slot)].reset();
+}
+
+int title_rank(const std::string& title) {
+    return title == "The Car Whisperer" ? 3 : 2;  // rare drops above the story's titles
+}
+
+std::string title_on_show(const Mechanic& m) {
+    if (!m.shown_title.empty() && std::find(m.titles.begin(), m.titles.end(), m.shown_title) != m.titles.end()) return m.shown_title;
+    std::string best;
+    int rank = -1;
+    for (const auto& t : m.titles)  // newest last: an equal one later takes over, a lesser one never does
+        if (title_rank(t) >= rank) { rank = title_rank(t); best = t; }
+    return best;
 }
 
 }  // namespace gh

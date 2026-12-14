@@ -58,7 +58,7 @@ const std::vector<Badge>& badges() {
         {"all_the_specials", "All the Specials", "Serve all 5 special customers", false, 2},
         {"above_and_beyond", "Above and Beyond", "Finish a job with every extra done", false, 0},
         {"clean_sheet", "Clean Sheet", "Finish 10 jobs in a row with every extra done", false, 2},
-        {"ahead_of_schedule", "Ahead of Schedule", "Finish a deadline job in half the time", false, 1},
+        {"ahead_of_schedule", "Ahead of Schedule", "Finish a deadline job in half the time (Job Timers: Normal)", false, 1},
         {"reward_car", "Reward Car", "Get a reward car", false, 0},
         {"lucky_break", "Lucky Break", "Get two reward cars in one career", false, 1},
         {"designer", "Designer", "Save your own car in the Car Editor", false, 0},
@@ -88,7 +88,7 @@ const std::vector<Badge>& badges() {
         // customers (Enhanced): who comes through the door
         {"familiar_faces", "Familiar Faces", "Finish jobs for 25 different customers", false, 1},
         {"turnaround", "Turnaround", "Send 10 grumpy customers home smiling", false, 1},
-        {"rush_hour", "Rush Hour", "Finish 5 rush jobs in time", false, 1},
+        {"rush_hour", "Rush Hour", "Finish 5 rush jobs in time (Job Timers: Normal)", false, 1},
         {"the_usual", "The Usual", "Finish 5 jobs for the same customer", false, 0},
         {"finders_keepers", "Finders Keepers", "Find 3 cars for customers who asked", false, 1},
         {"hard_bargain", "Hard Bargain", "Stand firm on your price 5 times", false, 1},
@@ -110,10 +110,37 @@ const std::vector<Badge>& badges() {
         {"trail_fleet", "Trail Fleet", "Own an ATV, a kart, a minibike and a dune buggy at once", false, 1},
         {"six_wheels", "Six Wheels", "Finish a job on the six-wheeled Gator", true, 1},
         {"mud_season_champion", "Mud Season Champion", "Finish Chapter 4", false, 2},
+        // gap check L3: the dyno, big rigs, every kind of vehicle, the shop's bays and the sell pile
+        {"first_pull", "First Pull", "Run a vehicle on the dyno", false, 0},
+        {"three_hundred_club", "300 Club", "Pull 300 hp on the dyno", false, 1},
+        {"big_rig_regular", "Big Rig Regular", "Finish 10 jobs on semis, campers or RVs", false, 1},
+        {"every_wheel", "Every Wheel", "Finish jobs on a car, a bike, an off-road machine and a big rig", false, 1},
+        {"room_to_grow", "Room to Grow", "Build a second bay", false, 0},
+        {"four_bay_garage", "Four-Bay Garage", "Build all four bays", false, 2},
+        {"clean_sweep", "Clean Sweep", "Sell a full pile of 12 parts at once", false, 1},
         // trades (Enhanced, trades.h)
         {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
         {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
         {"phoenix", "Phoenix", "Bring a traded junk chassis back to 100% on every part", false, 2},
+        // JunkYard (Enhanced, yardstock.h)
+        {"scavenger", "Scavenger", "Buy 25 parts at the JunkYard", false, 1},
+        {"crusher_fodder", "Crusher Fodder", "Tow a whole wreck home from the JunkYard", false, 0},
+        {"knuckle_buster", "Knuckle Buster", "Pull 10 parts off JunkYard wrecks yourself", false, 1},
+        {"rare_find", "Rare Find", "Buy a rare find at the JunkYard", false, 1},
+        // car shows (Enhanced, carshow.h): after the off-road badges, so Legend still means badges 1-50
+        {"show_and_shine", "Show and Shine", "Enter a car show at the Expo Hall", false, 0},
+        {"blue_ribbon", "Blue Ribbon", "Win your class at a car show", false, 1},
+        {"grand_champion", "Grand Champion", "Win Best in Show", false, 1},
+        {"trophy_case", "Trophy Case", "Take home 10 car show trophies", false, 2},
+        {"show_sweep", "Sweep the Show", "Win every class at one show with three entries", false, 2},
+        {"judges_pet", "Judges Pet", "Score 95 or more at a car show", true, 1},
+        // diagnose jobs (Enhanced, gap check N5, diagnose.h)
+        {"good_ear", "Good Ear", "Find the fault in a diagnose job without a wrong part", false, 0},
+        {"master_diagnostician", "Master Diagnostician", "Get 10 diagnose jobs spot on", false, 2},
+        {"not_fooled", "Not Fooled", "See through 5 misleading symptoms", false, 1},
+        {"root_cause", "Root Cause", "Find what caused 5 chain reactions", false, 1},
+        {"no_comebacks", "No Comebacks", "Finish 25 diagnose jobs in a row with nobody coming back", false, 2},
+        {"sherlock", "Sherlock", "Crack a Mekada chain reaction with no wrong parts and at most one hint", true, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -250,9 +277,33 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "trail_fleet") return stat(m, "fleet:atv") > 0 && stat(m, "fleet:kart") > 0 && stat(m, "fleet:mini") > 0 && stat(m, "fleet:buggy") > 0;
     if (id == "six_wheels") return stat(m, "job_car:john_deere_gator_6x4") >= 1;
     if (id == "mud_season_champion") return all_done(m, kChapter4First, kChapter4Last);
+    if (id == "first_pull") return stat(m, "dyno_runs") >= 1;
+    if (id == "three_hundred_club") return stat(m, "dyno_best") >= 300;
+    if (id == "big_rig_regular") return stat(m, "rig_jobs") >= 10;
+    if (id == "every_wheel")
+        return stat(m, "car_jobs") >= 1 && stat(m, "bike_jobs") >= 1 && stat(m, "offroad_jobs") >= 1 && stat(m, "rig_jobs") >= 1;
+    if (id == "room_to_grow") return m.bays >= 2;
+    if (id == "four_bay_garage") return m.bays >= 4;
+    if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
     if (id == "phoenix") return stat(m, "phoenix") >= 1;
+    if (id == "scavenger") return stat(m, "yard_parts") >= 25;
+    if (id == "crusher_fodder") return stat(m, "yard_wrecks") >= 1;
+    if (id == "knuckle_buster") return stat(m, "yard_pulls") >= 10;
+    if (id == "rare_find") return stat(m, "yard_rares") >= 1;
+    if (id == "show_and_shine") return stat(m, "shows_entered") >= 1;
+    if (id == "blue_ribbon") return stat(m, "show_wins") >= 1;
+    if (id == "grand_champion") return stat(m, "show_best_in_show") >= 1;
+    if (id == "trophy_case") return stat(m, "show_trophies") >= 10;
+    if (id == "show_sweep") return stat(m, "show_sweep") >= 1;
+    if (id == "judges_pet") return stat(m, "show_best_score") >= 95;
+    if (id == "good_ear") return stat(m, "diag_spot_on") >= 1;
+    if (id == "master_diagnostician") return stat(m, "diag_spot_on") >= 10;
+    if (id == "not_fooled") return stat(m, "diag_not_fooled") >= 5;
+    if (id == "root_cause") return stat(m, "diag_root") >= 5;
+    if (id == "no_comebacks") return stat(m, "diag_best_streak") >= 25;
+    if (id == "sherlock") return stat(m, "diag_sherlock") >= 1;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -338,6 +389,13 @@ void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_jo
         if (pull) m.stats["pull_start"] += 1;
         if (winch) m.stats["winch_jobs"] += 1;
     }
+    if (car) {  // gap check L3: the kinds of vehicle worked on (Every Wheel, Big Rig Regular)
+        const CarDef& d = car->def();
+        const bool offroad = d.kind_id == "atv" || d.kind_id == "kart" || (d.kind == VehicleKind::bike && minibike_id(d.id)) ||
+                             (d.enhanced && buggy_id(d.id));
+        if (d.kind_id == "rig" || d.kind_id == "camper" || d.kind_id == "rv") m.stats["rig_jobs"] += 1;
+        else if (d.kind == VehicleKind::car && !offroad && (d.kind_id.empty() || d.kind_id == "car")) m.stats["car_jobs"] += 1;
+    }
     if (car && car->def().kind == VehicleKind::bike) {  // a bike job; louder pipes = any exhaust upgrade on it
         m.stats["bike_jobs"] += 1;
         for (const auto& f : car->fitted()) {
@@ -355,8 +413,10 @@ void note_job_extras(Mechanic& m, const Job& j, const Auto* car, int seconds_on_
     bool all = extras_done(j, *car, m), rusty = false;
     for (const auto& e : j.extras) {
         if (e.kind == Job::Extra::deadline) {
-            if (seconds_on_job > e.minutes * 60) all = false;
-            else if (seconds_on_job * 2 <= e.minutes * 60) m.stats["half_time"] += 1;
+            const int mins = deadline_minutes(j, e);
+            if (mins <= 0) continue;  // Job Timers: Off
+            if (seconds_on_job > mins * 60) all = false;
+            else if (seconds_on_job * 2 <= mins * 60 && job_timers() == JobTimers::normal) m.stats["half_time"] += 1;
         }
         if (e.kind == Job::Extra::rusty && extra_done(e, j, *car, m)) rusty = true;
     }
@@ -381,6 +441,50 @@ void note_car_sold(Mechanic& m, const OwnedCar& c, float price) {
     best_stat(m, "best_sale", price);
     if (price > c.purchase_cost + c.repair_cost) m.stats["flips"] += 1;
     if (m.stats.count("rusty:" + num(c.career_num)) && c.worn < 3) m.stats["barn_finds"] += 1;
+}
+
+SecretCount secret_count(const Mechanic& m) {
+    SecretCount c;
+    for (const auto& b : badges())
+        if (b.secret) { ++c.total; c.found += badge_earned(m, b.id) ? 1 : 0; }
+    return c;
+}
+
+std::string secret_line(const Mechanic& m) {
+    const SecretCount c = secret_count(m);
+    return "Secret " + std::to_string(c.found) + " of " + std::to_string(c.total) + " found, " +
+           std::to_string(c.total - c.found) + " left.";
+}
+
+bool earn_title(Mechanic& m, const std::string& name, const std::string& how, const std::string& date) {
+    if (name.empty() || std::find(m.titles.begin(), m.titles.end(), name) != m.titles.end()) return false;
+    m.titles.push_back(name);
+    m.dates["title:" + name] = date;
+    if (!how.empty()) m.dates["title_how:" + name] = how;
+    return true;
+}
+
+std::string story_title_how(int job_id) {
+    const int ch = job_id >= kChapter5First ? 5 : job_id >= kChapter4First ? 4 : job_id >= kChapter3First ? 3
+                 : job_id >= kChapter2First ? 2 : 1;
+    return "Finished a Chapter " + std::to_string(ch) + " story job";
+}
+
+TitleInfo title_info(const Mechanic& m, const std::string& name) {
+    TitleInfo t;
+    t.name = name;
+    if (auto it = m.dates.find("title:" + name); it != m.dates.end()) t.date = it->second;
+    if (auto it = m.dates.find("title_how:" + name); it != m.dates.end()) t.how = it->second;
+    t.rare = title_rank(name) >= 3;
+    for (const auto& b : badges()) t.secret = t.secret || (b.secret && name == b.name);
+    if (t.how.empty())
+        t.how = name == "The Car Whisperer" ? "A rare reward for cracking a hard diagnose job"
+              : name == "Legends Mechanic"  ? "Fixed the car of a racing legend"
+                                            : "A story job reward";
+    if (t.rare && t.secret) t.note = "Rare and secret! Hardly anyone finds this one. Congratulations!";
+    else if (t.rare) t.note = "Rare! Only a lucky few ever earn it. Congratulations!";
+    else if (t.secret) t.note = "Secret! You found a hidden one. Congratulations!";
+    return t;
 }
 
 }  // namespace gh

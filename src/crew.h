@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "cardef.h"
+#include "jobs.h"
 #include "mechanic.h"
 #include "staff.h"
 
@@ -39,7 +41,11 @@ Staff* in_bay(Mechanic& m, int bay);
 // `rating` 0..1 from the shop's record (P5 word of mouth), `winter` fewer replies (P4). Old replies go stale.
 // own_people: the player's own made people marked for crew ads (Model Creator person maker): stem and name.
 struct OwnPerson { std::string stem, name; };
-void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people = {});
+// faces: the painted crew roster (people.json kind "crew", not the rare hires): each reply gets one not yet seen this
+// career, a seasoned face for Handy and up, a rookie face below; made-up people once they run out.
+struct Face { std::string id, name; bool seasoned = false; };
+void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people = {},
+                const std::vector<Face>& faces = {});
 constexpr float kMagazineCost = 120.0f;  // per week while the trade ad runs
 
 // Hires ad k into the first bay with nobody in it (none: false). Shares above fair make them happy.
@@ -53,14 +59,19 @@ Work work(const Mechanic& m, int bay);
 void set_work(Mechanic& m, const Work& w);
 void clear_work(Mechanic& m, int bay);
 // Seconds a job with this fee takes a hire of this skill (rank and hidden skill).
-float job_seconds(const Staff& s, float fee);
+// With the job's size known (parts and bolts to work), it goes by that: about the time you'd take, slower for rookies.
+float job_seconds(const Staff& s, float fee, int parts = 0, int bolts = 0);
 
 // One second of shop time: progress for every hire working a bay you're not at (player_bay: the bay you are
 // working in the Workshop, -1 elsewhere). Returns the bays whose job is done or went wrong (botched: back to 40%).
 struct Step { int bay; bool botched = false; float botch_cost = 0; };
 std::vector<Step> tick(Mechanic& m, int player_bay, const Rng& rnd);
-// Starts a hire's job in their bay (main made the job car): the fee sets how long it takes.
-void start_work(Mechanic& m, int bay, float fee);
+// Starts a hire's job in their bay (main made the job car): the fee sets how long it takes. The parts it needs are
+// bought now, like on your own jobs (parts_cost comes off the cash).
+struct JobSize { int parts = 0, bolts = 0; float cost = 0; };
+void start_work(Mechanic& m, int bay, float fee, const JobSize& size = {});
+// The parts a job needs, their bolts, and what they cost: new where missing, repair where worn (as on your own jobs).
+JobSize job_size(const Job& j, const CarDef& def);
 // The fee is in: the hire's share, the rest is yours. Counts the job, ranks them up, maybe a raise ask (C10).
 struct Paid { float yours = 0, theirs = 0; bool ranked_up = false; bool asks_raise = false; std::string name; };
 Paid job_paid(Mechanic& m, int bay, float fee);

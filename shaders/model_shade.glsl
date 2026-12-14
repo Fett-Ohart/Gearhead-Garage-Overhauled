@@ -65,6 +65,14 @@ void gh_shade() {
     vec4 base = color;
     if (light_dir.w > 0.5) base *= texture(tex, v_uv);
     if (base.a < 0.05) discard;
+    if (finish.w > 3.5) {   // Attach Glow: the spot a dragged part goes on, see-through, brightest at its outline
+        float rim = 1.0 - max(dot(n, to_cam), 0.0);
+        float keep = base.a * (0.45 + 0.75 * rim * rim);
+        float th = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (keep < th) discard;
+        out_color = vec4(min(base.rgb * (0.9 + 0.5 * rim) + vec3(0.12 * rim), vec3(1.0)), 1.0);
+        return;
+    }
     if (finish.w > 2.5) {   // a soft glow (underglow): the texture's alpha says how strong, drawn as a fine screen dither
         float th = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         if (base.a < th) discard;
@@ -82,6 +90,11 @@ void gh_shade() {
         vec3 r0 = reflect(-to_cam, n);
         vec3 skyc = mix(vec3(0.30, 0.28, 0.26), vec3(0.85, 0.90, 0.98), smoothstep(-0.2, 0.6, r0.y));
         float spec2 = pow(max(dot(reflect(-l, n), to_cam), 0.0), 40.0) * 0.35 * shine + spec * 0.4;
+#ifdef GH_LOOK3
+        // look 3's clear coat brings its own sharp highlight and room reflection: the wide old lobe on paint
+        // turned into a big white blob on dark colors under the shop's ceiling light
+        if (surface.x > 0.5 && surface.x < 1.5) spec2 *= 0.25;
+#endif
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + vec3(spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);

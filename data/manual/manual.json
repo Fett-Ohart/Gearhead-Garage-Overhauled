@@ -14,7 +14,8 @@
     "Getting Started",
     "Settings",
     "Records and Badges",
-    "Tips"
+    "Tips",
+    "Credits"
    ]
   },
   {
@@ -95,7 +96,8 @@
     "Auction",
     "Junkyard",
     "StoreRoom",
-    "More Vehicles"
+    "More Vehicles",
+    "Logbooks"
    ]
   }
  ],
@@ -136,7 +138,7 @@
    ],
    "depth": [
     "Skill climbs from Learning to Novice, Handy, Expert and Mekada as you finish story jobs, earn money and do random jobs. Higher skill brings tougher jobs, better pay and rarer cars.",
-    "Story payoffs give titles, shown in place of the skill on the sign-in screen."
+    "Story payoffs and rare rewards give titles, shown in place of the skill on the sign-in screen. Titles are never taken away; pick which one shows in Garage Records."
    ],
    "pic": {
     "file": "manual/pics/signin.png",
@@ -206,7 +208,7 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual. Hold K to see every key for the screen you are on."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual, O a vehicle's Logbook. Hold K for this screen's keys, or pick Keys on the Esc menu for a keyboard and mouse picture."
    ],
    "depth": [
     "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
@@ -221,7 +223,34 @@
     "shortcut",
     "bind",
     "keys sheet",
-    "cheat sheet"
+    "cheat sheet",
+    "keyboard picture",
+    "mouse buttons"
+   ]
+  },
+  {
+   "id": "keyboard",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Keyboard Picture",
+   "pic": {
+    "file": "manual/pics/keyboard.png",
+    "caption": "The keyboard picture, Workshop tab."
+   },
+   "basics": [
+    "Pick Keys on the Esc menu (or Picture on the Keys page in Settings) to see your keys drawn on a keyboard, with what each mouse button does beside it."
+   ],
+   "depth": [
+    "The tabs show only the keys one screen uses. Point at a key to read what it does. Click a key, then press another, to move that job. Any key you press lights up. Save Picture puts keyboard.png in your player folder."
+   ],
+   "see": [
+    "keys",
+    "settings"
+   ],
+   "words": [
+    "keyboard picture",
+    "mouse buttons",
+    "controls"
    ]
   },
   {
@@ -234,6 +263,7 @@
    ],
    "depth": [
     "The last three finished jobs are kept as autosaves. The Saves page in the Esc menu has three slots of your own to save to and load from, per mechanic.",
+    "A save that can't be read is set aside and its newest good copy loaded. The Folder button opens them.",
     "Each car keeps its camera angle, zoom and tab for when it comes back."
    ],
    "see": [
@@ -243,7 +273,8 @@
    "words": [
     "load",
     "autosave",
-    "slot"
+    "slot",
+    "backup"
    ]
   },
   {
@@ -277,7 +308,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -424,7 +455,11 @@
     "text size",
     "pause",
     "tooltips",
-    "drag lock"
+    "drag lock",
+    "attach glow",
+    "job timers",
+    "deadline",
+    "relaxed"
    ]
   },
   {
@@ -436,8 +471,9 @@
     "Press R or pick Records in the Esc menu. Stats shows your time, jobs, cars, money and parts."
    ],
    "depth": [
-    "Photos is an album of every Camera shot, six a page. Click one to see it big, arrow keys step through them.",
-    "Achievements lists every badge, its goal and the day you earned it."
+    "Stats also counts bike, off-road, big rig, holiday and diagnose jobs, your best dyno pull, bays and bills.",
+    "Photos is an album of every Camera shot. Achievements lists every badge and when you earned it.",
+    "Titles shows how and when you earned each one. Click one to wear it on the sign-in screen."
    ],
    "pic": {
     "file": "manual/pics/records.png",
@@ -450,7 +486,8 @@
    "words": [
     "stats",
     "album",
-    "photos"
+    "photos",
+    "titles"
    ]
   },
   {
@@ -462,7 +499,7 @@
     "Badges come for things you do, from your first job on. A box shows when you earn one."
    ],
    "depth": [
-    "Secret badges stay hidden until earned. The last badge, Legend, asks for a lot: the whole story, Mekada skill, a car bought as Junk taken to 100% on every part, and badges 1 to 50."
+    "Secret badges stay hidden until earned; the box and Records count how many secrets you have found. The last badge, Legend, asks for a lot: the whole story, Mekada skill, a car bought as Junk taken to 100% on every part, and badges 1 to 50."
    ],
    "see": [
     "records",
@@ -1242,7 +1279,7 @@
    "section": "The Workshop",
    "title": "The Parts Bin",
    "basics": [
-    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car."
+    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car (Attach Glow lights its spot)."
    ],
    "depth": [
     "Click Sort to sort by name, condition or tab. Ctrl+click picks several parts, then drag one onto Repair or Scrap to do them all.",
@@ -1290,6 +1327,7 @@
    ],
    "depth": [
     "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash.",
+    "Look down from above and the inside is cut away at one height, like a dollhouse.",
     "The Catalog sells gauges, stereos, carpet, headliners, door panels, seat covers, mats, harnesses, a chain wheel, dash toppers and a subwoofer. Body Paint Extras dyes it. Good insides raise Comfort."
    ],
    "see": [
@@ -1390,7 +1428,7 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Newer cars have a transmission, oil pan, shocks and big brakes to work on. Each vehicle type has a standard parts list."
+    "Newer cars have a transmission, oil pan, shocks, big brakes and turbo kits to work on. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1778,6 +1816,31 @@
    }
   },
   {
+   "id": "hauling",
+   "tab": "lot",
+   "section": "More Vehicles",
+   "title": "Hauling",
+   "basics": [
+    "Once Chapter 5 opens, hired drivers run your semis on loads. Click Haul Board in the Car Lot with a semi on show."
+   ],
+   "depth": [
+    "Hire a driver from the replies, then put them in a rig. A rig hauls once every stock part is on and in fair shape.",
+    "Drivers take the best load for their rig and trailer. The longest runs need a sleeper cab. Without a trailer of yours they borrow one, for less pay.",
+    "Worn rigs run late or break down and come back with worn parts. A report comes once a week."
+   ],
+   "see": [
+    "rigs",
+    "ch5"
+   ],
+   "words": [
+    "haul",
+    "hauling",
+    "driver",
+    "load",
+    "freight"
+   ]
+  },
+  {
    "id": "glossary",
    "tab": "work",
    "section": "Parts Glossary",
@@ -1810,7 +1873,7 @@
    ],
    "depth": [
     "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
-    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
+    "When the job is done the bay door rolls up and the customer drives off in one of three send-offs. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -1852,7 +1915,7 @@
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
-    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
    ],
    "see": [
     "jobs_basics",
@@ -1939,6 +2002,27 @@
    "unlock": "chapter5"
   },
   {
+   "id": "finale",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "After the Last Chapter",
+   "basics": [
+    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+   ],
+   "depth": [
+    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+   ],
+   "pic": {
+    "file": "manual/pics/finale_recap.png",
+    "caption": "Your career rolls past."
+   },
+   "see": [
+    "ch5",
+    "achievements"
+   ],
+   "unlock": "finale"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -1989,6 +2073,31 @@
    ]
   },
   {
+   "id": "logbook",
+   "tab": "lot",
+   "section": "Car Lot",
+   "title": "Vehicle Logbook",
+   "basics": [
+    "Every vehicle you own keeps a logbook: who owned it before you, how it came to you, and the work you do on it. Press O in the Workshop or the Car Lot to read it."
+   ],
+   "depth": [
+    "New parts, parts fixed up or taken off, tires, paint and a new dyno best go in when the vehicle leaves the Workshop, along with trips to the Auction.",
+    "Resting the pointer on a car in the lot shows its newest entry. Each entry of your own work adds 1% to what buyers and the Auction pay, up to 4% for a full logbook.",
+    "Every logbook has its own page here, under Logbooks."
+   ],
+   "see": [
+    "car_lot",
+    "for_sale"
+   ],
+   "words": [
+    "logbook",
+    "history",
+    "owners",
+    "service",
+    "record"
+   ]
+  },
+  {
    "id": "auction",
    "tab": "lot",
    "section": "Auction",
@@ -2027,7 +2136,7 @@
    "depth": [
     "You pay for the Purchase Bin when you leave; click a part there to put it back. Scrapped parts may turn up here, marked up.",
     "Some days your model isn't in. New wrecks come twice a week, some with a yard day: half price, body, engine or barn finds.",
-    "Buy Whole Wreck tows one to your Car Lot, parts and all, cheap. Or click any wreck in the yard."
+    "Buy Whole Wreck tows one to your Car Lot, parts and all. Pull It: unbolt it yourself for about half; rusty bolts fight back."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2078,6 +2187,38 @@
    ]
   },
   {
+   "id": "diagnose",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Diagnose Jobs",
+   "basics": [
+    "Some customers only know the symptom: it clicks, it squeals, it pulls left. One part is bad but shows Good. Find it and fix it."
+   ],
+   "depth": [
+    "Pull what you suspect: a bad part shows Worn Out or Poor in the Parts Bin. Start Engine and the dyno give clues too.",
+    "Customers can be wrong: a pull can be a sticking brake.",
+    "Chains: one bad part can wreck another. Find the cause too or they come back.",
+    "Higher skill, fewer clues. The first wrong part is free; more cost pay."
+   ],
+   "pic": {
+    "file": "manual/pics/diagnose.png",
+    "caption": "A diagnose job: only the symptom."
+   },
+   "see": [
+    "job_help",
+    "start_engine"
+   ],
+   "words": [
+    "diagnose",
+    "symptom",
+    "fault",
+    "clicks",
+    "squeal",
+    "knock",
+    "hunt"
+   ]
+  },
+  {
    "id": "customer_book",
    "tab": "jobs",
    "section": "Jobs",
@@ -2090,6 +2231,22 @@
    ],
    "live": "customers",
    "live_empty": "Nobody yet."
+  },
+  {
+   "id": "service_jobs",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Quick Service",
+   "basics": [
+    "Some customers only need a quick service: an oil change, brake pads, a battery, wiper blades, a coolant flush or spark plugs. A few parts, a small fee, done in minutes."
+   ],
+   "depth": [
+    "New mechanics see them more often. Swap the worn parts for new ones and the job is done."
+   ],
+   "see": [
+    "trades",
+    "customers"
+   ]
   },
   {
    "id": "trades",
@@ -2122,13 +2279,17 @@
    "tab": "jobs",
    "section": "Jobs",
    "title": "Holidays",
+   "pic": {
+    "file": "manual/pics/holiday_lot.png",
+    "caption": "The car lot at Christmas."
+   },
    "basics": [
     "The shop keeps your computer's calendar. Around a holiday, customers talk about it and a holiday visitor may drop by."
    ],
    "depth": [
-    "Eleven holidays, from Groundhog Day to New Year's. Some visitors leave a new paint color.",
-    "On Groundhog Day, a weatherman's job comes in twice.",
-    "In December, Santa's folks or a customer who borrowed it bring the Sleigh. An elf may bring a present that went for a joyride.",
+    "Eleven holidays, from Groundhog Day to New Year's. Some visitors leave a new paint color, and on Groundhog Day a weatherman's job comes in twice.",
+    "In December the Sleigh comes in, and an elf may bring a gift that went joyriding.",
+    "The Body tab sells holiday bolt-ons. The lot and the Workshop dress up, and the wall calendar marks the days.",
     "Settings, Holiday Events: Full, Lines Only or Off."
    ],
    "see": [
@@ -2224,12 +2385,146 @@
     "bank",
     "loan"
    ]
+  },
+  {
+   "id": "car_shows",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Car Shows",
+   "basics": [
+    "Once a month the Expo Hall holds a car show. A flyer comes a week ahead; on show day, enter one of your own vehicles in each class."
+   ],
+   "depth": [
+    "Four judges score condition, paint, parts and performance, out of 25 each. The theme says which counts most.",
+    "Run the dyno first: with no sheet the performance judge guesses low.",
+    "Top three in each class win trophies and prize money. Regulars get better every month."
+   ],
+   "see": [
+    "performance",
+    "bills"
+   ],
+   "words": [
+    "show",
+    "shows",
+    "trophy",
+    "judges",
+    "best in show",
+    "expo hall"
+   ],
+   "pic": {
+    "file": "manual/pics/car_show.png",
+    "caption": "Show day: the judges' card and the show board."
+   }
+  },
+  {
+   "id": "credits",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses",
+   "basics": [
+    "Gearhead Garage Enhanced is a fan rebuild for personal use, made from the 1999 game's own files. The original team is on the Credits screen at sign-in."
+   ],
+   "depth": [
+    "Engine: SDL3 (zlib License), nlohmann/json (MIT License), stb_image (public domain).",
+    "Upscaled art: Real-ESRGAN (BSD 3-Clause License)."
+   ],
+   "see": [
+    "credits_2"
+   ]
+  },
+  {
+   "id": "credits_2",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 2",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "New vehicles, parts, faces, people, decals, paint and story were made for this rebuild.",
+    "Lettering in the UI styles, Google Fonts under the SIL Open Font License 1.1: Anton, Architects Daughter, Bangers, Bebas Neue, Black Ops One, Caveat, Ewert, Fredoka, Monoton, Orbitron, Oswald, Pacifico, Permanent Marker, Press Start2 P, Russo One, Rye, Saira, Share Tech Mono, Special Elite, Stardos Stencil, Teko, VT323."
+   ],
+   "see": [
+    "credits_3"
+   ]
+  },
+  {
+   "id": "credits_3",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 3",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "Sounds: CC0 recordings from Freesound, free to use with no credit needed. Thank you to:",
+    "13FPanska_Mikova_Adela, Aerny, akennedybrewer, AlaskaRobotics, allencote, Autobot8299.",
+    "Bidone, BMacZero, bowlingballout, Brett+Butter, buddhafish, clubmydia+.",
+    "craigsmith, D.jones, DAVESTALKER, derjuli, dersinnsspace, dif1891."
+   ],
+   "see": [
+    "credits_4"
+   ]
+  },
+  {
+   "id": "credits_4",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 4",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "Donmann, Duesenbert, Ears68, ElGeorgia, escortmarius, Fredrickm.",
+    "gpag1, Heigh-hoo, hinzebeat, HootOwl, inspire153, iwanPlays.",
+    "Jarebear1223, jedg, JeroenWals, jerry.berumen, jfmc, joanfelipsound.",
+    "Jofae, JPBILLINGSLEYJR, junioraragaki, KikeVilaplana, KRAFTWERK2K1, launemax."
+   ],
+   "see": [
+    "credits_5"
+   ]
+  },
+  {
+   "id": "credits_5",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 5",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "ldezem, loganzsound, Mariayolanda511, mhtaylor67, michael_grinnell, Moondogg.",
+    "Mullumbimby, nigelcoop, o_ciz, Pancakebees, PITFACTORY, Q.K..",
+    "RutgerMuller, rvandemark, scholzi982, Sclolex, se2001, Selector.",
+    "snakebarney, sound_catcher99, swiftoid, thepodcastdoctor, Therancher01, timothyd4y."
+   ],
+   "see": [
+    "credits_6"
+   ]
+  },
+  {
+   "id": "credits_6",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 6",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "Tompalompa, tonmayster, Urkki69, VacekH, vacuumfan7072, vestibule-door.",
+    "vibe_crc, Vrymaa, Wastefield, YellowJacketStudios, Zott820.",
+    "Every recording is listed with its link in data/sound/SOURCES.md."
+   ],
+   "see": [
+    "welcome"
+   ]
   }
  ],
  "covers": {
   "JunkYard wrecks": "junkyard",
   "JunkYard days and rare finds": "junkyard",
   "Buy a whole wreck": "junkyard",
+  "Pull it yourself": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
@@ -2260,6 +2555,7 @@
   "Engines that sound like themselves": "start_engine",
   "More sound variety": "none",
   "Garage life": "none",
+  "Places that sound alive": "none",
   "Esc opens the menu": "esc_menu",
   "Turn the camera with the mouse": "camera",
   "Upscaled art": "settings",
@@ -2303,6 +2599,7 @@
   "Photo mode": "photo_mode",
   "Sandbox": "sandbox",
   "Achievements": "achievements",
+  "Yard badges": "achievements",
   "Garage Records": "records",
   "Parts Bin sorting": "parts_bin",
   "Catalog helpers": "catalog",
@@ -2331,17 +2628,28 @@
   "Drive-out": "jobs_basics",
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
+  "Service parts": "new_parts",
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
+  "Save safety": "saves",
+  "Credits and Licenses": "credits",
   "Hired crew": "crew",
   "Trades": "trades",
-  "Trades": "trades",
+  "The finale": "finale",
+  "Quick service jobs": "service_jobs",
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
+  "Keyboard picture": "keyboard",
   "Drag Lock": "comfort",
   "Continue plate": "mechanics",
-  "Parts wishlist": "wishlist"
+  "Parts wishlist": "wishlist",
+  "Vehicle logbook": "logbook",
+  "Attach Glow": "parts_bin",
+  "Job Timers": "job_extras",
+  "Hauling": "hauling",
+  "Car shows": "car_shows",
+  "Diagnose jobs": "diagnose"
  }
 }

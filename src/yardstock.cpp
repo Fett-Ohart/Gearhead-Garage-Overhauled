@@ -1,5 +1,7 @@
 #include "yardstock.h"
 
+#include <cmath>
+
 #include <algorithm>
 
 namespace gh::yardstock {
@@ -116,6 +118,38 @@ int restock(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& 
 bool restock_day(int day) {
     const int wd = (day - 1) % 7 + 1;  // as cal::weekday
     return day > 1 && (wd == 1 || wd == 4);
+}
+
+float pull_price(float yard_price) { return std::max(1.0f, std::round(yard_price * kPullRate)); }
+
+Pull start_pull(const YardWreck& w, size_t part, int bolts, float price, const Rnd& rnd) {
+    Pull p;
+    if (part >= w.parts.size() || bolts <= 0) return p;
+    p.wreck = 0;
+    p.part = part;
+    p.id = w.parts[part].id;
+    p.bolts = std::min(bolts, 32);
+    p.price = price;
+    const float odds = w.rare ? kSeizeRustyOdds : kSeizeOdds;
+    for (int b = 0; b < p.bolts; ++b)
+        if (rnd() < odds) p.seized |= 1u << b;
+    return p;
+}
+
+Turn turn_bolt(Pull& p, int b, const Rnd& rnd) {
+    if (!p.on() || b < 0 || b >= p.bolts || ((p.out >> b) & 1u)) return Turn::none;
+    const uint32_t bit = 1u << b;
+    if (p.seized & bit) {
+        p.tried |= bit;
+        if (!p.snapped && rnd() < kSnapOdds) {
+            p.snapped = true;
+            p.out |= bit;
+            return Turn::snapped;
+        }
+        if (++p.turns[b] < kSeizedTurns) return Turn::stuck;
+    }
+    p.out |= bit;
+    return Turn::out;
 }
 
 bool is_new(const Mechanic& m, const YardWreck& w) { return m.yard_stamp > 0 && w.arrived == m.yard_stamp && m.yard_seen < m.yard_stamp; }

@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "bunny_tail",
+ "name": "Bunny Tail",
+ "tab": "body",
+ "price": [
+  1.0,
+  8.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bumper_r",
+ "size": [
+  3.609,
+  4.8,
+  112.719
+ ],
+ "scale": "uniform",
+ "mesh": "$bunny_tail",
+ "id_hint": 190,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

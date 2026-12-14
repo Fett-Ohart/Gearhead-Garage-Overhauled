@@ -84,6 +84,21 @@ struct YardWreck {
     std::vector<OwnedPart> parts;
 };
 
+// Enhanced vehicle logbook (logbook.h, gap check C4): one line of a vehicle's history. day: the game day
+// (calendar.h) it happened, 0 = before you owned it (past owners). kind: owner, bought, reward, work, paint,
+// dyno, auction.
+struct LogEntry {
+    int day = 0;
+    std::string kind, text;
+};
+// What the vehicle looked like when its logbook was last written (logbook::sync compares against it).
+struct LogSnap {
+    bool set = false;
+    std::vector<std::array<int, 4>> parts;  // part id, condition, tire size, wide
+    int paint = 0, paint2 = -1, finish = 0, worn = 0, frame = -1, dyno_best = 0;
+    std::string style;
+};
+
 // A car the mechanic owns (CAR_).
 struct OwnedCar {
     int car_id = -1;              // CAR_ID: CD_ID of the model
@@ -112,7 +127,11 @@ struct OwnedCar {
     int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
     int dyno_best = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+    int show_trophies = 0;        // Enhanced car shows (carshow.h): trophies won (1st-3rd in class) and its best score
+    int show_best = 0;
     int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
+    std::vector<LogEntry> log;    // Enhanced vehicle logbook (logbook.h), oldest first
+    LogSnap log_snap;
 };
 
 // Enhanced shop growth (bills.h): what the shop owes and how late it is.
@@ -183,6 +202,8 @@ struct Mechanic {
     int yard_day = 0;    // yardstock::YardDay rolled at the last restock
     std::vector<WishPart> wishlist;  // Enhanced parts wishlist (wishlist.h), shared by the JunkYard, Auction, sell pile asks and StoreRoom
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
+    int jobs_since_diag = 3;
+    nlohmann::json diag_comeback;  // Enhanced: a diagnose customer coming back ({"wait": jobs, "job": job json}), null none      // Enhanced: random jobs since the last diagnose job (diagnose.h)
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
@@ -205,6 +226,7 @@ struct Mechanic {
     ShopBills bills;
     std::vector<Staff> staff;  // Enhanced shop growth (staff.h): crew, managers and drivers on the payroll
     nlohmann::json crew;       // crew.h: Help Wanted replies, hires' bay work, former crew
+    nlohmann::json haul;       // haul.h: the Haul Board, rigs on the road, who drives what, the week's tally
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;
@@ -214,6 +236,7 @@ struct Mechanic {
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
     std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
+    std::string shown_title;          // Enhanced: the title the player picked to wear ("" = the best earned, see title_on_show)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor; a car hitched
                                         // behind another in the lot rides with it and is left out, hitch.h)
@@ -262,14 +285,26 @@ public:
     void remove(int slot);                         // deletes the save
     std::filesystem::path file(int slot) const { return dir_ / (std::to_string(slot) + ".json"); }
     const std::string& error() const { return error_; }
+    // Save safety (gap check P4): a save that won't read is set aside as <slot>.json.damaged and the newest good
+    // copy is loaded instead (<slot>.json.prev, the save before the last one, then autosaves and save slots).
+    // One line per slot that was rescued this load, for a message at sign-in.
+    const std::vector<std::string>& recovered() const { return recovered_; }
+    void clear_recovered() { recovered_.clear(); }
 
 private:
+    bool rescue(int slot);
     std::filesystem::path dir_;
+    std::vector<std::string> recovered_;
     std::array<std::optional<Mechanic>, Mechanic::kMaxSlots> slots_;
     mutable std::string error_;
 };
 
 // Keeps a typed name to what the sign-in font can draw (letters, digits, a few symbols), at most 20 long.
 std::string clean_mechanic_name(const std::string& s);
+
+// Titles (Fett: never take one away): every title earned stays. The one on the sign-in screen is the player's pick,
+// else the most special earned (rare drops like "The Car Whisperer" first), the newest among equals.
+int title_rank(const std::string& title);
+std::string title_on_show(const Mechanic& m);
 
 }  // namespace gh
