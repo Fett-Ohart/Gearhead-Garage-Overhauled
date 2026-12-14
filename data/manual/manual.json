@@ -1822,7 +1822,7 @@
    ],
    "depth": [
     "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
-    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
+    "When the job is done the bay door rolls up and the customer drives off in one of three send-offs. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
