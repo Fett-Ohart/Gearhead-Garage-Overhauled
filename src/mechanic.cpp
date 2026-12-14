@@ -216,6 +216,7 @@ json Mechanic::to_json() const {
             if (l.bay_chrome) lj["bay_chrome"] = true;
             if (l.glow >= 0) lj["glow"] = l.glow;
             if (l.stripe >= 0) lj["stripe"] = l.stripe;
+            if (l.inside >= 0) lj["inside"] = l.inside;
             j["cars"].back()["look"] = lj;
         }
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
@@ -344,6 +345,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     o.look.bay_chrome = lj.value("bay_chrome", false);
                     o.look.glow = std::max(-1, lj.value("glow", -1));
                     o.look.stripe = std::max(-1, lj.value("stripe", -1));
+                    o.look.inside = std::max(-1, lj.value("inside", -1));
                 }
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);
