@@ -43,6 +43,7 @@
 #include "shopbays.h"
 #include "calendar.h"
 #include "bills.h"
+#include "crew.h"
 #include "sellpile.h"
 #include "talk.h"
 #include "trades.h"
@@ -3219,6 +3220,7 @@ int main(int argc, char** argv) {
             gh::best_stat(*m, "best_job", fee);
         }
         m->job = -1;
+        gh::crew::clear_work(*m, m->bay);  // a hire's job you finished yourself: the whole fee is yours
         ++m->jobs_since_buyer;
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
@@ -3295,6 +3297,7 @@ int main(int argc, char** argv) {
         if (!j) return;
         m->bank(j->car_id).bin = m->job_start_bin;
         m->job = -1;
+        gh::crew::clear_work(*m, m->bay);
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car && c.parked_bay < 0; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -3321,6 +3324,46 @@ int main(int argc, char** argv) {
         sounds.play(ui.click_sound());
         return true;
     };
+    // Shop growth Phase 2: the CREW plate. Who works for you, then each Help Wanted reply to hire or pass on, then
+    // the trade magazine ad. (The office computer's Help Wanted program takes this over later.)
+    auto crew_office = [&](gh::Mechanic& m) {
+        const int day = gh::cal::day(m);
+        const auto hires = gh::crew::crew(m);
+        const auto ads = gh::crew::ads(m);
+        std::string roster;
+        for (const gh::Staff* s : hires) {
+            const int days = std::max(0, day - s->hired_day);
+            roster += (roster.empty() ? "" : "\n") + s->name + ", " + gh::crew::rank_name(s->rank) + ", Bay " + std::to_string(s->bay + 1) +
+                      ": " + std::to_string(s->jobs) + (s->jobs == 1 ? " job, " : " jobs, ") +
+                      std::to_string(int(std::lround(s->share * 100))) + "% of each fee. " + gh::staff::skill_hint(*s, days);
+        }
+        if (roster.empty())
+            roster = m.bays < 2 ? "A one-bay shop is just you. Build a second bay to take on a hire."
+                                : "Nobody works for you yet. Your Help Wanted ad runs in the local paper and replies come in once a week.";
+        else if (ads.empty())
+            roster += "\nNo new replies to your Help Wanted ad this week.";
+        roster += "\nRight-click a hire's bay plate to let them go.";
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", roster));
+        if (m.bays < 2) return;
+        const bool full = int(hires.size()) >= gh::crew::max_crew(m);
+        for (const auto& a : ads) {
+            const int ask = int(std::lround(a.ask * 100)), fair = int(std::lround(gh::crew::fair_share(a.who.rank) * 100));
+            std::string t = a.who.name + ", " + gh::crew::rank_name(a.who.rank) + (a.source == "magazine" ? ", from the trade magazine" : a.source == "word" ? ", heard about the shop from a customer" : "") +
+                            ".\nAsks " + std::to_string(ask) + "% of each fee" + (ask > fair + 10 ? " (far more than the usual " + std::to_string(fair) + "%)" : "") + ".";
+            if (!a.who.traits.empty()) {
+                t += " Says they're ";
+                for (size_t i = 0; i < a.who.traits.size(); ++i) t += (i ? " and " : "") + a.who.traits[i];
+                t += ".";
+            }
+            if (full) { t += "\nEvery bay has someone in it."; show(gh::Dialog::message(gh::Dialog::Style::game, "Help Wanted", t)); }
+            else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", t + "\nHire them?", "crewhire:" + a.who.id));
+        }
+        const bool mag = m.crew.is_object() && m.crew.value("magazine", false);
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted",
+             mag ? "Your ad is also in the trade magazine ($" + money(gh::crew::kMagazineCost) + " a week). Keep it running?"
+                 : "Run your ad in the trade magazine too? $" + money(gh::crew::kMagazineCost) + " a week; people with more years behind them read it.",
+             mag ? "crewmag:keep" : "crewmag:start"));
+    };
     // The bay plates along the top of the Workshop view (Enhanced): one per bay, then "+ Bay" while the shop can
     // grow. bay -1 is the build plate. Empty when the shop has one bay and can't grow (Original, Sandbox).
     struct BayPlate { SDL_FRect r; int bay; };
@@ -3336,6 +3379,7 @@ int main(int argc, char** argv) {
         const int plates = n + (grow ? 1 : 0);
         float x = float(v.x) + 4;  // under the "Use arrow keys" strip, clear of ASSEMBLED and the dyno badge on the right
         for (int b = 0; b < plates; ++b, x += w + gap) out.push_back({SDL_FRect{x, float(v.y) + 24, w, h}, b < n ? b : -1});
+        if (n > 1 || !gh::crew::crew(*m).empty()) out.push_back({SDL_FRect{x, float(v.y) + 24, w, h}, -2});  // CREW: hires and Help Wanted
         return out;
     };
     auto bay_plate_click = [&](float x, float y) {
@@ -3345,6 +3389,7 @@ int main(int argc, char** argv) {
             if (x < p.r.x || x >= p.r.x + p.r.w || y < p.r.y || y >= p.r.y + p.r.h) continue;
             if (p.bay >= 0) { switch_bay(p.bay); return true; }
             sounds.play(ui.click_sound());
+            if (p.bay == -2) { crew_office(*m); return true; }
             const int price = gh::bays::build_price(m->bays), rank = gh::bays::build_rank(m->bays);
             const std::string what = "Bay " + std::to_string(m->bays + 1);
             if (m->skill < rank)
@@ -3356,6 +3401,20 @@ int main(int argc, char** argv) {
             else
                 show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shop Plans",
                      "Build " + what + " onto the garage for $" + money(float(price)) + "?\nEach bay holds its own car and job.", "buildbay"));
+            return true;
+        }
+        return false;
+    };
+    // Right-click a hire's bay plate: let them go (their job in that bay stays for you).
+    auto bay_plate_right = [&](SDL_FPoint p) {
+        gh::Mechanic* m = mech();
+        if (!m) return false;
+        for (const auto& pl : bay_plates()) {
+            if (p.x < pl.r.x || p.x >= pl.r.x + pl.r.w || p.y < pl.r.y || p.y >= pl.r.y + pl.r.h || pl.bay < 0) continue;
+            const gh::Staff* s = gh::crew::in_bay(*m, pl.bay);
+            if (!s) return false;
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Let " + s->name + " go? Whatever is in Bay " + std::to_string(pl.bay + 1) + " waits for you.",
+                                     "crewfire:" + s->id));
             return true;
         }
         return false;
@@ -6714,6 +6773,37 @@ int main(int argc, char** argv) {
             }
         }
         if (purpose == "gameover") act("goto:signin");  // Owner mode went under (G24): back to the sign-in screen
+        if (purpose.rfind("crew", 0) == 0 && mech()) {  // shop growth Phase 2: hiring, raises, letting go, the magazine ad
+            gh::Mechanic* m = mech();
+            const auto colon = purpose.find(':');
+            const std::string kind = purpose.substr(0, colon), arg = colon == std::string::npos ? "" : purpose.substr(colon + 1);
+            if (kind == "crewhire" && button == "yes") {
+                const auto ads = gh::crew::ads(*m);
+                for (size_t k = 0; k < ads.size(); ++k)
+                    if (ads[k].who.id == arg) {
+                        const std::string name = ads[k].who.name;
+                        if (gh::crew::hire(*m, k, gh::cal::day(*m))) {
+                            gh::add_stat(*m, "crew_hired");
+                            const gh::Staff& s = m->staff.back();
+                            show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", name + " starts in Bay " + std::to_string(s.bay + 1) +
+                                 ". When that bay is free they bring in a customer's car and work it while you're busy elsewhere. Story customers always wait for you."));
+                        } else show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", "Every bay has someone in it."));
+                        break;
+                    }
+            }
+            if (kind == "crewraise")
+                for (auto& s : m->staff)
+                    if (s.id == arg) {
+                        if (button == "yes") { s.share = std::max(s.share, gh::crew::fair_share(s.rank)); s.loyalty = std::min(1.0f, s.loyalty + 0.1f); }
+                        else s.loyalty = std::max(0.0f, s.loyalty - 0.15f);
+                    }
+            if (kind == "crewfire" && button == "yes") gh::crew::fire(*m, arg);
+            if (kind == "crewmag") {
+                if (!m->crew.is_object()) m->crew = nlohmann::json::object();
+                m->crew["magazine"] = button == "yes";
+            }
+            save_mech_raw();
+        }
         if (purpose == "buildbay" && button == "yes" && mech()) {  // shop growth: another bay (G1)
             gh::Mechanic* m = mech();
             const int price = gh::bays::build_price(m->bays);
@@ -8450,7 +8540,7 @@ int main(int argc, char** argv) {
 
 
     // Tool helper (tools/manual_parts.py, Shop Manual L2): a turning picture of every Parts Glossary part, each a strip
-    // of gh::kGlossaryFrames square frames on the Workshop grey, drawn from the first official vehicle
+    // of gh::kGlossaryFrames square frames on the Workshop gray, drawn from the first official vehicle
     // that has the part (the glossary's own order), saved as <dir>/<slug>.png; then the game quits.
     if (!opt.part_sheets.empty() && r3d.ok()) {
         constexpr int S = 96, F = gh::kGlossaryFrames;
@@ -8507,8 +8597,8 @@ int main(int argc, char** argv) {
                     std::copy(std::begin(red), std::end(red), std::begin(it.paint));
                     it.show_open = true;
                     it.hidden_nodes = &hid;
-                    const float grey[4] = {0.30f, 0.29f, 0.30f, 1};  // the Workshop's own grey: dark parts still show
-                    SDL_Texture* shot = r3d.draw(S, S, bc, {it}, grey, nullptr);
+                    const float gray[4] = {0.30f, 0.29f, 0.30f, 1};  // the Workshop's own gray: dark parts still show
+                    SDL_Texture* shot = r3d.draw(S, S, bc, {it}, gray, nullptr);
                     SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, S, S) : nullptr;
                     ok = false;
                     if (frame) {
@@ -8661,6 +8751,150 @@ int main(int argc, char** argv) {
     gh::cal::on_new_day([&](gh::Mechanic& m, int d) {
         if (&m != mech() || !settings.updated()) return;
         bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
+    });
+    // Shop growth Phase 2 (crew.h): hired mechanics. Their news waits and comes as one "Shop Floor" box at a calm
+    // moment, so a hire finishing a job never pops up in the middle of your own work.
+    std::vector<std::string> crew_news;
+    Uint64 crew_news_at = 0;
+    int crew_secs = 0;             // work-time seconds not yet given to the hires
+    std::map<int, int> crew_idle;  // bay -> seconds a hire has stood there without a job
+    auto crew_winter = [&] { const int mo = current_month(); return mo == 12 || mo == 1 || mo == 2; };
+    // A plain random customer job for a hire (no story, special or one-off customer: those wait for you), its car
+    // parked on the hire's bay floor.
+    auto crew_job_for = [&](gh::Mechanic& m, int bay, const gh::Staff& who) {
+        if (bay < 0 || bay >= m.bays || bay == m.bay) return false;
+        std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, std::min(who.rank, m.skill), true, current_month() == 12);
+        pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
+            return !gh::vehicle_open(*ci, m) || !gh::vehicle_in_season(*ci, current_month()) || ci->id == gh::kSantaCarId; }), pool.end());
+        for (int tries = 0; tries < 6 && !pool.empty(); ++tries) {
+            const gh::CarInfo* ci = gh::pick_vehicle(pool, SDL_randf(), SDL_randf());
+            gh::CarDef def;
+            std::string err;
+            if (!ci || !gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
+            gh::JobTuning tune{std::min(who.rank, 4), true, true, true, false};
+            auto job = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+            if (!job) continue;
+            gh::Auto a(def);
+            gh::setup_job_car(*job, a);
+            gh::OwnedCar c;
+            c.car_id = job->car_id;
+            c.job_car = true;
+            c.parked_bay = bay;
+            c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint({}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
+            for (const auto& f : a.fitted()) c.parts.push_back({f.id, job->car_id, f.condition, f.wiggle, true, 0});
+            c.kit = gh::has_kit(def);
+            m.cars.push_back(c);
+            { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); std::filesystem::remove(gh::u8path(paint_path(c) + ".finish.png"), ec); }
+            if (int(m.bay_jobs.size()) < m.bays) m.bay_jobs.resize(size_t(m.bays));
+            gh::BayJob bj;
+            bj.job = gh::kRandomJobId;
+            bj.random_job = gh::job_to_json(*job);
+            bj.start_time = m.work_time;
+            bj.start_bin = m.bank(job->car_id).bin;
+            m.bay_jobs[size_t(bay)] = std::move(bj);
+            gh::crew::start_work(m, bay, job->fee);
+            return true;
+        }
+        return false;
+    };
+    // The hire's job is done: their share, the rest yours, the car goes home.
+    auto crew_job_done = [&](gh::Mechanic& m, int bay) {
+        if (bay < 0 || bay >= int(m.bay_jobs.size())) return;
+        gh::BayJob& bj = m.bay_jobs[size_t(bay)];
+        const auto job = bj.job == gh::kRandomJobId && bj.random_job.is_object() ? gh::job_from_json(bj.random_job) : std::nullopt;
+        float fee = job ? job->fee : gh::crew::work(m, bay).fee;
+        const gh::crew::Paid p = gh::crew::job_paid(m, bay, fee);
+        float yours = p.yours;
+        gh::bills::on_fee(m, yours);
+        m.cash += yours;
+        gh::add_stat(m, "earned", yours);
+        gh::add_stat(m, "crew_jobs");
+        if (job) m.bank(job->car_id).bin = bj.start_bin;
+        m.cars.erase(std::remove_if(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return c.job_car && c.parked_bay == bay; }), m.cars.end());
+        bj = {};
+        const gh::CarInfo* ci = job ? gh::find_car(car_infos, job->car_id) : nullptr;
+        crew_news.push_back(p.name + " finished the " + std::string(ci ? ci->name : "job") + " in Bay " + std::to_string(bay + 1) +
+                            ": $" + money(fee) + ", $" + money(p.theirs) + " to them, $" + money(yours) + " to you.");
+        if (p.ranked_up)
+            if (const gh::Staff* s = gh::crew::in_bay(m, bay))
+                crew_news.push_back(s->name + " is " + std::string(std::string(gh::crew::rank_name(s->rank)).front() == 'E' ? "an " : "a ") +
+                                    gh::crew::rank_name(s->rank) + " now.");
+        if (p.asks_raise)
+            if (const gh::Staff* s = gh::crew::in_bay(m, bay)) {
+                const int fair = int(std::lround(gh::crew::fair_share(s->rank) * 100));
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "A Word",
+                     s->name + " asks for a raise to " + std::to_string(fair) + "% of each fee, what a " + gh::crew::rank_name(s->rank) +
+                     " gets elsewhere. Say yes?", "crewraise:" + s->id));
+            }
+        if (!m.sandbox && bill_events) bill_events(m, gh::bills::settle(m));
+    };
+    // One second on the shop floor (Enhanced, not Sandbox or practice).
+    auto crew_second = [&](gh::Mechanic& m) {
+        gh::crew::fit_bays(m);
+        if (gh::crew::crew(m).empty()) return;
+        for (gh::Staff* s : gh::crew::crew(m)) {
+            const int b = s->bay;
+            if (b < 0 || b >= m.bays || b == m.bay) continue;
+            if (gh::crew::work(m, b).bay >= 0) continue;
+            const gh::bays::Info bi = gh::bays::info(m, b);
+            if (bi.car_id >= 0 || bi.job_id >= 0) { crew_idle[b] = 0; continue; }  // something of yours is parked there
+            if (++crew_idle[b] >= 45) { crew_idle[b] = 0; crew_job_for(m, b, *s); }
+        }
+        for (const auto& st : gh::crew::tick(m, m.bay, [] { return SDL_randf(); })) {
+            const gh::Staff* s = gh::crew::in_bay(m, st.bay);
+            if (st.botched) {
+                m.cash -= st.botch_cost;
+                gh::add_stat(m, "spent", st.botch_cost);
+                crew_news.push_back((s ? s->name : std::string("Your hire")) + " slipped up in Bay " + std::to_string(st.bay + 1) +
+                                    " and had to redo part of the job. A new part cost $" + money(st.botch_cost) + ".");
+            } else {
+                crew_job_done(m, st.bay);
+            }
+        }
+        if (!crew_news.empty() && !dlg.open() && !menu.open() && !shop.ratchet_on() && !job_showcase_until &&
+            SDL_GetTicks() >= crew_news_at) {
+            std::string t;
+            for (const auto& n : crew_news) t += (t.empty() ? "" : "\n") + n;
+            crew_news.clear();
+            crew_news_at = SDL_GetTicks() + 60000;
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Floor", t));
+            save_mech_raw();
+        }
+    };
+    gh::cal::on_new_week([&](gh::Mechanic& m, int d) {
+        if (&m != mech() || !settings.updated()) return;
+        const bool magazine = m.crew.is_object() && m.crew.value("magazine", false);
+        if (magazine) { m.cash -= gh::crew::kMagazineCost; gh::add_stat(m, "spent", gh::crew::kMagazineCost); }
+        // Word of mouth (P5) grows with the jobs you've done.
+        const float rating = std::min(1.0f, float(m.completed_job_count()) / 60.0f);
+        std::vector<gh::crew::OwnPerson> own;
+        for (const auto& stem : gh::own_people_files(people_dir)) {
+            gh::PersonLook pl;
+            std::string err;
+            if (gh::load_own_person(people_dir, stem, pl, err) && gh::person_in_crew(pl)) own.push_back({stem, gh::person_name(pl)});
+        }
+        const size_t before = gh::crew::ads(m).size();
+        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own);
+        const size_t now_ads = gh::crew::ads(m).size();
+        int fresh = 0;
+        for (const auto& a : gh::crew::ads(m)) fresh += a.until == d + 10;
+        (void)before; (void)now_ads;
+        if (fresh > 0) crew_news.push_back("Help Wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + " to your ad. Click CREW over the view.");
+        for (const auto& id : gh::crew::weekly(m, d, [] { return SDL_randf(); }))
+            for (const auto& s : m.staff)
+                if (s.id == id) {
+                    crew_news.push_back(s.name + " has handed in their notice. They're moving on to open a place of their own.");
+                    gh::crew::leave(m, id, "moved on", d);
+                    break;
+                }
+        for (const auto& id : gh::crew::retiring(m, d))
+            for (const auto& s : m.staff)
+                if (s.id == id) {
+                    crew_news.push_back(s.name + " is retiring after " + std::to_string(s.jobs) + " jobs. Their picture goes up on the bay wall.");
+                    gh::add_stat(m, "crew_retired");
+                    gh::crew::leave(m, id, "retired", d);
+                    break;
+                }
     });
     auto run_shortcut = [&](const std::string& id) {
         const bool ws = ui.current_name() == "workshop";
@@ -8994,9 +9228,12 @@ int main(int argc, char** argv) {
             while (time_ms >= 1000) {
                 time_ms -= 1000;
                 ++m->work_time;
+                ++crew_secs;
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
             if (settings.updated() && !m->sandbox && !in_practice) gh::cal::tick(*m);  // shop growth: bills and holidays run on game days
+            for (; crew_secs > 0; --crew_secs)  // hires at work, one step per second of work time
+                if (settings.updated() && !m->sandbox && !in_practice) crew_second(*m);
         }
         // Enhanced: the customer phones mid-job with one more wish (D3), once per job.
         if (talk_on() && !dlg.open() && !menu.open() && random_job && car_state && car_def.id == random_job->car_id &&
@@ -9223,6 +9460,7 @@ int main(int argc, char** argv) {
                     } else if (ev.button.button == SDL_BUTTON_RIGHT && drag_held) {  // Drag Lock: right-click lets go
                         drag_row = -1;
                         drag_held = false;
+                    } else if (ev.button.button == SDL_BUTTON_RIGHT && !dlg.open() && !menu.open() && bay_plate_right(to_view(ev.button.x, ev.button.y))) {
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = !menu.open() && !manual.is_open() && mouse_camera() && in_view3d(to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_MIDDLE && !menu.open() && !dlg.open() &&
@@ -10802,7 +11040,7 @@ int main(int argc, char** argv) {
                 set_rgba(cur || hot ? card_edge : SDL_Color{120, 120, 120, 255}, 255);
                 rect_at(ren, draw, pl.r);
                 if (cur) { SDL_FRect in{pl.r.x + 1, pl.r.y + 1, pl.r.w - 2, pl.r.h - 2}; rect_at(ren, draw, in); }  // the bay you're in: a double gold edge
-                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : "ADD BAY";
+                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : pl.bay == -2 ? "CREW" : "ADD BAY";
                 const float tx = pl.r.x + (pl.r.w - float(font_tiny.width(t))) / 2 - (pl.bay >= 0 ? 4 : 0);
                 font_tiny.draw(draw, t, tx, pl.r.y + std::floor((pl.r.h - float(font_tiny.height())) / 2));
                 if (pl.bay >= 0) {  // the bay's state: gray empty, yellow working, green done, red late
@@ -10811,6 +11049,11 @@ int main(int argc, char** argv) {
                                       : st == gh::bays::State::late ? SDL_Color{220, 50, 40, 255} : SDL_Color{240, 200, 40, 255};
                     set_rgba(c, 255);
                     SDL_FRect dot{pl.r.x + pl.r.w - 11, pl.r.y + pl.r.h / 2 - 3, 6, 6};
+                    fill_at(ren, draw, dot);
+                }
+                if (pl.bay == -2 && !gh::crew::ads(*m).empty()) {  // Help Wanted replies waiting: a gold dot
+                    set_rgba(card_edge, 255);
+                    SDL_FRect dot{pl.r.x + pl.r.w - 9, pl.r.y + 3, 5, 5};
                     fill_at(ren, draw, dot);
                 }
             }

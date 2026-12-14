@@ -2151,6 +2151,30 @@
    }
   },
   {
+   "id": "crew",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Hired Crew",
+   "basics": [
+    "With two or more bays you can hire help: click CREW over the view."
+   ],
+   "depth": [
+    "Ad replies come weekly. Some weeks nobody answers; some ask far too much. A trade magazine ad finds better people.",
+    "A hire works their bay while you're elsewhere, on regular customers only, for a share of each fee.",
+    "Right-click a hire's bay plate to let them go."
+   ],
+   "see": [
+    "shop_bays",
+    "bills"
+   ],
+   "words": [
+    "crew",
+    "hire",
+    "help wanted",
+    "mechanic"
+   ]
+  },
+  {
    "id": "bills",
    "tab": "jobs",
    "section": "Jobs",
@@ -2284,6 +2308,8 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
+  "Hired crew": "crew",
+  "Trades": "trades",
   "Trades": "trades",
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",

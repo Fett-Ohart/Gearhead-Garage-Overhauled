@@ -1,6 +1,6 @@
 """Shop Manual L2: the turning picture of every Parts Glossary part.
 
-Plays the real game (under xvfb in the cloud) with --part-sheets, which draws each glossary part alone on the Workshop grey, turning once over gh::kGlossaryFrames frames, from the first official vehicle that has it.
+Plays the real game (under xvfb in the cloud) with --part-sheets, which draws each glossary part alone on the Workshop gray, turning once over gh::kGlossaryFrames frames, from the first official vehicle that has it.
 The strips are then made small (64 px frames, 64 colors) and written to data/manual/parts/<slug>.png; the game's
 Manual shows them beside the glossary rows. Run again after vehicles or parts change:
 
