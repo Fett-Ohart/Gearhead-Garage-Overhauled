@@ -275,7 +275,7 @@
    "depth": [
     "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
     "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colors, Ask Again, Tooltips and Holiday Events."
+    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colors, Ask Again, Tooltips, Holiday Events, Attach Glow and Job Timers."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -376,7 +376,9 @@
    "depth": [
     "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
     "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
+    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
+    "Attach Glow On: while you drag a part from the Parts Bin, its spot on the vehicle glows, gold when it can go on now, pale blue when something is missing or in the way.",
+    "Job Timers: Relaxed gives deadlines half as long again and a slower auction. Off: no deadlines or rush jobs. Owner mode always plays Normal."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
@@ -390,7 +392,11 @@
     "color blind",
     "text size",
     "pause",
-    "tooltips"
+    "tooltips",
+    "attach glow",
+    "job timers",
+    "deadline",
+    "relaxed"
    ]
   },
   {
@@ -1769,7 +1775,7 @@
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
-    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
    ],
    "see": [
     "jobs_basics",
@@ -2195,6 +2201,8 @@
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
-  "Owner mode": "bills"
+  "Owner mode": "bills",
+  "Attach Glow": "comfort",
+  "Job Timers": "comfort"
  }
 }

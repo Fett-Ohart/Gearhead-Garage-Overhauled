@@ -32,7 +32,7 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 13.1f;  // settings page lines (27 rows fit the panel)
+constexpr float kRowLine = 12.2f;  // settings page lines (29 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -47,7 +47,7 @@ const Line kLines[] = {
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Text Size"}, {"colors", "Condition Colors"}, {"ask", "Ask Again"},
-    {"tips", "Tooltips"}, {"holidays", "Holiday Events"},
+    {"tips", "Tooltips"}, {"holidays", "Holiday Events"}, {"glow", "Attach Glow"}, {"timers", "Job Timers"},
 };
 
 // The Style Options page (from the Settings row): the UI style and its extras, with a preview picture.
@@ -304,6 +304,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
+    if (row == "glow") return s.attach_glow ? "On" : "Off";
+    if (row == "timers") return s.job_timers == "relaxed" ? "Relaxed" : s.job_timers == "off" ? "Off" : "Normal";
     return {};
 }
 
@@ -417,6 +419,12 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         static const char* order[] = {"full", "lines", "off"};
         int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
         s.holidays = order[(at + (dir > 0 ? 1 : 2)) % 3];
+    } else if (row == "glow") {
+        s.attach_glow = !s.attach_glow;
+    } else if (row == "timers") {  // Normal, Relaxed, Off
+        static const char* order[] = {"normal", "relaxed", "off"};
+        int at = s.job_timers == "relaxed" ? 1 : s.job_timers == "off" ? 2 : 0;
+        s.job_timers = order[(at + (dir > 0 ? 1 : 2)) % 3];
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();

@@ -53,5 +53,6 @@
 #include "test_sellpile.inc"
 #include "test_yardstock.inc"
 #include "test_spelling.inc"
+#include "test_timers.inc"
 
 int main() { return check::run_all(); }

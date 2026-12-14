@@ -407,7 +407,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             if (fin_map && !look && !(it.tints && it.tints->count(p.node))) fu.finish[0] += 64.f;  // read the finish map (F3)
             fu.finish[1] = p.rubber ? 1.f : 0.f;
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
-            fu.finish[3] = p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
+            fu.finish[3] = it.spot_glow ? 4.f : p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             const NodeMove* mv = nullptr;
             if (it.moves && it.open > 0)

@@ -1204,7 +1204,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     }
 
     // Mood events (B7 rush, D5 mystery, D4 haggle, D3 phone call, D9 bad payer).
-    if (c.mood == "panicked" && !legacy_plain) t["rush"] = true;
+    if (c.mood == "panicked" && !legacy_plain && job_timers() != JobTimers::off) t["rush"] = true;  // a rush needs a clock
     int region = 0;
     {
         int counts[4] = {0, 0, 0, 0};
@@ -1358,7 +1358,7 @@ void mood_deal(const Library& lib, State& st, Job& job, const DressInput& in, co
         }
         return;
     }
-    if (mood == "angry" && !deadline && rnd() < 0.6f) {  // B10: strict on time
+    if (mood == "angry" && !deadline && job_timers() != JobTimers::off && rnd() < 0.6f) {  // B10: strict on time
         Job::Extra e;
         e.kind = Job::Extra::deadline;
         e.minutes = job_minutes(20 + 5 * int(rnd() * 2.999f), in.def);

@@ -63,6 +63,7 @@ public:
         // center xyz, bead radius, outward factor, width factor, on, unused), before node_xf and transform.
         const std::map<std::string, std::array<float, 8>>* deform = nullptr;
         bool soft_glow = false;  // glow parts drawn as a soft, see-through pad (texture alpha = strength; the underglow)
+        bool spot_glow = false;  // Attach Glow (Enhanced): every part drawn see-through in its tint, tint alpha = strength
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light color
