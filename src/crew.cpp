@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
+#include "autocar.h"
 #include "personmaker.h"
 
 namespace gh::crew {
@@ -89,7 +91,7 @@ void set_ads(Mechanic& m, const std::vector<Ad>& a) {
     state(m)["ads"] = arr;
 }
 
-float fair_share(int rank) { return 0.30f + 0.05f * float(std::clamp(rank, 0, 6)); }
+float fair_share(int rank) { return 0.15f + 0.03f * float(std::clamp(rank, 0, 6)); }  // of the fee; the parts are yours to buy
 
 int max_crew(const Mechanic& m) { return std::max(0, m.bays - 1); }
 
@@ -104,7 +106,8 @@ Staff* in_bay(Mechanic& m, int bay) {
     return nullptr;
 }
 
-void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people) {
+void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people,
+                const std::vector<Face>& faces) {
     std::vector<Ad> v;
     for (auto& a : ads(m)) if (a.until >= day) v.push_back(std::move(a));
     set_ads(m, v);
@@ -134,6 +137,24 @@ void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, 
             fresh.push_back({s, "paper"});
         }
     }
+    // Painted faces: never one already met this career (hired, replied, or gone).
+    std::set<std::string> used;
+    for (const auto& st : m.staff) used.insert(st.person);
+    for (const auto& a : v) used.insert(a.who.person);
+    for (const auto& f : former(m)) used.insert(f.person);
+    for (auto& [s, src] : fresh) {
+        if (s.person.rfind("own:", 0) == 0) continue;
+        const bool want = s.rank >= 2;
+        std::vector<const Face*> pick, any;
+        for (const auto& f : faces)
+            if (!used.count(f.id)) { any.push_back(&f); if (f.seasoned == want) pick.push_back(&f); }
+        const auto& from = pick.empty() ? any : pick;
+        if (from.empty()) continue;
+        const Face* f = from[std::min(from.size() - 1, size_t(r01(rnd) * float(from.size())))];
+        s.person = f->id;
+        if (!f->name.empty()) s.name = f->name;
+        used.insert(f->id);
+    }
     for (auto& [s, src] : fresh) {
         Ad ad;
         ad.who = s;
@@ -142,7 +163,7 @@ void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, 
         ad.who.id = "crew_" + std::to_string(next);
         // Fair asks sit near the rank's share; now and then someone asks far too much (P2).
         const float fair = fair_share(s.rank);
-        ad.ask = r01(rnd) < 0.15f ? std::min(0.85f, fair * (1.9f + r01(rnd) * 0.6f)) : std::clamp(fair + (r01(rnd) - 0.5f) * 0.08f, 0.2f, 0.7f);
+        ad.ask = r01(rnd) < 0.15f ? std::min(0.85f, fair * (2.2f + r01(rnd) * 0.8f)) : std::clamp(fair + (r01(rnd) - 0.5f) * 0.05f, 0.1f, 0.5f);
         ad.until = day + 10;
         ad.source = src;
         v.push_back(std::move(ad));
@@ -227,21 +248,37 @@ void set_work(Mechanic& m, const Work& w) {
     state(m)["work"].push_back({{"id", w.id}, {"bay", w.bay}, {"need", w.need}, {"done", w.done}, {"fee", w.fee}, {"redo", w.redo}});
 }
 
-float job_seconds(const Staff& s, float fee) {
-    float t = std::clamp(fee * 0.5f, 300.0f, 2400.0f) * (1.6f - s.skill);
+float job_seconds(const Staff& s, float fee, int parts, int bolts) {
+    // Your own pace is about 10 s a part plus 1.5 s a bolt; a rookie takes nearly twice that, a Mekada a little longer.
+    float t = parts > 0 ? std::clamp((float(parts) * 10.0f + float(bolts) * 1.5f) * (2.0f - s.skill), 60.0f, 2400.0f)
+                        : std::clamp(fee * 0.5f, 300.0f, 2400.0f) * (1.6f - s.skill);
     if (has_trait(s, "fast")) t *= 0.8f;
     if (has_trait(s, "careful")) t *= 1.1f;
     return t;
 }
 
-void start_work(Mechanic& m, int bay, float fee) {
+JobSize job_size(const Job& j, const CarDef& def) {
+    JobSize z;
+    for (const auto& q : j.start) {
+        if (q.type != 0) continue;
+        const PartDef* d = def.part(q.subject);
+        if (!d) continue;
+        ++z.parts;
+        z.bolts += int(d->bolts.size());
+        z.cost += q.condition < 0 ? d->cost_max : repair_cost(*d, q.condition, 0);
+    }
+    return z;
+}
+
+void start_work(Mechanic& m, int bay, float fee, const JobSize& size) {
     Staff* s = in_bay(m, bay);
     if (!s) return;
+    m.cash -= std::max(0.0f, size.cost);
     Work w;
     w.id = s->id;
     w.bay = bay;
     w.fee = fee;
-    w.need = job_seconds(*s, fee);
+    w.need = job_seconds(*s, fee, size.parts, size.bolts);
     set_work(m, w);
 }
 

@@ -19,6 +19,7 @@ from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
 import cabin  # noqa: E402
 import tuner  # noqa: E402
+import service  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -49,6 +50,7 @@ PRICES = {
 }
 PRICES.update(cabin.PRICES)
 PRICES.update(tuner.PRICES)
+PRICES.update(service.PRICES)
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
     PRICES[_w.replace(" Wheel", " Big Brake")] = (45, 320)
@@ -414,6 +416,7 @@ def add_kit(m, g, d):
     brakes(m, g)
     fuel_tank(m, g)
     transmission_oilpan(m, d)
+    service.add(m, g, d)   # oil filter, oil, coolant, plugs, brake pads (service.py)
     perf_brakes(m, g)
     shocks(m, g)  # every car: struts or shocks at each corner (trucks: the lift kit swaps them)
     headers(m, d)
@@ -683,6 +686,9 @@ def bolts_for(m, g, part):
     if part == "Tow Hitch":
         lo, hi = box(["Hitch Receiver"])
         return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    sb = service.bolts(m, part, face, box)
+    if sb is not None:
+        return sb
     if part in tuner.SWAP_OF:   # a copy of the stock part: the stock part's bolt spots
         return bolts_for(m, g, tuner.SWAP_OF[part])
     tb = tuner.bolts(m, part, face, box)
@@ -832,6 +838,7 @@ def add_rules(m, g):
         dep(g["trunk"], "remove", ["Rear Spoiler"])
     tuner.deps(dep, g)
     tuner.swap_deps(dep)
+    service.deps(dep, present)
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     # a swap copy stands where its stock part stood: the same parts before it and after it
@@ -946,7 +953,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     body (no workshop part), parts groups pieces into parts."""
     group(m, {"Left Headlight": "Headlights", "Right Headlight": "Headlights", "Left Turn Signal": "Headlights",
               "Right Turn Signal": "Headlights", "Left Tail Light": "Tail Lights", "Right Tail Light": "Tail Lights",
-              "Front Rub Strip": "Front Bumper", "Rear Rub Strip": "Rear Bumper", "Wiper*": "Windshield"})
+              "Front Rub Strip": "Front Bumper", "Rear Rub Strip": "Rear Bumper", "Wiper*": "Wiper Blades"})
     if parts:
         group(m, parts)
     frame(m, *shell)
