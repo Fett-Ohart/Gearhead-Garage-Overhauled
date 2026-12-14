@@ -236,6 +236,15 @@ json Mechanic::to_json() const {
         if (c.dyno.ran()) j["cars"].back()["dyno"] = dyno_to_json(c.dyno);
         if (c.dyno_runs > 0) j["cars"].back()["dyno_runs"] = c.dyno_runs;
         if (c.dyno_best > 0) j["cars"].back()["dyno_best"] = c.dyno_best;
+        if (!c.log.empty()) {
+            auto& lj = j["cars"].back()["log"] = json::array();
+            for (const auto& e : c.log) lj.push_back({e.day, e.kind, e.text});
+        }
+        if (c.log_snap.set) {
+            const LogSnap& s = c.log_snap;
+            j["cars"].back()["log_snap"] = {{"parts", s.parts}, {"paint", s.paint}, {"paint2", s.paint2}, {"finish", s.finish},
+                                            {"worn", s.worn}, {"frame", s.frame}, {"dyno_best", s.dyno_best}, {"style", s.style}};
+        }
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -431,6 +440,27 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 if (c.contains("dyno")) o.dyno = dyno_from_json(c["dyno"]);
                 o.dyno_runs = std::max(0, c.value("dyno_runs", 0));
                 o.dyno_best = std::clamp(c.value("dyno_best", 0), 0, 5000);
+                if (c.contains("log") && c["log"].is_array())
+                    for (const auto& e : c["log"])
+                        if (e.is_array() && e.size() == 3 && e[0].is_number_integer() && e[1].is_string() && e[2].is_string())
+                            o.log.push_back({std::max(0, e[0].get<int>()), e[1].get<std::string>(), e[2].get<std::string>()});
+                if (c.contains("log_snap") && c["log_snap"].is_object()) {
+                    const json& s = c["log_snap"];
+                    LogSnap& t = o.log_snap;
+                    t.set = true;
+                    if (s.contains("parts") && s["parts"].is_array())
+                        for (const auto& p : s["parts"])
+                            if (p.is_array() && p.size() == 4 && p[0].is_number_integer() && p[1].is_number_integer() &&
+                                p[2].is_number_integer() && p[3].is_number_integer())
+                                t.parts.push_back({p[0].get<int>(), p[1].get<int>(), p[2].get<int>(), p[3].get<int>()});
+                    t.paint = s.value("paint", 0);
+                    t.paint2 = s.value("paint2", -1);
+                    t.finish = s.value("finish", 0);
+                    t.worn = s.value("worn", 0);
+                    t.frame = s.value("frame", -1);
+                    t.dyno_best = s.value("dyno_best", 0);
+                    t.style = s.contains("style") && s["style"].is_string() ? s["style"].get<std::string>() : std::string();
+                }
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));

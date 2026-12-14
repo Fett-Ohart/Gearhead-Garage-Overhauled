@@ -94,7 +94,8 @@
    "sections": [
     "Car Lot",
     "Auction",
-    "Junkyard"
+    "Junkyard",
+    "Logbooks"
    ]
   }
  ],
@@ -205,7 +206,7 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual, K a vehicle's Logbook."
    ],
    "depth": [
     "Change any key on the Keys page in Settings. The new key shows in the tooltips and here in the game.",
@@ -1905,6 +1906,31 @@
    ]
   },
   {
+   "id": "logbook",
+   "tab": "lot",
+   "section": "Car Lot",
+   "title": "Vehicle Logbook",
+   "basics": [
+    "Every vehicle you own keeps a logbook: who owned it before you, how it came to you, and the work you do on it. Press K in the Workshop or the Car Lot to read it."
+   ],
+   "depth": [
+    "New parts, parts fixed up or taken off, tires, paint and a new dyno best go in when the vehicle leaves the Workshop, along with trips to the Auction.",
+    "Resting the pointer on a car in the lot shows its newest entry. Each entry of your own work adds 1% to what buyers and the Auction pay, up to 4% for a full logbook.",
+    "Every logbook has its own page here, under Logbooks."
+   ],
+   "see": [
+    "car_lot",
+    "for_sale"
+   ],
+   "words": [
+    "logbook",
+    "history",
+    "owners",
+    "service",
+    "record"
+   ]
+  },
+  {
    "id": "auction",
    "tab": "lot",
    "section": "Auction",
@@ -2195,6 +2221,7 @@
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
-  "Owner mode": "bills"
+  "Owner mode": "bills",
+  "Vehicle logbook": "logbook"
  }
 }

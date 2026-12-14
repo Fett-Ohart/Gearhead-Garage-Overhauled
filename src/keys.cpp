@@ -29,6 +29,7 @@ const std::vector<KeyAction>& key_actions() {
         {"view_reset", "Start View", SDLK_HOME},
         {"records", "Garage Records", SDLK_R},
         {"manual", "Shop Manual", SDLK_M},
+        {"logbook", "Vehicle Logbook", SDLK_K},  // Enhanced (C4)
         {"bay_prev", "Previous Bay", SDLK_LEFTBRACKET},
         {"bay_next", "Next Bay", SDLK_RIGHTBRACKET},
     };
