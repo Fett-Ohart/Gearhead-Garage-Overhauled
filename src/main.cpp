@@ -30,6 +30,7 @@
 #include "auction.h"
 #include "buyers.h"
 #include "outdoor.h"
+#include "holidaydeco.h"
 #include "people.h"
 #include "storyfaces.h"
 #include "lotlist.h"
@@ -95,6 +96,7 @@
 #include "stance.h"
 #include "workshop.h"
 #include "render3d.h"
+#include "material.h"
 #include "scene.h"
 #include "logfile.h"
 #include "bay.h"
@@ -3069,11 +3071,23 @@ int main(int argc, char** argv) {
     bool job_car_leaving = false;
     // Enhanced (N10): once the Job Complete boxes are closed the bay door rolls up, the finished car starts and
     // drives out into the daylight. A click or a key skips it.
-    constexpr Uint64 kDoorMs = 1100, kRollFrom = 1500, kDriveOutMs = 4300;
+    // Three send-offs, one picked at random each time (variety): 0 honk-honk hop (a bounce on the springs, the
+    // lights flash, two beeps, then it zips out), 1 peel-out (a rev, it squats back, a chirp and away fast),
+    // 2 proud roll (a slow roll out while the camera circles from the side round to behind).
+    constexpr Uint64 kDoorMs = 1100;
+    struct DriveStyle { Uint64 roll_from, total; float yaw0, yaw1, pitch, closer; };
+    static constexpr DriveStyle kDriveStyles[3] = {{2300, 4700, 0.62f, 0.50f, 0.44f, 1.0f},
+                                                   {1700, 3500, 0.10f, 0.10f, 0.13f, 1.0f},
+                                                   {1300, 5600, 1.20f, 0.45f, 0.34f, 1.0f}};
+    int drive_style = 0;
     Uint64 drive_out_at = 0;
     bool drive_out_skip = false;
     std::map<std::string, gh::Mat4> bay_xf;  // the rolling door
-    std::map<std::string, gh::Mat4> drive_xf;  // the wheels turning as it rolls out
+    float drive_cam_from[4] = {0, 0, 0, 0};  // yaw, pitch, distance, field of view
+    float drive_dist_now = 0;
+    gh::Vec3 drive_target_from;  // the view before the drive-out (yaw, pitch, distance), given back after
+    std::map<std::string, gh::Mat4> drive_xf;
+    std::map<std::string, std::array<float, 4>> drive_tints;  // lights flashing  // the wheels turning as it rolls out
     // Each running-gear part of a wheel (tire, rim, hubcap, lugs) and the center of the tire it belongs to.
     auto drive_wheels = [&](float& radius) {
         std::vector<std::pair<std::string, gh::Vec3>> out;
@@ -3123,6 +3137,29 @@ int main(int argc, char** argv) {
     const char* drive_out_test = std::getenv("GH_TEST_DRIVE_OUT");  // test switch: hold the drive-out at this many ms
     auto drive_elapsed = [&]() -> Uint64 {
         return drive_out_test ? Uint64(std::max(0, std::atoi(drive_out_test))) : SDL_GetTicks() - drive_out_at;
+    };
+    // How far the car has rolled toward the door (units) and its body's bounce or squat, for the send-off now.
+    auto drive_pose = [&](float far, gh::Mat4& body) {
+        const DriveStyle& ds = kDriveStyles[drive_style];
+        const float ms = float(drive_elapsed());
+        const float t = std::clamp((ms - float(ds.roll_from)) / float(ds.total - ds.roll_from), 0.0f, 1.0f);
+        body = gh::Mat4{};
+        const float len = car.max.x - car.min.x, h = car.max.y - car.min.y;
+        if (drive_style == 0) {  // two hops on the springs while it beeps, then it zips out
+            const float k = (ms - 1150.0f) / 900.0f;
+            if (k > 0 && k < 1) body = gh::translate({0, std::abs(std::sin(k * 6.2831853f)) * h * 0.05f * (1 - k), 0});
+            return far * t * t;
+        }
+        if (drive_style == 1) {  // revs: squats back on its rear wheels, then launches
+            const float k = (ms - (float(ds.roll_from) - 500.0f)) / 900.0f;
+            if (k > 0 && k < 1) {
+                const float a = -0.035f * std::sin(k * 3.14159f);  // nose up (front is -x)
+                const gh::Vec3 pivot{car.max.x - len * 0.2f, car.min.y, 0};
+                body = gh::translate(pivot) * gh::rotate({0, 0, 1}, a) * gh::translate(pivot * -1.0f);
+            }
+            return far * std::pow(t, 1.6f);
+        }
+        return far * t * t * (3 - 2 * t);  // a slow, proud roll
     };
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
@@ -3180,11 +3217,18 @@ int main(int argc, char** argv) {
                     asked.insert(asked.end(), e.parts.begin(), e.parts.end());
                 }
                 for (const auto& f : car_state->fitted())
-                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) ++p.upgrades;
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) {
+                        if (!gh::talk::holiday_part_theme(d->name).empty()) p.holiday_part = d->name;  // T2: they spot it
+                        else ++p.upgrades;
+                    }
             }
             int decal_asks = 0;
             for (const auto& e : j->extras) decal_asks += e.kind == gh::Job::Extra::decal;
             p.decals = std::max(0, int(m->job_decals.size()) - decal_asks);
+            if (p.decals > 0)
+                for (const auto& jd : m->job_decals)
+                    for (const auto& dd : decal_defs)
+                        if (dd.id == jd[0] && dd.section == "holiday") p.holiday_decal = dd.name;
             const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
             fee = std::round(fee * res.fee_factor);
             talk_thanks = res.text;
@@ -3520,6 +3564,9 @@ int main(int argc, char** argv) {
                 t += ".";
             }
             if (full) { t += "\nEvery bay has someone in it."; show(gh::Dialog::message(gh::Dialog::Style::game, "Help Wanted", t)); }
+            else if (const gh::talk::Person* face = talk_lib.person(a.who.person); face && !face->portraits.empty())  // a painted face
+                show(gh::Dialog::job("Help Wanted", t + "\nHire them?", gh::talk::portrait(*face, a.ask > float(fair + 10) / 100.0f ? "smug" : "happy", pack),
+                                     "", std::to_string(ask) + "%", "crewhire:" + a.who.id, {"yes", "no"}, a.who.name));
             else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", t + "\nHire them?", "crewhire:" + a.who.id));
         }
         const bool mag = m.crew.is_object() && m.crew.value("magazine", false);
@@ -4578,16 +4625,21 @@ int main(int argc, char** argv) {
     constexpr float kYardPileRate = 0.65f;
     struct YardPileOffer { float price = 0; int parts = 0; bool haggled = false; std::string said; };
     YardPileOffer yard_pile;
+    std::string yard_pile_mood = "smug";  // the yard man's face on his offer (faces/people/yardman)
     auto yard_pile_box = [&]() {
-        show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man",
-                                 (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
-                                     std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?",
-                                 "yardpile"));
+        const std::string text = (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
+                                 std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?";
+        if (const gh::talk::Person* who = talk_lib.person("yardman"))
+            show(gh::Dialog::job("The Yard Man", text, gh::talk::portrait(*who, yard_pile_mood, pack), "", "", "yardpile",
+                                 {"yes", "no"}, who->name));
+        else
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man", text, "yardpile"));
     };
     auto yard_pile_start = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
         yard_pile = {};
+        yard_pile_mood = "smug";
         yard_pile.parts = pile_count(false);
         if (yard_pile.parts == 0) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Yard Man", m->sell_pile.empty() ? "Your Sell Pile is empty." :
@@ -4615,11 +4667,14 @@ int main(int argc, char** argv) {
             if (roll < 0.5f) {
                 yard_pile.price = std::round(yard_pile.price * (1.10f + SDL_randf() * 0.05f));
                 yard_pile.said = "Fine. But that's my last word.";
+                yard_pile_mood = "unimpressed";
             } else if (roll < 0.8f) {
                 yard_pile.said = "That's my price, take it or leave it.";
+                yard_pile_mood = "happy";
             } else {
                 yard_pile.price = std::max(1.0f, std::round(yard_pile.price * 0.9f));
                 yard_pile.said = "Now you've gone and annoyed me.";
+                yard_pile_mood = "angry";
             }
             yard_pile_box();
         } else {
@@ -9464,7 +9519,11 @@ int main(int argc, char** argv) {
             if (gh::load_own_person(people_dir, stem, pl, err) && gh::person_in_crew(pl)) own.push_back({stem, gh::person_name(pl)});
         }
         const size_t before = gh::crew::ads(m).size();
-        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own);
+        std::vector<gh::crew::Face> faces;  // the painted crew roster (rare hires come their own way)
+        for (const auto& p : talk_lib.cast)
+            if (p.kind == "crew" && p.has_role("crew") && !p.has_role("rare") && !p.portraits.empty())
+                faces.push_back({p.id, p.name, p.has_role("seasoned")});
+        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own, faces);
         const size_t now_ads = gh::crew::ads(m).size();
         int fresh = 0;
         for (const auto& a : gh::crew::ads(m)) fresh += a.until == d + 10;
@@ -9692,6 +9751,47 @@ int main(int argc, char** argv) {
             finish_once = true;  // tests and Manual pictures: the job on hand is paid now, as if it were done
             finish_job();
         }
+        if (drive_out_at) {  // N10: the camera swings round behind the car, inside the bay, facing the door
+            const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
+            const float cx = (car.min.x + car.max.x) * 0.5f;
+            const float back_wall = cx + (cx - door.x);           // the room is as long behind the car as in front
+            const DriveStyle& ds = kDriveStyles[drive_style];
+            const float ms = float(drive_elapsed());
+            const float orbit = std::clamp((ms - 1000.0f) / float(ds.total - 1000), 0.0f, 1.0f);
+            const float oe = orbit * orbit * (3 - 2 * orbit);
+            // the camera stands inside the bay (walls stay up, the outside only shows through the door): a high back
+            // corner (hop), low at the back wall (peel-out), or walking along the side wall from the door end to the
+            // back corner while it follows the car (proud roll)
+            const float half_z = std::max(3.0f * 64.0f, (car.max.z - car.min.z) * 0.5f + 1.8f * 64.0f);
+            const float ceiling = bay_floor_y + std::max(3.6f * 64.0f, (car.max.y - bay_floor_y) + 1.2f * 64.0f);
+            const float cz = (car.min.z + car.max.z) * 0.5f, mid_y = bay_floor_y + (car.max.y - bay_floor_y) * 0.45f;
+            gh::Vec3 eye, aim{door.x + (cx - door.x) * 0.45f, mid_y, cz};
+            if (drive_style == 0) {
+                eye = {back_wall - 45.0f, ceiling - 45.0f, cz + half_z - 45.0f};
+            } else if (drive_style == 1) {
+                // from the door-end corner, watching the back wheels smoke, then it blasts past toward the door
+                eye = {door.x + 55.0f, bay_floor_y + (car.max.y - bay_floor_y) * 1.2f, cz + half_z - 40.0f};
+                aim = {std::max(door.x + 120.0f, car.max.x - (car.max.x - car.min.x) * 0.3f - drive_dist_now),
+                       bay_floor_y + (car.max.y - bay_floor_y) * 0.35f, cz};
+            } else {
+                const gh::Vec3 a{door.x + 70.0f, bay_floor_y + (car.max.y - bay_floor_y) * 1.5f, cz + half_z - 40.0f};
+                const gh::Vec3 b{back_wall - 45.0f, ceiling - 60.0f, cz + half_z - 50.0f};
+                eye = a + (b - a) * oe;
+                aim = {std::max(door.x - 40.0f, cx - drive_dist_now), mid_y, cz};
+            }
+            const gh::Vec3 dv = eye - aim;
+            const float dist = std::max(40.0f, gh::length(dv));
+            const float yaw = std::atan2(dv.z, dv.x), pitch = std::asin(std::clamp(dv.y / dist, -1.0f, 1.0f));
+            const float room = dist;
+            const float k = std::clamp(ms / 1000.0f, 0.0f, 1.0f);
+            const float e = k * k * (3 - 2 * k);
+            const float dy = std::remainder(yaw - drive_cam_from[0], 6.2831853f);
+            cam.yaw = drive_cam_from[0] + dy * e;
+            cam.pitch = drive_cam_from[1] + (pitch - drive_cam_from[1]) * e;
+            cam.distance = drive_cam_from[2] + (dist - drive_cam_from[2]) * e;
+            cam.target = drive_target_from + (aim - drive_target_from) * e;
+            cam.fov_y = drive_cam_from[3] + (0.98f - drive_cam_from[3]) * e;  // a wider lens inside the small bay
+        }
         if (job_showcase_until) {  // the finished car turns on its own
             const Uint64 now = SDL_GetTicks();
             cam.yaw += 1.2566f * float(now - job_showcase_last) / 1000.0f;
@@ -9726,18 +9826,32 @@ int main(int argc, char** argv) {
                 car_gpu && ((car_state && car_is_workshop) || drive_out_test) && !dyno_bay_on && !in_practice && r3d.ok()) {
                 drive_out_at = now;
                 drive_out_skip = false;
+                drive_style = int(SDL_rand(3));
+                if (const char* ds = std::getenv("GH_TEST_DRIVE_STYLE")) drive_style = std::clamp(std::atoi(ds), 0, 2);
                 drive_wheel_parts = drive_wheels(drive_wheel_r);
+                drive_cam_from[0] = cam.yaw; drive_cam_from[1] = cam.pitch; drive_cam_from[2] = cam.distance; drive_cam_from[3] = cam.fov_y;
+                drive_target_from = cam.target;
                 if (car_state && gh::kind_profile(car_def).engine) {  // it starts up first (campers and trailers are towed out quietly)
                     const std::string own = gh::engine_start_sound(pack, gh::engine_type(car_state->def()), gh::EngineStart::runs,
                                                                    gh::engine_condition(*car_state), unsigned(SDL_rand(1 << 20)));
                     if (!engine_sound_now.empty()) sounds.stop(engine_sound_now);
                     engine_sound_now = own;
                     sounds.play(!own.empty() ? own : "sound/Sound16/misc/carstart.wav");
-                    engine_until = now + kRollFrom;
+                    engine_until = now + kDriveStyles[drive_style].roll_from;
                 }
-                later_sounds.push_back({now + kRollFrom - 200, "sound/Sound16/ambient/cardepart.wav"});
-            } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveOutMs) || ui.current_name() != "workshop") {
+                const Uint64 roll = kDriveStyles[drive_style].roll_from;
+                if (drive_style == 0) {  // beep beep
+                    later_sounds.push_back({now + 1250, "sound/Sound16/job/bepbeep.wav"});
+                    later_sounds.push_back({now + roll - 150, "sound/Sound16/ambient/cardepart.wav"});
+                } else if (drive_style == 1) {
+                    later_sounds.push_back({now + roll - 250, "sound/Sound16/misc/zoom2.wav"});
+                    later_sounds.push_back({now + roll - 100, "sound/Sound16/ambient/cardepart.wav"});
+                } else {
+                    later_sounds.push_back({now + roll - 200, "sound/Sound16/ambient/cardepart.wav"});
+                }
+            } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveStyles[drive_style].total) || ui.current_name() != "workshop") {
                 if (drive_out_at && !engine_sound_now.empty()) { sounds.stop(engine_sound_now); engine_sound_now.clear(); }
+                if (drive_out_at) { cam.yaw = drive_cam_from[0]; cam.pitch = drive_cam_from[1]; cam.distance = drive_cam_from[2]; cam.target = drive_target_from; cam.fov_y = drive_cam_from[3]; }
                 drive_out_at = 0;
                 bay_xf.clear();
                 job_car_leaving = false;
@@ -10487,12 +10601,14 @@ int main(int argc, char** argv) {
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
             gh::Mat4 car_at = car_place;  // N10: the finished car rolling out of the bay (toward -x, its front)
+            float drive_dist = 0;
             if (drive_out_at) {
-                const float t = std::clamp(float(drive_elapsed() - std::min<Uint64>(drive_elapsed(), kRollFrom)) /
-                                           float(kDriveOutMs - kRollFrom), 0.0f, 1.0f);
                 const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
                 const float far = (car.max.x - door.x) + (car.max.x - car.min.x) + 80.0f;
-                car_at = gh::translate({-far * t * t, 0, 0}) * car_place;
+                gh::Mat4 body;
+                drive_dist = drive_pose(far, body);
+                drive_dist_now = drive_dist;
+                car_at = gh::translate({-drive_dist, 0, 0}) * car_place * body;
             }
             items[0].transform = car_at;
             items[0].show_photo_model = show_photo_model;
@@ -10525,17 +10641,28 @@ int main(int argc, char** argv) {
             }
             if (drive_out_at && drive_wheel_r > 1) {  // N10: the wheels roll with the car
                 drive_xf = car_stance.any ? car_stance.node_xf : std::map<std::string, gh::Mat4>{};
-                const float t = std::clamp(float(drive_elapsed() - std::min<Uint64>(drive_elapsed(), kRollFrom)) /
-                                           float(kDriveOutMs - kRollFrom), 0.0f, 1.0f);
-                const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
-                const float far = (car.max.x - door.x) + (car.max.x - car.min.x) + 80.0f;
-                const float turn = far * t * t / drive_wheel_r;
+                const float turn = drive_dist / drive_wheel_r;
                 for (const auto& [node, c] : drive_wheel_parts) {
                     const gh::Mat4 spin = gh::translate(c) * gh::rotate({0, 0, 1}, turn) * gh::translate(c * -1.0f);
                     auto f = drive_xf.find(node);
                     drive_xf[node] = f != drive_xf.end() ? f->second * spin : spin;
                 }
                 items[0].node_xf = &drive_xf;
+            }
+            if (drive_out_at && drive_style == 0) {  // the lights flash with the beeps
+                const float ms = float(drive_elapsed());
+                if ((ms > 1250 && ms < 1400) || (ms > 1550 && ms < 1700)) {
+                    drive_tints = items[0].tints ? *items[0].tints : std::map<std::string, std::array<float, 4>>{};
+                    for (const auto& p : car.parts)
+                        if (gh::part_material(p) == gh::Material::glow) {
+                            std::string n = p.node + " " + p.material;
+                            for (auto& ch : n) ch = char(std::tolower((unsigned char)ch));
+                            const bool front = n.find("head") != std::string::npos || n.find("fog") != std::string::npos ||
+                                               n.find("front") != std::string::npos;
+                            drive_tints[p.node] = front ? std::array<float, 4>{1.0f, 0.98f, 0.82f, 1} : std::array<float, 4>{1.0f, 0.12f, 0.08f, 1};
+                        }
+                    items[0].tints = &drive_tints;
+                }
             }
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];
@@ -10715,12 +10842,15 @@ int main(int argc, char** argv) {
                 }
             }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
-                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev) {
+                static std::string bay_holiday;  // the holiday the room was dressed for
+                const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day);
+                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {
                         return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
                     }, car.min.y);
-                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev) {
+                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
+                        bay_holiday = holiday_now;
                         bay_floor_y = fy;
                         std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
                         if (const gh::Mechanic* pm = mech(); pm && settings.updated()) {  // trades C5: restored chassis first
@@ -10757,7 +10887,11 @@ int main(int argc, char** argv) {
                                     cell.sheets.push_back(gh::dyno_sheet_picture(pm->dyno_wall[i].sheet, unsigned(pm->dyno_wall[i].car_id)));
                         }
                         gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
-                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr);
+                        const gh::talk::When today = gh::talk::When::now();  // the wall calendar: the PC's month, today ringed
+                        const gh::Image calendar = gh::holidaydeco::calendar_image(today.year, today.month, today.day,
+                                                                                   gh::talk::holiday_mode() != gh::talk::HolidayMode::off);
+                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
+                                                 gh::holidaydeco::today(), &calendar);
                         bay_dyno_rev = dyno_bay_rev;
                         bay_gpu = r3d.upload(bay_model);
                     }
@@ -10947,9 +11081,10 @@ int main(int argc, char** argv) {
             }
             if (outdoor && ui.current_name() == "carlot") {
                 const std::string who = mech() ? mech()->name : std::string();
-                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown);
+                const std::string holiday = gh::holidaydeco::today();
+                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown) + "|" + holiday;
                 if (!lotdress_gpu || lotdress_for != key) {
-                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown);
+                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown, holiday);
                     lotdress_gpu = r3d.upload(lotdress_model);
                     lotdress_for = key;
                     gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);
@@ -11258,6 +11393,62 @@ int main(int argc, char** argv) {
             if (SDL_Texture* t = photo_mode && photo_room() ? nullptr : r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 tex_at(ren, draw, t, nullptr, dst);
+                if (drive_out_at && drive_style == 1 && ui.current_name() == "workshop" && !in_yard) {
+                    // N10 peel-out: soft puffs of tire smoke where the back wheels spin as it launches
+                    const float ms = float(drive_elapsed());
+                    const float launch = float(kDriveStyles[1].roll_from) - 300.0f;
+                    std::vector<gh::Vec3> backs;
+                    const float cxm = (car.min.x + car.max.x) * 0.5f;
+                    for (const auto& [node, c] : drive_wheel_parts)
+                        if (c.x > cxm && std::none_of(backs.begin(), backs.end(), [&](const gh::Vec3& b) { return gh::length(b - c) < 5; }))
+                            backs.push_back(c);
+                    const gh::Mat4 vp = gh::perspective(cam.fov_y, float(v3.w) / float(v3.h), std::max(1.0f, cam.distance * 0.02f),
+                                                        cam.distance * 20 + 40000) * gh::look_at(cam.eye(), cam.target, {0, 1, 0});
+                    auto to_screen = [&](gh::Vec3 w, SDL_FPoint& out) {
+                        const float x = vp.at(0, 0) * w.x + vp.at(0, 1) * w.y + vp.at(0, 2) * w.z + vp.at(0, 3);
+                        const float y = vp.at(1, 0) * w.x + vp.at(1, 1) * w.y + vp.at(1, 2) * w.z + vp.at(1, 3);
+                        const float ww = vp.at(3, 0) * w.x + vp.at(3, 1) * w.y + vp.at(3, 2) * w.z + vp.at(3, 3);
+                        if (ww < 1) return false;
+                        const SDL_FRect pc = draw.place({float(v3.x) + (x / ww * 0.5f + 0.5f) * float(v3.w),
+                                                         float(v3.y) + (0.5f - y / ww * 0.5f) * float(v3.h), 0, 0});
+                        out = {pc.x, pc.y};
+                        return true;
+                    };
+                    const SDL_FRect vc = draw.place({float(v3.x), float(v3.y), float(v3.w), float(v3.h)});
+                    SDL_Rect clip{int(vc.x), int(vc.y), int(vc.w), int(vc.h)};
+                    SDL_SetRenderClipRect(ren, &clip);
+                    SDL_BlendMode was_blend;
+                    SDL_GetRenderDrawBlendMode(ren, &was_blend);
+                    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                    for (int i = 0; i < 9; ++i) {  // a puff every 120 ms, each lives 1.2 s
+                        const float born = launch + float(i) * 120.0f, age = (ms - born) / 1200.0f;
+                        if (age <= 0 || age >= 1) continue;
+                        for (size_t wi = 0; wi < backs.size(); ++wi) {
+                            const gh::Vec3 c = car_place.point(backs[wi]);
+                            const float wr = drive_wheel_r;
+                            const float side = (backs[wi].z > (car.min.z + car.max.z) * 0.5f ? 1.0f : -1.0f);
+                            if ((cam.eye().z - c.z) * side < 0) continue;  // drawn over the 3D: only the wheel on the camera's side
+                            const gh::Vec3 at{c.x + 10 + age * 50 + float(i % 3) * 8, c.y - wr * 0.3f + age * wr * 1.6f, c.z + side * (10 + age * 40)};
+                            const float r = wr * (0.3f + age * 0.9f);
+                            SDL_FPoint m, top;
+                            if (!to_screen(at, m) || !to_screen(at + gh::Vec3{0, r, 0}, top)) continue;
+                            const float sr = std::max(2.0f, std::abs(top.y - m.y));
+                            const Uint8 a0 = Uint8(170 * (1 - age) * std::min(1.0f, age * 6));
+                            constexpr int kSeg = 20;
+                            SDL_Vertex v[kSeg + 1];
+                            int idx[kSeg * 3];
+                            v[0] = {m, {0.93f, 0.93f, 0.95f, a0 / 255.0f}, {0, 0}};
+                            for (int k = 0; k < kSeg; ++k) {
+                                const float an = 6.2831853f * float(k) / kSeg;
+                                v[k + 1] = {{m.x + std::cos(an) * sr, m.y + std::sin(an) * sr}, {0.90f, 0.90f, 0.92f, 0.0f}, {0, 0}};
+                                idx[k * 3] = 0; idx[k * 3 + 1] = k + 1; idx[k * 3 + 2] = (k + 1) % kSeg + 1;
+                            }
+                            SDL_RenderGeometry(ren, nullptr, v, kSeg + 1, idx, kSeg * 3);
+                        }
+                    }
+                    SDL_SetRenderDrawBlendMode(ren, was_blend);
+                    SDL_SetRenderClipRect(ren, nullptr);
+                }
                 if (outdoor && ui.current_name() == "auction" && stage_placed_updated && !std::getenv("GH_STAGE_STYLE")) {
                     // The hall: a concrete floor and 3D director's chairs over the painted dirt and chairs (gh::kHallChairs)
                     if (!hall_floor_tex) {

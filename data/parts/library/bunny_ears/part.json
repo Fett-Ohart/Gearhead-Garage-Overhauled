@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "bunny_ears",
+ "name": "Bunny Ears",
+ "tab": "body",
+ "price": [
+  2.0,
+  14.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof",
+ "size": [
+  80.864,
+  7.289,
+  79.6
+ ],
+ "scale": "uniform",
+ "mesh": "$bunny_ears",
+ "id_hint": 179,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}
