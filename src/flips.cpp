@@ -91,7 +91,7 @@ bool start(Mechanic& m, const std::string& staff, float budget, bool full, const
         const float price = buy_price(c.worth_done, s->skill, r01(rnd));
         const float cost = price + c.worth_done * parts_share(full);
         if (price <= 0 || cost > budget) continue;
-        // the deal: what it should bring less what it costs; a rookie's judgement is noisier
+        // the deal: what it should bring less what it costs; a rookie's judgment is noisier
         const float gain = c.worth_done * sale_share(full) - cost;
         fits.push_back({&c, price, gain * (1.0f + (r01(rnd) - 0.5f) * (1.2f - s->skill))});
     }
