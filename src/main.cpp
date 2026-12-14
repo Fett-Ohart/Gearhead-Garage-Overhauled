@@ -5821,13 +5821,18 @@ int main(int argc, char** argv) {
         show(gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Whole Wreck",
                                  "Tow this " + name + " wreck home for $" + money(wreck_price(w)) + "? It still has " +
                                      std::to_string(w.parts.size()) + (w.parts.size() == 1 ? " part" : " parts") +
-                                     ". It goes to your Car Lot, ready to strip.",
+                                     (gh::is_yard_car_id(w.car_id) ? ". It goes to your Truck Yard, ready to strip." : ". It goes to your Car Lot, ready to strip."),
                                  "yardwreck"));
     };
     auto yard_wreck_buy = [&]() {
         gh::Mechanic* m = mech();
         if (!m || yard_pick < 0 || yard_pick >= int(m->wrecks.size())) return;
-        if (lot_full()) { lot_full_msg(); return; }
+        gh::OwnedCar* behind = nullptr;
+        if (gh::is_yard_car_id(m->wrecks[size_t(yard_pick)].car_id)) {  // a semi or trailer wreck goes to the Truck Yard
+            const gh::CarDef* d = pile_def(m->wrecks[size_t(yard_pick)].car_id);
+            if (!d || !ty_room_for(*d, &behind)) { ty_full_msg(); return; }
+        } else if (lot_full()) { lot_full_msg(); return; }
+        const int behind_num = behind ? behind->career_num : 0;
         const gh::YardWreck w = m->wrecks[size_t(yard_pick)];
         const float price = wreck_price(w);
         if (!spend(price)) return;
@@ -5842,6 +5847,9 @@ int main(int argc, char** argv) {
         for (const auto& op : w.parts) c.parts.push_back({op.id, c.car_id, op.condition, op.wiggle, true, 0, op.size, op.wide, op.lib});
         if (const gh::CarDef* d = pile_def(w.car_id)) c.kit = gh::has_kit(*d);
         m->cars.push_back(c);
+        if (behind_num)
+            for (auto& r : m->cars)
+                if (r.career_num == behind_num) { gh::hitch(*m, r, m->cars.back()); break; }
         gh::note_car_bought(*m, c, 1e9f);  // a yard wreck is not an auction win, so no Bargain Hunter
         gh::add_stat(*m, "yard_wrecks");
         m->wrecks.erase(m->wrecks.begin() + yard_pick);
@@ -5852,7 +5860,8 @@ int main(int argc, char** argv) {
         yard_show();
         save_mech_raw();
         sounds.play("sound/Sound16/misc/cashreg.wav");
-        show(gh::Dialog::message(gh::Dialog::Style::game, "Bought", "The yard's tow truck drops it in your Car Lot."));
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Bought", std::string("The yard's tow truck drops it in your ") +
+                                 (gh::is_yard_car_id(w.car_id) ? "Truck Yard." : "Car Lot.")));
     };
     auto yard_pick_wreck = [&](SDL_FPoint p) -> int {  // the wreck under the pointer, nearest first
         const SDL_Rect& v = ui.current().view3d;
@@ -8312,8 +8321,8 @@ int main(int argc, char** argv) {
                 if (settings.updated()) {  // Enhanced: rows of wrecks of any model (yardstock.h)
                     gh::Mechanic* m = mech();
                     std::vector<const gh::CarInfo*> pool;
-                    for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, true))
-                        if (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month())) pool.push_back(ci);
+                    for (const gh::CarInfo& ci : car_infos)  // every vehicle type at any rank (no skill gate: it's scrap); story,
+                        if (gh::vehicle_open(ci, *m) && gh::vehicle_in_season(ci, current_month())) pool.push_back(&ci);  // reward and Heavy Bay locks stay
                     std::vector<int> wanted;  // the models on the lot and in the workshop
                     for (const auto& oc : m->cars) if (!oc.job_car && std::find(wanted.begin(), wanted.end(), oc.car_id) == wanted.end()) wanted.push_back(oc.car_id);
                     if (std::find(wanted.begin(), wanted.end(), car_def.id) == wanted.end()) wanted.push_back(car_def.id);
