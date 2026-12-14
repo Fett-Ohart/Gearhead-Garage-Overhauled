@@ -743,11 +743,12 @@ def sxs(name, engine_sound, s):
     # dash, steering, seats
     m.shell("Dash Shell", (0, 0, 0), [(hx1 + 2, top_f - 2, top_f + 8, W - 9, W - 10, 0.6), (hx1 - 8, top_f - 8, top_f + 10, W - 9, W - 10, 0.6),
                                       (hx1 - 12, top_f - 14, top_f + 4, W - 10, W - 11, 0.6)], (0.18, 0.18, 0.19), region=BODY, part="Dash")
-    m.box("Gauge Face", (hx1 - 11.5, top_f + 4, 18), (0.6, 5, 7), (0.92, 0.92, 0.88), region=BODY, finish=8, part="Dash")
-    _steering_wheel(m, (hx1 - 18, top_f + 10, 18), 15, 32)
-    m.tube("Steering Column Shaft", [(hx1 - 18, top_f + 10, 18), (hx1 - 8, top_f - 4, 18), (xf - 4, G + R + 4, 6)], 2.4, SILVER, part="Steering Column")
-    m.tube("Tie Rod L", [(xf - 6, G + R + 2, 6), (xf - 6, G + R + 2, tf - s["wf"] / 2 - 3)], 1.6, SILVER, part="Tie Rods")
-    m.tube("Tie Rod R", [(xf - 6, G + R + 2, 6), (xf - 6, G + R + 2, -(tf - s["wf"] / 2 - 3))], 1.6, SILVER, part="Tie Rods")
+    m.box("Gauge Face", (hx1 - 11.5, top_f + 4, -18), (0.6, 5, 7), (0.92, 0.92, 0.88), region=BODY, finish=8, part="Dash")
+    # driver on builder -z: the game shows builder +z on the vehicle's right (Left/Right names are swapped at save)
+    _steering_wheel(m, (hx1 - 18, top_f + 10, -18), 15, 32)
+    m.tube("Steering Column Shaft", [(hx1 - 18, top_f + 10, -18), (hx1 - 8, top_f - 4, -18), (xf - 4, G + R + 4, -6)], 2.4, SILVER, part="Steering Column")
+    m.tube("Tie Rod L", [(xf - 6, G + R + 2, -6), (xf - 6, G + R + 2, tf - s["wf"] / 2 - 3)], 1.6, SILVER, part="Tie Rods")
+    m.tube("Tie Rod R", [(xf - 6, G + R + 2, -6), (xf - 6, G + R + 2, -(tf - s["wf"] / 2 - 3))], 1.6, SILVER, part="Tie Rods")
     sx = xr + R + 26  # seat base, front edge further forward
     seat_col = (0.17, 0.17, 0.18)
     if s["seats"] == "bench":

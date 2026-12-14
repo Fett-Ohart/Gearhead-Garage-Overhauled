@@ -86,9 +86,9 @@ TEST(kit_merges_only_when_switched_on) {
     // the parts Fett approved, with real bolt counts
     const gh::PartDef* rad = on.part(60);
     CHECK(rad && rad->name == "Radiator" && rad->region == gh::Region::engine && !rad->custom && rad->bolts.size() == 4);
-    CHECK(rad && rad->remove_dep.size() == 1 && rad->remove_dep[0] == 10);   // behind the cooling fan
+    CHECK(rad && !rad->remove_dep.empty() && rad->remove_dep[0] == 10);   // behind the cooling fan (then the coolant bottle)
     const gh::PartDef* brake = on.part(1060);
-    CHECK(brake && brake->bolts.size() == 2 && brake->remove_dep.size() == 1 && brake->remove_dep[0] == 1002);  // behind the wheel
+    CHECK(brake && brake->bolts.size() == 2 && !brake->remove_dep.empty() && brake->remove_dep[0] == 1002);  // behind the wheel (then the pads)
     CHECK(on.part(166) && on.part(166)->bolts.size() == 1);           // steering wheel nut
     CHECK(on.part(64) && on.part(64)->bolts.empty());                 // plug wires clip on
     CHECK(on.part(73) && on.part(73)->mesh == "$nitro" && on.part(73)->custom);   // the car's own unused nitrous art

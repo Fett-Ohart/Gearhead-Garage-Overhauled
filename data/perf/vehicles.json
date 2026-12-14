@@ -133,6 +133,24 @@
    "looks": 52,
    "comfort": -1
   },
+  "tractor": {
+   "hp": 40,
+   "handling": 24,
+   "looks": 52,
+   "comfort": -1
+  },
+  "garden": {
+   "hp": 12,
+   "handling": 40,
+   "looks": 50,
+   "comfort": -1
+  },
+  "puller": {
+   "hp": 600,
+   "handling": 30,
+   "looks": 70,
+   "comfort": -1
+  },
   "buggy": {
    "hp": 70,
    "handling": 62,
@@ -217,6 +235,27 @@
    "handling": 44,
    "looks": 46,
    "comfort": -1
+  },
+  "bigvalley_4440_1978": {
+   "class": "tractor",
+   "hp": 130,
+   "handling": 26,
+   "looks": 58,
+   "comfort": 52
+  },
+  "bigvalley_7720_2004": {
+   "class": "tractor",
+   "hp": 160,
+   "handling": 30,
+   "looks": 56,
+   "comfort": 62
+  },
+  "bigvalley_8650_1986": {
+   "class": "tractor",
+   "hp": 290,
+   "handling": 16,
+   "looks": 56,
+   "comfort": 58
   },
   "bmw_r1200gs": {
    "class": "bike_big",
@@ -400,6 +439,13 @@
    "looks": 44,
    "comfort": 42
   },
+  "cornbelt_industrial_1958": {
+   "class": "tractor",
+   "hp": 45,
+   "handling": 26,
+   "looks": 44,
+   "comfort": -1
+  },
   "crown_victoria_police": {
    "class": "luxury",
    "hp": 244,
@@ -509,6 +555,13 @@
    "class": "bike_mid",
    "hp": 80,
    "handling": 78,
+   "looks": 72,
+   "comfort": -1
+  },
+  "earls_pulling_tractor": {
+   "class": "puller",
+   "hp": 620,
+   "handling": 28,
    "looks": 72,
    "comfort": -1
   },
@@ -757,6 +810,41 @@
    "looks": 72,
    "comfort": 70
   },
+  "granger_1720_1995": {
+   "class": "tractor",
+   "hp": 75,
+   "handling": 32,
+   "looks": 48,
+   "comfort": -1
+  },
+  "granger_4000_1972": {
+   "class": "tractor",
+   "hp": 55,
+   "handling": 28,
+   "looks": 50,
+   "comfort": -1
+  },
+  "granger_utility_1949": {
+   "class": "tractor",
+   "hp": 27,
+   "handling": 28,
+   "looks": 56,
+   "comfort": -1
+  },
+  "hayfield_orchard_1963": {
+   "class": "tractor",
+   "hp": 38,
+   "handling": 30,
+   "looks": 54,
+   "comfort": -1
+  },
+  "hayfield_twin_1947": {
+   "class": "tractor",
+   "hp": 28,
+   "handling": 22,
+   "looks": 64,
+   "comfort": -1
+  },
   "hd_electra_glide": {
    "class": "bike_big",
    "hp": 68,
@@ -819,6 +907,20 @@
    "handling": 50,
    "looks": 70,
    "comfort": 58
+  },
+  "homestead_garden_1965": {
+   "class": "garden",
+   "hp": 10,
+   "handling": 42,
+   "looks": 52,
+   "comfort": -1
+  },
+  "homestead_rider_1968": {
+   "class": "garden",
+   "hp": 12,
+   "handling": 44,
+   "looks": 48,
+   "comfort": -1
   },
   "honda_accord_2003": {
    "class": "family",
@@ -1001,6 +1103,27 @@
    "handling": 16,
    "looks": 52,
    "comfort": 30
+  },
+  "ironwood_1918": {
+   "class": "tractor",
+   "hp": 20,
+   "handling": 18,
+   "looks": 56,
+   "comfort": -1
+  },
+  "ironwood_1929": {
+   "class": "tractor",
+   "hp": 24,
+   "handling": 20,
+   "looks": 58,
+   "comfort": -1
+  },
+  "ironwood_crawler_1946": {
+   "class": "tractor",
+   "hp": 42,
+   "handling": 16,
+   "looks": 52,
+   "comfort": -1
   },
   "jayco_jay_flight": {
    "class": "camper",
@@ -1205,6 +1328,13 @@
    "looks": 62,
    "comfort": 42
   },
+  "mower_racer": {
+   "class": "garden",
+   "hp": 22,
+   "handling": 52,
+   "looks": 60,
+   "comfort": -1
+  },
   "nissan_altima_2002": {
    "class": "family",
    "hp": 175,
@@ -1303,6 +1433,20 @@
    "looks": 38,
    "comfort": 42
   },
+  "prairie_r_1939": {
+   "class": "tractor",
+   "hp": 30,
+   "handling": 24,
+   "looks": 62,
+   "comfort": -1
+  },
+  "prairie_w9_1956": {
+   "class": "tractor",
+   "hp": 52,
+   "handling": 20,
+   "looks": 58,
+   "comfort": -1
+  },
   "roadtrek_190": {
    "class": "rv",
    "hp": 210,
@@ -1379,6 +1523,20 @@
    "handling": 76,
    "looks": 60,
    "comfort": 44
+  },
+  "sunrise_wd_1952": {
+   "class": "tractor",
+   "hp": 34,
+   "handling": 24,
+   "looks": 60,
+   "comfort": -1
+  },
+  "supermod_puller": {
+   "class": "puller",
+   "hp": 1650,
+   "handling": 22,
+   "looks": 92,
+   "comfort": -1
   },
   "suzuki_drz400sm": {
    "class": "bike_small",

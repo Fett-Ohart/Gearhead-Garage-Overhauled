@@ -83,10 +83,15 @@ int bring_in(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor&
             d = c ? def(c->id) : nullptr;
         }
         if (!d) continue;
-        const bool barn = YardDay(m.yard_day) == YardDay::barn;
+        // L3: an old tractor is always a barn find, and it parks in the back row with the others when there's room
+        const bool tractor = tractor_id(d->id);
+        const bool barn = YardDay(m.yard_day) == YardDay::barn || tractor;
         YardWreck w = make_wreck(*d, rnd, barn);
         if (rnd() < (barn ? kBarnRareOdds : kRareOdds)) add_rare_part(w, *d, rnd);
         w.slot = slot;
+        if (tractor)
+            for (int s = kSlots - 1; s >= kSlots - kPerRow; --s)
+                if (std::none_of(m.wrecks.begin(), m.wrecks.end(), [&](const YardWreck& o) { return o.slot == s; })) { w.slot = s; break; }
         w.arrived = m.yard_stamp;
         m.wrecks.push_back(std::move(w));
         ++n;
