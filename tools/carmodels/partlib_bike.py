@@ -389,7 +389,7 @@ def master_cyl(p):
 def lever(p):
     _, c, _ = frame_of(p)
     pts = [c + np.array(q, float) for q in p["path"]]
-    r = min(p.get("thick", 1) / 2, 0.7)   # the style pass thickens tubes; a lever stays slim
+    r = min(p.get("thick", 1) / 2, 0.4)   # the style pass thickens tubes; a lever stays slim
     P = [(tube([tuple(q) for q in pts], lambda t: r * (1.2 - 0.4 * t), segs=8), ALUM),
          (sphere(tuple(pts[-1]), r * 0.95, segs=10), ALUM)]
     return P, []
