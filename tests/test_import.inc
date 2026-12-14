@@ -20,7 +20,7 @@ TEST(import_obj_and_gltf_fit_the_game) {
     const auto dir = std::filesystem::temp_directory_path() / "gh_import_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
-    {   // a 4 m long box "car" with a bolt, in metres along z (Blender-style)
+    {   // a 4 m long box "car" with a bolt, in meters along z (Blender-style)
         std::ofstream o(dir / "box.obj");
         o << "o $body\nv -1 0 -2\nv 1 0 -2\nv 1 1 -2\nv -1 1 -2\nv -1 0 2\nv 1 0 2\nv 1 1 2\nv -1 1 2\n"
              "f 1 2 3 4\nf 5 6 7 8\nf 1 2 6 5\nf 4 3 7 8\no #block\nv 0 0.2 1\nv 0.3 0.2 1\nv 0 0.5 1\nf 9 10 11\n"
@@ -110,7 +110,7 @@ TEST(import_speced_mustang) {
     gh::Model ours;
     CHECK(gh::load_model(official, "cars/Mustang/Mustang.gltf", ours, err));
     // Same size and place as the converted official Mustang (the 3ds is the source of the .car).
-    // Every piece both have sits in the same place, up to one shift for the whole car (bounding-box centres).
+    // Every piece both have sits in the same place, up to one shift for the whole car (bounding-box centers).
     auto box_centre = [](auto begin, auto end) {
         gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
         for (auto it = begin; it != end; ++it) {

@@ -28,7 +28,7 @@ RANGE = (750, 899)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
 # opens (it adds the "rigs" unlock); kinds "share" sets how often.
 UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
-# factory colours (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
+# factory colors (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
 FACTORY = {
     "rig": [(1969, [6, 3, 24, 26, 0, 15, 2, 9]), (1989, [26, 6, 0, 1, 13, 15, 17, 24]), (9999, [26, 0, 13, 1, 3, 17, 6])],
     "camper": [(1969, [25, 26, 22, 20, 23, 24, 10, 9]), (1989, [26, 25, 12, 9, 17, 13]), (9999, [26, 25, 13, 0])],
@@ -73,6 +73,8 @@ def main(out, gh_remodel, only=()):
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             cj["factory_colors"] = factory_colors(kind, real_name)
+            if kind == "rig":   # factory interior color (L3): black, gray, oxblood or cream cabs
+                cj["interior_color"] = (0, 13, 3, 25)[sum(map(ord, folder)) % 4]
             # tire sizes (stance.h): Stock / Big on every wheel part; Huge only where it isn't silly (off-road teardrop)
             wheel_nodes = {w["node"].lstrip("^") for w in cj.get("wheels", [])}
             for p in cj.get("parts", []):

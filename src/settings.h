@@ -28,7 +28,7 @@ struct Settings {
     bool big_popups = true;          // Enhanced: pop-up boxes wider, as tall as their text, drawn bigger (Style Options)
     bool big_text = false;           // Enhanced: every letter drawn bigger (Text Size: Large), shrunk where room is short
     bool colorblind = false;
-    std::string workshop = "bay";    // bay | grey: the Workshop background in Enhanced (grey = the original plain grey)         // Show Condition colours that do not lean on red and green
+    std::string workshop = "bay";    // bay | gray: the Workshop background in Enhanced (gray = the original plain gray)         // Show Condition colors that do not lean on red and green
     std::string carlot = "updated";  // updated | classic: the Car Lot's look in Enhanced (classic = the original lot)
     std::string auction = "updated"; // updated | classic: the Auction stage's look in Enhanced
     std::string ui_style = "steel";  // Enhanced UI style (pack skins/<id>), or "classic" (the original art)

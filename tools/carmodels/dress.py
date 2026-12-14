@@ -1,15 +1,15 @@
-"""The finishing touches that make a code-made car sit next to the remodelled ("Enhanced") official cars, on every car
+"""The finishing touches that make a code-made car sit next to the remodeled ("Enhanced") official cars, on every car
 through finish_car (kit.py), placed on the finished body by ray casts so each car's own shape is followed:
 
 - glass: the official cars' flat light cyan (their window material, (0.588, 0.863, 0.863), no shine streaks)
-- wheels: each road wheel's whole face as one picture disc over the tyre (side wall with raised lettering, rim lip,
+- wheels: each road wheel's whole face as one picture disc over the tire (side wall with raised lettering, rim lip,
   hubcap / alloy / chrome truck wheel drawn like the official wheel textures); the lug nut bolts sit on top
 - pictures (art.py, Model Creator piece pictures): the make's grille (Ford mesh, Chevy bar, Dodge crosshair, Jeep
   slots, Toyota / Honda bars...), emblems on the badge pieces, clear composite / round headlamps with the amber
-  corner outboard, tail lamps with reflector cells and a reverse section, licence plates with lettering, the model
+  corner outboard, tail lamps with reflector cells and a reverse section, license plates with lettering, the model
   name on the tail, chrome trim with its highlight, door handles with keyholes
-- licence plates front and back (a dark frame and the plate picture), a badge over the back one
-- chrome / dark trim: a moulding along the foot of the side glass and a protective strip along the doors, small
+- license plates front and back (a dark frame and the plate picture), a badge over the back one
+- chrome / dark trim: a molding along the foot of the side glass and a protective strip along the doors, small
   side marker lamps (amber front, red back), door handles where a car has none, grille mesh lightened
 - soften: body side panels get small rounded rims (crisp seams between panels) and a slight crown
 - shut lines (12.32 de-plastic pass): dark gaps where the doors meet the fenders, each other and the quarters, round
@@ -30,11 +30,11 @@ from parts import (BODY, ENGINE, GEAR, GLASSF, LIGHT, PLAIN, GRILLE, CHROME, WHI
                    part_of, part_box, has, rotation, shell)
 from parts import G as G_
 
-OFFICIAL_GLASS = (0.588, 0.863, 0.863)  # the remodelled official cars' window colour (roof01 4 / fwindow / rwindow)
+OFFICIAL_GLASS = (0.588, 0.863, 0.863)  # the remodeled official cars' window color (roof01 4 / fwindow / rwindow)
 PLATE = (0.93, 0.93, 0.88)
 FRAME_DARK = (0.08, 0.08, 0.09)
 TRIM_DARK = (0.16, 0.16, 0.17)
-GREY_PAINT = (0.55, 0.55, 0.58)  # painted pieces (the game paints them the car colour)
+GREY_PAINT = (0.55, 0.55, 0.58)  # painted pieces (the game paints them the car color)
 RED_LENS = (0.98, 0.45, 0.40)
 AMBER_LENS = (0.98, 0.62, 0.20)
 
@@ -108,7 +108,7 @@ def is_glass(p):
 
 def _bad_backing(p, grille_ok=False):
     """Pieces a plate or badge must not sit on: glass, lamps, grilles (a front plate may cover a lower grille),
-    wheels and the spare tyre, exhausts."""
+    wheels and the spare tire, exhausts."""
     if p is None:
         return True
     n = p["name"]
@@ -274,12 +274,12 @@ def side_trim(m, body, g):
         # 12.33: the car's own side trim (depth.SIDE through m.trim_style); without one, the 12.32 trim
         st = getattr(m, "trim_style", None) or dict(belt="chrome", strip="chrome")
         own = any("Side Molding" in p["name"] or "Cladding" in p["name"] for p in m.pieces)
-        # belt moulding: the top edge of the door, under the glass (chrome, or the black rubber seal)
+        # belt molding: the top edge of the door, under the glass (chrome, or the black rubber seal)
         if st.get("belt"):
             _strip(m, body, base + " Belt Trim", x0, x1, hi[1] - 1.1, h=1.2, depth=1.0,
                    color=CHROME if st["belt"] == "chrome" else SEAM, out=0.0, steps=3)
-        # body-side moulding a third of the way up the door: a black rubbing strip (with a thin chrome line on top
-        # for "chrome"), or a body-colour moulding
+        # body-side molding a third of the way up the door: a black rubbing strip (with a thin chrome line on top
+        # for "chrome"), or a body-color molding
         strip = None if own else st.get("strip")
         if not strip:
             continue
@@ -332,7 +332,7 @@ def handles(m, body, g):
 
 
 def grilles(m):
-    """Grille mesh as dark as black hides the Grille finish's bars: lift it to a dark grey so they read."""
+    """Grille mesh as dark as black hides the Grille finish's bars: lift it to a dark gray so they read."""
     for p in m.pieces:
         if p["finish"] == GRILLE and p["region"] == BODY and max(p["color"]) < 0.2:
             p["color"] = [0.36, 0.36, 0.38]
@@ -538,7 +538,7 @@ def wheel_kind(m, g):
 
 
 def wheel_pictures(m, g):
-    """Each road wheel's face as one picture disc over the tyre (side wall lettering, rim, hubcap or alloy), like
+    """Each road wheel's face as one picture disc over the tire (side wall lettering, rim, hubcap or alloy), like
     the official cars' wheel textures; the bolts (lug nuts) stay on top of it."""
     style = wheel_kind(m, g)
     for w in WHEELS + [x.replace(" Wheel", " Sport Wheel") for x in WHEELS]:
@@ -550,7 +550,7 @@ def wheel_pictures(m, g):
         sport = "Sport" in w
         st = "alloy_multi" if sport and style != "alloy_multi" else ("alloy5" if sport else style)
         (x, y, z), (dia, _, wd) = p["pos"], p["size"]
-        inch = int(round(dia / 1.1 / 64 * 39.37 * 0.62))  # rim size from the tyre: about 0.62 of it
+        inch = int(round(dia / 1.1 / 64 * 39.37 * 0.62))  # rim size from the tire: about 0.62 of it
         txt = f"P{205 + 10 * (inch - 15)}/{60 if inch < 17 else 55}R{inch}"
         name = picture(m, f"wheel {st} {inch}", art.wheel(st, 0.62, "GEARHEAD RADIAL" if dia > 50 else "GEARHEAD", txt))
         sgn = 1 if z >= 0 else -1
@@ -566,7 +566,7 @@ def wheel_pictures(m, g):
 def soften(m):
     """Body side panels (painted outlines drawn in the side view): small rounded rims and a slight crown, so doors,
     fenders and quarters read like pressed metal with crisp seams (Model Creator outline edge / crown). 12.32: the rim
-    was up to 2.6 round and the crown 16 degrees, which shaded every panel like a moulded soap bar."""
+    was up to 2.6 round and the crown 16 degrees, which shaded every panel like a molded soap bar."""
     for p in m.pieces:
         if p["shape"] != "Outline" or not p["paint"] or p["region"] != BODY:
             continue
@@ -619,7 +619,7 @@ def dress(m, g):
 # as a dark groove from every side and costs few triangles).
 
 SEAM = (0.035, 0.035, 0.04)
-SEAM_T = 1.2     # the gap's width as seen (units: about 2 cm on the car, what a shadowed panel gap reads as from a few metres)
+SEAM_T = 1.2     # the gap's width as seen (units: about 2 cm on the car, what a shadowed panel gap reads as from a few meters)
 SEAM_SINK = 0.15  # the tube's middle this far under the surface
 
 
@@ -651,7 +651,7 @@ def _outline_x(p):
 
 def shut_lines(m, body, g):
     """The door cuts: a dark line down each edge of each door (both sides), on that door's part, from just over its
-    bottom to just under its top (the belt moulding covers the top edge)."""
+    bottom to just under its top (the belt molding covers the top edge)."""
     doors = [d for d in g.get("doors", []) if d.startswith("Left ")]
     done = []
     for d in doors:

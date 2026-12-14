@@ -4,7 +4,7 @@ TEST(paint_chart) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto c = gh::load_paint_colors(p);
-    CHECK(c.size() == gh::kChartColors + gh::extra_paints().size());  // the original reads 27 colours (0x1b); extras follow
+    CHECK(c.size() == gh::kChartColors + gh::extra_paints().size());  // the original reads 27 colors (0x1b); extras follow
     CHECK(gh::pick_paint(27, 0.0f) == 0);
     CHECK(gh::pick_paint(27, 0.999f) == 26);
     CHECK(gh::pick_paint(27, 1.5f) == 26);
@@ -101,7 +101,7 @@ TEST(paint_worn_finish) {
     gh::PaintTex plain, a, b, c;
     plain.fill(red);
     a.weather(m, red, 0, 7);
-    CHECK(a.img.rgba == plain.img.rgba);  // no wear = the plain colour
+    CHECK(a.img.rgba == plain.img.rgba);  // no wear = the plain color
     auto changed = [&](const gh::PaintTex& t) {
         int n = 0;
         for (size_t i = 0; i < t.img.rgba.size(); i += 4)
@@ -126,12 +126,12 @@ TEST(paint_two_tone) {
     gh::PaintTex t;
     t.fill({0.5f, 0.5f, 0.5f});
     t.fill_band(m, {1, 0, 0}, 0.62f, 1.01f);
-    int red = 0, grey = 0;
+    int red = 0, gray = 0;
     for (size_t i = 0; i < t.img.rgba.size(); i += 4) {
         red += t.img.rgba[i] == 255 && t.img.rgba[i + 1] == 0;
-        grey += t.img.rgba[i] == 128;
+        gray += t.img.rgba[i] == 128;
     }
-    CHECK(red > 300 && grey > red);  // the roof only: most of the texture keeps its colour
+    CHECK(red > 300 && gray > red);  // the roof only: most of the texture keeps its color
     gh::PaintTex all;
     all.fill({0.5f, 0.5f, 0.5f});
     all.fill_band(m, {1, 0, 0}, -0.01f, 1.01f);
@@ -202,7 +202,7 @@ TEST(paint_finish_unlocks_and_costs) {
     CHECK(gh::finish_open(m, gh::kCandy) && gh::finish_open(m, gh::kPrism));
     m.stats["rat_rods"] = 1;
     CHECK(gh::finish_open(m, gh::kPatina));
-    for (int i = 0; i < 27; ++i) m.stats["colour:" + std::to_string(i)] = 1;
+    for (int i = 0; i < 27; ++i) m.stats["color:" + std::to_string(i)] = 1;
     m.stats["graveyard_paint"] = 1;
     gh::award_badges(m, {}, "2026-12-13");
     CHECK(gh::finish_open(m, gh::kShift) && gh::finish_open(m, gh::kGlow));
@@ -279,7 +279,7 @@ TEST(paint_styles_and_masking_tape) {
     for (size_t i = 0; i < mask.size(); ++i)
         if (mask[i]) { ++in_mask; kept += t.img.rgba[i * 4] == 0 && t.img.rgba[i * 4 + 1] == 255; }
     CHECK(in_mask > 0 && kept == in_mask);
-    CHECK(count(t, 255, 0, 0) > 300);  // the rest took the new colour
+    CHECK(count(t, 255, 0, 0) > 300);  // the rest took the new color
 }
 
 #include "carlook.h"
@@ -294,7 +294,7 @@ TEST(paint_extras_part_looks) {
         const gh::LookClass c = gh::look_class(dp, nullptr);
         rims += c == gh::LookClass::rim; glass += c == gh::LookClass::glass;
         strips += c == gh::LookClass::strip; bay += c == gh::LookClass::bay;
-        if (dp.paint || dp.rubber) CHECK(c == gh::LookClass::other);  // paint and tyres are never touched
+        if (dp.paint || dp.rubber) CHECK(c == gh::LookClass::other);  // paint and tires are never touched
     }
     CHECK(rims >= 4 && glass >= 2 && strips >= 1 && bay >= 1);
     const std::vector<gh::Rgb> chart = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
@@ -340,7 +340,7 @@ TEST(paint_extras_part_looks) {
 }
 
 TEST(paint_mixer_badge_and_factory_colours) {
-    // My Colours: saved with the mechanic, at most 12, clamped
+    // My Colors: saved with the mechanic, at most 12, clamped
     gh::Mechanic m;
     m.name = "Mix";
     CHECK(!gh::mixer_open(m));
@@ -355,16 +355,16 @@ TEST(paint_mixer_badge_and_factory_colours) {
     j["my_colors"].push_back("junk");
     auto odd = gh::Mechanic::from_json(j);
     CHECK(odd && odd->my_colors.size() == 12 && odd->my_colors[0][0] == 1.0f && odd->my_colors[0][1] == 0.0f);
-    CHECK(gh::paint_name(gh::kMyColorBase) == "My Colour 1" && gh::paint_name(gh::kMyColorBase + 11) == "My Colour 12");
+    CHECK(gh::paint_name(gh::kMyColorBase) == "My Color 1" && gh::paint_name(gh::kMyColorBase + 11) == "My Color 12");
     CHECK(gh::paint_name(gh::kMyColorBase + 12).empty());
-    CHECK(gh::kChartColors + gh::extra_paints().size() < gh::kMyColorBase);  // the extras never run into My Colours
-    // Badge colours: twenty, each opened by its badge only
+    CHECK(gh::kChartColors + gh::extra_paints().size() < gh::kMyColorBase);  // the extras never run into My Colors
+    // Badge colors: twenty, each opened by its badge only
     int badge_colours = 0;
     gh::Mechanic fresh;
     for (size_t k = 0; k < gh::extra_paints().size(); ++k) {
         const std::string src = gh::extra_paints()[k].source;
         if (src.empty()) continue;
-        if (src.rfind("holiday:", 0) == 0) {  // holiday colours: kept in Mechanic::paints once earned
+        if (src.rfind("holiday:", 0) == 0) {  // holiday colors: kept in Mechanic::paints once earned
             CHECK(!gh::extra_paint_open(fresh, k));
             gh::Mechanic got;
             got.paints = {gh::extra_paints()[k].key};
@@ -384,7 +384,7 @@ TEST(paint_mixer_badge_and_factory_colours) {
     gh::Mechanic sand;
     sand.sandbox = true;
     CHECK(gh::extra_paint_open(sand, 0) && !gh::extra_paint_open(sand, size_t(gh::extra_paint_index("krampus_black") - int(gh::kChartColors))));
-    // Factory colours: every official vehicle has some, all on the chart; the car.json list wins
+    // Factory colors: every official vehicle has some, all on the chart; the car.json list wins
     for (const char* f : {"Mustang", "bronco", "F350", "f150", "torino", "tbird", "fairmont", "escort", "ecoline", "cammod", "cab", "dbuggy",
                           "Indycar", "santa"}) {
         const auto fc = gh::default_factory_colors(f);
@@ -443,7 +443,7 @@ TEST(paint_buyers_with_taste_and_paint_wishes) {
     m.job_finish = 7; m.job_style = 3;
     auto back = gh::Mechanic::from_json(nlohmann::json::parse(m.to_json().dump()));
     CHECK(back && back->cars[0].style == "Racing Stripes" && back->job_finish == 7 && back->job_style == 3);
-    // paint wishes: colour, finish and style must all match; they survive the save
+    // paint wishes: color, finish and style must all match; they survive the save
     gh::Job j;
     gh::Job::Extra e;
     e.kind = gh::Job::Extra::paint;
@@ -459,14 +459,14 @@ TEST(paint_buyers_with_taste_and_paint_wishes) {
 TEST(paint_collection_list) {
     gh::Mechanic m;
     const auto list = gh::paint_collection(m);
-    int finishes = 0, colours = 0, extras = 0, open = 0;
+    int finishes = 0, colors = 0, extras = 0, open = 0;
     for (const auto& u : list) {
-        finishes += u.group == "Finishes"; colours += u.group == "Colours"; extras += u.group == "Extras";
+        finishes += u.group == "Finishes"; colors += u.group == "Colors"; extras += u.group == "Extras";
         open += u.open;
         CHECK(!u.name.empty() && !u.hint.empty());
         CHECK(u.name.find("Krampus") == std::string::npos);  // the secret stays off the list
     }
-    CHECK(finishes == gh::kFinishCount - 1 && colours >= 30 && extras == 4);
+    CHECK(finishes == gh::kFinishCount - 1 && colors >= 30 && extras == 4);
     CHECK(open >= 3);  // metallic, matte, metalflake and satin are open from the start
     gh::Mechanic sand;
     sand.sandbox = true;
@@ -611,7 +611,7 @@ TEST(paint_finish_per_panel) {
     gh::PaintStep plain;
     plain.kind = gh::PaintStep::Kind::parts; plain.c1 = {1, 0, 0}; plain.nodes = {a->node};
     gh::PaintLayers::apply(t, plain, r); L.push(plain, r);
-    CHECK(live.at(au, av) == 8);  // colour only: the chrome stays
+    CHECK(live.at(au, av) == 8);  // color only: the chrome stays
     gh::PaintTex again;
     gh::FinishMap live2;
     gh::PaintReplay r2 = r;
@@ -662,3 +662,90 @@ TEST(paint_mud_on_offroad_arrivals) {
     CHECK(none.img.rgba == plain.img.rgba);  // no mud = untouched
 }
 
+
+TEST(interior_color_dyes_carpet_seats_and_doors) {
+    // L3: an interior color dyes the stock carpet, door panels, headliner and seats; upgrades keep their own look
+    gh::CarDef def;
+    auto part = [&](int id, const char* name, const char* mesh) {
+        gh::PartDef d; d.id = id; d.name = name; d.mesh = mesh; d.region = gh::Region::body;
+        def.parts.push_back(d); def.interior.push_back(mesh);
+    };
+    part(2103, "Carpet", "$int_carpet");
+    part(2112, "Plush Carpet", "$int_plush");
+    part(2105, "Door Panels", "$int_doors");
+    part(2104, "Headliner", "$int_headliner");
+    part(1, "Front Seats", "$fseats");
+    part(2116, "Tuck & Roll Seat Covers", "$int_tuck_roll");
+    part(2106, "Floor Mats", "$int_mats");
+    CHECK(gh::interior_dyed("$int_carpet", &def) && gh::interior_dyed("$int_doors", &def));
+    CHECK(gh::interior_dyed("$int_headliner", &def) && gh::interior_dyed("$fseats", &def));
+    CHECK(!gh::interior_dyed("$int_plush", &def) && !gh::interior_dyed("$int_tuck_roll", &def) && !gh::interior_dyed("$int_mats", &def));
+    CHECK(!gh::interior_dyed("$hood", &def) && !gh::interior_dyed("$int_carpet", nullptr));
+    gh::Model m;
+    for (const char* n : {"$int_carpet", "$int_plush", "$fseats", "$hood"}) { gh::DrawPart dp; dp.node = n; m.parts.push_back(dp); }
+    m.parts[0].texture = 0;   // the carpet's picture: kept, tinted
+    const std::vector<gh::Rgb> chart = {{0.05f, 0.05f, 0.05f}, {0.6f, 0.1f, 0.1f}, {0.8f, 0.75f, 0.6f}};
+    CHECK(gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart).empty());   // stock, no factory color: nothing
+    gh::CarLook l; l.inside = 1;
+    CHECK(l.any());
+    auto looks = gh::build_part_looks(m, &def, l, {1, 1, 1}, chart);
+    CHECK(looks.size() == 4 && looks[0].mode == 1 && looks[0].color[0] > looks[0].color[1]);
+    CHECK(looks[1].mode == 0 && looks[2].mode == 2 && looks[3].mode == 0);
+    def.interior_color = 2;   // the factory color shows while the look is stock
+    looks = gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart);
+    CHECK(looks.size() == 4 && looks[2].mode == 2 && looks[2].color[2] > 0.3f);
+    // saved with the car
+    gh::Mechanic mech;
+    gh::OwnedCar c; c.car_id = 7; c.in_workshop = true; c.look.inside = 13;
+    mech.cars.push_back(c);
+    const auto back = gh::Mechanic::from_json(mech.to_json());
+    CHECK(back && !back->cars.empty() && back->cars[0].look.inside == 13);
+    // a customer's interior color wish is met by the car in the workshop
+    gh::Job job; gh::Job::Extra e; e.kind = gh::Job::Extra::inside; e.a = 13; job.extras.push_back(e);
+    gh::Auto car(def);
+    CHECK(gh::extra_done(e, job, car, mech));
+    mech.cars[0].look.inside = 0;
+    CHECK(!gh::extra_done(e, job, car, mech));
+}
+
+TEST(interior_worn_parts_look_faded) {
+    // G1: inside parts in poor condition come out faded and grimy; good ones and outside parts stay as they are
+    gh::CarDef def;
+    gh::PartDef d; d.id = 2103; d.name = "Carpet"; d.mesh = "$int_carpet"; d.region = gh::Region::body;
+    def.parts.push_back(d); def.interior.push_back(d.mesh);
+    gh::Model m;
+    for (const char* n : {"$int_carpet", "$hood"}) { gh::DrawPart dp; dp.node = n; dp.color[0] = dp.color[1] = dp.color[2] = 0.5f; m.parts.push_back(dp); }
+    m.parts[0].texture = 0;
+    const std::vector<gh::Rgb> chart = {{0.6f, 0.1f, 0.1f}};
+    std::map<std::string, int> worn = {{"$int_carpet", 3}, {"$hood", 0}};
+    CHECK(gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart, &worn).empty());   // fine inside, the hood isn't inside
+    worn["$int_carpet"] = 0;
+    auto looks = gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart, &worn);
+    CHECK(looks.size() == 2 && looks[0].mode == 1 && looks[0].color[0] < 0.7f && looks[0].color[2] < looks[0].color[0]);
+    CHECK(looks[1].mode == 0);
+    gh::CarLook l; l.inside = 0;   // dyed and worn: the dye fades too
+    const auto dyed = gh::build_part_looks(m, &def, l, {1, 1, 1}, chart, nullptr);
+    looks = gh::build_part_looks(m, &def, l, {1, 1, 1}, chart, &worn);
+    CHECK(looks[0].color[0] < dyed[0].color[0]);
+    CHECK(gh::interior_wear(1)[0] > gh::interior_wear(0)[0] && gh::interior_wear(2)[0] == 1.0f);
+}
+
+TEST(interior_dash_lights_glow_at_night) {
+    // L5: gauges and stereos inside glow after dark; the dash and outside parts don't
+    gh::CarDef def;
+    auto part = [&](int id, const char* name, const char* mesh, bool inside) {
+        gh::PartDef d; d.id = id; d.name = name; d.mesh = mesh; d.region = gh::Region::body;
+        def.parts.push_back(d); if (inside) def.interior.push_back(mesh);
+    };
+    part(2100, "Dash", "$int_dash", true);
+    part(2101, "Gauges", "$int_gauges", true);
+    part(2111, "Custom Stereo", "$int_custom_stereo", true);
+    part(5, "Fog Gauges", "$fog", false);
+    gh::Model m;
+    for (const char* n : {"$int_dash", "$int_gauges", "$int_custom_stereo", "$fog"}) { gh::DrawPart dp; dp.node = n; m.parts.push_back(dp); }
+    CHECK(gh::light_dash(m, def) == 2);
+    CHECK(!m.parts[0].glow && m.parts[1].glow && m.parts[2].glow && !m.parts[3].glow);
+    def.interior.clear();
+    gh::Model m2 = m; for (auto& p : m2.parts) p.glow = false;
+    CHECK(gh::light_dash(m2, def) == 0);
+}

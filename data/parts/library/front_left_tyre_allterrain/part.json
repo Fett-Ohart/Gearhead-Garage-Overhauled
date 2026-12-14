@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "front_left_tyre_allterrain",
- "name": "Front Left All-Terrain Tyre",
+ "name": "Front Left All-Terrain Tire",
  "tab": "running_gear",
  "price": [
   15,
@@ -27,7 +27,7 @@
  "off_first": [],
  "swaps": [],
  "blocked_by": [
-  "Front Left Whitewall Tyre"
+  "Front Left Whitewall Tire"
  ],
  "covers": [
   "Front Left Steel Hubcap Rim",

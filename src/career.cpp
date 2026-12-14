@@ -1,4 +1,5 @@
 #include "career.h"
+#include "carlook.h"
 #include "styleunlock.h"
 
 #include <algorithm>
@@ -50,6 +51,18 @@ std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<J
     return m.advance_skill(enhanced_levels(m, jobs));
 }
 
+float work_time_scale(const CarDef& def) {
+    int bolts = 0;
+    for (const auto& p : def.parts)
+        if (!p.custom) bolts += int(p.bolts.size());
+    return std::clamp(float(bolts) / 73.0f, 1.0f, 4.0f);
+}
+
+int job_minutes(int minutes, const CarDef* def) {
+    if (!def) return minutes;
+    return std::max(5, int(std::lround(float(minutes) * work_time_scale(*def) / 5.0f)) * 5);
+}
+
 float story_fee(const Job& j, bool enhanced) {
     if (enhanced && j.id == 80 && j.fee > 4000.0f) return 4000.0f;  // the Fairmont: $12,555 in the original
     return j.fee;
@@ -82,7 +95,7 @@ void count_job(Mechanic& m, bool random_job, float roll, bool special) {
 
 const char* paint_name(int index) {
     static const char* names[27] = {"Black", "Midnight Blue", "Royal Blue", "Rust Brown", "Plum", "Violet", "Brick Red",
-        "Raspberry", "Orchid", "Orange", "Dusty Rose", "Lilac", "Olive", "Grey", "Periwinkle", "Forest Green", "Teal",
+        "Raspberry", "Orchid", "Orange", "Dusty Rose", "Lilac", "Olive", "Gray", "Periwinkle", "Forest Green", "Teal",
         "Sky Blue", "Green", "Sea Green", "Aqua", "Lime", "Mint", "Ice Blue", "Yellow", "Cream", "White"};
     if (index >= 27 && size_t(index - 27) < extra_paints().size()) return extra_paints()[size_t(index - 27)].name;
     return index >= 0 && index < 27 ? names[index] : "";
@@ -244,7 +257,7 @@ std::string decal_name(const std::vector<DecalDef>& decals, int id) {
     return d ? d->name : std::string("sticker");
 }
 
-// "Chrome 5-Spoke" -> "Chrome 5-Spoke rims", "Wire Rim" -> "Wire rims", "Whitewall Tyre" -> "Whitewall tyres".
+// "Chrome 5-Spoke" -> "Chrome 5-Spoke rims", "Wire Rim" -> "Wire rims", "Whitewall Tire" -> "Whitewall tires".
 std::string plural(std::string name, const char* noun) {
     for (const char* end : {" Rim", " Tyre", " Tire"})
         if (name.size() > std::strlen(end) && name.compare(name.size() - std::strlen(end), std::strlen(end), end) == 0) {
@@ -254,23 +267,23 @@ std::string plural(std::string name, const char* noun) {
     return name + " " + noun;
 }
 
-// The rim and tyre styles of a wheels extra (the first wheel's), "" when there are none.
+// The rim and tire styles of a wheels extra (the first wheel's), "" when there are none.
 std::pair<std::string, std::string> wheel_styles(const Job::Extra& e, const CarDef& def) {
-    std::string rim, tyre;
+    std::string rim, tire;
     for (int id : e.parts) {
         const PartDef* d = def.part(id);
         if (!d) continue;
         const bool is_tyre = !d->attach_dep.empty() && def.part(d->attach_dep[0]) && def.part(d->attach_dep[0])->custom;
-        (is_tyre ? tyre : rim) = without_position(d->name);
-        if (!rim.empty() && !tyre.empty()) break;
+        (is_tyre ? tire : rim) = without_position(d->name);
+        if (!rim.empty() && !tire.empty()) break;
     }
-    return {rim, tyre};
+    return {rim, tire};
 }
 
 std::string wheels_label(const Job::Extra& e, const CarDef& def) {
-    const auto [rim, tyre] = wheel_styles(e, def);
-    if (rim.empty() || tyre.empty()) return "New rims and tyres all round";
-    return plural(rim, "rims") + " with " + plural(tyre, "tyres") + " all round";
+    const auto [rim, tire] = wheel_styles(e, def);
+    if (rim.empty() || tire.empty()) return "New rims and tires all around";
+    return plural(rim, "rims") + " with " + plural(tire, "tires") + " all around";
 }
 
 std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals) {
@@ -290,10 +303,11 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
             std::snprintf(b, sizeof b, "Back within %d minutes for a $%.0f tip", e.minutes, double(e.pay));
             return b;
         case Job::Extra::rusty: return "Rusty paint for the rat rod look";
+        case Job::Extra::inside: return std::string("Interior in ") + paint_name(e.a);
         case Job::Extra::wheels: return wheels_label(e, def);
         case Job::Extra::perf:
-            if (e.a == 1) std::snprintf(b, sizeof b, "Handling %d or better", e.b);
-            else std::snprintf(b, sizeof b, "At least %d horsepower", e.b);
+            if (e.a == 1) std::snprintf(b, sizeof b, "Handling %s stars or better", stars_text(e.b).c_str());
+            else std::snprintf(b, sizeof b, "At least %d horsepower (dyno tip)", e.b);
             return b;
     }
     return {};
@@ -314,7 +328,7 @@ std::string bike_upgrade_line(const std::string& part, const std::function<float
                             : "Loud pipes save lives, man. Put " + it + " on it.";
     if (has("Solo Seat") || has("Bum-Stop") || has("Ape Hanger") || has("Sissy Bar") || has("Springer"))
         return "I'm going for the bobber look. Put " + it + " on it.";
-    if (has("Clip-on") || has("Rearset") || has("Damper") || has("Slider") || has("Tail Tidy") || has("Sport Tyre") ||
+    if (has("Clip-on") || has("Rearset") || has("Damper") || has("Slider") || has("Fender Eliminator") || has("Tail Tidy") || has("Sport Tire") || has("Sport Tyre") ||
         has("Screen") || has("Fairing"))
         return "I've got a track day coming up. Put " + it + " on it.";
     if (has("Chrome"))
@@ -356,7 +370,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     // (swaps: headers for the exhausts, a performance radiator), at most four stock parts coming off for it; either way
     // the car is complete with it (the Fairmont's Booster Support would need two $5,000 boosters too). Single wheels
     // (by name, or a swap for a stock wheel a kit rim also replaces: the Cab's Classic wheels, the Doom Buggy's dune
-    // wheels) and the rims and tyres are left to the wheels extra.
+    // wheels) and the rims and tires are left to the wheels extra.
     // Bikes (Enhanced): bolt-on upgrades only, as before the swaps came in; their scores and kit wheels are a car's,
     // so no wheels or performance asks on a bike.
     const bool bike = kind_profile(def).id != "car";  // ATVs, karts and other types too
@@ -366,7 +380,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     std::set<std::string> rim_spots;
     for (const auto& p : def.parts) {
         if (!p.custom || !wheel_part_id(p.id) || wheel_position(p.name).empty()) continue;
-        if (!p.attach_dep.empty() && def.part(p.attach_dep[0]) && def.part(p.attach_dep[0])->custom) continue;  // a tyre
+        if (!p.attach_dep.empty() && def.part(p.attach_dep[0]) && def.part(p.attach_dep[0])->custom) continue;  // a tire
         if (!rim_spots.insert(wheel_position(p.name)).second) continue;
         if (auto r = upgrade_route(stock, {p.id})) wheel_slots.insert(wheel_slots.end(), r->begin(), r->end());
     }
@@ -390,14 +404,14 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             }
         }
     }
-    // Wheels: rim styles and tyre types found on every wheel position (parts kit ids 1100-1139).
-    std::map<std::string, std::map<std::string, int>> rims, tyres;  // style -> position -> part
+    // Wheels: rim styles and tire types found on every wheel position (parts kit ids 1100-1139).
+    std::map<std::string, std::map<std::string, int>> rims, tires;  // style -> position -> part
     for (const auto& p : def.parts) {
         if (!p.custom || !wheel_part_id(p.id)) continue;
         const std::string pos = wheel_position(p.name);
         if (pos.empty()) continue;
         const bool is_tyre = !p.attach_dep.empty() && def.part(p.attach_dep[0]) && def.part(p.attach_dep[0])->custom;
-        (is_tyre ? tyres : rims)[without_position(p.name)][pos] = p.id;
+        (is_tyre ? tires : rims)[without_position(p.name)][pos] = p.id;
     }
     const Perf stock_scores = perf_scores(stock);
     const float stock_hp = float(stock_horsepower(def));
@@ -436,9 +450,11 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (x.kind == Job::Extra::perf && (x.a == 0 ? g.hp > 0 : g.handling > 0)) return true;
         return false;
     };
-    bool kinds[8] = {};
-    // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest.
-    float weight[8] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f};
+    bool kinds[9] = {};
+    // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest. An interior
+    // color (L3) only on a vehicle whose carpet, door panels, headliner or seats take one.
+    const bool dyes = std::any_of(def.interior.begin(), def.interior.end(), [&](const std::string& n) { return interior_dyed(n, &def); });
+    float weight[9] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f, dyes ? 0.6f : 0.0f};
     // Campers and RVs (Enhanced): road trips, so a back-by-then ask comes up twice as often
     const bool road_trip = def.kind_id == "camper" || def.kind_id == "rv";
     if (road_trip) weight[Job::Extra::deadline] = 2.0f;
@@ -447,7 +463,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     for (int tries = 0; tries < 30 && n > 0; ++tries) {
         float r = rnd() * total;
         int kind = 0;
-        while (kind < 7 && r >= weight[kind]) r -= weight[kind++];
+        while (kind < 8 && r >= weight[kind]) r -= weight[kind++];
         if (kinds[kind]) continue;
         if (upgrades_only && kind != Job::Extra::upgrade) continue;
         if (bike && (kind == Job::Extra::wheels || kind == Job::Extra::perf)) continue;
@@ -466,13 +482,13 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             e.a = int(rnd() * 26.999f);
             e.pay = 150;
             line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ".";
-            // Paint round 2 (E1), cars from Handy: back in a factory colour, a finish, or a paint style too
+            // Paint round 2 (E1), cars from Handy: back in a factory color, a finish, or a paint style too
             if (skill >= 2 && def.kind != VehicleKind::bike) {
                 const float w = rnd();
                 if (w < 0.2f && !def.factory_colors.empty()) {
                     e.a = def.factory_colors[pick(def.factory_colors.size())] % int(kChartColors);
                     e.pay = 200;
-                    line = std::string("I want it back in its factory colour, ") + paint_name(e.a) + ", the way it left the showroom.";
+                    line = std::string("I want it back in its factory color, ") + paint_name(e.a) + ", the way it left the showroom.";
                 } else if (w < 0.4f) {
                     std::vector<int> fins = {1, 3, 7};  // metallic, matte, satin: open to everyone
                     if (skill >= 2) fins.push_back(10);  // frost (Handy)
@@ -522,27 +538,27 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                    : kind_profile(def).id != "car" ? "And make it look like it's been through a few seasons. Rusty paint, the more the better."
                                                  : "And I'm going for the rat rod look. Make the paint Rusty, the more the better.";
         } else if (e.kind == Job::Extra::wheels) {
-            std::vector<std::pair<std::string, std::string>> sets;  // rim style, tyre type, on every position
+            std::vector<std::pair<std::string, std::string>> sets;  // rim style, tire type, on every position
             for (const auto& [rs, rpos] : rims)
-                for (const auto& [ts, tpos] : tyres) {
+                for (const auto& [ts, tpos] : tires) {
                     bool all = rpos.size() >= 2 && rpos.size() == tpos.size();
                     for (const auto& [pos, id] : rpos) all = all && tpos.count(pos) && !used(id) && !sits_on_missing(def.part(id));
                     if (all) sets.push_back({rs, ts});
                 }
             if (sets.empty()) continue;
             const auto [rs, ts] = sets[pick(sets.size())];
-            for (const auto& [pos, id] : rims[rs]) { e.parts.push_back(id); e.parts.push_back(tyres[ts][pos]); }
+            for (const auto& [pos, id] : rims[rs]) { e.parts.push_back(id); e.parts.push_back(tires[ts][pos]); }
             if (!upgrade_route(stock, e.parts) || !goes_with_asked(e.parts)) continue;
             float cost = 0;
             for (int id : e.parts) { cost += def.part(id)->cost_max; used_parts.push_back(id); }
             e.pay = std::round(cost * 1.25f);
-            line = "And new shoes: " + plural(rs, "rims") + " with " + plural(ts, "tyres") + " all round.";
+            line = "And new shoes: " + plural(rs, "rims") + " with " + plural(ts, "tires") + " all around.";
             job.allow_custom = true;
         } else if (e.kind == Job::Extra::perf) {
             // A score over the stock car's, reached by one upgrade from the list (the hint names it).
             e.a = rnd() < 0.6f ? 0 : 1;
             if (e.a == 0 && stock_scores.hp < 0) e.a = 1;  // no engine (a camper): handling only
-            bool clash = false;  // a part the customer wants off comes in fitted: it must not count towards the score
+            bool clash = false;  // a part the customer wants off comes in fitted: it must not count toward the score
             for (const auto& x : job.extras)
                 if (x.kind == Job::Extra::remove && def.part(x.a)) {
                     const PerfGain g = perf_gain(*def.part(x.a));
@@ -559,15 +575,16 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 const auto up = upgraded_car(def, {p->id});
                 if (!up) continue;
                 const Perf u = perf_scores(*up);
+                // handling asks are in stars: the next half star up, which this part alone must reach
                 const int target = e.a == 0 ? int(std::floor((float(stock_scores.hp) + add * 0.8f) / 5.0f)) * 5
-                                            : stock_scores.handling + std::max(2, int(add * 0.75f));
+                                            : next_star_score(stock_scores.handling);
                 if ((e.a == 0 ? u.hp : u.handling) < target || !goes_with_asked({p->id}, e.a, target)) continue;
                 ways.push_back({p, add});
             }
             if (ways.empty()) continue;
             const auto [p, add] = ways[pick(ways.size())];
             if (e.a == 0) e.b = int(std::floor((float(stock_scores.hp) + add * 0.8f) / 5.0f)) * 5;
-            else e.b = stock_scores.handling + std::max(2, int(add * 0.75f));
+            else e.b = next_star_score(stock_scores.handling);
             if (e.b <= (e.a == 0 ? stock_scores.hp : stock_scores.handling)) continue;
             e.parts = {p->id};
             used_parts.push_back(p->id);
@@ -577,8 +594,14 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             else std::snprintf(b, sizeof b, "And it corners like a boat. Handling %d or better. Maybe the %s?", e.b, p->name.c_str());
             line = b;
             job.allow_custom = true;
+        } else if (e.kind == Job::Extra::inside) {
+            // interior colors people really pick: black, gray, blues, reds, green, cream and white (chart indexes)
+            static const int kInside[8] = {0, 1, 3, 6, 13, 15, 25, 26};
+            e.a = kInside[pick(8)];
+            e.pay = 90;
+            line = std::string("And I'd love the inside done over in ") + paint_name(e.a) + ". Carpet, seats, the lot.";
         } else {
-            e.minutes = 15 + 5 * int(rnd() * 4.999f);
+            e.minutes = job_minutes(15 + 5 * int(rnd() * 4.999f), &def);
             e.pay = std::round(job.fee * 0.25f);
             if (e.pay < 25) e.pay = 25;
             char b[160];
@@ -592,13 +615,13 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             line = b;
         }
         if (say) {  // the customer's own words (Enhanced talk)
-            static const char* kinds[8] = {"decal", "paint", "upgrade", "remove", "deadline", "rusty", "wheels", "perf"};
+            static const char* kinds[9] = {"decal", "paint", "upgrade", "remove", "deadline", "rusty", "wheels", "perf", "inside"};
             std::string k = kinds[kind];
             std::map<std::string, std::string> sl;
             if (e.kind == Job::Extra::decal) {
                 for (const auto& d : decals) if (d.id == e.a) sl["decal"] = d.name;
                 sl["where"] = e.b >= 0 ? "on the " + part_name(def, e.b) : std::string("somewhere on it");
-            } else if (e.kind == Job::Extra::paint) {
+            } else if (e.kind == Job::Extra::paint || e.kind == Job::Extra::inside) {
                 sl["color"] = paint_name(e.a);
             } else if (e.kind == Job::Extra::upgrade) {
                 const std::string nm = part_name(def, e.a);
@@ -607,12 +630,12 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 sl["part"] = part_name(def, e.a);
             } else if (e.kind == Job::Extra::wheels) {
                 const auto ws = wheel_styles(e, def);
-                std::string r = plural(ws.first, "rims"), t = plural(ws.second, "tyres");
+                std::string r = plural(ws.first, "rims"), t = plural(ws.second, "tires");
                 sl["rims"] = r.substr(0, r.size() - 5);
-                sl["tyres"] = t.substr(0, t.size() - 6);
+                sl["tires"] = t.substr(0, t.size() - 6);
             } else if (e.kind == Job::Extra::perf) {
                 k = e.a == 0 ? "hp" : "handling";
-                sl[k] = std::to_string(e.b);
+                sl[k] = e.a == 0 ? std::to_string(e.b) : stars_text(e.b) + " stars";
                 if (!e.parts.empty()) sl["upgrade"] = part_name(def, e.parts[0]);
             } else if (e.kind == Job::Extra::deadline) {
                 sl["minutes"] = std::to_string(e.minutes);
@@ -620,7 +643,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
             const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
             const bool trip_ask = road_trip && e.kind == Job::Extra::deadline;  // a road trip keeps its own words
-            if (!bike_upgrade && !own_paint_ask && !trip_ask) {  // a finish, style or factory colour ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+            if (!bike_upgrade && !own_paint_ask && !trip_ask) {  // a finish, style or factory color ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
                 std::string own = say(k, sl, line);
                 if (!own.empty()) line = own;
             }
@@ -668,6 +691,10 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
             const Perf p = perf_scores(car);
             return (e.a == 1 ? p.handling : p.hp) >= e.b;
         }
+        case Job::Extra::inside:  // the job car's interior color (CarLook.inside, the Body Paint Extras list)
+            for (const auto& c : m.cars)
+                if (c.in_workshop) return c.look.inside == e.a;
+            return false;
     }
     return true;
 }
@@ -676,6 +703,14 @@ bool extras_done(const Job& job, const Auto& car, const Mechanic& m) {
     for (const auto& e : job.extras)
         if (!extra_done(e, job, car, m)) return false;
     return true;
+}
+
+float dyno_tip(const Job& job, const DynoSheet& sheet, const Perf& now) {
+    if (!dyno_current(sheet, now)) return 0;
+    float tip = 0;
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::perf && e.a == 0 && sheet.hp >= e.b) tip += std::max(40.0f, std::round(e.pay * 0.25f));
+    return tip;
 }
 
 float extras_tip(const Job& job, int seconds_on_job) {
@@ -706,7 +741,7 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
             if (e.kind == Job::Extra::perf && car) {  // where the car is now, and the upgrade that would do it
                 const Perf p = perf_scores(*car);
                 const bool done = extra_done(e, job, *car, m);
-                state += " (now " + std::to_string(e.a == 1 ? p.handling : p.hp);
+                state += " (now " + (e.a == 1 ? stars_text(p.handling) + " stars" : std::to_string(p.hp));
                 if (!e.parts.empty() && !done) state += "; try the " + part_name(def, e.parts[0]);
                 state += ")";
             }

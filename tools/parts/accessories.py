@@ -141,8 +141,8 @@ def round_lamp(m, c, facing, r, depth, lens='lamp', housing='black', ring='chrom
     return P
 
 
-def tyre(m, c, axis, r, w, rim=0.62):
-    """A tyre with a steel wheel (for spares): lathed rubber with the sidewall picture, tread band."""
+def tire(m, c, axis, r, w, rim=0.62):
+    """A tire with a steel wheel (for spares): lathed rubber with the sidewall picture, tread band."""
     a = np.asarray(axis, float); a /= np.linalg.norm(a)
     c = np.asarray(c, float)
     prof = [(r * rim, -w / 2), (r * 0.92, -w / 2), (r, -w * 0.32), (r, w * 0.32), (r * 0.92, w / 2), (r * rim, w / 2)]
@@ -762,7 +762,7 @@ def fog_lamps(m, S):
 
 
 def rock_lights(m, S):
-    """Rock lights: a little white LED pod under the body by each wheel, lighting the tyre."""
+    """Rock lights: a little white LED pod under the body by each wheel, lighting the tire."""
     L, H, W = S
     R = H / 2
 
@@ -793,7 +793,7 @@ def roof_beacon(m, S):
     return P + sp, sb
 
 
-# ---- armour
+# ---- armor
 
 def _bar_tube(pts, r, m, mat='black'):
     return (tube(pts, r, segs=12, per=6), getattr(m, mat), None)
@@ -906,7 +906,7 @@ def rock_sliders(m, S):
 
 
 def skid_plate(m, S):
-    """Front skid plate: an aluminium plate under the engine, bent up at the front."""
+    """Front skid plate: an aluminum plate under the engine, bent up at the front."""
     L, H, W = S
     fx = lambda x, z: -H / 2 + 0.6 + (max(0.0, -x - L * 0.25) ** 1.6) * 0.06
     P = [(slab(fx, 10, 10, -L / 2, L / 2, -W / 2, W / 2, 0.5), m.diamond, puv(0, 2, 20, 20))]
@@ -953,15 +953,15 @@ def fender_flares(m, S):
 
 
 def spare_carrier(m, S):
-    """Spare tyre carrier: a swing-out arm on the tail carrying a spare on a steel wheel."""
+    """Spare tire carrier: a swing-out arm on the tail carrying a spare on a steel wheel."""
     L, H, W = S
     x = L / 2
-    r = 24.0   # the size of a wheel (scale "spare": made for a 49-unit wheel, fitted to the vehicle's own, centred)
+    r = 24.0   # the size of a wheel (scale "spare": made for a 49-unit wheel, fitted to the vehicle's own, centered)
     c = (x + 6.5, 0.0, W * 0.12)
     P = [(rbox((x - 6, -H / 2 + 1, -W * 0.3), (x + 1.8, -H / 2 + 5, W * 0.38), 0.8), m.black, None),
          _bar_tube([(x + 1.8, -H / 2 + 3, -W * 0.3), (x + 3.5, -H / 2 + 3, -W * 0.28), (x + 3.5, 0.0, -W * 0.05),
                     (x + 3.5, 0.0, c[2])], 1.2, m)]
-    P += tyre(m, c, (1, 0, 0), r, 11.0)
+    P += tire(m, c, (1, 0, 0), r, 11.0)
     P.append((cyl((c[0] + 5.4, c[1], c[2]), (1, 0, 0), r * 0.25, 1.2, fillet=0.3, segs=16), m.chrome, None))
     sp, sb = bolts_on(m, [(x - 4, -H / 2 + 5, z) for z in (-W * 0.25, -W * 0.1, W * 0.1, W * 0.3)], r=0.5)
     return P + sp, sb
@@ -1136,7 +1136,7 @@ def side_steps(m, S):
 
 
 def running_boards(m, S):
-    """Running boards: flat boards with ribbed rubber tops and aluminium edges, on three brackets each side."""
+    """Running boards: flat boards with ribbed rubber tops and aluminum edges, on three brackets each side."""
     L, H, W = S
     R = H / 2
 
@@ -1246,7 +1246,7 @@ def quad_tips(m, S):
 
 
 def trim_strips(m, S):
-    """Chrome trim strips: a bright moulding along each side low on the doors, wheel to wheel."""
+    """Chrome trim strips: a bright molding along each side low on the doors, wheel to wheel."""
     L, H, W = S
     R = H / 2
 
@@ -1354,7 +1354,7 @@ def curb_feelers(m, S):
 # ---- inside
 
 def racing_seats(m, S):
-    """Racing bucket seats: two shells with bolsters, cloth centres and harness slots, on rails."""
+    """Racing bucket seats: two shells with bolsters, cloth centers and harness slots, on rails."""
     import kitparts as kp
     L, H, W = S
 
@@ -1631,7 +1631,7 @@ CATALOG = [
     A(1229, 'rock_lights', 'Rock Lights', 'wheels', rock_lights, (12, 150), TRUCKS, scale='axles'),
     A(1230, 'roof_beacon', 'Roof Beacon', 'roof_center', roof_beacon, (10, 110), ['work', 'pickup', 'truck_md', 'semi', 'van'],
       slot='roof_lights', slot_with=['Police Light Bar', 'Service Light', 'Taxi Sign'], conform='top'),
-    # armour (X4)
+    # armor (X4)
     A(1231, 'bull_bar', 'Bull Bar', 'front_bar', bull_bar, (25, 320), TRUCKS + ['van', 'semi', 'truck_md'], scale='fit',
       slot='front_bar', slot_with=['Push Bar']),
     A(1232, 'grille_guard', 'Grille Guard', 'front_bar', grille_guard, (35, 450), ['pickup', 'suv', 'van', 'semi', 'truck_md', 'rv'],
@@ -1646,7 +1646,7 @@ CATALOG = [
       tab='running_gear', slot_with=['Skid Plate']),
     A(1237, 'snorkel', 'Snorkel', 'snorkel', snorkel, (25, 330), TRUCKS, scale='fit'),
     A(1238, 'fender_flares', 'Fender Flare Kit', 'arches', fender_flares, (25, 300), TRUCKS, scale='axles', slot='arches'),
-    A(1239, 'spare_carrier', 'Spare Tyre Carrier', 'tail', spare_carrier, (30, 380), ['offroad', 'suv', 'camper'],
+    A(1239, 'spare_carrier', 'Spare Tire Carrier', 'tail', spare_carrier, (30, 380), ['offroad', 'suv', 'camper'],
       scale='spare', tab='running_gear', slot='tail_carrier', slot_with=['Spare Tire', 'Spare Wheel']),
     A(1240, 'jerry_cans', 'Jerry Can Mounts', 'tail', jerry_cans, (12, 140), ['offroad', 'suv', 'camper'], scale='pairs'),
     # truck bed and towing (X5)

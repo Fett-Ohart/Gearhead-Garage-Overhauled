@@ -163,6 +163,10 @@ def main():
                 kinds.append(f[:-5])
     with open(os.path.join(kdir, 'index.json'), 'w') as o:
         json.dump(kinds, o)
+    print('  ' + run(os.path.join('skins', 'make_kind_tabs.py'), out))  # renamed workshop tabs (data/kinds "tabs")
+    step('performance figures')  # Enhanced: each vehicle's own hp and star starts (tools/perf/make_vehicle_perf.py)
+    os.makedirs(os.path.join(out, 'perf'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'data', 'perf', 'vehicles.json'), os.path.join(out, 'perf', 'vehicles.json'))
     step('parts kits')   # Enhanced new parts per official car (tools/parts/make_kit.py writes data/parts/cars/<car>/)
     kits = os.path.join(ROOT, 'data', 'parts', 'cars')
     if os.path.isdir(kits):
@@ -172,6 +176,9 @@ def main():
     if os.path.isdir(lib):
         shutil.copytree(lib, os.path.join(out, 'parts', 'library'))
         print(f'  library: {len([d for d in os.listdir(lib) if os.path.isdir(os.path.join(lib, d))])} parts')
+    skip = os.path.join(ROOT, 'data', 'parts', 'kit_skip.json')   # standard parts a vehicle can't have (tools/kitcheck.py)
+    if os.path.exists(skip):
+        shutil.copy(skip, os.path.join(out, 'parts', 'kit_skip.json'))
 
     step('Enhanced look of the official cars')
     if a.gh_remodel:

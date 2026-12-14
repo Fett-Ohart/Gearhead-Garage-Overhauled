@@ -1,5 +1,5 @@
 """Builds the shipped 2002-2010 cars into an asset pack: each car's model (cars_2000s.py, cars_batch1..15.py) goes through
-MAKE CAR (gh_remodel car, the Model Creator's own steps: one car per trim, the parts library's tyres and rims fitted as
+MAKE CAR (gh_remodel car, the Model Creator's own steps: one car per trim, the parts library's tires and rims fitted as
 the car's kit), then into <assets>/cars/<folder>/ (+ parts/cars/<folder>/, its kit) with its fixed save id (200-299) and
 a "set": "2000s" row in cars/index.json. The set takes its share of the car picks (data/kinds/car.json "sets"), so the 14
 official cars still come up in about 4 car jobs in 10. New cars are Enhanced only: the game hides them in Original mode.
@@ -127,6 +127,22 @@ def min_skill(stock_bolts):
     return 1 if stock_bolts <= 64 else 2 if stock_bolts <= 71 else 3
 
 
+# Stock parts every new car got in the full-range pass (2026-12-13, kit.transmission_oilpan + shocks on every car):
+# they're the same on all of them, so the skill step leaves their bolts out and the cars keep their levels.
+EVERY_CAR = ("Transmission", "Oil Pan", "Front Shocks", "Rear Shocks")
+
+
+def level_bolts(cj, stock_bolts):
+    n = 0
+    for p in cj.get("parts", []):
+        r = {}
+        for f in p["record"]:
+            r.setdefault(f["tag"], []).append(f["value"])
+        if str(r.get(301, [""])[0]).strip() in EVERY_CAR and not r.get(302, [0])[0]:
+            n += len(r.get(313, []))
+    return stock_bolts - n
+
+
 def inside_bolts(cj):
     """Bolts of the stock INTERIOR tab parts added in 12.34 (cabin.STOCK): left out of the skill tier."""
     import cabin
@@ -192,8 +208,10 @@ def main(out, gh_remodel, only=()):
                 cj = json.load(open(os.path.join(src, "car.json")))
                 assert cj.get("kind", "car") == "car", folder
                 year = int(real_name[:4]) if re.match(r"\d{4} ", real_name) else 0
-                skill = min_skill(chk["sbolts"] - inside_bolts(cj))  # the INTERIOR tab parts don't move a car up a tier
+                skill = min_skill(level_bolts(cj, chk["sbolts"]) - inside_bolts(cj))  # new stock systems and INTERIOR tab parts keep the tier
                 cj.update({"id": bid, "name": real_name, "min_skill": skill, "set": SET})
+                # factory interior color (L3): the 2000s' black, gray or tan-ish cream, the same for a model every time
+                cj["interior_color"] = (0, 13, 25)[sum(map(ord, folder)) % 3]
                 if year:
                     cj["year"] = year
                 json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
@@ -202,10 +220,10 @@ def main(out, gh_remodel, only=()):
                 shutil.copytree(src, dst)
                 kdst = os.path.join(out, "parts", "cars", folder)
                 shutil.rmtree(kdst, ignore_errors=True)
-                if os.path.isdir(kit):  # its kit: the library's tyres and rims, merged in Enhanced like the official kits
+                if os.path.isdir(kit):  # its kit: the library's tires and rims, merged in Enhanced like the official kits
                     pj = os.path.join(kit, "parts.json")
                     k = json.load(open(pj))
-                    k["about"] = "Tyres and rims from the parts library for this shipped car (Enhanced)"
+                    k["about"] = "Tires and rims from the parts library for this shipped car (Enhanced)"
                     json.dump(k, open(pj, "w"), indent=1)
                     shutil.copytree(kit, kdst)
                 row = {"folder": folder, "name": real_name, "id": bid, "min_skill": skill, "set": SET}

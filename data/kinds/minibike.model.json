@@ -319,7 +319,7 @@
    "node": "$0Body"
   },
   {
-   "name": "Front Tyre Casing",
+   "name": "Front Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -384,7 +384,7 @@
     ]
    ],
    "sides": 28,
-   "part": "Front Tyre",
+   "part": "Front Tire",
    "smooth": true
   },
   {
@@ -792,7 +792,7 @@
    "part": "Front Wheel"
   },
   {
-   "name": "Rear Tyre Casing",
+   "name": "Rear Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -857,7 +857,7 @@
     ]
    ],
    "sides": 28,
-   "part": "Rear Tyre",
+   "part": "Rear Tire",
    "smooth": true
   },
   {
@@ -3360,7 +3360,7 @@
  "blueprint_top": "",
  "engine": "scooter",
  "rules": {
-  "Front Tyre": {
+  "Front Tire": {
    "custom": false,
    "cost": [
     6,
@@ -3385,13 +3385,13 @@
     ]
    ],
    "remove": [
-    "Front Tyre"
+    "Front Tire"
    ],
    "attach": [
     "Fork Legs"
    ]
   },
-  "Rear Tyre": {
+  "Rear Tire": {
    "custom": false,
    "cost": [
     7,
@@ -3416,7 +3416,7 @@
     ]
    ],
    "remove": [
-    "Rear Tyre",
+    "Rear Tire",
     "Rear Brake",
     "Sprockets",
     "Chain"

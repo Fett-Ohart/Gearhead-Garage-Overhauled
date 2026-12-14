@@ -1,16 +1,16 @@
 ; Who the old random customers are, for the talk lines (Enhanced). people.json entries with the same id win.
-; id | age (teen young adult senior) | sex | roles | what others call them | favourite paint | vehicles (empty = any) | kind
+; id | age (teen young adult senior) | sex | roles | what others call them | favorite paint | vehicles (empty = any) | kind
 annie    | young  | f | cheerful               | Annie            | Orchid        |
 bach     | young  | m | musician rocker        | Ziggy            | Black         |
 biff     | young  | m | jock                   | Biff             | Royal Blue    |
 biker    | adult  | m | biker                  | Big Mike         | Black         | car bike
-burgle   | adult  | m | shady                  | Slim             | Grey          |
+burgle   | adult  | m | shady                  | Slim             | Gray          |
 cap      | young  | m | cool                   | Dre              | Midnight Blue |
 cigar    | adult  | m | boss rich              | Mr. Fontaine     | Cream         |
 cop      | adult  | m | cop                    | Officer Dan      | Midnight Blue | car bike
 cowboy   | adult  | m | cowboy farmer          | Tex              | Rust Brown    | car offroad
 damage   | young  | m | racer daredevil        | Crash            | Orange        | car bike offroad
-drcranky | senior | m | doctor cranky          | Doc Crandall     | Grey          |
+drcranky | senior | m | doctor cranky          | Doc Crandall     | Gray          |
 fatboy   | adult  | m | trucker                | Tiny             | Brick Red     | car offroad
 fonz     | young  | m | greaser                | Duke             | Black         | car bike
 foxy     | young  | f | glam                   | Roxanne          | Raspberry     |
@@ -18,7 +18,7 @@ frizz    | adult  | f | parent                 | Gloria           | Violet      
 granny   | senior | f | granny                 | Grandma Rose     | Lilac         |
 granny2  | senior | f | granny                 | Mrs. Higgins     | Dusty Rose    |
 jack     | adult  | m | outdoors hunter        | Jack             | Forest Green  | car offroad
-joe      | adult  | m | office                 | Joe              | Grey          |
+joe      | adult  | m | office                 | Joe              | Gray          |
 julie    | young  | f | cheerful               | Julie            | Sky Blue      |
 leia     | young  | f | student                | Lena             | Teal          |
 meat     | young  | m | jock                   | Moose            | Green         | car bike offroad

@@ -1,5 +1,5 @@
 """Turn a painted-kit recipe into the 3D body fields of data/people/people.json (src/people.h PersonLook),
-so a person's 3D body wears the same hat, hair, clothes and colours as their portrait."""
+so a person's 3D body wears the same hat, hair, clothes and colors as their portrait."""
 SKIN_INDEX = {"pale": 0, "light": 1, "tan": 2, "olive": 2, "dark": 4, "deep": 5}
 
 def _name(fn):

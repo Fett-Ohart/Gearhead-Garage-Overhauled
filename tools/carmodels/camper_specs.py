@@ -101,7 +101,7 @@ def bambi_1963():
 
 
 def spartan_manor_1952():
-    """1952 Spartan Manor: aircraft-aluminium box with racetrack ends, satin riveted skin with lots of seams, a
+    """1952 Spartan Manor: aircraft-aluminum box with racetrack ends, satin riveted skin with lots of seams, a
     maroon belly band, big front windows, tandem axles and a 1950s living room."""
     s = Spec("1952 Spartan Manor", era="50s", L=420, W=124, H=172, floor=32, tongue=60, fr=26, fb=102, rr=26,
              rb=102, br_f=12, br_r=12, plan_r=46, plan_k=0.42, round_lo=0.12, round_up=0.18, tumble=2,
@@ -166,7 +166,7 @@ def _popup(m, b, nm, *, ybox, walls, ends, bl, lid_col, wall_col):
 
 def apache_1968():
     """1968 Apache Eagle: the hard-side pop-up: tan walls fold up on cables, hard clamshell bunk ends front and
-    back, green fibreglass box."""
+    back, green fiberglass box."""
     ybox = G + 92
 
     def top(m, b, nm):
@@ -281,7 +281,7 @@ def hilo_1974():
 
 
 def scamp_1985():
-    """1985 Scamp 13: the fibreglass egg: rounded every way, a bump on the nose, an eyebrow over the small front
+    """1985 Scamp 13: the fiberglass egg: rounded every way, a bump on the nose, an eyebrow over the small front
     window, two blue belt stripes, white."""
     def after(m, b, nm, ins):
         x = b.xf - 26
@@ -302,7 +302,7 @@ def scamp_1985():
 
 
 def prowler_1984():
-    """1984 Fleetwood Prowler: the boxy family travel trailer: white aluminium siding with brown, orange and tan
+    """1984 Fleetwood Prowler: the boxy family travel trailer: white aluminum siding with brown, orange and tan
     stripes, a stone guard under the front window, tandem axles, a roof A/C, a ladder and wood-panel inside."""
     s = Spec("1984 Fleetwood Prowler", era="80s", L=380, W=124, H=176, floor=32, tongue=60, fr=34, fb=84, rr=10,
              rb=126, br_f=12, br_r=6, round_lo=0.06, round_up=0.10, tumble=1, paint=OFFWHITE, top=OFFWHITE,
@@ -317,7 +317,7 @@ def prowler_1984():
 
 
 def jayflight_2006():
-    """2006 Jayco Jay Flight 26BH: the modern bunkhouse: 8 ft wide, a moulded front cap, a road-side slide-out,
+    """2006 Jayco Jay Flight 26BH: the modern bunkhouse: 8 ft wide, a molded front cap, a road-side slide-out,
     blue and silver swoosh decals, electric awning, roof A/C, bunks in the back."""
     s = Spec("2006 Jayco Jay Flight 26BH", era="00s", L=440, W=150, H=204, floor=36, tongue=64, fr=44, fb=110, rr=8,
              rb=156, br_f=14, br_r=6, round_lo=0.06, round_up=0.12, tumble=1, paint=OFFWHITE, top=OFFWHITE,
@@ -332,8 +332,8 @@ def jayflight_2006():
 
 
 def safari_2004():
-    """2004 Airstream Safari 23: modern polished aluminium: longer, tandem axles, a wrap-around front window band,
-    LED lights, roof A/C, electric awning, modern grey inside."""
+    """2004 Airstream Safari 23: modern polished aluminum: longer, tandem axles, a wrap-around front window band,
+    LED lights, roof A/C, electric awning, modern gray inside."""
     s = Spec("2004 Airstream Safari 23", era="00s", L=370, W=132, H=176, floor=32, tongue=60, fr=104, fb=10,
              rr=104, rb=10, br_f=16, br_r=16, plan_r=90, plan_k=0.30, round_lo=0.40, round_up=0.56, tumble=9,
              polished=True, paint=(0.20, 0.22, 0.26), belt=0.30, seams=10, front_window="wrap", fw_y=(0.36, 0.56),
@@ -358,7 +358,7 @@ def rpod_2014():
 
 
 def offroad_teardrop_2016():
-    """2016 off-road teardrop: angular and black, lifted on big all-terrain tyres under flares, a roof rack, a light
+    """2016 off-road teardrop: angular and black, lifted on big all-terrain tires under flares, a roof rack, a light
     bar, a tongue box and jerry cans, the galley under the rear hatch."""
     s = Spec("2016 Off-road Teardrop", era="10s", L=210, W=100, H=160, floor=50, tongue=74, fr=56, fb=40, rr=72,
              rb=18, f_line=True, r_line=True, br_f=4, br_r=4, round_lo=0.04, round_up=0.06, tumble=0,

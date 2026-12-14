@@ -346,7 +346,7 @@ VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann
     for (const auto& [spot, anchor] : node_spots)
         if (Box b = anchor_box(model, def, anchor); b.ok()) m.spots.push_back(spot_from_box(spot, b, "node"));
     // A car built facing +x (front wheels at +x, left at +z: cars made by MAKE CAR before it turned them to face -x
-    // like the official cars) is an official car turned half round: its spots turn with it (a left tyre's outer face
+    // like the official cars) is an official car turned half round: its spots turn with it (a left tire's outer face
     // still faces out) and the recipe's places inside an anchor are turned too.
     const MountSpot* fl = m.spot("wheel_fl");
     const MountSpot* bl = m.spot("wheel_bl");
@@ -426,8 +426,9 @@ struct BodyScan {
 namespace {
 
 bool body_skip(const std::string& name) {
-    static const char* words[] = {"seat", "steering", "dash", "curtain", "mirror", "antenna", "dice", "wheel", "tyre",
-                                  "tire", "flap", "interior", "bunk", "cabinet", "table", "sink", "stove", "fridge",
+    static const char* words[] = {"seat", "steering", "dash", "curtain", "mirror", "antenna", "dice", "wheel", "tire",
+                                  "tyre", "flap",  // american-spelling: keep (old part names)
+                                  "interior", "bunk", "cabinet", "table", "sink", "stove", "fridge",
                                   "dinette", "kitchen", "bathroom", "floor", "inside", "furnace", "heater", "icebox"};
     std::string n = lower(name);
     while (!n.empty() && n.back() == ' ') n.pop_back();
@@ -514,7 +515,7 @@ void scan_body(const Model& m, const CarDef& def, BodyScan& b) {
 struct Wheels { bool ok = false; float xf = 0, xr = 0, ay = 0, r = 0, tz = 0; };
 
 Wheels find_wheels(const Model& m, const CarDef& def, const VehicleMounts& mounts, const BodyScan& b) {
-    std::vector<std::pair<Vec3, float>> w;  // canonical centre, radius
+    std::vector<std::pair<Vec3, float>> w;  // canonical center, radius
     for (const auto& p : def.wheels) w.push_back({b.canon({p.at[0], p.at[1], p.at[2]}), p.radius});
     if (w.empty())
         for (const char* n : {"wheel_fl", "wheel_fr", "wheel_bl", "wheel_br"})
@@ -1026,7 +1027,7 @@ int alloc_kit_id(const CarDef& def, int region, bool universal, int hint) {
     }
     const int lo = region == 1 ? 60 : region == 3 ? 1060 : 160;
     auto in_universal = [](int id) { return (id >= 180 && id < 190) || (id >= 1080 && id < 1090); };
-    constexpr int wheels_lo = 1100, wheels_hi = 1140;  // running gear: tyres and rims (40 a car: 5 + 5 a wheel)
+    constexpr int wheels_lo = 1100, wheels_hi = 1140;  // running gear: tires and rims (40 a car: 5 + 5 a wheel)
     auto in_range = [&](int id) { return (id >= lo && id < lo + 40) || (region == 3 && id >= wheels_lo && id < wheels_hi); };
     auto ok = [&](int id) { return in_range(id) && !def.part(id) && (universal || !in_universal(id)); };
     if (hint >= 0 && ok(hint)) return hint;
@@ -1056,9 +1057,9 @@ bool fits_kind(Fits f, const std::string& kind) {
 
 bool wheel_part(const LibPart& p) {
     if (p.spot == "wheels") return false;  // a class accessory along the wheels (rock lights)
-    if (p.spot.rfind("wheel", 0) == 0 || p.spot.rfind("tyre", 0) == 0 || p.spot.rfind("rim", 0) == 0) return true;
+    if (p.spot.rfind("wheel", 0) == 0 || p.spot.rfind("tire", 0) == 0 || p.spot.rfind("tyre", 0) == 0 || p.spot.rfind("rim", 0) == 0) return true;
     const auto words = role_words(p.name);
-    for (const char* w : {"steering", "carrier", "hitch"})  // a steering wheel, a spare tyre carrier, a fifth-wheel hitch
+    for (const char* w : {"steering", "carrier", "hitch"})  // a steering wheel, a spare tire carrier, a fifth-wheel hitch
         if (std::find(words.begin(), words.end(), w) != words.end()) return false;
     for (const auto& w : words)
         if (w == "tyre" || w == "tire" || w == "rim" || w == "wheel" || w == "hubcap") return true;
@@ -1074,8 +1075,8 @@ bool part_fits_kind(const LibPart& p, const std::string& kind_in, std::string* w
     }
     if (!fits_kind(p.fits, k.id))
         return no(p.fits == Fits::bike ? "a bike part, this is a " + k.noun : "a car part, this is a " + k.noun);
-    // tyres and wheels never cross families (a car tyre on an ATV, a bike tyre on a car)
-    if (wheel_part(p) && p.fits != Fits::both && k.tyres != (p.fits == Fits::bike ? "bike" : "car"))
+    // tires and wheels never cross families (a car tire on an ATV, a bike tire on a car)
+    if (wheel_part(p) && p.fits != Fits::both && k.tires != (p.fits == Fits::bike ? "bike" : "car"))
         return no("a " + std::string(p.fits == Fits::bike ? "bike" : "car") + " wheel, this " + k.noun + " takes its own");
     return true;
 }
@@ -1252,7 +1253,7 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
         ka = d > 0 ? std::clamp(d / 49.0f, 0.3f, 3.0f) : k.y;
     }
     if (lp.anchor == "wheel") k = {ka, 1.0f, ka};  // y: pinned to the spot bottom in anchored()
-    else if (lp.anchor == "spare") k = {ka, ka, ka};  // centred on the spot
+    else if (lp.anchor == "spare") k = {ka, ka, ka};  // centered on the spot
     else if (!lp.anchor.empty()) k = {lp.anchor == "axles" ? 1.0f : ka, ka, 1.0f};
     auto anchored = [&](Vec3 q) {
         if (lp.anchor.empty() || lp.anchor == "spare") return q;

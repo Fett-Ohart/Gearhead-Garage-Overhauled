@@ -41,7 +41,7 @@ int Mechanic::own_car_count() const {
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
     for (auto& c : cars)
-        if (!c.job_car && !c.in_workshop) out.push_back(&c);
+        if (!c.job_car && !c.in_workshop && c.parked_bay < 0) out.push_back(&c);
     return out;
 }
 
@@ -152,15 +152,55 @@ json Mechanic::to_json() const {
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
     if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
+    if (!wrecks.empty()) {
+        j["wrecks"] = json::array();
+        for (const auto& w : wrecks) {
+            json e = {{"car", w.car_id}, {"slot", w.slot}, {"arrived", w.arrived}, {"parts", json::array()}};
+            if (w.rare) e["rare"] = true;
+            for (const auto& p : w.parts) e["parts"].push_back(part_json(p));
+            j["wrecks"].push_back(e);
+        }
+    }
+    if (yard_jobs) j["yard_jobs"] = yard_jobs;
+    if (yard_stamp) j["yard_stamp"] = yard_stamp;
+    if (yard_seen) j["yard_seen"] = yard_seen;
+    if (!sell_pile.empty()) {
+        j["sell_pile"] = json::array();
+        for (const auto& it : sell_pile) {
+            json e = part_json(it.part);
+            if (it.keep_ok) e["keep_ok"] = true;
+            j["sell_pile"].push_back(e);
+        }
+    }
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
     if (talk.is_object()) j["talk"] = talk;
     j["jobs_since_special"] = jobs_since_special;
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
     j["titles"] = titles;
+    if (!dyno_wall.empty()) j["dyno_wall"] = dyno_wall_to_json(dyno_wall);
     if (!stats.empty()) j["stats"] = stats;
     if (!dates.empty()) j["dates"] = dates;
     if (sandbox) j["sandbox"] = true;
+    if (owner) j["owner"] = true;
+    {
+        const ShopBills& b = bills;
+        if (b.owed > 0 || b.late_since || b.last_chance_used || b.loan > 0 || b.over || b.fresh_starts || b.power_cut)
+            j["bills"] = {{"owed", b.owed}, {"late_since", b.late_since}, {"fee", b.fee_charged}, {"power_cut", b.power_cut},
+                          {"seized", b.seized}, {"meeting", b.meeting}, {"last_chance", b.last_chance_used}, {"loan", b.loan},
+                          {"over", b.over}, {"fresh_starts", b.fresh_starts}};
+    }
+    if (bays > 1) {
+        j["bays"] = bays;
+        j["bay"] = bay;
+        j["bay_jobs"] = json::array();
+        for (const auto& b : bay_jobs)
+            j["bay_jobs"].push_back({{"job", b.job}, {"random_job", b.random_job}, {"spent", b.spent}, {"start_bin", parts_json(b.start_bin)},
+                                     {"start_time", b.start_time}, {"paint", b.paint}, {"worn", b.worn}, {"finish", b.finish},
+                                     {"style", b.style}, {"decals", b.decals}});
+    }
+    if (cal_day > 0) j["cal_day"] = cal_day;
+    if (cal_pc_month > 0) j["cal_pc_month"] = cal_pc_month;
     j["paints"] = paints;
     if (!my_colors.empty()) {
         j["my_colors"] = nlohmann::json::array();
@@ -188,6 +228,10 @@ json Mechanic::to_json() const {
                              {"parts", parts_json(c.parts)}});
         if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
         if (c.kit) j["cars"].back()["kit"] = true;
+        if (c.parked_bay >= 0) j["cars"].back()["parked_bay"] = c.parked_bay;
+        if (c.dyno.ran()) j["cars"].back()["dyno"] = dyno_to_json(c.dyno);
+        if (c.dyno_runs > 0) j["cars"].back()["dyno_runs"] = c.dyno_runs;
+        if (c.dyno_best > 0) j["cars"].back()["dyno_best"] = c.dyno_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -204,6 +248,7 @@ json Mechanic::to_json() const {
             if (l.bay_chrome) lj["bay_chrome"] = true;
             if (l.glow >= 0) lj["glow"] = l.glow;
             if (l.stripe >= 0) lj["stripe"] = l.stripe;
+            if (l.inside >= 0) lj["inside"] = l.inside;
             j["cars"].back()["look"] = lj;
         }
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
@@ -243,6 +288,32 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
         if (j.contains("lot_spaces") && j["lot_spaces"].is_number_integer())
             m.lot_spaces = std::clamp(j["lot_spaces"].get<int>() / 4 * 4, 0, 12);
+        if (j.contains("wrecks") && j["wrecks"].is_array())
+            for (const auto& e : j["wrecks"]) {
+                if (!e.is_object() || m.wrecks.size() >= 40) continue;
+                YardWreck w;
+                w.car_id = e.value("car", -1);
+                w.slot = std::max(0, e.value("slot", 0));
+                w.arrived = std::max(0, e.value("arrived", 0));
+                w.rare = e.value("rare", false);
+                if (e.contains("parts") && e["parts"].is_array())
+                    for (const auto& pe : e["parts"]) if (pe.is_object()) {
+                        OwnedPart p = part_from(pe);
+                        if (p.id >= 0) w.parts.push_back(p);
+                    }
+                if (w.car_id >= 0) m.wrecks.push_back(std::move(w));
+            }
+        m.yard_jobs = std::max(0, j.value("yard_jobs", 0));
+        m.yard_stamp = std::max(0, j.value("yard_stamp", 0));
+        m.yard_seen = std::max(0, j.value("yard_seen", 0));
+        if (j.contains("sell_pile") && j["sell_pile"].is_array())
+            for (const auto& e : j["sell_pile"]) {
+                if (!e.is_object()) continue;
+                SellItem it;
+                it.part = part_from(e);
+                it.keep_ok = e.value("keep_ok", false);
+                if (it.part.id >= 0 && it.part.car_id >= 0 && m.sell_pile.size() < 12) m.sell_pile.push_back(it);  // sellpile::kCap
+            }
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
@@ -272,11 +343,55 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                                            std::clamp(t[2].get<float>(), 0.0f, 1.0f)});
         if (j.contains("stats") && j["stats"].is_object())
             for (const auto& [k, v] : j["stats"].items())
-                if (v.is_number() && std::isfinite(v.get<double>())) m.stats[k] = v.get<double>();
+                if (v.is_number() && std::isfinite(v.get<double>()))  // old saves: "colour:N" is now "color:N"
+                    m.stats[k.rfind("colour:", 0) == 0 ? "color:" + k.substr(7) : k] += v.get<double>();
         m.sandbox = j.value("sandbox", false);
+        m.owner = j.value("owner", false);
+        if (j.contains("bills") && j["bills"].is_object()) {
+            const auto& b = j["bills"];
+            ShopBills& o = m.bills;
+            o.owed = std::max(0.0f, b.value("owed", 0.0f));
+            if (!std::isfinite(o.owed)) o.owed = 0;
+            o.late_since = std::max(0, b.value("late_since", 0));
+            o.fee_charged = b.value("fee", false);
+            o.power_cut = b.value("power_cut", false);
+            o.seized = b.value("seized", false);
+            o.meeting = b.value("meeting", false);
+            o.last_chance_used = b.value("last_chance", false);
+            o.loan = std::max(0.0f, b.value("loan", 0.0f));
+            if (!std::isfinite(o.loan)) o.loan = 0;
+            o.over = b.value("over", false);
+            o.fresh_starts = std::max(0, b.value("fresh_starts", 0));
+        }
+        m.bays = std::clamp(j.value("bays", 1), 1, 4);
+        m.bay = std::clamp(j.value("bay", 0), 0, m.bays - 1);
+        if (j.contains("bay_jobs") && j["bay_jobs"].is_array())
+            for (const auto& b : j["bay_jobs"]) {
+                if (!b.is_object() || int(m.bay_jobs.size()) >= m.bays) continue;
+                BayJob bj;
+                bj.job = b.value("job", -1);
+                if (b.contains("random_job") && b["random_job"].is_object()) bj.random_job = b["random_job"];
+                bj.spent = b.value("spent", 0.0f);
+                if (!std::isfinite(bj.spent)) bj.spent = 0;
+                bj.start_bin = parts_from(b, "start_bin");
+                bj.start_time = std::max(0, b.value("start_time", 0));
+                bj.paint = b.value("paint", -1);
+                bj.worn = std::clamp(b.value("worn", -1), -1, 3);
+                bj.finish = std::clamp(b.value("finish", -1), -1, 63);
+                bj.style = std::clamp(b.value("style", -1), -1, 63);
+                if (b.contains("decals") && b["decals"].is_array())
+                    for (const auto& d : b["decals"])
+                        if (d.is_array() && d.size() == 2 && d[0].is_number_integer() && d[1].is_number_integer())
+                            bj.decals.push_back({d[0].get<int>(), d[1].get<int>()});
+                m.bay_jobs.push_back(std::move(bj));
+            }
+        m.bay_jobs.resize(size_t(m.bays));
+        m.cal_day = std::max(0, j.value("cal_day", 0));
+        m.cal_pc_month = std::clamp(j.value("cal_pc_month", 0), 0, 12);
         if (j.contains("dates") && j["dates"].is_object())
             for (const auto& [k, v] : j["dates"].items())
                 if (v.is_string()) m.dates[k] = v.get<std::string>();
+        if (j.contains("dyno_wall")) m.dyno_wall = dyno_wall_from_json(j["dyno_wall"]);
         if (j.contains("titles") && j["titles"].is_array())
             for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
@@ -302,7 +417,11 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.worn = std::clamp(c.value("worn", 0), 0, 3);
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
+                o.parked_bay = std::clamp(c.value("parked_bay", -1), -1, 3);
                 o.kit = c.value("kit", false);
+                if (c.contains("dyno")) o.dyno = dyno_from_json(c["dyno"]);
+                o.dyno_runs = std::max(0, c.value("dyno_runs", 0));
+                o.dyno_best = std::clamp(c.value("dyno_best", 0), 0, 5000);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
@@ -319,6 +438,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     o.look.bay_chrome = lj.value("bay_chrome", false);
                     o.look.glow = std::max(-1, lj.value("glow", -1));
                     o.look.stripe = std::max(-1, lj.value("stripe", -1));
+                    o.look.inside = std::max(-1, lj.value("inside", -1));
                 }
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);

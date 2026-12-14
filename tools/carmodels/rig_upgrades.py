@@ -26,7 +26,7 @@ PERF = {
     "Tall Sleeper Top": (0, 0, 2), "Performance Turbo": (0.15, 0, 0), "High-Flow Exhaust": (0.04, 0, 1),
     "Air-Ride Seats": (0, 1, 2), "LED Headlights": (0, 1, 2),
     "Solar Panel": (0, 0, 1), "Roof Air Conditioner": (0, 0, 2), "Power Awning": (0, 0, 2), "LED Tail Lights": (0, 0, 1),
-    "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Electric Stabiliser Jacks": (0, 0, 1),
+    "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Electric Stabilizer Jacks": (0, 0, 1),
     "Electric Landing Jacks": (0, 0, 1), "Electric Camper Jacks": (0, 0, 1), "Hydraulic Leveling Jacks": (0, 1, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1),
     "Retro Fridge": (0, 0, 4), "Wood Cabinets": (0, 0, 5), "Off-Road Axle": (0, 3, 2),
     "Tow Bar": (0, 0, 1), "Satellite Dish": (0, 0, 1), "Solar Panels": (0, 0, 1), "Chrome Wheel Liners": (0, 0, 3),
@@ -50,7 +50,7 @@ PRICES = {
     "Performance Turbo": (600, 3200), "High-Flow Exhaust": (200, 1200), "Air-Ride Seats": (300, 1600),
     "LED Headlights": (120, 800),
     "Solar Panel": (60, 500), "Roof Air Conditioner": (150, 900), "Power Awning": (150, 900),
-    "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300), "Electric Stabiliser Jacks": (60, 450),
+    "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300), "Electric Stabilizer Jacks": (60, 450),
     "Electric Landing Jacks": (120, 900), "Electric Camper Jacks": (150, 1100), "Hydraulic Leveling Jacks": (300, 2200),
     "Bike Rack": (30, 220), "Generator": (150, 1100), "Retro Fridge": (120, 800), "Wood Cabinets": (150, 1000),
     "Off-Road Axle": (250, 1500), "Tow Bar": (100, 700), "Satellite Dish": (80, 600), "Solar Panels": (150, 1000),
@@ -125,7 +125,7 @@ class Up:
         self.addons = {}     # name -> bolts
 
     def clone(self, stock, up, prefix, recolor=shiny, edit=None):
-        """Copy every piece of the stock part as part `up`; recolor(p) -> colour or None (keep), edit(src, new)."""
+        """Copy every piece of the stock part as part `up`; recolor(p) -> color or None (keep), edit(src, new)."""
         src = pieces_of(self.m, stock)
         if not src:
             return []
@@ -603,7 +603,7 @@ def camper(u):
 def _electric_jacks(u):
     """Power versions of whatever jacks the camper ships with (motor box on each jack leg)."""
     m = u.m
-    for stock in ("Stabiliser Jacks", "Landing Jacks", "Camper Jacks"):
+    for stock in ("Stabilizer Jacks", "Landing Jacks", "Camper Jacks"):
         if not has_part(m, stock):
             continue
         up = "Electric " + stock

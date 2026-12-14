@@ -12,23 +12,31 @@ realistic. Ids 2100-2199 (kit_part_id), body region 2."""
 import math
 import numpy as np
 
-from kitlib import rbox, cyl, torus, extrude, offset_shell, clean, grid_tris
+from kitlib import rbox, cyl, torus, extrude, offset_shell, clean, grid_tris, sphere
 import interior_tex
 
-STOCK = ['dash', 'gauges', 'stereo', 'carpet', 'headliner', 'doors']
-ALL = STOCK + ['sport_gauges', 'custom_stereo', 'plush', 'suede', 'custom_doors', 'covers']
-IDS = {'dash': 2100, 'gauges': 2101, 'stereo': 2102, 'carpet': 2103, 'headliner': 2104, 'doors': 2105,
+STOCK = ['dash', 'gauges', 'stereo', 'carpet', 'headliner', 'doors', 'mats']
+# second round (Fett's picks 2026-12-13 5:17 PM CT): floor mats (P1), chain steering wheel (P2), dash toppers (P4),
+# woodgrain dash trim (P5), subwoofer box (P6)
+EXTRAS = ['custom_mats', 'chain_wheel', 'hula', 'bobble', 'pine', 'trim', 'sub']
+ALL = STOCK + ['sport_gauges', 'custom_stereo', 'plush', 'suede', 'custom_doors', 'covers'] + EXTRAS
+IDS = {'dash': 2100, 'gauges': 2101, 'stereo': 2102, 'carpet': 2103, 'headliner': 2104, 'doors': 2105, 'mats': 2106,
        'sport_gauges': 2110, 'custom_stereo': 2111, 'plush': 2112, 'suede': 2113, 'custom_doors': 2114,
-       'sheepskin': 2115, 'tuck_roll': 2116, 'saddle': 2117}
+       'sheepskin': 2115, 'tuck_roll': 2116, 'saddle': 2117, 'custom_mats': 2118, 'chain_wheel': 2119, 'hula': 2120,
+       'bobble': 2121, 'pine': 2122, 'trim': 2123, 'sub': 2124}
 NAMES = {'dash': 'Dash', 'gauges': 'Gauges', 'stereo': 'Stereo', 'carpet': 'Carpet', 'headliner': 'Headliner',
          'doors': 'Door Panels', 'sport_gauges': 'Sport Gauges', 'custom_stereo': 'Custom Stereo',
          'plush': 'Plush Carpet', 'suede': 'Suede Headliner', 'custom_doors': 'Custom Door Panels',
-         'sheepskin': 'Sheepskin Seat Covers', 'tuck_roll': 'Tuck & Roll Seat Covers', 'saddle': 'Saddle Blanket Seat Covers'}
+         'sheepskin': 'Sheepskin Seat Covers', 'tuck_roll': 'Tuck & Roll Seat Covers', 'saddle': 'Saddle Blanket Seat Covers',
+         'mats': 'Floor Mats', 'custom_mats': 'Custom Floor Mats', 'chain_wheel': 'Chain Steering Wheel',
+         'hula': 'Hula Girl', 'bobble': 'Bobblehead', 'pine': 'Pine Tree Air Freshener', 'trim': 'Woodgrain Dash Trim',
+         'sub': 'Subwoofer Box'}
 # (min, max) like the official parts of the same size; upgrades priced like the kits' other aftermarket parts
 PRICES = {'dash': (20, 140), 'gauges': (10, 90), 'stereo': (8, 70), 'carpet': (10, 80), 'headliner': (8, 60),
           'doors': (12, 90), 'sport_gauges': (40, 260), 'custom_stereo': (35, 240), 'plush': (25, 160),
           'suede': (25, 150), 'custom_doors': (40, 240), 'sheepskin': (20, 120), 'tuck_roll': (35, 200),
-          'saddle': (15, 90)}
+          'saddle': (15, 90), 'mats': (5, 40), 'custom_mats': (15, 90), 'chain_wheel': (25, 160), 'hula': (5, 35),
+          'bobble': (5, 35), 'pine': (1, 6), 'trim': (30, 180), 'sub': (45, 280)}
 NODES = {k: '$int_' + k for k in IDS}
 SEAT_NAMES = ('Front Seats', 'Front Seat', 'Seats', 'Seat')
 
@@ -209,7 +217,7 @@ def add(kit, c, spec_cabin=None):
     T = interior_tex.all_textures(c.out)
     cab = Cabin(c, kit, over)
     x0, y0, zc, hw = cab.x_ws0, cab.y_ws0, cab.zc, cab.hw
-    tone = over.get('tone', (0.20, 0.19, 0.19))  # the car's inside colour (dark by default, like the seats)
+    tone = over.get('tone', (0.20, 0.19, 0.19))  # the car's inside color (dark by default, like the seats)
     mat = lambda n, rgb, tex=None, env=False: kit.material(n, rgb, tex=tex, env=env)
     dashm = mat('Dash', tone, T['dash_vinyl'])
     black = mat('Black', (0.07, 0.07, 0.08))
@@ -443,12 +451,246 @@ def add(kit, c, spec_cabin=None):
                         p['remove'] = list(dict.fromkeys(p['remove'] + [IDS[k] for k, _, _ in looks]))
             else:
                 kit.patch(seat[0], remove_dep=[IDS[k] for k, _, _ in looks])
+    extras(kit, c, cab, want, T, mat, part, bit, added, dict(xr_face=xr_face, depth=depth, drop=drop, xfront=xfront,
+                                                             zp=zc + (zc - cab.driver_z), seat_ids=seat_ids))
     # the dash comes off after the bits on it; the seats and steering wheel move to the INTERIOR tab too
     for p in kit.parts:
         if p['id'] == IDS['dash']:
-            p['remove'] = [IDS[k] for k in ('gauges', 'sport_gauges', 'stereo', 'custom_stereo') if IDS[k] in added]
+            p['remove'] = [IDS[k] for k in ('gauges', 'sport_gauges', 'stereo', 'custom_stereo', 'hula', 'bobble', 'trim')
+                           if IDS[k] in added]
     _mark_existing(kit, c, over)
     return added
+
+
+def _figure_spot(cm, cab, x, z, y_top, skip):
+    """Room above a dash-top spot (to the windshield): the height a figure there may have."""
+    r = _ray_y(cm, x, y_top + 0.2, z, True, skip=skip - {cab.ws})
+    return (r[0] - y_top) if r else 12.0
+
+
+def hula_girl(base, h, mat):
+    x, y, z = base
+    k = h / 6.0
+    skin, grass, lei, black, red = (mat('Skin', (0.80, 0.56, 0.38)), mat('Grass', (0.30, 0.55, 0.16)),
+                                    mat('Lei', (0.95, 0.40, 0.62)), mat('Black', (0.07, 0.07, 0.08)), mat('Flower', (0.90, 0.12, 0.10)))
+    pcs = [(cyl((x, y - 0.3, z), (0, 1, 0), 1.7 * k, 0.9 * k, fillet=0.2 * k, segs=18), black, 0.1),
+           (cyl((x, y + 0.6 * k, z), (0, 1, 0), 1.45 * k, 2.0 * k, r2=0.55 * k, segs=18), grass, 0.1),
+           (cyl((x, y + 2.5 * k, z), (0, 1, 0), 0.55 * k, 1.5 * k, r2=0.42 * k, segs=14), skin, 0.1),
+           (torus((x, y + 3.85 * k, z), (0, 1, 0), 0.62 * k, 0.22 * k, segs=16, rsegs=6), lei, 0.1),
+           (sphere((x, y + 4.75 * k, z), 0.62 * k, segs=14), skin, 0.1),
+           (sphere((x - 0.22 * k, y + 4.9 * k, z), 0.6 * k, segs=14), black, 0.1),
+           (sphere((x + 0.1 * k, y + 5.25 * k, z + 0.45 * k), 0.22 * k, segs=8), red, 0.1)]
+    for sz in (-1, 1):   # arms up over the head, mid-dance
+        a = np.array([0.15, 0.75, 0.62 * sz]); a /= np.linalg.norm(a)
+        pcs.append((cyl((x, y + 3.75 * k, z + 0.45 * sz * k), a, 0.16 * k, 1.5 * k, segs=8), skin, 0.1))
+    return pcs
+
+
+def bobblehead(base, h, mat):
+    x, y, z = base
+    k = h / 6.0
+    skin, shirt, black, cap, silver = (mat('Skin', (0.80, 0.56, 0.38)), mat('Jersey', (0.75, 0.10, 0.09)),
+                                       mat('Black', (0.07, 0.07, 0.08)), mat('Cap', (0.10, 0.22, 0.60)), mat('Spring', (0.7, 0.7, 0.72)))
+    yh = y + 4.4 * k
+    pcs = [(cyl((x, y - 0.3, z), (0, 1, 0), 1.4 * k, 0.8 * k, fillet=0.2 * k, segs=18), black, 0.1),
+           (cyl((x, y + 0.5 * k, z), (0, 1, 0), 0.85 * k, 2.2 * k, r2=0.6 * k, segs=14), shirt, 0.1),
+           (cyl((x, y + 2.7 * k, z), (0, 1, 0), 0.18 * k, 0.6 * k, segs=8), silver, 0.1),
+           (sphere((x, yh, z), 1.3 * k, segs=16), skin, 0.1),
+           (cyl((x, yh + 0.55 * k, z), (0, 1, 0), 1.25 * k, 0.75 * k, fillet=0.35 * k, segs=16), cap, 0.1),
+           (rbox((x + 0.6 * k, yh + 0.5 * k, z - 0.8 * k), (x + 2.0 * k, yh + 0.75 * k, z + 0.8 * k), 0.12), cap, 0.1)]
+    for sz in (-1, 1):   # eyes, looking back at the driver
+        pcs.append((sphere((x + 1.2 * k, yh + 0.15 * k, z + 0.42 * sz * k), 0.16 * k, segs=8), black, 0.1))
+    return pcs
+
+
+def pine_tree(top, h, mat, string_to):
+    """The cardboard tree on its string, flat side to the driver."""
+    x, y, z = top
+    k = h / 4.6
+    outline = [(0, 0), (1.2, -1.4), (0.6, -1.4), (1.5, -2.8), (0.7, -2.8), (1.8, -4.0), (0.25, -4.0), (0.25, -4.6),
+               (-0.25, -4.6), (-0.25, -4.0), (-1.8, -4.0), (-0.7, -2.8), (-1.5, -2.8), (-0.6, -1.4), (-1.2, -1.4)]
+    T = extrude([(u * k, v * k) for u, v in outline], -0.12, 0.12)
+    T = T[..., [2, 1, 0]] + np.array([x, y, z])   # (u, v, w) -> x = w, y = v, z = u
+    green = mat('PineTree', (0.10, 0.48, 0.20))
+    s = np.array(string_to, float) - np.array([x, y, z])
+    pcs = [(T, green, 0.1), (cyl((x, y, z), s / np.linalg.norm(s), 0.09, float(np.linalg.norm(s)) + 0.2, segs=6),
+                              mat('String', (0.92, 0.92, 0.88)), 0.1)]
+    return pcs
+
+
+def chain_wheel(V, chrome, black):
+    """A welded chain steering wheel the size of the stock one (V: its points): chain rim, three chrome spokes, hub.
+    Returns (pieces, center, normal, radius)."""
+    c = V.mean(axis=0)
+    _, _, vt = np.linalg.svd(V - c, full_matrices=False)
+    n = vt[2] if vt[2][0] > 0 else -vt[2]       # faces back at the driver (+x)
+    u = np.cross(n, (0, 0, 1.0)); u /= np.linalg.norm(u)
+    v = np.cross(n, u)
+    d = V - c
+    rad = np.linalg.norm(d - np.outer(d @ n, n), axis=1)
+    R = float(np.percentile(rad, 88))
+    N = max(18, int(2 * math.pi * R / 1.35)) // 2 * 2
+    s = 2 * math.pi * R / N
+    pcs = []
+    for kk in range(N):
+        a = 2 * math.pi * kk / N
+        rd = math.cos(a) * u + math.sin(a) * v
+        p = c + R * rd
+        pcs.append((torus(p, n if kk % 2 == 0 else rd, 0.55 * s, 0.17 * s, segs=10, rsegs=5), chrome, None))
+    for a in (math.pi / 2, math.pi / 2 + 2.1, math.pi / 2 - 2.1):
+        rd = math.cos(a) * u + math.sin(a) * v
+        pcs.append((cyl(c, rd, 0.32, R - 0.4, segs=8), chrome, None))
+    pcs.append((cyl(c - n * 0.7, n, max(1.1, R * 0.2), 1.3, fillet=0.3, segs=16), black, 0.1))
+    pcs.append((cyl(c + n * 0.55, n, max(0.7, R * 0.13), 0.3, segs=16), chrome, None))
+    return pcs, c, n, R
+
+
+def extras(kit, c, cab, want, T, mat, part, bit, added, g):
+    """Round two of the inside parts (floor mats, chain wheel, toppers, dash trim, subwoofer)."""
+    cm = c.cm
+    x0, y0, zc, hw = cab.x_ws0, cab.y_ws0, cab.zc, cab.hw
+    xr_face, depth, drop, zd, zp = g['xr_face'], g['depth'], g['drop'], cab.driver_z, g['zp']
+    chrome = mat('Chrome', (1, 1, 1), c.tex['chrome'], env=True)
+    black = mat('Black', (0.07, 0.07, 0.08))
+    has_dash, has_carpet = IDS['dash'] in added, IDS['carpet'] in added
+    # the front seats: where the foot wells end
+    seat = None
+    for p in kit.parts:
+        if p['name'] in SEAT_NAMES and not p['custom']:
+            seat = p['mesh']
+    for r in c.car_parts:
+        if r['name'] in SEAT_NAMES and not r['custom'] and r['region'] == 2:
+            seat = r['mesh']
+    S = _tris(kit, cm, seat) if seat else None
+    seat_lo, seat_hi = (S.reshape(-1, 3).min(0), S.reshape(-1, 3).max(0)) if S is not None and len(S) else (None, None)
+    # ---- Floor Mats: one in each front foot well, on the carpet; Custom Floor Mats (checkered) lie over them
+    if 'mats' in want and (has_carpet or cab.floor_node):
+        xa = x0 + depth - 3.0
+        xb = min(float(seat_lo[0]) - 1.0, xa + 22.0) if seat_lo is not None else xa + 18.0
+        mats, cmats, bolts = [], [], []
+        if xb - xa > 6:
+            for zz in (zd, zp):
+                ys = []
+                for fx in (0.25, 0.5, 0.75):
+                    for dz in (-4.0, 0.0, 4.0):
+                        r = _ray_y(cm, xa + (xb - xa) * fx, cab.floor + 14, zz + dz, False, skip=cab.skip)
+                        if r and abs(r[0] - cab.floor) < 12:
+                            ys.append(r[0])
+                if not ys:
+                    continue
+                y = max(ys) + (1.35 if has_carpet else 0.0)    # on top of the stock carpet
+                w = min(7.5, hw * 0.4)
+                mats.append(rbox((xa, y + 0.02, zz - w), (xb, y + 0.65, zz + w), 0.5))
+                cmats.append(rbox((xa - 0.3, y + 0.66, zz - w - 0.3), (xb + 0.3, y + 0.98, zz + w + 0.3), 0.3))
+                bolts.append(((xa + xb) / 2, y + 0.65, zz))
+        if mats:
+            uv = lambda P, N, xa=xa, xb=xb: np.column_stack([(P[:, 0] - xa) / max(xb - xa, 1), (P[:, 2] % 16.0) / 16.0])
+            on = [NODES['carpet']] if has_carpet else [cab.floor_node]
+            part('mats', [(mm, mat('RubberMat', (1, 1, 1), T['rubber_mat']), uv) for mm in mats], on, bolts=bolts,
+                 attach=[IDS['carpet']] if has_carpet else (), remove=[IDS['custom_mats']] if 'custom_mats' in want else ())
+            if 'custom_mats' in want:
+                part('custom_mats', [(mm, mat('CheckerMat', (1, 1, 1), T['checker_mat']), uv) for mm in cmats], [NODES['mats']],
+                     bolts=[(b[0], b[1] + 0.33, b[2]) for b in bolts], custom=True, attach=[IDS['mats']])
+            if has_carpet:
+                for p in kit.parts:
+                    if p['id'] == IDS['carpet']:
+                        p['remove'] = list(dict.fromkeys(p['remove'] + [IDS['mats'], IDS['custom_mats']]))
+    # ---- Chain Steering Wheel: swaps with the stock wheel (a swap bit the class wheels share)
+    if 'chain_wheel' in want and cab.sw:
+        W = _tris(kit, cm, cab.sw)
+        if W is not None and len(W):
+            V = W.reshape(-1, 3)
+            hi_v = V[V[:, 1] > np.percentile(V[:, 1], 25)]   # the rim, not the column stub under it
+            pcs, ctr, nrm, R = chain_wheel(hi_v, chrome, black)
+            m = bit('wheel')
+            sid = None
+            for p in kit.parts:
+                if p['mesh'] == cab.sw:
+                    sid = p['id']; p['mutex'] |= m
+            for r in c.car_parts:
+                if r['mesh'] == cab.sw:
+                    sid = r['id']; kit.patch(sid, mutex=m)
+            hub = [tuple(ctr + R * 0.15 * (math.cos(a) * np.cross(nrm, (0, 0, 1.0)) / np.linalg.norm(np.cross(nrm, (0, 0, 1.0)))
+                                          + math.sin(a) * np.cross(nrm, np.cross(nrm, (0, 0, 1.0)) / np.linalg.norm(np.cross(nrm, (0, 0, 1.0))))))
+                   for a in (0.0, 2.1, 4.2)]
+            part('chain_wheel', pcs, [cab.sw], bolts=hub, custom=True, mutex=m, stands_for=[sid] if sid else ())
+    # ---- Dash toppers: a hula girl and a bobblehead on the dash top, a pine tree on a string from the mirror
+    if has_dash:
+        xt = x0 + depth - 5.0
+        frac = (xt - g['xfront']) / max(x0 + depth - 3.0 - g['xfront'], 1.0)
+        ytop = y0 - 0.2 - 1.0 * frac
+        skip = cab.skip | {n for n in cm.nodes if n[:1] in '#^'}
+        for key, zz, fn in (('hula', zc + (zp - zc) * 0.35, hula_girl), ('bobble', zc + (zp - zc) * 1.05, bobblehead)):
+            if key not in want:
+                continue
+            room = _figure_spot(cm, cab, xt, zz, ytop, skip)
+            h = min(7.0, room - 1.0)
+            if h < 3.5:
+                continue
+            part(key, fn((xt, ytop, zz), h, mat), [NODES['dash']], bolts=[(xt - 1.0, ytop, zz), (xt + 1.0, ytop, zz)],
+                 custom=True, attach=[IDS['dash']])
+    if 'pine' in want and cab.ws:
+        xs = cab.x_ws1 + 1.0
+        zz = zc + (2.5 if zp > zc else -2.5)
+        r = _ray_y(cm, xs, y0 + 4, zz, True, names=[n for n in (cab.ws, cab.roof) if n])
+        if r:
+            hang = (xs, r[0] + 0.3, zz)
+            top = (xs + 0.4, r[0] - 5.5, zz)
+            part('pine', pine_tree(top, 4.6, mat, hang), [r[1]], bolts=[(top[0], top[1], zz), (top[0], top[1] - 2.0, zz)],
+                 custom=True)
+    # ---- Woodgrain Dash Trim: a band across the dash face, round the gauges and the radio (over the dash)
+    if 'trim' in want and has_dash:
+        ya, yb = y0 - drop / 2 + 0.8, y0 - drop / 2 + 3.4
+        cuts = sorted([(zd - 11.6, zd + 11.6), (zc - 8.8, zc + 8.8)])
+        segs, z = [], zc - hw + 2.0
+        for a, b in cuts + [(zc + hw - 2.0, zc + hw - 2.0)]:
+            if a - z > 2.5:
+                segs.append((z, min(a, zc + hw - 2.0)))
+            z = max(z, b)
+        wood = mat('Woodgrain', (1, 1, 1), T['woodgrain'])
+        uv = lambda P, N: np.column_stack([P[:, 2] / 30.0, (yb - P[:, 1]) / (yb - ya)])
+        pcs = [(rbox((xr_face - 0.25, ya, za), (xr_face + 0.55, yb, zb), 0.3), wood, uv) for za, zb in segs]
+        if pcs:
+            part('trim', pcs, [NODES['dash']], bolts=[(xr_face + 0.55, (ya + yb) / 2, (za + zb) / 2) for za, zb in segs][:4],
+                 custom=True, attach=[IDS['dash']])
+    # ---- Subwoofer Box: in the trunk (a carpeted box, two woofers facing back); else behind the front seats
+    if 'sub' in want:
+        lid = next((n for n in cm.nodes if any(w in n.lower() for w in ('trunk', 'boot')) and n in cab.rows and
+                    cab.rows[n]['region'] == 2 and not cab.rows[n]['custom']), None)
+        spot = None
+        if lid:
+            lo, hi = cm.box(lid)
+            xm, zm = float((lo[0] + hi[0]) / 2), float((lo[2] + hi[2]) / 2)
+            r = _ray_y(cm, xm, float(lo[1]) - 1.0, zm, False, skip={lid} | {n for n in cm.nodes if n[:1] in '#^'})
+            if r:
+                spot = (xm, r[0], zm, float(lo[1]) - r[0] - 1.5, min(26.0, float(hi[2] - lo[2]) * 0.6), r[1], lid)
+        elif seat_hi is not None and cab.x_rear - float(seat_hi[0]) > 16:
+            xm = float(seat_hi[0]) + 8.0
+            r = _ray_y(cm, xm, cab.floor + 14, zc, False, skip=cab.skip)
+            if r:
+                on_carpet = False   # does the carpet reach under it?
+                if has_carpet:
+                    CV = _tris(kit, cm, NODES['carpet']).reshape(-1, 3)
+                    near = (np.abs(CV[:, 0] - xm) < 5) & (np.abs(CV[:, 2] - zc) < 10)
+                    on_carpet = bool(near.any()) and abs(float(CV[near, 1].max()) - (r[0] + 1.35)) < 0.6
+                spot = (xm, r[0] + (1.35 if on_carpet else 0), zc, 10.0, min(26.0, hw * 1.2),
+                        NODES['carpet'] if on_carpet else r[1], None)
+        if spot and spot[3] >= 5.0:
+            xm, yf, zm, room, wz, on, lid = spot
+            hy, hx = min(9.0, room), 12.0
+            box = rbox((xm - hx / 2, yf - 0.6, zm - wz / 2), (xm + hx / 2, yf + hy, zm + wz / 2), 0.8)   # sits into a curved floor a little
+            carpet = mat('SubCarpet', (1, 1, 1), T['carpet'])
+            pcs = [(box, carpet, _uv_planar(0, 2, (0, 0, 0), 12.0, 12.0))]
+            rw = min(hy * 0.38, wz * 0.2)
+            for zz in (zm - wz / 4, zm + wz / 4):
+                ctr = np.array([xm + hx / 2, yf + hy / 2, zz])
+                pcs.append((cyl(ctr - (0.6, 0, 0), (1, 0, 0), rw * 0.82, 0.9, r2=rw * 0.35, segs=20), black, 0.1))
+                pcs.append((torus(ctr, (1, 0, 0), rw * 0.9, 0.3, segs=20, rsegs=6), chrome, None))
+            bolts = [(xm - hx / 2 + 1, yf, zm - wz / 2 + 1), (xm + hx / 2 - 1, yf, zm + wz / 2 - 1)]
+            part('sub', pcs, [on], bolts=bolts, custom=True,
+                 remove=[cab.rows[lid]['id']] if lid else ())
+            if lid:   # in the trunk: not part of the INTERIOR tab
+                kit.interior.remove(NODES['sub'])
 
 
 def _mark_existing(kit, c, over):

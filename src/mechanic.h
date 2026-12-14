@@ -13,6 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "dyno.h"
 #include "decals.h"
 #include "carlook.h"
 
@@ -26,7 +27,7 @@ struct OwnedPart {
     float wiggle = 0;     // PART_VALUEWIGGLE: this part's price offset (about -0.1 .. 0.1)
     bool bolted = true;   // bolts in (only for parts on a car)
     uint32_t bolts_out = 0;  // bolts taken out, one bit per PD_BOLT (only for parts on a car)
-    // Enhanced wheels (src/stance.h): a tyre's size (0 Stock, 1 Big, 2 Huge) and width (Wide), for parts that
+    // Enhanced wheels (src/stance.h): a tire's size (0 Stock, 1 Big, 2 Huge) and width (Wide), for parts that
     // "sizes"; the library part a class kit came from, so it can go on another vehicle of its class ("" none).
     int size = 0;
     bool wide = false;
@@ -41,6 +42,23 @@ struct PartsBank {
     bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
+// Enhanced sell pile (sellpile.h): a spare part set aside to sell in one go. keep_ok: the player said "sell it
+// anyway" to a part the keep? check flags (rare).
+struct SellItem {
+    OwnedPart part;
+    bool keep_ok = false;
+};
+
+// Enhanced JunkYard (yardstock.h): one wreck in the rows, any model or type. parts: what nobody has pulled yet.
+// arrived: the restock it came in with (Mechanic.yard_stamp), for the "new" tag. rare: a rare find (J7).
+struct YardWreck {
+    int car_id = -1;
+    int slot = 0;  // row * yardstock::kPerRow + place in the row
+    int arrived = 0;
+    bool rare = false;
+    std::vector<OwnedPart> parts;
+};
+
 // A car the mechanic owns (CAR_).
 struct OwnedCar {
     int car_id = -1;              // CAR_ID: CD_ID of the model
@@ -53,9 +71,9 @@ struct OwnedCar {
     int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte, 4 metalflake
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
     CarLook look;
-    std::string style;            // Enhanced: the last paint style put on (PaintTex::style_name, "Donor Panels"), "" none                 // Enhanced: rim colour, strips, blackout, tint, engine bay, underglow ("look")
-    int paint2 = -1, paint3 = -1; // Enhanced: the second and third paint colours (stripes, styles; chart index, -1 = not set)
-    int frame = -1;               // Enhanced, bikes: the frame's powder-coat colour (paint chart index), -1 = as built
+    std::string style;            // Enhanced: the last paint style put on (PaintTex::style_name, "Donor Panels"), "" none                 // Enhanced: rim color, strips, blackout, tint, engine bay, underglow ("look")
+    int paint2 = -1, paint3 = -1; // Enhanced: the second and third paint colors (stripes, styles; chart index, -1 = not set)
+    int frame = -1;               // Enhanced, bikes: the frame's powder-coat color (paint chart index), -1 = as built
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
     // Enhanced: the workshop view last used on this car (view_dist 0 = never looked at, start from the default view)
@@ -64,7 +82,33 @@ struct OwnedCar {
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
+    DynoSheet dyno;               // Enhanced: its last dyno sheet (dyno.h); hp -1 = never on the dyno
+    int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
+    int dyno_best = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+    int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
+};
+
+// Enhanced shop growth (bills.h): what the shop owes and how late it is.
+struct ShopBills {
+    float owed = 0;
+    int late_since = 0;           // game day the first unpaid bill fell due, 0 none
+    bool fee_charged = false, power_cut = false, seized = false, meeting = false;
+    bool last_chance_used = false;  // Owner mode: the bank's one last loan
+    float loan = 0;               // left to pay back on it (a share of each fee)
+    bool over = false;            // Owner mode: the shop went under for good
+    int fresh_starts = 0;         // Standard mode: times started over
+};
+
+// Enhanced shop growth (shopbays.h): a job left waiting in a bay you are not standing in.
+struct BayJob {
+    int job = -1;
+    nlohmann::json random_job;
+    float spent = 0;              // money spent on it so far (RESTART refunds this much)
+    std::vector<OwnedPart> start_bin;
+    int start_time = 0;
+    int paint = -1, worn = -1, finish = -1, style = -1;
+    std::vector<std::array<int, 2>> decals;
 };
 
 struct Mechanic {
@@ -98,6 +142,11 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
     int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
+    std::vector<YardWreck> wrecks;  // Enhanced JunkYard rows (yardstock.h)
+    int yard_jobs = 0;   // paid jobs since the yard last restocked
+    int yard_stamp = 0;  // restocks so far (a wreck's arrived)
+    int yard_seen = 0;   // the restock the player last walked the yard after (new tags)
+    std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
@@ -107,15 +156,25 @@ struct Mechanic {
     int job_paint = -1;
     int job_finish = -1, job_style = -1;  // Enhanced: the finish and paint style put on the job car this job (-1 none)
     std::vector<std::array<int, 2>> job_decals;  // stickers put on the job car: decal id, part id (-1 unknown)
-    int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
-    std::vector<std::array<float, 3>> my_colors;  // Enhanced colour mixer: My Colours, oldest first (at most 12)
-    std::vector<std::string> paints;  // extra paint colours unlocked by story rewards (ExtraPaint keys)
+    int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the color last sprayed over the whole job car (Body Paint, whole-car brush)
+    std::vector<std::array<float, 3>> my_colors;  // Enhanced color mixer: My Colors, oldest first (at most 12)
+    std::vector<std::string> paints;  // extra paint colors unlocked by story rewards (ExtraPaint keys)
     std::vector<std::string> unlocks; // other unlocks ("decal:pit_crew", "finish:pearl"), kept for good
     std::vector<std::string> new_unlocks;  // unlocks not yet seen in the catalog (NEW tag)
     // Garage Records (Enhanced, records.h): running counts ("earned", "cars_sold", ...) and dates ("since").
     std::map<std::string, double> stats;
     std::map<std::string, std::string> dates;
+    // Enhanced shop growth (shopbays.h, calendar.h): bays built, the bay you are in, the other bays' jobs;
+    // the last game day the calendar ran its hooks for and the PC month it last saw.
+    ShopBills bills;
+    bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
+    int bays = 1;
+    int bay = 0;
+    std::vector<BayJob> bay_jobs;
+    int cal_day = 0;
+    int cal_pc_month = 0;
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
+    std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

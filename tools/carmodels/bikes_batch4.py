@@ -1,5 +1,5 @@
-"""Bike batch 4: sport bikes, 600s, litre bikes and the speed king (bikes_types.sport). Real sizes, 64 units per
-metre. Run: python3 -I bikes_batch4.py <out dir>"""
+"""Bike batch 4: sport bikes, 600s, liter bikes and the speed king (bikes_types.sport). Real sizes, 64 units per
+meter. Run: python3 -I bikes_batch4.py <out dir>"""
 import os
 import sys
 
@@ -20,7 +20,7 @@ def zx6r():
 
 
 def gsxr750():
-    """2006 Suzuki GSX-R750: the Gixxer: 750 cc four, aluminium twin-spar frame, stacked nose lights, side can.
+    """2006 Suzuki GSX-R750: the Gixxer: 750 cc four, aluminum twin-spar frame, stacked nose lights, side can.
     Wheelbase 1.40 m."""
     s = shape(axf=45, axr=-45, Rf=19.0, Rr=20.0, wf=7.5, wr=11.5, head=(29, G + 70), rake=24, seat=(-24, G + 58),
               pivot=(-11, G + 28), crank=(6, G + 25), spokes=(3, 3), frame_color=SILVER, swingarm_color=SILVER, **SPORT)
@@ -44,7 +44,7 @@ def r1():
 
 
 def cbr600rr():
-    """2005 Honda CBR600RR: best-selling 600, centre-up exhaust under the tail, sharp nose. Wheelbase 1.39 m."""
+    """2005 Honda CBR600RR: best-selling 600, center-up exhaust under the tail, sharp nose. Wheelbase 1.39 m."""
     s = shape(axf=44, axr=-45, Rf=19.0, Rr=20.0, wf=7.5, wr=11, head=(29, G + 70), rake=24, seat=(-24, G + 59),
               pivot=(-11, G + 28), crank=(6, G + 25), spokes=(3, 3), frame_color=SILVER, swingarm_color=SILVER, **SPORT)
     return sport("2005 Honda CBR600RR", "inline4", s, underseat=True)

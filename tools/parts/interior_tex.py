@@ -19,7 +19,7 @@ def _noise(a, s):
 
 
 def gauge(out, name='int_gauge.png', face=(18, 18, 20), mark=(225, 225, 215), needle=(240, 110, 30), ring=None):
-    """One round dial: ticks round 270 degrees, a needle at about a third, a small hub. ring: a bezel colour."""
+    """One round dial: ticks round 270 degrees, a needle at about a third, a small hub. ring: a bezel color."""
     S = 64
     img = Image.new('RGB', (S, S), face)
     d = ImageDraw.Draw(img)
@@ -84,7 +84,7 @@ def head_unit(out):
     d = ImageDraw.Draw(img)
     d.rectangle((1, 1, W - 2, H - 2), outline=(70, 70, 78))
     d.rectangle((40, 9, 110, 27), fill=(30, 110, 230))
-    for i in range(10):  # equaliser bars
+    for i in range(10):  # equalizer bars
         h = int(4 + 9 * abs(math.sin(i * 1.7)))
         d.rectangle((44 + i * 6, 25 - h, 47 + i * 6, 25), fill=(170, 230, 255))
     d.rectangle((40, 33, 110, 36), fill=(8, 8, 10))           # disc slot
@@ -236,9 +236,72 @@ def digital(out):
     return _save(img, out, 'int_digital.png')
 
 
+def rubber_mat(out):
+    """A black rubber floor mat: raised ribs across it and a plain border (open vehicles, side-by-sides and buggies)."""
+    W = 64
+    a = np.zeros((W, W, 3), np.float32) + (30, 30, 32)
+    for y in range(6, W - 6):
+        if (y // 3) % 2 == 0:
+            a[y, 6:W - 6] = (46, 46, 49)
+    a[:3, :], a[-3:, :], a[:, :3], a[:, -3:] = 20, 20, 20, 20
+    a = _noise(a, 4)
+    return _save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), out, 'int_rubber_mat.png')
+
+
+def camo(out):
+    """Woodland camo cloth (side-by-side seat covers): soft blobs of olive, brown, tan and black."""
+    W = 64
+    a = np.zeros((W, W, 3), np.float32) + (96, 104, 60)
+    for col, n, r in (((112, 84, 52), 9, 7), ((176, 160, 112), 7, 5), ((34, 34, 28), 8, 4)):
+        for _ in range(n):
+            cx, cy = rng.integers(0, W, 2)
+            for y in range(W):
+                for x in range(W):
+                    dx, dy = min(abs(x - cx), W - abs(x - cx)), min(abs(y - cy), W - abs(y - cy))
+                    if (dx / 1.6) ** 2 + dy ** 2 < r * r:
+                        a[y, x] = col
+    a = _noise(a, 6)
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))
+    return _save(img, out, 'int_camo.png')
+
+
+def checker_mat(out):
+    """Custom floor mat: black and white checks inside a black rubber border."""
+    W = 64
+    a = np.zeros((W, W, 3), np.float32) + (22, 22, 24)
+    for y in range(5, W - 5):
+        for x in range(5, W - 5):
+            a[y, x] = (232, 232, 226) if ((x - 5) // 9 + (y - 5) // 9) % 2 else (24, 24, 26)
+    a = _noise(a, 4)
+    return _save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), out, 'int_checker_mat.png')
+
+
+def woodgrain(out):
+    """Dash trim: warm walnut with long wavy grain lines (runs along u)."""
+    W, H = 128, 32
+    y = np.arange(H)[:, None].astype(np.float32)
+    x = np.arange(W)[None, :].astype(np.float32)
+    g = np.sin(y * 0.9 + 2.2 * np.sin(x * 0.045) + 0.6 * np.sin(x * 0.17 + y * 0.3))
+    a = np.zeros((H, W, 3), np.float32) + (104, 58, 30)
+    a *= (0.78 + 0.22 * g)[..., None]
+    a = _noise(a, 4)
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))
+    return _save(img, out, 'int_woodgrain.png')
+
+
+def brushed_alu(out):
+    """Dash trim for the 2000s cars: brushed aluminum, fine streaks along u."""
+    W, H = 128, 32
+    a = np.zeros((H, W, 3), np.float32) + (176, 178, 182)
+    streak = rng.normal(0, 9, (H, 1))
+    a += streak[..., None] if streak.ndim == 1 else streak[:, :, None]
+    a = _noise(a, 3)
+    return _save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), out, 'int_brushed_alu.png')
+
+
 ALL = (gauge, gauge_white, cluster, radio, head_unit, carpet, plush, carpet_wide, plush_wide, headliner, suede, door_card, tuck_roll, tuck_roll_panel,
        tuck_roll_seat, sheepskin,
-       saddle_blanket, dash_vinyl, digital)
+       saddle_blanket, dash_vinyl, digital, rubber_mat, camo, checker_mat, woodgrain, brushed_alu)
 
 
 def all_textures(out):

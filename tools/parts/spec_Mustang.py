@@ -198,7 +198,7 @@ def build(k, c):
     c.mount('#plugwires', '#dist', '#block')
 
     # ================================================================ B: engine upgrades
-    # ---- Performance radiator: aluminium core, polished tanks, blue silicone hoses (swaps with the radiator)
+    # ---- Performance radiator: aluminum core, polished tanks, blue silicone hoses (swaps with the radiator)
     k.mesh('#pradiator', radiator(alucore, alu, silicone, thick=1.2))
     c.mount('#pradiator', '$03', '#intake')
 

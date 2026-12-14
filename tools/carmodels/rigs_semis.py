@@ -1,5 +1,5 @@
 """Semi tractors (kind "rig", ids 750-799). Run: python3 -I rigs_semis.py <out dir> [stem ...]
-64 game units a metre, real proportions squeezed to about 7.5 m so the tractor fits the workshop, lot and auction."""
+64 game units a meter, real proportions squeezed to about 7.5 m so the tractor fits the workshop, lot and auction."""
 import os
 import sys
 
@@ -327,14 +327,14 @@ def long_nose(name, *, paint, L=480, W=156, axf=None, tandem=None, td=66, hood_l
     # engine base: low enough that its top (b + 69) stays under the lowest point of the hood over it
     b = ys_frame - 18 if cabover else min(ys_frame - 18, min(hood_top(xa), hood_top(xf - 6)) - 76)
     m.add("Engine Block", "Box", (e, b + 26, 0), (110, 52, 42), (0.85, 0.82, 0.70), region=ENGINE, special=1, edge=3,
-          steps=1, smooth=True)   # the off-white "Cat yellow"-free generic diesel colour
+          steps=1, smooth=True)   # the off-white "Cat yellow"-free generic diesel color
     m.add("Oil Pan", "Box", (e - 4, b - 4, 0), (96, 12, 34), DARK, region=ENGINE, part="Engine Block", edge=2, steps=1)
     m.add("Valve Cover", "Box", (e, b + 58, 4), (104, 10, 26), (0.85, 0.82, 0.70), region=ENGINE, part="Cylinder Head",
           edge=2, steps=1, smooth=True)
     m.add("Cylinder Head Casting", "Box", (e, b + 50, 4), (106, 8, 30), DARK, region=ENGINE, part="Cylinder Head")
     m.add("Engine Brake Housing", "Box", (e, b + 66, 4), (90, 6, 22), (0.15, 0.15, 0.16), region=ENGINE,
           part="Engine Brake", edge=1, steps=1)
-    m.add("Turbo Housing", "Ball", (e - 30, b + 46, -30), (24, 24, 24), GREY, region=ENGINE, part="Turbocharger")
+    m.add("Turbo Housing", "Ball", (e - 30, b + 46, -30), (24, 24, 24), GRAY, region=ENGINE, part="Turbocharger")
     m.add("Turbo Inlet", "Round", (e - 30, b + 46, -42), (14, 10, 14), ALU, region=ENGINE, rot=(90, 0, 0),
           part="Turbocharger")
     for i in range(6):
@@ -342,7 +342,7 @@ def long_nose(name, *, paint, L=480, W=156, axf=None, tandem=None, td=66, hood_l
               region=ENGINE, part="Exhaust Manifold")
     m.add("Manifold Log", "Box", (e - 2, b + 40, -28), (100, 7, 5), (0.45, 0.33, 0.25), region=ENGINE,
           part="Exhaust Manifold")
-    m.add("Injection Pump Body", "Box", (e - 10, b + 28, 26), (44, 16, 12), GREY, region=ENGINE, part="Injection Pump",
+    m.add("Injection Pump Body", "Box", (e - 10, b + 28, 26), (44, 16, 12), GRAY, region=ENGINE, part="Injection Pump",
           edge=1.5, steps=1)
     for i in range(6):
         m.add(f"Injector Line {i + 1}", "Round", (e - 45 + i * 18, b + 44, 18), (2, 26, 2), CHROME, region=ENGINE,
@@ -351,15 +351,15 @@ def long_nose(name, *, paint, L=480, W=156, axf=None, tandem=None, td=66, hood_l
            part="Fuel Filters")
     m.add("Oil Filter Can", "Round", (e + 20, b + 8, 26), (12, 20, 12), (0.85, 0.65, 0.10), region=ENGINE,
           part="Oil Filter")
-    m.add("Air Compressor Body", "Round", (e + 38, b + 18, 28), (16, 22, 16), GREY, region=ENGINE, rot=(0, 0, 90),
+    m.add("Air Compressor Body", "Round", (e + 38, b + 18, 28), (16, 22, 16), GRAY, region=ENGINE, rot=(0, 0, 90),
           part="Air Compressor")
     m.add("Air Dryer Can", "Round", (xa + 10, ys_frame - 10, -(hw - 46)), (14, 22, 14), (0.85, 0.85, 0.87),
           region=ENGINE, part="Air Dryer")
     m.add("Starter Motor", "Round", (e - 52, b + 6, 24), (12, 28, 12), DARK, region=ENGINE, special=2, rot=(0, 0, 90),
           part="Starter")
-    m.add("Alternator Body", "Round", (e + 52, b + 40, -22), (18, 14, 18), GREY, region=ENGINE, rot=(0, 0, 90),
+    m.add("Alternator Body", "Round", (e + 52, b + 40, -22), (18, 14, 18), GRAY, region=ENGINE, rot=(0, 0, 90),
           part="Alternator")
-    m.add("Water Pump Body", "Round", (e + 58, b + 24, 0), (16, 10, 16), GREY, region=ENGINE, rot=(0, 0, 90),
+    m.add("Water Pump Body", "Round", (e + 58, b + 24, 0), (16, 10, 16), GRAY, region=ENGINE, rot=(0, 0, 90),
           part="Water Pump")
     m.add("Fan Blades", "Wheel", (e + 66, b + 34, 0), (56, 56, 5), (0.15, 0.15, 0.16), region=ENGINE, special=3,
           rot=(0, 90, 0), part="Fan")
@@ -568,7 +568,7 @@ def long_nose(name, *, paint, L=480, W=156, axf=None, tandem=None, td=66, hood_l
                "Driveshafts": 8, "Air Tanks": 4, "Fifth Wheel": 8, "Mud Flaps": 4, "Quarter Fenders": 4,
                "Gladhands": 2, "Tail Lights": 4, "Exhaust Pipe": 4, "Muffler": 4, "Exhaust Stacks": 4,
                "Grab Handles": 4, "Roof Fairing": 6})
-    for k in list(bc):   # a rig job runs ~1.7x a car's (rig.json labour): keep the bolt count in its 150-260 band
+    for k in list(bc):   # a rig job runs ~1.7x a car's (rig.json labor): keep the bolt count in its 150-260 band
         bc[k] = max(1, round(bc[k] * 0.55)) if bc[k] else 0
     for s in ("Left", "Right"):
         bc[f"{s} Steer Brakes"] = 2
@@ -589,7 +589,7 @@ def long_nose(name, *, paint, L=480, W=156, axf=None, tandem=None, td=66, hood_l
     return m
 
 
-# The line-up (approved Dec 13 2026, plan page round 3): name, stem, look. Factory colours are each truck's
+# The line-up (approved Dec 13 2026, plan page round 3): name, stem, look. Factory colors are each truck's
 # own; the player repaints as usual. Names are the real models; the shapes are our own simplified builds.
 CREAM_GREEN = (0.30, 0.45, 0.32)
 MACK_YELLOW = (0.85, 0.62, 0.10)

@@ -151,6 +151,1007 @@
    "record": [
     {
      "tag": 300,
+     "value": 62
+    },
+    {
+     "tag": 301,
+     "value": "Fuel Pump"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#fuelpump"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 50.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       5
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -109.5846,
+       -0.6,
+       -13.3823
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -114.7846,
+       4.6,
+       -13.3823
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 63
+    },
+    {
+     "tag": 301,
+     "value": "Water Pump"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#waterpump"
+    },
+    {
+     "tag": 305,
+     "value": 12.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       5
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       10,
+       60
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -127.8372,
+       8.4664,
+       16.3715
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -127.8372,
+       1.6779,
+       11.4302
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 64
+    },
+    {
+     "tag": 301,
+     "value": "Spark Plug Wires"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#plugwires"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 10.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       5
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 160
+    },
+    {
+     "tag": 301,
+     "value": "Headlights"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$headlights"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 140.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 161
+    },
+    {
+     "tag": 301,
+     "value": "Tail Lights"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$taillights"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 70.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       116
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 162
+    },
+    {
+     "tag": 301,
+     "value": "Front Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fbumper"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 58.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1048576
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -155.2748,
+       -2.0,
+       -44.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -155.2748,
+       -2.0,
+       43.182
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 163
+    },
+    {
+     "tag": 301,
+     "value": "Rear Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rbumper"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 58.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2097152
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       239.8277,
+       -1.0,
+       -46.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       239.8277,
+       -1.0,
+       45.182
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 164
+    },
+    {
+     "tag": 301,
+     "value": "Front Seat"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fseats"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 158.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       101,
+       2115,
+       2116,
+       2117
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4194304
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -12.4,
+       -7.2667,
+       -40.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -12.4,
+       -7.2667,
+       39.182
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       9.4,
+       -7.2667,
+       -40.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       9.4,
+       -7.2667,
+       39.182
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 165
+    },
+    {
+     "tag": 301,
+     "value": "Back Seat"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$bseats"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 158.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       103
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       41.6,
+       -7.2667,
+       -40.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       41.6,
+       -7.2667,
+       39.182
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       63.4,
+       -7.2667,
+       -40.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       63.4,
+       -7.2667,
+       39.182
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 166
+    },
+    {
+     "tag": 301,
+     "value": "Steering Wheel"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$steering"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 65.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 33554432
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -33.4383,
+       27.9827,
+       21.182
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 172
+    },
+    {
+     "tag": 301,
+     "value": "Bucket Seats"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rseats"
+    },
+    {
+     "tag": 305,
+     "value": 24.0
+    },
+    {
+     "tag": 306,
+     "value": 252.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       101
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4194304
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -9.5,
+       -7.1667,
+       -30.318
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       8.5,
+       -7.1667,
+       -15.318
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -9.5,
+       -7.1667,
+       13.682
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       8.5,
+       -7.1667,
+       28.682
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    164
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1064
+    },
+    {
+     "tag": 301,
+     "value": "Fuel Tank"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fueltank"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 160.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       103.0,
+       -18.738,
+       -20.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.0,
+       -18.738,
+       19.182
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
      "value": 70
     },
     {
@@ -642,7 +1643,7 @@
     },
     {
      "tag": 309,
-     "value": 0
+     "value": 1048576
     },
     {
      "tag": 310,
@@ -676,6 +1677,9 @@
       ]
      }
     }
+   ],
+   "stands_for": [
+    162
    ]
   },
   {
@@ -722,7 +1726,7 @@
     },
     {
      "tag": 309,
-     "value": 0
+     "value": 2097152
     },
     {
      "tag": 310,
@@ -756,6 +1760,9 @@
       ]
      }
     }
+   ],
+   "stands_for": [
+    163
    ]
   },
   {
@@ -2746,7 +3753,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Left Whitewall Tyre"
+     "value": "Front Left Whitewall Tire"
     },
     {
      "tag": 302,
@@ -2811,7 +3818,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Left Raised Letter Tyre"
+     "value": "Front Left Raised Letter Tire"
     },
     {
      "tag": 302,
@@ -2876,7 +3883,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Left All-Terrain Tyre"
+     "value": "Front Left All-Terrain Tire"
     },
     {
      "tag": 302,
@@ -2941,7 +3948,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Left Drag Slick Tyre"
+     "value": "Front Left Drag Slick Tire"
     },
     {
      "tag": 302,
@@ -3006,7 +4013,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Left Low-Profile Tyre"
+     "value": "Front Left Low-Profile Tire"
     },
     {
      "tag": 302,
@@ -3730,7 +4737,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Right Whitewall Tyre"
+     "value": "Front Right Whitewall Tire"
     },
     {
      "tag": 302,
@@ -3795,7 +4802,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Right Raised Letter Tyre"
+     "value": "Front Right Raised Letter Tire"
     },
     {
      "tag": 302,
@@ -3860,7 +4867,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Right All-Terrain Tyre"
+     "value": "Front Right All-Terrain Tire"
     },
     {
      "tag": 302,
@@ -3925,7 +4932,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Right Drag Slick Tyre"
+     "value": "Front Right Drag Slick Tire"
     },
     {
      "tag": 302,
@@ -3990,7 +4997,7 @@
     },
     {
      "tag": 301,
-     "value": "Front Right Low-Profile Tyre"
+     "value": "Front Right Low-Profile Tire"
     },
     {
      "tag": 302,
@@ -4714,7 +5721,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Left Whitewall Tyre"
+     "value": "Back Left Whitewall Tire"
     },
     {
      "tag": 302,
@@ -4779,7 +5786,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Left Raised Letter Tyre"
+     "value": "Back Left Raised Letter Tire"
     },
     {
      "tag": 302,
@@ -4844,7 +5851,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Left All-Terrain Tyre"
+     "value": "Back Left All-Terrain Tire"
     },
     {
      "tag": 302,
@@ -4909,7 +5916,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Left Drag Slick Tyre"
+     "value": "Back Left Drag Slick Tire"
     },
     {
      "tag": 302,
@@ -4974,7 +5981,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Left Low-Profile Tyre"
+     "value": "Back Left Low-Profile Tire"
     },
     {
      "tag": 302,
@@ -5698,7 +6705,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Right Whitewall Tyre"
+     "value": "Back Right Whitewall Tire"
     },
     {
      "tag": 302,
@@ -5763,7 +6770,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Right Raised Letter Tyre"
+     "value": "Back Right Raised Letter Tire"
     },
     {
      "tag": 302,
@@ -5828,7 +6835,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Right All-Terrain Tyre"
+     "value": "Back Right All-Terrain Tire"
     },
     {
      "tag": 302,
@@ -5893,7 +6900,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Right Drag Slick Tyre"
+     "value": "Back Right Drag Slick Tire"
     },
     {
      "tag": 302,
@@ -5958,7 +6965,7 @@
     },
     {
      "tag": 301,
-     "value": "Back Right Low-Profile Tyre"
+     "value": "Back Right Low-Profile Tire"
     },
     {
      "tag": 302,
@@ -6058,9 +7065,15 @@
        2101,
        2110,
        2102,
-       2111
+       2111,
+       2120,
+       2121,
+       2123
       ],
       "floats": [
+       0.0,
+       0.0,
+       0.0,
        0.0,
        0.0,
        0.0,
@@ -6175,7 +7188,7 @@
       "floats": [
        -55.8141,
        39.5183,
-       -23.1011
+       21.182
       ]
      }
     }
@@ -6250,7 +7263,7 @@
       "floats": [
        -55.8141,
        39.5183,
-       -23.1011
+       21.182
       ]
      }
     }
@@ -6308,7 +7321,7 @@
     },
     {
      "tag": 309,
-     "value": 1048576
+     "value": 8388608
     },
     {
      "tag": 310,
@@ -6383,7 +7396,7 @@
     },
     {
      "tag": 309,
-     "value": 1048576
+     "value": 8388608
     },
     {
      "tag": 310,
@@ -6452,9 +7465,19 @@
      "tag": 308,
      "value": {
       "ints": [
-       2112
+       164,
+       165,
+       172,
+       2112,
+       2106,
+       2118
       ],
       "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
        0.0
       ]
      }
@@ -6521,7 +7544,16 @@
     {
      "tag": 308,
      "value": {
-      "bytes": 0
+      "ints": [
+       164,
+       165,
+       172
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0
+      ]
      }
     },
     {
@@ -6762,6 +7794,804 @@
      }
     }
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2115
+    },
+    {
+     "tag": 301,
+     "value": "Sheepskin Seat Covers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_sheepskin"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 120.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       164
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16777216
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2116
+    },
+    {
+     "tag": 301,
+     "value": "Tuck & Roll Seat Covers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_tuck_roll"
+    },
+    {
+     "tag": 305,
+     "value": 35.0
+    },
+    {
+     "tag": 306,
+     "value": 200.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       164
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16777216
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2117
+    },
+    {
+     "tag": 301,
+     "value": "Saddle Blanket Seat Covers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_saddle"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       164
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16777216
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2106
+    },
+    {
+     "tag": 301,
+     "value": "Floor Mats"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_mats"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2103
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       2118
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.6512,
+       21.182
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.5958,
+       -22.818
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2118
+    },
+    {
+     "tag": 301,
+     "value": "Custom Floor Mats"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_custom_mats"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2106
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.3212,
+       21.182
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.2658,
+       -22.818
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2119
+    },
+    {
+     "tag": 301,
+     "value": "Chain Steering Wheel"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_chain_wheel"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 160.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 33554432
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -39.392,
+       26.8411,
+       23.5411
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -43.1609,
+       27.4934,
+       21.4546
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -43.1442,
+       26.31,
+       25.6478
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    166
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2120
+    },
+    {
+     "tag": 301,
+     "value": "Hula Girl"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_hula"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 35.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -62.5641,
+       40.6359,
+       -8.518
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -60.5641,
+       40.6359,
+       -8.518
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2121
+    },
+    {
+     "tag": 301,
+     "value": "Bobblehead"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_bobble"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 35.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -62.5641,
+       40.6359,
+       -23.918
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -60.5641,
+       40.6359,
+       -23.918
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2123
+    },
+    {
+     "tag": 301,
+     "value": "Woodgrain Dash Trim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_trim"
+    },
+    {
+     "tag": 305,
+     "value": 30.0
+    },
+    {
+     "tag": 306,
+     "value": 180.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.2641,
+       37.3183,
+       -26.5011
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.2641,
+       37.3183,
+       37.265
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2124
+    },
+    {
+     "tag": 301,
+     "value": "Subwoofer Box"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_sub"
+    },
+    {
+     "tag": 305,
+     "value": 45.0
+    },
+    {
+     "tag": 306,
+     "value": 280.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       18.9731,
+       -6.5808,
+       -12.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       28.9731,
+       -6.5808,
+       11.182
+      ]
+     }
+    }
+   ]
   }
  ],
  "patch": [
@@ -6802,6 +8632,7 @@
   {
    "id": 116,
    "remove_dep": [
+    161,
     177,
     181
    ]
@@ -6818,6 +8649,9 @@
   {
    "id": 5,
    "remove_dep": [
+    62,
+    63,
+    64,
     72
    ]
   },
@@ -6872,6 +8706,20 @@
   "$int_plush",
   "$int_doors",
   "$int_custom_doors",
+  "$int_sheepskin",
+  "$int_tuck_roll",
+  "$int_saddle",
+  "$int_mats",
+  "$int_custom_mats",
+  "$int_chain_wheel",
+  "$int_hula",
+  "$int_bobble",
+  "$int_trim",
+  "$int_sub",
+  "$fseats",
+  "$bseats",
+  "$steering",
+  "$rseats",
   "$dice"
  ]
 }

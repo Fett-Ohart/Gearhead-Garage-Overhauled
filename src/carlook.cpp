@@ -3,6 +3,7 @@
 #include <map>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 #include "achievements.h"
@@ -33,13 +34,13 @@ LookClass look_class(const DrawPart& p, const CarDef* def) {
     const std::string n = lower(p.node);
     if (has(n, "wheel") || has(n, "rim")) return p.rubber ? LookClass::other : LookClass::rim;
     const bool body = !n.empty() && n[0] == '$';
-    if (near3(p.color, 0.59f, 0.86f, 0.86f, 0.03f)) return LookClass::glass;  // the original's window colour
+    if (near3(p.color, 0.59f, 0.86f, 0.86f, 0.03f)) return LookClass::glass;  // the original's window color
     if (body && p.texture < 0 && near3(p.color, 0, 0, 0, 0.01f)) return LookClass::glass;  // tinted windows
     if (body && p.texture < 0) {
         const float r = p.color[0], g = p.color[1], b = p.color[2];
-        const bool grey = std::fabs(r - g) < 0.04f && std::fabs(g - b) < 0.05f;
-        if (grey && r >= 0.55f && r <= 0.78f) return LookClass::strip;   // cowl, valance and trunk-edge fillers
-        if (grey && r > 0.78f && !has(n, "hose") && !has(n, "nit")) return LookClass::trim;  // bright trim
+        const bool gray = std::fabs(r - g) < 0.04f && std::fabs(g - b) < 0.05f;
+        if (gray && r >= 0.55f && r <= 0.78f) return LookClass::strip;   // cowl, valance and trunk-edge fillers
+        if (gray && r > 0.78f && !has(n, "hose") && !has(n, "nit")) return LookClass::trim;  // bright trim
     }
     if (!n.empty() && n[0] == '#' && (has(n, "block") || has(n, "filter") || has(n, "valve") || has(n, "cover") ||
                                       has(n, "aircl") || has(n, "intake") || has(n, "head")))
@@ -47,17 +48,59 @@ LookClass look_class(const DrawPart& p, const CarDef* def) {
     return LookClass::other;
 }
 
+bool interior_dyed(const std::string& node, const CarDef* def) {
+    if (!def || !def->is_interior(node)) return false;
+    for (const auto& d : def->parts) {
+        if (d.mesh != node) continue;
+        std::string n = d.name;
+        for (auto& ch : n) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        for (const char* no : {"plush", "suede", "custom", "cover", "racing", "bucket", "mat", "sheepskin", "harness", "air-ride"})
+            if (n.find(no) != std::string::npos) return false;
+        return d.region == Region::body && (n.find("carpet") != std::string::npos || n.find("headliner") != std::string::npos ||
+                                            n.find("door panel") != std::string::npos || n.find("seat") != std::string::npos);
+    }
+    return false;
+}
+
+int light_dash(Model& m, const CarDef& def) {
+    if (def.interior.empty()) return 0;
+    std::map<std::string, bool> lit;
+    for (const auto& d : def.parts) {
+        if (!def.is_interior(d.mesh)) continue;
+        std::string n = d.name;
+        for (auto& ch : n) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        if (n.find("gauge") != std::string::npos || n.find("stereo") != std::string::npos || n.find("sound bar") != std::string::npos)
+            lit[d.mesh] = true;
+    }
+    int n = 0;
+    for (auto& p : m.parts)
+        if (lit.count(p.node) && !p.glow) { p.glow = true; ++n; }
+    return n;
+}
+
+Rgb interior_wear(int condition) {
+    // faded, sun-bleached cloth with a brown cast of dirt: a little at 1, a lot at 0
+    if (condition >= 2) return {1, 1, 1};
+    if (condition == 1) return {0.80f, 0.74f, 0.64f};
+    return {0.60f, 0.52f, 0.40f};
+}
+
 std::vector<PartLook> build_part_looks(const Model& m, const CarDef* def, const CarLook& look, const Rgb& body,
-                                       const std::vector<Rgb>& chart) {
+                                       const std::vector<Rgb>& chart, const std::map<std::string, int>* worn) {
     std::vector<PartLook> out;
-    if (!look.any()) return out;
+    const int inside = look.inside >= 0 ? look.inside : def ? def->interior_color : -1;
+    bool any_worn = false;
+    if (worn && def)
+        for (const auto& [node, c] : *worn)
+            if (c < 2 && def->is_interior(node)) any_worn = true;
+    if (!look.any() && inside < 0 && !any_worn) return out;
     out.resize(m.parts.size());
     auto chart_rgb = [&](int i) -> Rgb { return chart.empty() ? Rgb{1, 1, 1} : chart[size_t(std::max(0, i)) % chart.size()]; };
     auto set = [](PartLook& pl, const Rgb& c, int mode, int finish) {
         pl.color[0] = c[0]; pl.color[1] = c[1]; pl.color[2] = c[2]; pl.color[3] = 1;
         pl.mode = mode; pl.finish = finish;
     };
-    std::map<std::string, const PartDef*> striped;  // W4: whitewall tyres whose white takes the stripe colour
+    std::map<std::string, const PartDef*> striped;  // W4: whitewall tires whose white takes the stripe color
     if (look.stripe >= 0 && def)
         for (const auto& d : def->parts)
             if (d.stripe == "wide" || d.stripe == "thin" || d.stripe == "double" || d.stripe == "portawall") striped[d.mesh] = &d;
@@ -67,6 +110,20 @@ std::vector<PartLook> build_part_looks(const Model& m, const CarDef* def, const 
         if (!striped.empty() && striped.count(p.node)) {
             if (p.texture >= 0) set(pl, chart_rgb(look.stripe), 1, 0);  // the kit's painted whitewall: black stays black
             else if (p.color[0] > 0.6f) set(pl, chart_rgb(look.stripe), 2, 0);  // a stripe ring (the rubber is dark)
+            continue;
+        }
+        if (inside >= 0 && interior_dyed(p.node, def)) {
+            // the stock inside pictures are dark cloth and vinyl (about 0.2) and a light headliner (about 0.7): the color
+            // is scaled so the dyed part comes out near the chart color, the weave still showing
+            const Rgb c = chart_rgb(inside);
+            const bool light = p.node.find("headliner") != std::string::npos || p.node.find("Headliner") != std::string::npos;
+            if (p.texture >= 0) {
+                const float k = light ? 1.35f : 4.2f;
+                set(pl, {c[0] * k, c[1] * k, c[2] * k}, 1, 0);
+            } else {
+                const float l = std::clamp((p.color[0] + p.color[1] + p.color[2]) / 3.0f / 0.2f, 0.6f, 1.5f);
+                set(pl, {std::min(1.0f, c[0] * l), std::min(1.0f, c[1] * l), std::min(1.0f, c[2] * l)}, 2, 0);
+            }
             continue;
         }
         switch (look_class(p, def)) {
@@ -105,6 +162,23 @@ std::vector<PartLook> build_part_looks(const Model& m, const CarDef* def, const 
             default: break;
         }
     }
+    if (any_worn)
+        for (size_t k = 0; k < m.parts.size(); ++k) {
+            const DrawPart& p = m.parts[k];
+            const auto it = worn->find(p.node);
+            if (it == worn->end() || it->second >= 2 || !def->is_interior(p.node)) continue;
+            const Rgb w = interior_wear(it->second);
+            PartLook& pl = out[k];
+            if (pl.mode == 0) {
+                if (p.texture >= 0) { pl.color[0] = w[0]; pl.color[1] = w[1]; pl.color[2] = w[2]; pl.mode = 1; }
+                else {
+                    pl.color[0] = p.color[0] * w[0]; pl.color[1] = p.color[1] * w[1]; pl.color[2] = p.color[2] * w[2];
+                    pl.mode = 2;
+                }
+                pl.color[3] = 1;
+            } else
+                for (int i = 0; i < 3; ++i) pl.color[i] *= w[size_t(i)];
+        }
     return out;
 }
 
@@ -131,7 +205,7 @@ Model underglow_model() {
     img.width = img.height = 64;
     img.rgba.resize(64 * 64 * 4);
     for (int y = 0; y < 64; ++y)
-        for (int x = 0; x < 64; ++x) {  // a rounded box of light: full under the car, soft towards the edge
+        for (int x = 0; x < 64; ++x) {  // a rounded box of light: full under the car, soft toward the edge
             const float dx = std::max(0.0f, std::fabs((float(x) + 0.5f) / 32.0f - 1.0f) - 0.55f) / 0.45f;
             const float dz = std::max(0.0f, std::fabs((float(y) + 0.5f) / 32.0f - 1.0f) - 0.45f) / 0.55f;
             const float f = std::clamp(1.0f - std::sqrt(dx * dx + dz * dz), 0.0f, 1.0f);

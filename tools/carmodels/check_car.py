@@ -114,14 +114,20 @@ def rules_check(car):
     for rec in car["parts"]:
         r = {e["tag"]: e["value"] for e in rec["record"] if e["tag"] != 313}
         ints = lambda v: v.get("ints", []) if isinstance(v, dict) else []
-        P[r[300]] = dict(name=r[301], custom=bool(r[302]), attach=ints(r[307]), remove=ints(r[308]), mutex=r[309] or 0)
+        P[r[300]] = dict(name=r[301], custom=bool(r[302]), attach=ints(r[307]), remove=ints(r[308]), mutex=r[309] or 0,
+                         amea=bool(r.get(310)))
     out = []
 
     def conflict(fit, i):
         return [f for f in fit if P[f]["mutex"] & P[i]["mutex"]] if P[i]["mutex"] else []
 
+    def met(fit, i, d):
+        # PD_AMEA (tag 310): an attach dependency is also met by a fitted part sharing its mutex bits (a wheel on the
+        # stock brake or on the big brake that swaps it)
+        return d in fit or (P[i]["amea"] and P[d]["mutex"] and any(P[f]["mutex"] & P[d]["mutex"] for f in fit))
+
     def can_attach(fit, i):
-        return i not in fit and not conflict(fit, i) and all(d in fit for d in P[i]["attach"])
+        return i not in fit and not conflict(fit, i) and all(met(fit, i, d) for d in P[i]["attach"])
 
     def blockers(fit, i):
         b = [d for d in P[i]["remove"] if d in fit]
@@ -162,7 +168,9 @@ def rules_check(car):
             ok = all(remove(f, c) for c in list(conflict(f, i)))
             if ok:
                 for d in P[i]["attach"]:
-                    if d not in f and not can_attach(f, d):
+                    if met(f, i, d):
+                        continue
+                    if not can_attach(f, d):
                         ok = False
                     f.add(d)
             if not ok or not can_attach(f, i):
@@ -171,7 +179,7 @@ def rules_check(car):
 
 
 def near(A, B, lo, hi, olo, ohi, tol=2.0):
-    """Some point of A's surface within tol of B's (vertices and triangle centres, both ways)."""
+    """Some point of A's surface within tol of B's (vertices and triangle centers, both ways)."""
     for X, Y, ylo, yhi in ((A, B, olo, ohi), (B, A, lo, hi)):
         P = np.concatenate([X.reshape(-1, 3), X.mean(1)])
         P = P[(P >= ylo - tol).all(1) & (P <= yhi + tol).all(1)]

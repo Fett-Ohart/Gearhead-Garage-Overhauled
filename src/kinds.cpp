@@ -19,13 +19,13 @@ std::vector<KindProfile> builtin() {
     bike.noun = "bike";
     bike.base = VehicleKind::bike;
     bike.lean = 0.14f;  // about 8 degrees onto the kickstand
-    bike.labour = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
+    bike.labor = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
     bike.share = 0.25f;
     bike.id_first = 500;
     bike.id_last = 599;
     bike.parts = {35, 55};
     bike.bolts = {100, 160};
-    bike.tyres = "bike";
+    bike.tires = "bike";
     bike.prices = "bike";
     bike.size = SizeClass::small;
     bike.length = 140;
@@ -44,6 +44,12 @@ std::vector<KindProfile>& profiles() {
 }
 
 }  // namespace
+
+std::string kind_tab_picture(const std::string& slot, const std::string& word, bool down) {
+    std::string w = word;
+    for (char& c : w) c = c == ' ' ? '_' : char(std::tolower(static_cast<unsigned char>(c)));
+    return "gfx/Gfx24/tabs/" + slot + "_" + w + (down ? "_dn.png" : "_up.png");
+}
 
 SizeClass size_class_from(const std::string& s) {
     if (s == "small") return SizeClass::small;
@@ -77,9 +83,9 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     k.noun = j.value("noun", k.id);
     k.base = j.value("base", std::string("car")) == "bike" ? VehicleKind::bike : VehicleKind::car;
     k.lean = j.value("lean", 0.0f);
-    if (auto it = j.find("labour"); it != j.end() && it->is_array())
+    if (auto it = j.contains("labor") ? j.find("labor") : j.find("labour"); it != j.end() && it->is_array())  // "labour": before the American spelling
         for (size_t i = 0; i < 5 && i < it->size(); ++i)
-            if ((*it)[i].is_number()) k.labour[i] = (*it)[i].get<float>();
+            if ((*it)[i].is_number()) k.labor[i] = (*it)[i].get<float>();
     k.share = std::clamp(j.value("share", 0.0f), 0.0f, 1.0f);
     k.id_first = j.value("id_first", -1);
     k.id_last = j.value("id_last", -1);
@@ -90,7 +96,7 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     };
     pair("parts", k.parts);
     pair("bolts", k.bolts);
-    k.tyres = j.value("tyres", k.id);
+    k.tires = j.value("tires", j.value("tyres", k.id));  // "tyres": before the American spelling
     k.prices = j.value("prices", std::string("car")) == "bike" ? "bike" : "car";
     k.size = size_class_from(j.value("size", std::string("normal")));
     k.length = std::max(20.0f, j.value("length", 315.0f));
@@ -106,6 +112,11 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     k.hitch = j.value("hitch", false);
     k.interior = j.value("interior", false);
     if (j.contains("tri_budget") && j["tri_budget"].is_number_integer()) k.tri_budget = std::max(1000, j["tri_budget"].get<int>());
+    if (j.contains("tabs") && j["tabs"].is_object()) {
+        static const char* keys[3] = {"engine", "body", "gear"};
+        for (int i = 0; i < 3; ++i)
+            if (j["tabs"].contains(keys[i]) && j["tabs"][keys[i]].is_string()) k.tabs[size_t(i)] = j["tabs"][keys[i]].get<std::string>();
+    }
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
@@ -142,13 +153,13 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["noun"] = k.noun;
     j["base"] = k.base == VehicleKind::bike ? "bike" : "car";
     j["lean"] = k.lean;
-    j["labour"] = k.labour;
+    j["labor"] = k.labor;
     j["share"] = k.share;
     j["id_first"] = k.id_first;
     j["id_last"] = k.id_last;
     j["parts"] = k.parts;
     j["bolts"] = k.bolts;
-    j["tyres"] = k.tyres;
+    j["tires"] = k.tires;
     j["prices"] = k.prices;
     j["size"] = size_class_name(k.size);
     j["length"] = k.length;
@@ -162,6 +173,12 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["hitch"] = k.hitch;
     if (k.interior) j["interior"] = true;
     j["tri_budget"] = k.tri_budget;
+    if (!k.tabs[0].empty() || !k.tabs[1].empty() || !k.tabs[2].empty()) {
+        static const char* keys[3] = {"engine", "body", "gear"};
+        auto& t = j["tabs"] = nlohmann::json::object();
+        for (int i = 0; i < 3; ++i)
+            if (!k.tabs[size_t(i)].empty()) t[keys[i]] = k.tabs[size_t(i)];
+    }
     j["decal_spots"] = k.decal_spots;
     if (!k.standard.empty()) {
         auto rows = [](const std::vector<StandardRow>& v) {

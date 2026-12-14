@@ -4,7 +4,7 @@ left negative; 64 units = 1 m) and returns (pieces, bolts) for kit.mesh / kit.pa
 model (engine block, chassis, wheels, panels) and passes the numbers in, so every part sits on that car's art.
 
 Materials come from mats(k, tex, engine=(r,g,b)): the shared palette of the Mustang kit (matte rubber hoses and
-tyres, chrome, cast iron, the original engine greens) plus window tint, yellow and the paint material."""
+tires, chrome, cast iron, the original engine greens) plus window tint, yellow and the paint material."""
 import math
 import numpy as np
 from kitlib import (box, rbox, cyl, lathe, torus, sphere, tube, sweep, rounded_rect, extrude, xf, rot, mirror_z,
@@ -19,7 +19,7 @@ class M:
 def mats(k, T, engine=(0.533, 0.616, 0.431), engine_dark=(0.255, 0.326, 0.235), paint=(1.0, 0.99, 0.17)):
     m = M()
     m.rubber = k.material('Rubber', (0.10, 0.10, 0.10), rubber=True)
-    m.tyre = k.material('Rubber', (0.09, 0.09, 0.095), rubber=True)
+    m.tire = k.material('Rubber', (0.09, 0.09, 0.095), rubber=True)
     m.wire = k.material('Rubber', (0.13, 0.12, 0.12), rubber=True)
     m.silicone = k.material('Rubber', (0.12, 0.30, 0.72), rubber=True)
     m.redcable = k.material('Rubber', (0.62, 0.09, 0.07), rubber=True)
@@ -144,7 +144,7 @@ def fuel_pump(m, x, y, z, line, axis=(-1, 0, 0)):
 
 
 def plug_wires(m, cm, block, dist_top, plug_x, plug_y, zb, rail_dz, cap=False):
-    """8 wires from the distributor cap (dist_top = (x, y, z) top centre) along the valve covers to the plugs.
+    """8 wires from the distributor cap (dist_top = (x, y, z) top center) along the valve covers to the plugs.
     cap=True draws a cap and coil wire (cars without a distributor part)."""
     dcx, dtop, dcz = dist_top
     P = []
@@ -272,7 +272,7 @@ def guards(m, pts_out, y0, y1, dx):
 
 
 def bucket(m, zm, floor_y, xa, xb, racing=False, w=21.0, rake=-0.24, riser=6.5):
-    """Low-back bucket on rails from xa (front) to xb (rear); racing=True: shell with bolsters, cloth centre."""
+    """Low-back bucket on rails from xa (front) to xb (rear); racing=True: shell with bolsters, cloth center."""
     P = []
     z0, z1 = zm - w / 2, zm + w / 2
     L = xb - xa
@@ -348,7 +348,7 @@ def hood_scoop(m, c, hood, x0, x1, zc, w0=9.5, h0=6.5, uv_nodes=None):
 
 
 def spoiler(m, c, trunk, xw, sy, zc, half, stand_dz, uv_nodes=None, chord=1.0):
-    """Painted wing at height sy over the trunk lid, chord centred near xw, on two stands at zc +- stand_dz."""
+    """Painted wing at height sy over the trunk lid, chord centered near xw, on two stands at zc +- stand_dz."""
     uv = c.uv_from(uv_nodes or [trunk])
     k = chord
     P = [(sweep([(-0.4 * k, -0.6), (5.5 * k, -0.8), (6.5 * k, 0.0), (5.5 * k, 0.9), (0.0, 1.1), (-6.0 * k, 0.4)],
@@ -447,14 +447,14 @@ def side_pipe(m, s, start, zz, y, x_end, x_shield0, x_shield1, hanger_xs, body_y
 
 
 def sport_wheel(m, cx, cy, zc, R, width, s, lugs=5, spokes=5):
-    """Wide tyre with raised lettering-free sidewall, polished 5-spoke rim (slots), chrome lip and lug nuts.
+    """Wide tire with raised lettering-free sidewall, polished 5-spoke rim (slots), chrome lip and lug nuts.
     s = -1 left (outer face at -z), +1 right."""
     zo = zc + s * width / 2   # outer face
     ax = (0, 0, s)
     rr = R * 0.62            # rim radius
     tyre_prof = [(rr, -width / 2), (R - 2.2, -width / 2 - 0.4), (R - 0.6, -width / 2 + 0.6), (R, -width / 2 + 2.6),
                  (R, width / 2 - 2.6), (R - 0.6, width / 2 - 0.6), (R - 2.2, width / 2 + 0.4), (rr, width / 2)]
-    P = [(lathe(tyre_prof, (cx, cy, zc), ax, 40), m.tyre, None)]
+    P = [(lathe(tyre_prof, (cx, cy, zc), ax, 40), m.tire, None)]
     # rim barrel (dark inside), chrome lip, dish
     P.append((lathe([(rr, width / 2 - 0.2), (rr + 0.5, width / 2 + 0.2), (rr + 0.4, width / 2 + 0.7), (rr - 0.6, width / 2 + 0.6), (rr - 0.8, width / 2 - 0.5)][::-1],
                     (cx, cy, zc), ax, 40), m.chrome, None))
@@ -554,7 +554,7 @@ def tow_hitch(m, xr, hy1, zc, half, ball_x):
 
 
 def nitrous_bottle(m, base, axis_len=20.0, r=3.6, axis=(1, 0, 0)):
-    """Blue bottle lying along axis in two brackets, valve and gauge at the end. base = bottle bottom centre."""
+    """Blue bottle lying along axis in two brackets, valve and gauge at the end. base = bottle bottom center."""
     a = np.asarray(axis, float); a /= np.linalg.norm(a)
     b = np.asarray(base, float)
     prof = [(0, 0), (r * 0.8, 0), (r, r * 0.25), (r, axis_len - r), (r * 0.7, axis_len - r * 0.3), (1.0, axis_len), (0, axis_len)]
@@ -664,7 +664,7 @@ def surface_lamp(m, c, names, from_x, y0, y1, z0, z1, lens, out=0.35, depth=0.9,
 
 
 def plug_wires_inline(m, dist_top, plugs, cap=False, r_cap=2.6):
-    """Wires from the distributor cap (top centre dist_top) to plugs [(point on the head, outward axis)], arching over
+    """Wires from the distributor cap (top center dist_top) to plugs [(point on the head, outward axis)], arching over
     the head. cap=True draws a cap (cars whose distributor is under something)."""
     dcx, dtop, dcz = dist_top
     P = []
@@ -707,7 +707,7 @@ def headers_ports(m, ports, axis, coll, exit_pts, r=1.2, flange=(5.0, 4.6)):
 
 def shell_over(m, c, node, mat, d=0.5, keep=None, uv=1 / 14.0):
     """A copy of (part of) a car node pushed out by d, both faces: a bumper or trim laid over the car's own art.
-    keep(centres) -> bool mask picks the triangles."""
+    keep(centers) -> bool mask picks the triangles."""
     T = c.cm.nodes[node]
     if keep is not None: T = T[keep(T.mean(1))]
     S = offset_shell(T, d)
@@ -715,7 +715,7 @@ def shell_over(m, c, node, mat, d=0.5, keep=None, uv=1 / 14.0):
 
 
 def turbo(m, ctr, r=4.2, outlet=None, inlet=None):
-    """A turbocharger: compressor and turbine snails either side of a centre section along z, intake trumpet, pipes."""
+    """A turbocharger: compressor and turbine snails either side of a center section along z, intake trumpet, pipes."""
     x, y, z = ctr
     P = [(cyl((x, y, z - 2.0), (0, 0, 1), r * 0.45, 4.0, fillet=0.4), m.steel, None),
          (lathe([(0, -2.2), (r, -2.2), (r * 1.12, -1.0), (r * 1.12, 1.0), (r, 2.2), (0, 2.2)], (x, y, z - 4.4), (0, 0, 1), 26), m.alu, None),
