@@ -22,7 +22,7 @@ PERF = {
     "Chrome Front Bumper": (0, 0, 4), "Stainless Drop Visor": (0, 0, 3), "Bull Bar": (0, -1, 3),
     "Cab Light Bar": (0, 0, 3), "Big Chrome Stacks": (0.02, 0, 4), "Chrome Air Cleaners": (0.01, 0, 3),
     "Left Polished Fuel Tank": (0, 0, 2), "Right Polished Fuel Tank": (0, 0, 2), "Stainless Quarter Fenders": (0, 0, 2),
-    "Chrome Mud Flaps": (0, 0, 2), "Custom Bar Grille": (0, 0, 3), "Train Horns": (0, 0, 2), "Deck Lights": (0, 0, 1),
+    "Chrome Mud Flaps": (0, 0, 2), "Custom Bar Grille": (0, 0, 3), "Train Horns": (0, 0, 2), "Air Horns": (0, 0, 2), "Deck Lights": (0, 0, 1),
     "Tall Sleeper Top": (0, 0, 2), "Performance Turbo": (0.15, 0, 0), "High-Flow Exhaust": (0.04, 0, 1),
     "Air-Ride Seats": (0, 1, 2), "LED Headlights": (0, 1, 2),
     "Solar Panel": (0, 0, 1), "Roof Air Conditioner": (0, 0, 2), "Power Awning": (0, 0, 2), "LED Tail Lights": (0, 0, 1),
@@ -46,7 +46,7 @@ PRICES = {
     "Cab Light Bar": (80, 600), "Big Chrome Stacks": (200, 1400), "Chrome Air Cleaners": (120, 800),
     "Left Polished Fuel Tank": (300, 1600), "Right Polished Fuel Tank": (300, 1600),
     "Stainless Quarter Fenders": (150, 900), "Chrome Mud Flaps": (60, 400), "Custom Bar Grille": (200, 1300),
-    "Train Horns": (150, 900), "Deck Lights": (40, 300), "Tall Sleeper Top": (900, 5200),
+    "Train Horns": (150, 900), "Air Horns": (100, 600), "Deck Lights": (40, 300), "Tall Sleeper Top": (900, 5200),
     "Performance Turbo": (600, 3200), "High-Flow Exhaust": (200, 1200), "Air-Ride Seats": (300, 1600),
     "LED Headlights": (120, 800),
     "Solar Panel": (60, 500), "Roof Air Conditioner": (150, 900), "Power Awning": (150, 900),
@@ -205,6 +205,8 @@ def car_box(m):
 
 
 def kind_of(m):
+    if has_part(m, "Kingpin"):
+        return "semi_trailer"
     if has_part(m, "Fifth Wheel"):
         return "rig"
     if has_part(m, "Engine Block"):
@@ -435,6 +437,29 @@ def semi_extras(u):
         u.add("Sleeper Microwave Door", "Box", (xb + 8.4, by + 36, zw - 4), (1, 8, 12), (0.1, 0.1, 0.12), "Sleeper Microwave",
               finish=GLASSF)
         u.addons.update({"Sleeper Fridge": 2, "Sleeper TV": 2, "Sleeper Microwave": 2})
+    if not has_part(m, "Air Horns"):  # trucks built without roof horns get them as a bolt-on
+        roof = [p for p in m.pieces if p["name"] == "Roof" and p["shape"] == "Shell"]
+        fairing = any(p["name"] == "Roof Fairing" for p in m.pieces)
+        doors = [p for p in m.pieces if kpart(p) in ("Left Door", "Right Door")]
+        spot = None
+        if roof and not fairing:  # on the cab roof, behind the marker lights
+            rlo, rhi = piece_box(roof[0])
+            spot = (rhi[0] - 32, rhi[1] - 0.5, (12, 22), 1)
+        elif fairing:  # aero cabs: on the sleeper roof, just behind the fairing
+            sr = [p for p in m.pieces if p["name"] == "Sleeper Roof"]
+            if sr:
+                slo, shi = piece_box(sr[0])
+                spot = (shi[0] - 34, shi[1] - 0.5, (12, 22), 1)
+        if spot:
+            x, y, zs, up = spot
+            for k, (ln, dz) in enumerate(zip((30, 22), zs)):
+                u.add(f"Air Horn {k + 1}", "Round", (x + 14 - ln / 2, y + 3, dz), (5, ln, 5), CHROME, "Air Horns",
+                      rot=(0, 0, 90), smooth=True)
+                u.add(f"Air Horn Bell {k + 1}", "Round", (x + 14, y + 3, dz), (2, 7, 7), CHROME, "Air Horns",
+                      rot=(0, 0, 90), smooth=True)
+            u.add("Air Horn Bracket", "Box", (x + 4, y + (0.5 if up > 0 else 5.5), sum(zs) / 2), (16, 1.5, abs(zs[1] - zs[0]) + 4),
+                  BLACK, "Air Horns")
+            u.addons["Air Horns"] = 2
     rails = [p for p in m.pieces if p["name"].endswith("Frame Rail") and p["shape"] == "Box"]
     for r_ in rails:
         (x, y, z), (sx, sy, sz) = r_["pos"], r_["size"]
@@ -688,7 +713,14 @@ def apply(m):
         return m.upgrades
     u = Up(m)
     k = kind_of(m)
-    {"rig": semi, "camper": camper, "rv": rv}[k](u)
+    if k == "semi_trailer":  # the parts-range thread's trailer catalog (trailer_upgrades.py), once it exists
+        try:
+            import trailer_upgrades
+            trailer_upgrades.apply(u)
+        except ImportError:
+            pass
+    else:
+        {"rig": semi, "camper": camper, "rv": rv}[k](u)
     if k == "rig":
         semi_extras(u)
         semi_interior(u)

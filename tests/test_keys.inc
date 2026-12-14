@@ -13,16 +13,16 @@ TEST(shortcut_keys_bind_swap_and_save) {
         CHECK(gh::bindable(a.def));
         CHECK(gh::key_action(s, a.def) == a.id);
     }
-    gh::bind_key(s, "catalog", SDLK_K);
-    CHECK(gh::bound_key(s, "catalog") == SDLK_K && gh::key_action(s, SDLK_B).empty());
-    gh::bind_key(s, "catalog", SDLK_L);  // L was the Car Lot's: it takes the catalog's old key K
-    CHECK(gh::bound_key(s, "catalog") == SDLK_L && gh::bound_key(s, "carlot") == SDLK_K);
+    gh::bind_key(s, "catalog", SDLK_U);
+    CHECK(gh::bound_key(s, "catalog") == SDLK_U && gh::key_action(s, SDLK_B).empty());
+    gh::bind_key(s, "catalog", SDLK_L);  // L was the Car Lot's: it takes the catalog's old key U
+    CHECK(gh::bound_key(s, "catalog") == SDLK_L && gh::bound_key(s, "carlot") == SDLK_U);
     gh::bind_key(s, "catalog", SDLK_ESCAPE);  // refused
     CHECK(gh::bound_key(s, "catalog") == SDLK_L);
     gh::bind_key(s, "nope", SDLK_Q);  // unknown action: nothing
     CHECK(gh::key_action(s, SDLK_Q).empty());
     auto back = gh::Settings::parse(s.to_text());
-    CHECK(back.keys == s.keys && gh::bound_key(back, "carlot") == SDLK_K);
+    CHECK(back.keys == s.keys && gh::bound_key(back, "carlot") == SDLK_U);
     gh::bind_key(s, "catalog", SDLK_B);  // back to its default: no longer stored
     CHECK(!s.keys.count("catalog"));
     gh::reset_keys(s);
@@ -37,6 +37,8 @@ TEST(keys_page_binds_the_next_key) {
     gh::GameMenu m;
     gh::Settings s;
     m.open_settings(gh::GameMenu::Look::game);
+    for (const auto& sp : m.spots())  // Keys is on the Keys tab
+        if (sp.id == "tab:3") { m.mouse_down(sp.rect.x + 2, sp.rect.y + 2); m.mouse_up(sp.rect.x + 2, sp.rect.y + 2, s); }
     std::string id;
     for (const auto& sp : m.spots()) if (sp.id == "keys+") id = sp.id;
     CHECK(!id.empty());
@@ -70,7 +72,7 @@ TEST(comfort_settings_round_trip_and_panel_rows) {
     m.open_settings(gh::GameMenu::Look::game);
     auto sp = m.spots();
     float lowest = 0;
-    for (const auto& x : sp) if (x.id != "ok") lowest = std::max(lowest, x.rect.y + x.rect.h);
+    for (const auto& x : sp) if (x.id != "ok" && x.id != "reset") lowest = std::max(lowest, x.rect.y + x.rect.h);
     CHECK(lowest <= sp.back().rect.y && m.frame().y >= 0 && m.frame().y + m.frame().h <= 480);
 }
 
@@ -136,4 +138,28 @@ TEST(workshop_bay_room_and_setting) {
     tri("^Left Front Sport Wheel", -31); car.parts.back().open_state = true;
     auto sport = [](const std::string& n) { return n == "#block" || n == "^Left Front Sport Wheel"; };
     CHECK(std::fabs(gh::bay_floor(car, sport, 0) + 31) < 0.01f);
+}
+
+TEST(no_two_keys_clash_and_the_keys_sheet_lists_them) {
+    gh::Settings s;
+    const auto clashes = gh::key_clashes(s);
+    for (const auto& c : clashes) SDL_Log("key clash: %s", c.c_str());
+    CHECK(clashes.empty());
+    for (const auto& a : gh::key_actions())  // no default sits on a key a screen keeps for itself
+        for (const auto& f : gh::fixed_keys()) CHECK(a.def != f.key);
+    gh::Settings bad;
+    bad.keys["catalog"] = unsigned(SDLK_L);  // hand-edited settings.ini: the Car Lot's key twice
+    bad.keys["photo"] = unsigned(SDLK_ESCAPE);
+    CHECK(gh::key_clashes(bad).size() == 2);
+    const auto sheet = gh::keys_sheet(s, "catalog");
+    bool find = false, cat = false, sheet_key = false;
+    for (const auto& [what, key] : sheet) {
+        find |= key == "/";
+        cat |= what == "Catalog" && key == "B";
+        sheet_key |= what == "Keys Sheet (hold)" && key == "K";
+    }
+    CHECK(find && cat && sheet_key);
+    bool find_ws = false;
+    for (const auto& [what, key] : gh::keys_sheet(s, "workshop")) find_ws |= key == "/";
+    CHECK(!find_ws);  // the catalog's find key only on the catalog's sheet
 }

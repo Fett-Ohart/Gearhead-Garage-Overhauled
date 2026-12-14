@@ -208,7 +208,7 @@ void Dialog::type(const std::string& utf8) {
 
 std::string Dialog::key(SDL_Keycode k) {
     if (!open_) return {};
-    if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return finish(buttons_.front().id);
+    if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return finish(careful_ ? buttons_.back().id : buttons_.front().id);
     if (k == SDLK_ESCAPE) return finish(buttons_.back().id);
     if (k == SDLK_BACKSPACE && input_ && !typed_.empty()) typed_.pop_back();
     return {};
