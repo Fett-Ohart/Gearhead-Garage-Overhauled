@@ -547,7 +547,7 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         if (o.contains("extras"))
             for (const auto& e : o["extras"]) {
                 Job::Extra x;
-                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::perf)));
+                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::inside)));
                 x.a = e.at(1).get<int>(); x.b = e.at(2).get<int>(); x.minutes = e.at(3).get<int>(); x.pay = e.at(4).get<float>();
                 if (e.size() > 5) x.parts = e.at(5).get<std::vector<int>>();
                 if (e.size() > 6 && e.at(6).is_number_integer()) x.style = std::clamp(e.at(6).get<int>(), -1, 63);

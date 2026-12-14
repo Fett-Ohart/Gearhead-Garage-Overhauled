@@ -1250,7 +1250,8 @@
    ],
    "depth": [
     "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash, the seats before the carpet.",
-    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels, seat covers and racing harnesses. From above, the headliner steps aside. A good inside raises Comfort and value."
+    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels, seat covers and racing harnesses. From above, the headliner steps aside. A good inside raises Comfort and value.",
+    "Floor mats, a chain wheel, dash toppers, wood trim and a subwoofer dress it up. Extras in Body Paint picks an inside color; worn parts look faded."
    ],
    "see": [
     "show_condition",
@@ -1274,7 +1275,14 @@
     "harness",
     "floor mats",
     "side-by-side",
-    "buggy"
+    "buggy",
+    "subwoofer",
+    "hula girl",
+    "bobblehead",
+    "air freshener",
+    "chain steering wheel",
+    "interior color",
+    "dash trim"
    ],
    "pic": {
     "file": "manual/pics/interior_tab.png",

@@ -194,6 +194,8 @@ def main(out, gh_remodel, only=()):
                 year = int(real_name[:4]) if re.match(r"\d{4} ", real_name) else 0
                 skill = min_skill(chk["sbolts"] - inside_bolts(cj))  # the INTERIOR tab parts don't move a car up a tier
                 cj.update({"id": bid, "name": real_name, "min_skill": skill, "set": SET})
+                # factory interior color (L3): the 2000s' black, gray or tan-ish cream, the same for a model every time
+                cj["interior_color"] = (0, 13, 25)[sum(map(ord, folder)) % 3]
                 if year:
                     cj["year"] = year
                 json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)

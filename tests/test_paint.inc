@@ -662,3 +662,90 @@ TEST(paint_mud_on_offroad_arrivals) {
     CHECK(none.img.rgba == plain.img.rgba);  // no mud = untouched
 }
 
+
+TEST(interior_color_dyes_carpet_seats_and_doors) {
+    // L3: an interior color dyes the stock carpet, door panels, headliner and seats; upgrades keep their own look
+    gh::CarDef def;
+    auto part = [&](int id, const char* name, const char* mesh) {
+        gh::PartDef d; d.id = id; d.name = name; d.mesh = mesh; d.region = gh::Region::body;
+        def.parts.push_back(d); def.interior.push_back(mesh);
+    };
+    part(2103, "Carpet", "$int_carpet");
+    part(2112, "Plush Carpet", "$int_plush");
+    part(2105, "Door Panels", "$int_doors");
+    part(2104, "Headliner", "$int_headliner");
+    part(1, "Front Seats", "$fseats");
+    part(2116, "Tuck & Roll Seat Covers", "$int_tuck_roll");
+    part(2106, "Floor Mats", "$int_mats");
+    CHECK(gh::interior_dyed("$int_carpet", &def) && gh::interior_dyed("$int_doors", &def));
+    CHECK(gh::interior_dyed("$int_headliner", &def) && gh::interior_dyed("$fseats", &def));
+    CHECK(!gh::interior_dyed("$int_plush", &def) && !gh::interior_dyed("$int_tuck_roll", &def) && !gh::interior_dyed("$int_mats", &def));
+    CHECK(!gh::interior_dyed("$hood", &def) && !gh::interior_dyed("$int_carpet", nullptr));
+    gh::Model m;
+    for (const char* n : {"$int_carpet", "$int_plush", "$fseats", "$hood"}) { gh::DrawPart dp; dp.node = n; m.parts.push_back(dp); }
+    m.parts[0].texture = 0;   // the carpet's picture: kept, tinted
+    const std::vector<gh::Rgb> chart = {{0.05f, 0.05f, 0.05f}, {0.6f, 0.1f, 0.1f}, {0.8f, 0.75f, 0.6f}};
+    CHECK(gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart).empty());   // stock, no factory color: nothing
+    gh::CarLook l; l.inside = 1;
+    CHECK(l.any());
+    auto looks = gh::build_part_looks(m, &def, l, {1, 1, 1}, chart);
+    CHECK(looks.size() == 4 && looks[0].mode == 1 && looks[0].color[0] > looks[0].color[1]);
+    CHECK(looks[1].mode == 0 && looks[2].mode == 2 && looks[3].mode == 0);
+    def.interior_color = 2;   // the factory color shows while the look is stock
+    looks = gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart);
+    CHECK(looks.size() == 4 && looks[2].mode == 2 && looks[2].color[2] > 0.3f);
+    // saved with the car
+    gh::Mechanic mech;
+    gh::OwnedCar c; c.car_id = 7; c.in_workshop = true; c.look.inside = 13;
+    mech.cars.push_back(c);
+    const auto back = gh::Mechanic::from_json(mech.to_json());
+    CHECK(back && !back->cars.empty() && back->cars[0].look.inside == 13);
+    // a customer's interior color wish is met by the car in the workshop
+    gh::Job job; gh::Job::Extra e; e.kind = gh::Job::Extra::inside; e.a = 13; job.extras.push_back(e);
+    gh::Auto car(def);
+    CHECK(gh::extra_done(e, job, car, mech));
+    mech.cars[0].look.inside = 0;
+    CHECK(!gh::extra_done(e, job, car, mech));
+}
+
+TEST(interior_worn_parts_look_faded) {
+    // G1: inside parts in poor condition come out faded and grimy; good ones and outside parts stay as they are
+    gh::CarDef def;
+    gh::PartDef d; d.id = 2103; d.name = "Carpet"; d.mesh = "$int_carpet"; d.region = gh::Region::body;
+    def.parts.push_back(d); def.interior.push_back(d.mesh);
+    gh::Model m;
+    for (const char* n : {"$int_carpet", "$hood"}) { gh::DrawPart dp; dp.node = n; dp.color[0] = dp.color[1] = dp.color[2] = 0.5f; m.parts.push_back(dp); }
+    m.parts[0].texture = 0;
+    const std::vector<gh::Rgb> chart = {{0.6f, 0.1f, 0.1f}};
+    std::map<std::string, int> worn = {{"$int_carpet", 3}, {"$hood", 0}};
+    CHECK(gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart, &worn).empty());   // fine inside, the hood isn't inside
+    worn["$int_carpet"] = 0;
+    auto looks = gh::build_part_looks(m, &def, {}, {1, 1, 1}, chart, &worn);
+    CHECK(looks.size() == 2 && looks[0].mode == 1 && looks[0].color[0] < 0.7f && looks[0].color[2] < looks[0].color[0]);
+    CHECK(looks[1].mode == 0);
+    gh::CarLook l; l.inside = 0;   // dyed and worn: the dye fades too
+    const auto dyed = gh::build_part_looks(m, &def, l, {1, 1, 1}, chart, nullptr);
+    looks = gh::build_part_looks(m, &def, l, {1, 1, 1}, chart, &worn);
+    CHECK(looks[0].color[0] < dyed[0].color[0]);
+    CHECK(gh::interior_wear(1)[0] > gh::interior_wear(0)[0] && gh::interior_wear(2)[0] == 1.0f);
+}
+
+TEST(interior_dash_lights_glow_at_night) {
+    // L5: gauges and stereos inside glow after dark; the dash and outside parts don't
+    gh::CarDef def;
+    auto part = [&](int id, const char* name, const char* mesh, bool inside) {
+        gh::PartDef d; d.id = id; d.name = name; d.mesh = mesh; d.region = gh::Region::body;
+        def.parts.push_back(d); if (inside) def.interior.push_back(mesh);
+    };
+    part(2100, "Dash", "$int_dash", true);
+    part(2101, "Gauges", "$int_gauges", true);
+    part(2111, "Custom Stereo", "$int_custom_stereo", true);
+    part(5, "Fog Gauges", "$fog", false);
+    gh::Model m;
+    for (const char* n : {"$int_dash", "$int_gauges", "$int_custom_stereo", "$fog"}) { gh::DrawPart dp; dp.node = n; m.parts.push_back(dp); }
+    CHECK(gh::light_dash(m, def) == 2);
+    CHECK(!m.parts[0].glow && m.parts[1].glow && m.parts[2].glow && !m.parts[3].glow);
+    def.interior.clear();
+    gh::Model m2 = m; for (auto& p : m2.parts) p.glow = false;
+    CHECK(gh::light_dash(m2, def) == 0);
+}

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -30,7 +31,8 @@ struct CarLook {
     bool bay_chrome = false;
     int glow = -1;         // underglow colour (chart index), -1 off
     int stripe = -1;       // whitewall stripe colour (chart index), -1 white (W4: wide, thin, double, port-a-wall)
-    bool any() const { return rim >= 0 || rim_special || strips || blackout || tint || bay >= 0 || bay_chrome || glow >= 0 || stripe >= 0; }
+    int inside = -1;       // interior color (L3, chart index): carpet, door panels, headliner and seats together; -1 stock
+    bool any() const { return rim >= 0 || rim_special || strips || blackout || tint || bay >= 0 || bay_chrome || glow >= 0 || stripe >= 0 || inside >= 0; }
     bool operator==(const CarLook&) const = default;
 };
 
@@ -42,9 +44,20 @@ struct PartLook {
     int finish = 0;
 };
 
-// One PartLook per model part (same order as model.parts); empty when the look is all stock.
+// The interior parts an interior color dyes (L3): carpet, door panels, headliner and seats (stock ones; the plush,
+// suede, custom and seat cover upgrades keep their own look). By the part on that mesh, if it is an inside one.
+bool interior_dyed(const std::string& node, const CarDef* def);
+// One PartLook per model part (same order as model.parts); empty when the look is all stock. The car's factory
+// interior color (CarDef::interior_color) shows when look.inside is stock.
+// worn (G1): fitted part condition by mesh node (0 worst .. 3 best); inside parts at 0-1 come out faded and grimy.
 std::vector<PartLook> build_part_looks(const Model& m, const CarDef* def, const CarLook& look, const Rgb& body,
-                                       const std::vector<Rgb>& chart);
+                                       const std::vector<Rgb>& chart, const std::map<std::string, int>* worn = nullptr);
+// The wear shade of an inside part at this condition: {1,1,1} when it looks fine.
+Rgb interior_wear(int condition);
+
+// L5: the gauges and stereo of an inside shine at night like a bulb (DrawPart::glow, lit outdoor scenes only).
+// Marks those parts of m; how many.
+int light_dash(Model& m, const CarDef& def);
 
 // Underglow (C6): a 1x1 glowing pad on the ground (x and z -0.5..0.5, y 0), bright in the middle and fading to
 // black at the edge; drawn under a car on the lot at night, scaled to the car and coloured by a PartLook (mode 1).
