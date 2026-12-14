@@ -9989,7 +9989,6 @@ int main(int argc, char** argv) {
                         if (ev.key.repeat) break;
                         const bool display = k == SDLK_F1 || k == SDLK_F2 || k == SDLK_F3 || k == SDLK_F4 || k == SDLK_F11;
                         const std::string r = keypic.key(k, settings, SDL_GetTicks());
-                        SDL_Log("keypic key %d -> %s", int(k), r.c_str());
                         if (r == "bound") save_settings();
                         if (!display || keypic.waiting()) break;
                     } else if (manual.is_open()) {  // like the menu: the scaling, art and fullscreen keys still work over it
