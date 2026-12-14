@@ -124,7 +124,9 @@ class Model:
                  rot=(0, 0, 90), part="Muffler")
         self.pair_at("Seat", "Box", (x_cab, y_seat, z_seat), (34, 9, 32), color=TAN, part="Seats")
         self.pair_at("Seat Back", "Box", (x_cab - 18, y_seat + 18, z_seat), (7, 32, 32), color=TAN, rot=(0, 0, 10), part="Seats")
-        self.add("Steering Wheel", "Wheel", (x_cab + 34, y_seat + 26, z_seat), (24, 24, 3), BLACK, rot=(0, 90, -30))
+        # the driver on -z here: the game shows the glTF right-handed, so this model's -z ("Right" pieces) is the car's
+        # left as seen in the game (12.36; as tools/parts/spec_tbird.py found for the official cars)
+        self.add("Steering Wheel", "Wheel", (x_cab + 34, y_seat + 26, -z_seat), (24, 24, 3), BLACK, rot=(0, 90, -30))
         return dict(e=e, b=b, s=s, xm=xm, tail=tail, z_exhaust=z_exhaust, x_cab=x_cab, y_seat=y_seat, z_seat=z_seat, rwd=rwd,
                     x_rear_axle=x_rear_axle)
 
@@ -465,16 +467,41 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
         h = max(1.0, under(x) - belt(x))
         return hzb(x) - tumble * (y - belt(x)) / h
 
-    def sloped(name, x0, x1, bow, ytop_end):
-        """Windshield / rear window: from the belt at x0 up to the roof at x1."""
+    def sloped(name, x0, x1, bow, ytop_end, bubble=False):
+        """Windshield / rear window: from the belt at x0 up to the roof at x1. bubble (12.36, long fastback hatch
+        glass): the glass rounds down into its sides and narrows at the top, as the big hatch glasses do, instead
+        of standing on the deck with flat upright glass sides."""
         secs = []
         for u in (0.0, 0.34, 0.67, 1.0):
             x = x0 + (x1 - x0) * u
             b = belt(x)
             f = u + bow * u * (1 - u) * 2
             t = b + 0.6 + (ytop_end - b - 0.6) * min(1.0, f)
-            secs.append((x, b - 2, t, hz(x, b - 2), hz(x, t), 0.06))
+            if bubble:
+                k = min(1.0, (t - b) / 12.0)
+                secs.append((x, b - 2, t, hz(x, b - 2), hz(x, t) - 3.0 * k, 0.06 + 0.34 * k))
+            else:
+                secs.append((x, b - 2, t, hz(x, b - 2), hz(x, t), 0.06))
         shell(m, name, secs, bow=1.2, **gk)
+        if bubble:  # painted sail panels over the glass's sides, from the deck up to just under its rounded top
+            n = 8
+            xs_ = [x0 + (x1 - x0) * k / n for k in range(n + 1)]
+            tops = []
+            for x in xs_:
+                u = (x - x0) / (x1 - x0)
+                b = belt(x)
+                f = u + bow * u * (1 - u) * 2
+                tops.append(b + 0.6 + (ytop_end - b - 0.6) * min(1.0, f) - 2.2)
+            pts = [(x, belt(x) - 1.0) for x in xs_] + [(x, max(t, belt(x) - 0.2)) for x, t in reversed(list(zip(xs_, tops)))]
+            if x1 > x0:
+                pts = [(x, y) for x, y in reversed(pts)]
+            xm_ = (x0 + x1) / 2
+            ym_ = (belt(xm_) + tops[n // 2]) / 2
+            zo = hz(xm_, ym_) + 0.2
+            lean = math.degrees(math.atan2(hz(xm_, belt(xm_)) - hz(xm_, tops[n // 2]), max(1.0, tops[n // 2] - belt(xm_))))
+            for side, sz in (("Left", 1), ("Right", -1)):
+                m.outline(f"{side} Sail Panel", pts, sz * zo, sz * (zo + 1.2), rot=(-sz * lean, 0, 0), smooth=True, paint=True,
+                          node=FRAME)
 
     sloped("Windshield", xa, xrf, ws_bow, under(xrf) + 0.8)
     xs = prof.xs(xrr, xrf, 30)
@@ -482,7 +509,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
           smooth=len(xs) > 2, **gk)
     flat_back = xrr - xc <= 1
     if not flat_back:
-        sloped("Rear Window", xc, xrr, rw_bow, under(xrr) + 0.8)
+        sloped("Rear Window", xc, xrr, rw_bow, under(xrr) + 0.8, bubble=xrr - xc > 60 and not quarter)
     if quarter and not flat_back:  # hatchbacks: side glass under a long rear window, its top just under that glass
         secs = []
         for u in (0.12, 0.4, 0.7, 1.0):
@@ -636,10 +663,11 @@ def piece_box(p):
 
 
 def part_box(m, part, names=None):
-    """Box round every piece of a part (or only the named pieces of it)."""
+    """Box round every piece of a part (or only the named pieces of it). Detail pieces marked _dress (under.py: hoses,
+    belts, pulleys...) are left out, so bolt spots stay on the part's own body."""
     lo, hi = [1e9] * 3, [-1e9] * 3
     for p in m.pieces:
-        if part_of(p) != part or (names and p["name"] not in names):
+        if part_of(p) != part or (names and p["name"] not in names) or (not names and p.get("_dress")):
             continue
         a, b = piece_box(p)
         lo = [min(x, y) for x, y in zip(lo, a)]
@@ -952,6 +980,32 @@ def surface_y(m, names, x, z, y_from=500.0):
     """Height of the top surface of the named pieces at (x, z) (None: nothing there)."""
     t = raycast(tris_of(m, names), (x, y_from, z), (0, -1, 0))
     return None if t is None else y_from - t
+
+
+def surface_tilt(m, names, x, z, sx, sz, n=4):
+    """The top surface of the named pieces under an sx by sz patch centered on (x, z), as a plane: (y at the center,
+    rot) where rot = (roll about x, 0, pitch about z) in degrees lays a flat piece along it (None: no surface)."""
+    pts = []
+    for i in range(n + 1):
+        for j in range(n + 1):
+            dx, dz = sx * (i / n - 0.5), sz * (j / n - 0.5)
+            y = surface_y(m, names, x + dx, z + dz)
+            if y is not None:
+                pts.append((dx, dz, y))
+    if len(pts) < 3:
+        return None
+    k = len(pts)
+    mx, mz, my = (sum(q[0] for q in pts) / k, sum(q[1] for q in pts) / k, sum(q[2] for q in pts) / k)
+    sxx = sum((q[0] - mx) ** 2 for q in pts) or 1e-6
+    szz = sum((q[1] - mz) ** 2 for q in pts) or 1e-6
+    sxz = sum((q[0] - mx) * (q[1] - mz) for q in pts)
+    sxy = sum((q[0] - mx) * (q[2] - my) for q in pts)
+    szy = sum((q[1] - mz) * (q[2] - my) for q in pts)
+    det = sxx * szz - sxz * sxz or 1e-6
+    a = (sxy * szz - szy * sxz) / det  # dy/dx
+    b = (szy * sxx - sxy * sxz) / det  # dy/dz
+    y0 = my - a * mx - b * mz
+    return y0, (round(-math.degrees(math.atan(b)), 2), 0, round(math.degrees(math.atan(a)), 2))
 
 
 def surface_y_in(m, names, x, z, step=2.0):
@@ -1731,12 +1785,13 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     doors = ["Left Front Door", "Right Front Door"]
     if slide:
         x0, x1 = slide
-        m.outline("Right Sliding Door", corner_box(x0, x1, ys + 4, min(top - 6, yg + 4), 2.0), -(zc + 0.5), -(zc - 0.5),
-                  rot=(prof.lean, 0, 0), smooth=True, paint=True)
+        # on +z: the curb side, the car's right as the game shows it (kit.swap_sides names it "Right" at the end)
+        m.outline("Left Sliding Door", corner_box(x0, x1, ys + 4, min(top - 6, yg + 4), 2.0), zc - 0.5, zc + 0.5,
+                  rot=(-prof.lean, 0, 0), smooth=True, paint=True)
         zh = prof.side_z(yb - 4.5)
-        m.span("Right Sliding Door Handle", "Box", x1 - 9, x1 - 3, yb - 6, yb - 3, -(zh + 2.2), -(zh + 1.0), color=BLACK)
-        parts["Right Sliding Door Handle"] = "Right Sliding Door"
-        doors.append("Right Sliding Door")
+        m.span("Left Sliding Door Handle", "Box", x1 - 9, x1 - 3, yb - 6, yb - 3, zh + 1.0, zh + 2.2, color=BLACK)
+        parts["Left Sliding Door Handle"] = "Left Sliding Door"
+        doors.append("Left Sliding Door")
     for side, sz in (("Left", 1), ("Right", -1)):
         m.span(f"{side} Rear Door", "Box", xr - 1, xr, ys + 4, top - 4, *sorted((sz * 0.5, sz * (hw - 3))), paint=True)
         if rear_glass:

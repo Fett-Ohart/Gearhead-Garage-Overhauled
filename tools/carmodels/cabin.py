@@ -5,7 +5,7 @@ upgrades: Sport Gauges, Custom Stereo, Plush Carpet, Suede Headliner, Custom Doo
 (Sheepskin, Tuck & Roll, Saddle Blanket). Every piece of these parts, the seats, the steering wheel and the fuzzy
 dice are marked "interior", so MAKE CAR writes car.json "interior" and the Workshop shows them on the INTERIOR tab.
 
-Model space: +x front, y up, +z left (the driver sits on the left, +z). Called from kit.add_kit before the rules.
+Model space: +x front, y up; the driver sits where the Steering Wheel is (-z: the car's left as the game shows it). Called from kit.add_kit before the rules.
 Looks parts are gamified (a few clear choices that read at a glance), Fett's balance rule 2026-12-13."""
 import math
 import os
@@ -332,7 +332,7 @@ def add_semi(m):
     seat = piece(m, "Left Seat")
     y_floor = seat["pos"][1] - 18
     xc = seat["pos"][0] - 34
-    zd = piece(m, "Steering Wheel")["pos"][2] if has(m, "Steering Wheel") else 28
+    zd = piece(m, "Steering Wheel")["pos"][2] if has(m, "Steering Wheel") else -28
     added = []
     # ---- Gauges: the dash's dials, now their own part with faces; Sport Gauges: chrome rings and white faces
     dials = [p for p in m.pieces if p["name"].startswith("Gauge ") and part_of(p) == "Dash"]
@@ -350,10 +350,10 @@ def add_semi(m):
         _wear(m, q, "gauge_white", UV_FRONT)
     if dials:
         x, y, _ = dials[0]["pos"]
-        m.add("Sport Gauge Pod", "Box", (x + 2.5, y_belt + 5.5, zd - 4), (6, 7, 16), BLACK, edge=1.2, steps=2, smooth=True,
+        m.add("Sport Gauge Pod", "Box", (x + 2.5, y_belt + 5.5, zd - math.copysign(4, zd)), (6, 7, 16), BLACK, edge=1.2, steps=2, smooth=True,
               part="Sport Gauges", **rk)
         for i, dz in enumerate((-4.5, 0.0, 4.5)):
-            q = m.add(f"Sport Pod Gauge {i + 1}", "Round", (x - 0.7, y_belt + 5.5, zd - 4 + dz), (4.2, 1.0, 4.2), BLACK,
+            q = m.add(f"Sport Pod Gauge {i + 1}", "Round", (x - 0.7, y_belt + 5.5, zd - math.copysign(4, zd) + dz), (4.2, 1.0, 4.2), BLACK,
                       rot=(0, 0, 90), part="Sport Gauges", **rk)
             _wear(m, q, "gauge_white", UV_FRONT)
         _bolts(m, ["Gauges", "Sport Gauges"], [(x - 0.5, y, zd)])

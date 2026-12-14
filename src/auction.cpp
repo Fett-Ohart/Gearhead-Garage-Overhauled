@@ -79,6 +79,7 @@ bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& na
     case SaleDay::none:
     case SaleDay::bikes:
     case SaleDay::barn: return true;
+    case SaleDay::farm: return false;  // the caller takes tractors (tractor_vehicle)
     case SaleDay::trucks:
         if (folder == "F350" || folder == "bronco" || folder == "ecoline" || folder == "f150") return true;
         return name_has(name, {"truck", "pickup", " van", "f-150", "f150", "f-250", "f-350", "silverado", "sierra", " ram ",
@@ -105,6 +106,7 @@ const char* sale_day_banner(SaleDay day) {
     case SaleDay::muscle: return "MUSCLE CAR DAY";
     case SaleDay::barn: return "BARN FINDS";
     case SaleDay::bikes: return "BIKE DAY";
+    case SaleDay::farm: return "FARM AUCTION";
     default: return "AUCTION";
     }
 }

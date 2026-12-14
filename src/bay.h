@@ -26,12 +26,18 @@ struct DynoBay {
     float track_z0 = 0, track_z1 = 0;  // outer faces of the driven wheels
     Image screen;                 // the console monitor (dyno_screen_picture)
     std::vector<Image> sheets;    // the wall of best pulls (dyno_sheet_picture), best first, kDynoWall at most
+    // Farm tractors (D1): tested through the PTO shaft, not on rollers: an absorber unit behind the tractor with a
+    // driveshaft to the PTO stub, and no roller pit.
+    bool pto = false;
 };
 // Where the rollers go for a car: its driven wheels ('^' wheel nodes; the rear pair, +x). False with no wheels.
 bool dyno_bay_wheels(const Model& car, const std::vector<std::string>& hidden, DynoBay& out);
 // How dark the soft shadow painted into the floor under the car is (0..1; 0.45 normally). Look 3 draws a real
 // shadow, so it keeps only a faint contact shade there.
 void set_bay_painted_shadow(float depth);
+// Trophies on the workbench (Enhanced): kTrophyPedalTractor = the pedal tractor for finishing Farmer Earl's line (L4).
+inline constexpr unsigned kTrophyPedalTractor = 1;
+void set_bay_trophies(unsigned flags);
 // The roll-up door in the front wall (ahead of the car, at -x): its wall's x, bottom and top, and width.
 struct BayDoor { float x = 0, bottom = 0, top = 0, width = 0; };
 BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y);

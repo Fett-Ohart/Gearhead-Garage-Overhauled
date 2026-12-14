@@ -998,6 +998,7 @@ int main(int argc, char** argv) {
         SDL_DateTime dt{};
         return SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true) ? dt.month : 0;
     };
+    if (settings.updated()) gh::set_pick_month(current_month());  // seasonal types (tractors) by the PC's month
     auto sync_my_colors = [&]() {
         if (paint_colors.size() < gh::kMyColorBase + gh::kMyColors) return;
         const gh::Mechanic* m = mech();
@@ -1207,11 +1208,15 @@ int main(int argc, char** argv) {
             save_mech();
         }
     };
-    // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three.
+    // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three, farm
+    // tractors one time in two.
     auto muddy_arrival = [&](const gh::Mechanic& mm, const gh::OwnedCar& oc) {
         const gh::CarInfo* info = gh::find_car(car_infos, oc.car_id);
-        if (!info || !gh::offroad_vehicle(*info)) return false;
-        return (uint32_t(mm.job) * 2654435761u + uint32_t(oc.car_id) * 40503u) % 3u != 0;
+        if (!info) return false;
+        const uint32_t h = uint32_t(mm.job) * 2654435761u + uint32_t(oc.car_id) * 40503u;
+        if (gh::tractor_vehicle(*info)) return h % 2u == 0;  // farm tractors: straight from the field one time in two
+        if (!gh::offroad_vehicle(*info)) return false;
+        return h % 3u != 0;
     };
     // Loads one of the mechanic's cars (or nothing): the workshop car with its parts bin, or a car in the lot.
     auto show_owned = [&](gh::OwnedCar* c, bool workshop) {
@@ -1265,6 +1270,9 @@ int main(int argc, char** argv) {
             const uint32_t seed = uint32_t(c->career_num * 7919 + c->car_id);
             if (c->worn > 0) paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[std::clamp(c->worn, 0, 3)], seed);
             else paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+            // Barn-find patina: a tractor that sat for years in a shed is dusty over its faded, rusty paint.
+            if (const gh::CarInfo* ti = gh::find_car(car_infos, c->car_id); ti && gh::tractor_vehicle(*ti) && c->worn >= 2)
+                paint_tex.dust(car, c->worn >= 3 ? 0.8f : 0.5f, seed + 17u);
             if (muddy) paint_tex.mud(car, 0.35f + 0.5f * float((seed ^ uint32_t(m->job * 2654435761u)) % 100) / 100.0f, seed + uint32_t(m->job));
             paint_refresh();
             layers.rebase(paint_tex.img, fin_map.img);
@@ -2976,7 +2984,7 @@ int main(int argc, char** argv) {
         gh::reward_condition(a, [] { return SDL_randf(); });
         gh::OwnedCar c;
         c.car_id = car_id;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && gh::offroad_vehicle(*info) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && (gh::offroad_vehicle(*info) || gh::tractor_vehicle(*info)) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
         if (shape) shape(a, c);
@@ -3056,7 +3064,7 @@ int main(int argc, char** argv) {
         c.car_id = j.car_id;
         c.in_workshop = true;
         c.job_car = true;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && gh::offroad_vehicle(*info) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && (gh::offroad_vehicle(*info) || gh::tractor_vehicle(*info)) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
         if (settings.updated()) c.worn = j.arrive_worn;  // barn finds come in weathered or rusty
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
         c.kit = gh::has_kit(def);
@@ -3902,6 +3910,12 @@ int main(int argc, char** argv) {
             for (int id : gh::talk::visitor_cars(visitor))
                 for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
             if (visitor == "legend" && liked.empty()) visitor.clear();  // no race car to bring
+            // J10 harvest rush: in September and October one tractor job brings the neighbors (gh::note_job_paid)
+            if (settings.updated() && liked.empty() && visitor.empty() && gh::stat(*m, "harvest_rush") > 0 &&
+                (current_month() == 9 || current_month() == 10) && SDL_randf() < 0.6f) {
+                for (const auto* ci : pool) if (gh::tractor_vehicle(*ci)) liked.push_back(ci);
+                if (!liked.empty()) m->stats["harvest_rush"] -= 1;
+            }
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
                 const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
                                                            : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
@@ -5273,7 +5287,8 @@ int main(int argc, char** argv) {
         for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, settings.updated()))  // own cars, bikes, the 2000s cars: Enhanced only
-                if (gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike) &&
+                if ((sale_day == gh::SaleDay::farm ? gh::tractor_vehicle(*ci)
+                                                   : gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike)) &&
                     (!settings.updated() || (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month()))))
                     pool.push_back(ci);
         }
@@ -5309,14 +5324,23 @@ int main(int argc, char** argv) {
                     if (c.folder == f) ci = &c;
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
+            if (settings.updated() && gh::tractor_vehicle(*ci) && !car_def.factory_colors.empty() && !paint_colors.empty()) {  // its own make's colors
+                const size_t pi = gh::pick_arrival_paint(car_def.factory_colors, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf());
+                car_paint_index = int(pi);
+                car_paint[0] = paint_colors[pi][0]; car_paint[1] = paint_colors[pi][1]; car_paint[2] = paint_colors[pi][2]; car_paint[3] = 1;
+                paint_reset();
+            }
             const gh::SkillLevel& lvl = gh::skill_level(m->skill);
-            if (sale_day == gh::SaleDay::barn) {  // barn finds: a level harder than usual, and rusty
+            // F4: an old tractor at the auction is often a barn find (1 in 3, half of them on Farm Auction day)
+            const bool barn_tractor = settings.updated() && gh::tractor_vehicle(*ci) &&
+                                      SDL_randf() < (sale_day == gh::SaleDay::farm ? 0.5f : 0.33f);
+            if (sale_day == gh::SaleDay::barn || barn_tractor) {  // barn finds: a level harder than usual, and rusty
                 const size_t i = std::min(size_t(&lvl - gh::kSkillLevels.data()) + 1, gh::kSkillLevels.size() - 1);
                 car_state->random_fill(gh::kSkillLevels[i], rnd);
             } else car_state->random_fill(lvl, rnd);
             if (std::getenv("GH_AUCTION_FULL")) car_state->fill_stock(3);  // tests: every part on
             car_worn = settings.updated() ? gh::worn_for_condition(*car_state) : 0;  // Enhanced: tired cars look it
-            if (sale_day == gh::SaleDay::barn) car_worn = 3;
+            if (sale_day == gh::SaleDay::barn || barn_tractor) car_worn = 3;
             if (car_worn > 0) {
                 static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
                 paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[car_worn], uint32_t(SDL_rand(1 << 30)));
@@ -5362,8 +5386,12 @@ int main(int argc, char** argv) {
         } else {
             const gh::SaleDay was = sale_day;
             sale_day = settings.updated() ? gh::roll_sale_day(SDL_randf(), SDL_randf()) : gh::SaleDay::none;
-            if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn, 4 bikes
-                sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 4));
+            if (settings.updated() && sale_day == gh::SaleDay::none) {  // L2: Farm Auction, about 1 visit in 12 at planting and harvest
+                const int mo = current_month();
+                if (gh::farm_season(mo) && SDL_randf() < 0.08f) sale_day = gh::SaleDay::farm;
+            }
+            if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn, 4 bikes, 5 farm
+                sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 5));
             if (sale_day != was) auction_queue.clear();  // a new day, a new line-up
             parts_lot = parts_lot_today = false;
             auction_lots_today = 0;
@@ -5641,6 +5669,13 @@ int main(int argc, char** argv) {
                 buyer_offer.taste = int(t);
                 buyer_offer.amount = std::round(buyer_offer.amount * gh::paint_taste_factor(t));
                 buyer_offer.as_is = std::round(buyer_offer.as_is * gh::paint_taste_factor(t));
+            }
+            if (settings.updated() && def.kind_id == "tractor") {  // F6: a farmer pays a bit more at planting and harvest
+                const int mo = current_month();
+                if (gh::farm_season(mo)) {
+                    buyer_offer.amount = std::round(buyer_offer.amount * 1.1f);
+                    buyer_offer.as_is = std::round(buyer_offer.as_is * 1.1f);
+                }
             }
         });
         if (!ok) return;
@@ -6422,6 +6457,17 @@ int main(int argc, char** argv) {
             } else modeler.status = "Can't open " + stem + ".";
             return;
         }
+        if (action.rfind("modelload:Farm prop: ", 0) == 0) {  // M4: a ready-made farm implement from the pack, opened unsaved
+            const std::string stem = action.substr(21);
+            gh::ModelDoc d;
+            std::string err;
+            auto j = pack.load_json("props/" + stem + ".json");
+            if (!j || !gh::model_from_json(*j, d, err) || !d.prop) { modeler.status = "Can't open " + stem + "."; return; }
+            modeler.reset(std::move(d));
+            modeler.status = "A ready-made prop: SAVE it to keep it, TOOLS sets where it stands.";
+            modeler_build(true);
+            return;
+        }
         if (action.rfind("modelload:", 0) == 0) {
             modeler_open_stem(action.substr(10));
             SDL_Log("modeler: %s", modeler.status.c_str());
@@ -6611,6 +6657,8 @@ int main(int argc, char** argv) {
             if (settings.updated()) {
                 for (const auto& d : gh::saved_models(props_dir)) modeler.picker_files.push_back("Prop: " + d);
                 for (const auto& d : gh::own_people_files(people_dir)) modeler.picker_files.push_back("Person: " + d);  // G6
+                for (const auto& d : pack.list("props"))  // M4: ready-made farm implements
+                    if (d.ends_with(".json")) modeler.picker_files.push_back("Farm prop: " + d.substr(0, d.size() - 5));
             }
             for (const auto& d : pack.list("cars"))  // official cars, opened as pieces to remodel (Enhanced model)
                 if (pack.exists("cars/" + d + "/" + d + ".gltf") && pack.exists("cars/" + d + "/car.json"))
@@ -11658,12 +11706,14 @@ int main(int argc, char** argv) {
                                 cell.track_z1 = car.max.z;
                             }
                             const gh::OwnedCar* oc = mech() ? mech()->workshop_car() : nullptr;
+                            cell.pto = car_def.kind_id == "tractor";  // D1: tractors are tested through the PTO
                             cell.screen = gh::dyno_screen_picture(dyno_live.ran() ? dyno_live : oc ? oc->dyno : gh::DynoSheet{});
                             if (const gh::Mechanic* pm = mech())
                                 for (size_t i = 0; i < pm->dyno_wall.size(); ++i)
                                     cell.sheets.push_back(gh::dyno_sheet_picture(pm->dyno_wall[i].sheet, unsigned(pm->dyno_wall[i].car_id)));
                         }
                         gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
+                        gh::set_bay_trophies(settings.updated() && mech() && mech()->job_done(302) ? gh::kTrophyPedalTractor : 0u);  // L4: Earl's line done
                         const gh::talk::When today = gh::talk::When::now();  // the wall calendar: the PC's month, today ringed
                         const gh::Image calendar = gh::holidaydeco::calendar_image(today.year, today.month, today.day,
                                                                                    gh::talk::holiday_mode() != gh::talk::HolidayMode::off);

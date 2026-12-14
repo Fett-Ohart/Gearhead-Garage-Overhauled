@@ -159,6 +159,8 @@ const std::map<std::string, VehiclePerf>& builtin_classes() {
         {"atv", {"atv", 30, 50, 50, -1}},           {"sxs", {"sxs", 35, 40, 46, 40}},
         {"kart", {"kart", 10, 58, 48, -1}},         {"minibike", {"minibike", 4, 48, 52, -1}},
         {"buggy", {"buggy", 70, 62, 64, -1}},
+        {"tractor", {"tractor", 40, 24, 52, -1}},   {"garden", {"garden", 12, 40, 50, -1}},
+        {"puller", {"puller", 600, 30, 70, -1}},
     };
     return m;
 }
@@ -178,7 +180,7 @@ std::string class_for(const CarDef& def) {
         {"family", "family"}, {"work", "truck"}, {"muscle", "muscle"}, {"luxury", "luxury"}, {"cab", "family"},
         {"hotrod", "muscle"}, {"race", "race"}, {"holiday", "special"}, {"cruiser", "bike_big"}, {"tourer", "bike_big"},
         {"sport", "bike_sport"}, {"dirt", "bike_small"}, {"scooter", "scooter"}, {"standard", "bike_mid"},
-        {"police", "luxury"}, {"offroad", "buggy"}, {"atv", "atv"}, {"kart", "kart"}, {"minibike", "minibike"}, {"sxs", "sxs"}, {"camper", "camper"}, {"rig", "semi"}};
+        {"police", "luxury"}, {"offroad", "buggy"}, {"atv", "atv"}, {"kart", "kart"}, {"minibike", "minibike"}, {"sxs", "sxs"}, {"camper", "camper"}, {"rig", "semi"}, {"tractor", "tractor"}, {"garden", "garden"}, {"puller", "puller"}};
     const KindProfile& k = kind_profile(def);
     const bool bike = k.base == VehicleKind::bike;
     if (!c.empty()) {
@@ -193,7 +195,7 @@ std::string class_for(const CarDef& def) {
     if (!k.engine) return "camper";
     if (k.id == "rv") return "rv";  // (cars have an INTERIOR tab too: a living area is the RV type)
     if (k.id == "rig" || k.id == "semi") return "semi";
-    if (k.id == "atv" || k.id == "kart") return k.id;
+    if (k.id == "atv" || k.id == "kart" || k.id == "tractor") return k.id;
     return "family";
 }
 
