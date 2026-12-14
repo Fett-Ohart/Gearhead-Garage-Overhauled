@@ -278,7 +278,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -425,7 +425,11 @@
     "text size",
     "pause",
     "tooltips",
-    "drag lock"
+    "drag lock",
+    "attach glow",
+    "job timers",
+    "deadline",
+    "relaxed"
    ]
   },
   {
@@ -1243,7 +1247,7 @@
    "section": "The Workshop",
    "title": "The Parts Bin",
    "basics": [
-    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car."
+    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car (Attach Glow lights its spot)."
    ],
    "depth": [
     "Click Sort to sort by name, condition or tab. Ctrl+click picks several parts, then drag one onto Repair or Scrap to do them all.",
@@ -1853,7 +1857,7 @@
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
-    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
    ],
    "see": [
     "jobs_basics",
@@ -2407,6 +2411,8 @@
   "Drag Lock": "comfort",
   "Continue plate": "mechanics",
   "Parts wishlist": "wishlist",
-  "Vehicle logbook": "logbook"
+  "Vehicle logbook": "logbook",
+  "Attach Glow": "parts_bin",
+  "Job Timers": "job_extras"
  }
 }
