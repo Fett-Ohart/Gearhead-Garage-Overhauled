@@ -43,8 +43,14 @@ TEST(truckyard_stalls_scenery_and_cameras) {
     gh::Mechanic mech;
     mech.name = "T";
     mech.truck_bays = 8;
+    mech.ty_sold = {{12, 30}};
     auto back2 = gh::Mechanic::from_json(mech.to_json());
-    CHECK(back2 && back2->truck_bays == 8);
+    CHECK(back2 && back2->truck_bays == 8 && back2->ty_sold.size() == 1 && back2->ty_sold[0].first == 12 && back2->ty_sold[0].second == 30);
+    // a bought used rig's stall stands empty, with no FOR SALE board; a used rig costs a bit under its worth
+    for (int row = 0; row < 2; ++row)
+        for (int k = 0; k < kStalls; ++k)
+            if (scenery_at(row, k, 4).kind) CHECK(scenery_at(row, k, 4, {stall_id(row, k)}).kind == 0);
+    CHECK(used_price(10000) == 9000 && used_price(20) == 100);
 }
 
 TEST(truckyard_bays_take_rigs_off_the_car_lot) {

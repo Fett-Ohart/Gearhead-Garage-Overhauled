@@ -182,6 +182,7 @@ json Mechanic::to_json() const {
     if (yard_seen) j["yard_seen"] = yard_seen;
     if (yard_day) j["yard_day"] = yard_day;
     if (truck_bays != 4) j["truck_bays"] = truck_bays;
+    for (const auto& [stall, day] : ty_sold) j["ty_sold"].push_back({stall, day});
     if (!sell_pile.empty()) {
         j["sell_pile"] = json::array();
         for (const auto& it : sell_pile) {
@@ -371,6 +372,10 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.yard_seen = std::max(0, j.value("yard_seen", 0));
         m.yard_day = std::clamp(j.value("yard_day", 0), 0, 4);
         m.truck_bays = std::clamp(j.value("truck_bays", 4), 4, 10);
+        if (j.contains("ty_sold") && j["ty_sold"].is_array())
+            for (const auto& e : j["ty_sold"])
+                if (e.is_array() && e.size() == 2 && e[0].is_number_integer() && e[1].is_number_integer())
+                    m.ty_sold.push_back({e[0].get<int>(), e[1].get<int>()});
         if (j.contains("sell_pile") && j["sell_pile"].is_array())
             for (const auto& e : j["sell_pile"]) {
                 if (!e.is_object()) continue;

@@ -41,8 +41,9 @@ Mat4 stall_place(int row, int k, Vec3 mn, Vec3 mx, float rest);
 // A trailer parked behind its tractor (towed): the trailer's front sits gap units behind the tractor's back.
 Mat4 behind_place(int row, int k, float tractor_len, Vec3 mn, Vec3 mx, float rest, float gap = 10);
 
-// The yard's dressing (node groups "truckyard:*"): bays = the player's gold numbered bays (kStartBays..kMaxBays).
-Model make_dressing(int bays);
+// The yard's dressing (node groups "truckyard:*"): bays = the player's gold numbered bays (kStartBays..kMaxBays);
+// sold = stalls (stall_id) whose used rig you bought, so they stand empty with no FOR SALE board.
+Model make_dressing(int bays, const std::vector<int>& sold = {});
 
 // A plain 53 ft dry van (scenery until the semis thread's trailer models ship): white box about 1000 long, 156
 // wide, roof at 252, on two rear axles and landing legs; front at -x, ground at y = 0. stripe: 0 none, 1..5 a
@@ -52,7 +53,12 @@ Model make_van(int stripe);
 // alone. for_sale: a FOR SALE board in the windshield (a used rig to buy). Same layout each career (seeded by
 // stall), so the yard looks lived in, not shuffled each visit.
 struct Scenery { int kind = 0; bool for_sale = false; int paint = 0; int van = 0; };
-Scenery scenery_at(int row, int k, int bays);
+Scenery scenery_at(int row, int k, int bays, const std::vector<int>& sold = {});
+inline int stall_id(int row, int k) { return row * kStalls + k; }
+// Used rigs for sale: a bought one's stall stays empty this long (days), then another hauler parks there.
+inline constexpr int kRestockDays = 7;
+// What a used rig costs: its worth (parts value) less a little, to the nearest $100.
+float used_price(float worth);
 
 // Camera moves. overview: the establishing view over the whole yard (pulls back when all 10 bays are built);
 // bay: glide down to a player bay; walk: the side view along a parked rig.

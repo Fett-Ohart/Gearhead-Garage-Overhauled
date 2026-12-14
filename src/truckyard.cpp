@@ -134,9 +134,12 @@ Mat4 behind_place(int row, int k, float tractor_len, Vec3 mn, Vec3 mx, float res
     return translate({kNoseB + tractor_len + gap, kGround, stall_z(k)}) * translate({-mn.x, -rest, -cz});
 }
 
-Scenery scenery_at(int row, int k, int bays) {
+float used_price(float worth) { return std::max(100.0f, std::round(worth * 0.9f / 100.0f) * 100.0f); }
+
+Scenery scenery_at(int row, int k, int bays, const std::vector<int>& sold) {
     Scenery s;
     if (row == 0 && k < bays) return s;  // the player's bay: whatever the player parks there
+    if (std::find(sold.begin(), sold.end(), stall_id(row, k)) != sold.end()) return s;  // bought: empty for now
     std::mt19937 r(uint32_t(row * 97 + k * 13 + 7));
     const int roll = int(r() % 100);
     s.kind = roll < 14 ? 0 : roll < 64 ? 1 : roll < 80 ? 2 : 3;
@@ -146,7 +149,7 @@ Scenery scenery_at(int row, int k, int bays) {
     return s;
 }
 
-Model make_dressing(int bays) {
+Model make_dressing(int bays, const std::vector<int>& sold) {
     bays = std::clamp(bays, kStartBays, kMaxBays);
     Builder b;
     std::vector<Image> tex;
@@ -191,7 +194,7 @@ Model make_dressing(int bays) {
     // FOR SALE boards on stands in front of the used rigs other haulers are selling
     for (int row = 0; row < 2; ++row)
         for (int k = 0; k < kStalls; ++k) {
-            if (!scenery_at(row, k, bays).for_sale) continue;
+            if (!scenery_at(row, k, bays, sold).for_sale) continue;
             const float x = row == 0 ? kNoseA + 60 : kNoseB - 60, z = stall_z(k) + 60, f = row == 0 ? 1.0f : -1.0f;
             b.begin("truckyard:salestand", 0.35f, 0.25f, 0.15f);
             b.box({x - 3, g, z - 40}, {x + 3, g + 70, z - 34});

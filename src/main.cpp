@@ -4197,7 +4197,7 @@ int main(int argc, char** argv) {
     gh::Camera yard_cam;
     // Enhanced Truck Yard (truckyard.h): its dressing, the rigs standing in it, and its camera.
     struct TyDraw { std::shared_ptr<gh::GpuModel> gpu; gh::Mat4 place; std::vector<std::string> hidden; float paint[4] = {0, 0, 0, 0};
-                    gh::Vec3 mn, mx; int bay = -1; int car_num = 0; };
+                    gh::Vec3 mn, mx; int bay = -1; int car_num = 0; int sale_stall = -1; int sale_car = 0; };
     std::vector<TyDraw> ty_draws;
     std::shared_ptr<gh::GpuModel> ty_dress_gpu;
     std::map<int, std::shared_ptr<gh::GpuModel>> ty_vans;  // code-built trailers by stripe color (until trailer models ship)
@@ -4769,6 +4769,13 @@ int main(int argc, char** argv) {
     };
     // Your rigs and loose trailers in bay order (bay k = index k). A trailer rides behind its rig when that rig is in
     // the yard too; one whose rig is in the Workshop stands in a bay of its own. Out hauling = not in the yard.
+    auto ty_sold_now = [&](gh::Mechanic& m) {  // stalls whose used rig you bought, until another hauler parks there
+        std::vector<int> out;
+        const int today = gh::cal::day(m);
+        for (const auto& [stall, day] : m.ty_sold)
+            if (today - day < gh::truckyard::kRestockDays) out.push_back(stall);
+        return out;
+    };
     auto ty_bay_cars = [&]() {
         gh::Mechanic* m = mech();
         return m ? gh::truckyard::bay_cars(*m) : std::vector<gh::OwnedCar*>{};
@@ -4778,7 +4785,8 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         ty_draws.clear();
         if (!m || !r3d.ok()) return;
-        ty_dress_gpu = r3d.upload(ty::make_dressing(m->truck_bays));
+        const std::vector<int> sold = ty_sold_now(*m);
+        ty_dress_gpu = r3d.upload(ty::make_dressing(m->truck_bays, sold));
         static const float paints[8][3] = {{0.62f, 0.1f, 0.1f}, {0.12f, 0.25f, 0.55f}, {0.9f, 0.9f, 0.92f}, {0.08f, 0.08f, 0.09f},
                                            {0.15f, 0.4f, 0.22f}, {0.85f, 0.55f, 0.1f}, {0.45f, 0.47f, 0.5f}, {0.55f, 0.1f, 0.35f}};
         std::vector<const gh::CarInfo*> rigs;
@@ -4849,10 +4857,13 @@ int main(int argc, char** argv) {
         // other haulers' rigs as scenery (the same every visit)
         for (int row = 0; row < 2; ++row)
             for (int k = 0; k < ty::kStalls; ++k) {
-                const ty::Scenery sc = ty::scenery_at(row, k, m->truck_bays);
+                const ty::Scenery sc = ty::scenery_at(row, k, m->truck_bays, sold);
                 if (sc.kind == 0) continue;
                 if (sc.kind == 3 || rigs.empty()) { add_van(row, k, 0, sc.van, false); continue; }
-                const float len = add_rig(*rigs[size_t(row * 31 + k * 7) % rigs.size()], row, k, paints[sc.paint], nullptr);
+                const gh::CarInfo& ri = *rigs[size_t(row * 31 + k * 7) % rigs.size()];
+                const size_t at = ty_draws.size();
+                const float len = add_rig(ri, row, k, paints[sc.paint], nullptr);
+                if (sc.for_sale && ty_draws.size() > at) { ty_draws[at].sale_stall = ty::stall_id(row, k); ty_draws[at].sale_car = ri.id; }
                 if (sc.kind == 1 && len > 0) add_van(row, k, len, sc.van, true);
             }
         SDL_Log("truck yard: %d bays, %zu draws, %zu rig models", m->truck_bays, ty_draws.size(), rigs.size());
@@ -4963,6 +4974,65 @@ int main(int argc, char** argv) {
         ty_bay = -1;
         ty_cam = gh::truckyard::overview(m->truck_bays);
         ty_glide = 1;
+    };
+    // Used rigs other haulers are selling (the FOR SALE boards): click one in the overview for a price; "tybuy" buys it
+    // into a free bay, in the condition the offer showed.
+    struct TyOffer { int stall = -1; int car_id = 0; float price = 0; int paint = 0; int worn = 0; std::vector<gh::FittedPart> parts; };
+    TyOffer ty_offer;
+    auto ty_offer_for = [&](const TyDraw& d) {
+        gh::Mechanic* m = mech();
+        const gh::CarInfo* info = gh::find_car(car_infos, d.sale_car);
+        LotModel* lm = info ? lot_load(info->folder) : nullptr;
+        if (!m || !lm || !lm->def_ok) return;
+        if (!ty_room_for(lm->def, nullptr)) { ty_full_msg(); return; }
+        gh::Auto a(lm->def);
+        gh::reward_condition(a, [] { return SDL_randf(); });
+        ty_offer = {};
+        ty_offer.stall = d.sale_stall;
+        ty_offer.car_id = d.sale_car;
+        ty_offer.price = gh::truckyard::used_price(gh::car_value(a));
+        ty_offer.worn = gh::worn_for_condition(a);
+        ty_offer.parts = a.fitted();
+        float best = 1e9f;  // the paint chart color nearest the rig's look
+        for (size_t i = 0; i < paint_colors.size() && i < gh::kChartColors; ++i) {
+            float dd = 0;
+            for (int c = 0; c < 3; ++c) dd += (paint_colors[i][size_t(c)] - d.paint[c]) * (paint_colors[i][size_t(c)] - d.paint[c]);
+            if (dd < best) { best = dd; ty_offer.paint = int(i); }
+        }
+        int sum = 0;
+        for (const auto& f : ty_offer.parts) sum += f.condition;
+        const int pct = ty_offer.parts.empty() ? 0 : int(std::round(100.0f * float(sum) / (3.0f * float(ty_offer.parts.size()))));
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Used Rig For Sale",
+                                 "Another hauler is selling this " + lm->def.name + ", about " + std::to_string(pct) +
+                                     "% condition. Buy it for $" + money(ty_offer.price) + "?", "tybuy"));
+    };
+    auto ty_buy = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || ty_offer.stall < 0) return;
+        const gh::CarInfo* info = gh::find_car(car_infos, ty_offer.car_id);
+        LotModel* lm = info ? lot_load(info->folder) : nullptr;
+        if (!lm || !lm->def_ok) return;
+        if (!ty_room_for(lm->def, nullptr)) { ty_full_msg(); return; }
+        if (!spend(ty_offer.price)) return;
+        gh::OwnedCar c;
+        c.car_id = ty_offer.car_id;
+        c.purchase_cost = ty_offer.price;
+        c.paint = ty_offer.paint;
+        c.worn = ty_offer.worn;
+        c.career_num = ++m->last_car_num;
+        ++m->career_cars;
+        for (const auto& f : ty_offer.parts) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, true, 0});
+        c.kit = gh::has_kit(lm->def);
+        m->cars.push_back(c);
+        log_start(*m, m->cars.back(), "Bought used at the Truck Yard for " + log_price(ty_offer.price) + ".");
+        gh::note_car_bought(*m, m->cars.back(), ty_offer.price);
+        m->ty_sold.push_back({ty_offer.stall, gh::cal::day(*m)});
+        ty_offer = {};
+        save_mech_raw();
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        ty_build();
+        auto now = ty_bay_cars();
+        ty_go(now.empty() ? -1 : int(now.size()) - 1);
     };
     auto yard_wreck_hidden = [&](const LotModel& lm, const gh::YardWreck& w) {
         gh::Auto a(lm.def);
@@ -8112,6 +8182,7 @@ int main(int argc, char** argv) {
         }
         lot_answer(purpose, button);
         ty_answer(purpose, button);
+        if (purpose == "tybuy" && button == "yes") ty_buy();
         buyer_answer(purpose, button);
         show_answer(purpose, button);
         if (purpose == "storebuy" && button == "yes" && mech()) {  // the StoreRoom, or its next shelving step
@@ -9825,16 +9896,18 @@ int main(int argc, char** argv) {
                 const SDL_Rect& v = ui.current().view3d;
                 int best = -1;
                 float bd = 70.0f * 70.0f;
+                const TyDraw* sale = nullptr;
                 for (const TyDraw& d : ty_draws) {
-                    if (d.bay < 0) continue;
+                    if (d.bay < 0 && d.sale_stall < 0) continue;
                     const gh::Vec3 mid{(d.mn.x + d.mx.x) / 2, (d.mn.y + d.mx.y) / 2, (d.mn.z + d.mx.z) / 2};
                     float nx = 0, ny = 0;
                     if (!gh::project_point(d.place, ty_cam, view_aspect(v), mid, nx, ny)) continue;
                     const float sx = float(v.x) + (nx + 1) * 0.5f * float(v.w), sy = float(v.y) + (1 - ny) * 0.5f * float(v.h);
                     const float dd = (sx - p.x) * (sx - p.x) + (sy - p.y) * (sy - p.y);
-                    if (dd < bd) { bd = dd; best = d.bay; }
+                    if (dd < bd) { bd = dd; best = d.bay; sale = d.sale_stall >= 0 ? &d : nullptr; }
                 }
-                if (best >= 0) {
+                if (sale) ty_offer_for(*sale);
+                else if (best >= 0) {
                     ty_go(best);
                     sounds.play("sound/Sound16/misc/footstep1.wav");
                 }
