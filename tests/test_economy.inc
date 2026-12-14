@@ -123,11 +123,13 @@ TEST(economy_money_curve) {
     CHECK(end_cash(typical) >= 15000 && end_cash(typical) <= 90000);
     CHECK(hours(typical) >= 6 && hours(typical) <= 20);
     for (const auto& c : typical) CHECK(c.late_notices <= 2);
-    // a careful player does better, but nothing like the old $200,000
+    // a careful player does better: the story in far fewer hours, ending with money in hand, but nothing like the old $200,000
+    // (the Heavy Bay before Chapter 5 takes $40,000 of it, so end cash alone doesn't rank them)
     const auto careful = play("careful", false, 8);
     if (std::getenv("GH_ECON_REPORT")) report("careful", careful);
     CHECK(finish(careful) == 8);
-    CHECK(end_cash(careful) > end_cash(typical) && end_cash(careful) <= 120000);
+    CHECK(hours(careful) < 0.75 * hours(typical));
+    CHECK(end_cash(careful) >= 15000 && end_cash(careful) <= 120000);
     // Standard forgives a sloppy player: slow, but no game over and the story finishes
     const auto sloppy = play("sloppy", false, 8);
     if (std::getenv("GH_ECON_REPORT")) report("sloppy", sloppy);
