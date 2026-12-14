@@ -91,6 +91,8 @@ std::vector<std::pair<std::string, std::string>> stat_lines(const Mechanic& m, s
         {"Best Dyno Pull", stat(m, "dyno_best") > 0 ? whole(stat(m, "dyno_best")) + " hp" : std::string("None yet")},
         {"Shop Bays", whole(std::max(1, m.bays))},
         {"Bills Paid", dollars(stat(m, "bills_paid"))},
+        {"Car Shows Entered", whole(stat(m, "shows_entered"))},
+        {"Show Trophies", whole(stat(m, "show_trophies"))},
         {"Diagnose Jobs Done", whole(stat(m, "diag_jobs"))},
         {"Diagnoses Spot On", whole(stat(m, "diag_spot_on"))},
         {"Kept Since", it == m.dates.end() || it->second.empty() ? "Today" : it->second},

@@ -1,4 +1,4 @@
-// Achievements (Enhanced, not in the original): 112 badges, earned once per mechanic and kept with the date in
+// Achievements (Enhanced, not in the original): 118 badges, earned once per mechanic and kept with the date in
 // Mechanic::dates ("badge:<id>"). Most are worked out from the save itself (jobs, cash, skill, the counts in
 // Mechanic::stats), so an old save earns what it already proves the first time it is checked.
 #pragma once

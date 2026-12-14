@@ -2362,6 +2362,36 @@
    ]
   },
   {
+   "id": "car_shows",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Car Shows",
+   "basics": [
+    "Once a month the Expo Hall holds a car show. A flyer comes a week ahead; on show day, enter one of your own vehicles in each class."
+   ],
+   "depth": [
+    "Four judges score condition, paint, parts and performance, out of 25 each. The theme says which counts most.",
+    "Run the dyno first: with no sheet the performance judge guesses low.",
+    "Top three in each class win trophies and prize money. Regulars get better every month."
+   ],
+   "see": [
+    "performance",
+    "bills"
+   ],
+   "words": [
+    "show",
+    "shows",
+    "trophy",
+    "judges",
+    "best in show",
+    "expo hall"
+   ],
+   "pic": {
+    "file": "manual/pics/car_show.png",
+    "caption": "Show day: the judges' card and the show board."
+   }
+  },
+  {
    "id": "credits",
    "tab": "start",
    "section": "Credits",
@@ -2593,6 +2623,7 @@
   "Vehicle logbook": "logbook",
   "Attach Glow": "parts_bin",
   "Job Timers": "job_extras",
+  "Car shows": "car_shows",
   "Diagnose jobs": "diagnose"
  }
 }

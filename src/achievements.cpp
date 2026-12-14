@@ -127,6 +127,13 @@ const std::vector<Badge>& badges() {
         {"crusher_fodder", "Crusher Fodder", "Tow a whole wreck home from the JunkYard", false, 0},
         {"knuckle_buster", "Knuckle Buster", "Pull 10 parts off JunkYard wrecks yourself", false, 1},
         {"rare_find", "Rare Find", "Buy a rare find at the JunkYard", false, 1},
+        // car shows (Enhanced, carshow.h): after the off-road badges, so Legend still means badges 1-50
+        {"show_and_shine", "Show and Shine", "Enter a car show at the Expo Hall", false, 0},
+        {"blue_ribbon", "Blue Ribbon", "Win your class at a car show", false, 1},
+        {"grand_champion", "Grand Champion", "Win Best in Show", false, 1},
+        {"trophy_case", "Trophy Case", "Take home 10 car show trophies", false, 2},
+        {"show_sweep", "Sweep the Show", "Win every class at one show with three entries", false, 2},
+        {"judges_pet", "Judges Pet", "Score 95 or more at a car show", true, 1},
         // diagnose jobs (Enhanced, gap check N5, diagnose.h)
         {"good_ear", "Good Ear", "Find the fault in a diagnose job without a wrong part", false, 0},
         {"master_diagnostician", "Master Diagnostician", "Get 10 diagnose jobs spot on", false, 2},
@@ -285,6 +292,12 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "crusher_fodder") return stat(m, "yard_wrecks") >= 1;
     if (id == "knuckle_buster") return stat(m, "yard_pulls") >= 10;
     if (id == "rare_find") return stat(m, "yard_rares") >= 1;
+    if (id == "show_and_shine") return stat(m, "shows_entered") >= 1;
+    if (id == "blue_ribbon") return stat(m, "show_wins") >= 1;
+    if (id == "grand_champion") return stat(m, "show_best_in_show") >= 1;
+    if (id == "trophy_case") return stat(m, "show_trophies") >= 10;
+    if (id == "show_sweep") return stat(m, "show_sweep") >= 1;
+    if (id == "judges_pet") return stat(m, "show_best_score") >= 95;
     if (id == "good_ear") return stat(m, "diag_spot_on") >= 1;
     if (id == "master_diagnostician") return stat(m, "diag_spot_on") >= 10;
     if (id == "not_fooled") return stat(m, "diag_not_fooled") >= 5;

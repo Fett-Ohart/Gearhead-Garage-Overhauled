@@ -127,6 +127,8 @@ struct OwnedCar {
     int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
     int dyno_best = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+    int show_trophies = 0;        // Enhanced car shows (carshow.h): trophies won (1st-3rd in class) and its best score
+    int show_best = 0;
     int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
     std::vector<LogEntry> log;    // Enhanced vehicle logbook (logbook.h), oldest first
     LogSnap log_snap;
