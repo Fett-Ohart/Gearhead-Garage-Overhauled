@@ -1772,8 +1772,8 @@ const std::vector<ReadyPart>& ready_parts() {
                                        F("Right Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, -0.78f}, {8, 150, 8}, chrome, 5),
                                        F("Left Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, 0.78f}, {10, 40, 10}, steel, 5),
                                        F("Right Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, -0.78f}, {10, 40, 10}, steel, 5)});
-            add("Saddle Fuel Tanks", rig, {F("Left Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, 0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90}),
-                                          F("Right Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, -0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90})});
+            add("Saddle Fuel Tanks", rig, {F("Left Fuel Tank", "Left Fuel Tank", Shape::round, 3, {0.05f, 0.18f, 0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90}),
+                                          F("Right Fuel Tank", "Right Fuel Tank", Shape::round, 3, {0.05f, 0.18f, -0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90})});
             add("Air Horns", rig, {F("Left Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, 0.25f}, {4, 34, 4}, chrome, 5, {0, 0, 90}),
                                   F("Right Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, -0.25f}, {4, 26, 4}, chrome, 5, {0, 0, 90})});
             add("Sun Visor", rig, {F("Sun Visor", "Sun Visor", Shape::box, 2, {0.30f, 0.86f, 0}, {14, 3, 96}, black, 0, {0, 0, 12})});
@@ -1783,34 +1783,34 @@ const std::vector<ReadyPart>& ready_parts() {
                                           F("Cab Marker Light 3", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0}, {4, 3, 6}, amber2, 2),
                                           F("Cab Marker Light 4", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.10f}, {4, 3, 6}, amber2, 2),
                                           F("Cab Marker Light 5", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.20f}, {4, 3, 6}, amber2, 2)});
-            add("Truck Mud Flaps", rig, {F("Left Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, 0.80f}, {1.5f, 34, 30}, black),
-                                        F("Right Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, -0.80f}, {1.5f, 34, 30}, black),
-                                        F("Left Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, 0.80f}, {2, 3, 30}, chrome, 5),
-                                        F("Right Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, -0.80f}, {2, 3, 30}, chrome, 5)});
+            add("Truck Mud Flaps", rig, {F("Left Truck Mud Flap", "Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, 0.80f}, {1.5f, 34, 30}, black),
+                                        F("Right Truck Mud Flap", "Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, -0.80f}, {1.5f, 34, 30}, black),
+                                        F("Left Flap Weight", "Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, 0.80f}, {2, 3, 30}, chrome, 5),
+                                        F("Right Flap Weight", "Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, -0.80f}, {2, 3, 30}, chrome, 5)});
             // campers and RVs
             add("Awning", living, {F("Awning Roll", "Awning", Shape::round, 2, {0, 0.86f, 0.98f}, {7, 200, 7}, canvas, 11, {0, 0, 90}),
                                    F("Awning Front Arm", "Awning", Shape::box, 2, {0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5),
                                    F("Awning Rear Arm", "Awning", Shape::box, 2, {-0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5)});
-            add("Propane Bottles", living, {F("Left Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, 0.22f}, {18, 30, 18}, propane),
-                                            F("Right Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, -0.22f}, {18, 30, 18}, propane),
-                                            F("Propane Cover", "Propane Bottles", Shape::box, 1, {0.92f, 0.42f, 0}, {20, 4, 48}, black)});
-            add("Roof Air Conditioner", living, {F("Roof Air Conditioner", "Roof Air Conditioner", Shape::box, 1, {-0.05f, 1.0f, 0}, {48, 16, 40}, white, 0)});
-            add("Roof Vents", living, {F("Front Roof Vent", "Roof Vents", Shape::box, 2, {0.45f, 1.0f, 0}, {22, 5, 22}, white),
-                                       F("Rear Roof Vent", "Roof Vents", Shape::box, 2, {-0.55f, 1.0f, 0}, {22, 5, 22}, white)});
-            add("Rear Ladder", living, {F("Left Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.30f}, {2.5f, 150, 2.5f}, steel, 5),
-                                        F("Right Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.52f}, {2.5f, 150, 2.5f}, steel, 5),
-                                        F("Ladder Rungs", "Rear Ladder", Shape::box, 2, {-1.01f, 0.55f, -0.41f}, {2, 120, 14}, steel, 1)});
-            add("Spare Tire Carrier", living, {F("Spare Tire", "Spare Tire Carrier", Shape::wheel, 3, {-1.04f, 0.35f, 0}, {44, 44, 16}, black, 0, {0, 90, 0}),
-                                               F("Spare Tire Cover", "Spare Tire Carrier", Shape::round, 3, {-1.07f, 0.35f, 0}, {46, 3, 46}, white, 0, {0, 0, 90})});
+            add("Propane Bottles", living, {F("Left Propane Bottle", "Propane Tank", Shape::round, 1, {0.92f, 0.32f, 0.22f}, {18, 30, 18}, propane),
+                                            F("Right Propane Bottle", "Propane Tank", Shape::round, 1, {0.92f, 0.32f, -0.22f}, {18, 30, 18}, propane),
+                                            F("Propane Cover", "Propane Tank", Shape::box, 1, {0.92f, 0.42f, 0}, {20, 4, 48}, black)});
+            add("Roof Air Conditioner", living, {F("Roof Air Conditioner", "Air Conditioner", Shape::box, 1, {-0.05f, 1.0f, 0}, {48, 16, 40}, white, 0)});
+            add("Roof Vents", living, {F("Front Roof Vent", "Roof Vent", Shape::box, 2, {0.45f, 1.0f, 0}, {22, 5, 22}, white),
+                                       F("Rear Roof Vent", "Roof Vent", Shape::box, 2, {-0.55f, 1.0f, 0}, {22, 5, 22}, white)});
+            add("Rear Ladder", living, {F("Left Ladder Rail", "Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.30f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Right Ladder Rail", "Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.52f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Ladder Rungs", "Ladder", Shape::box, 2, {-1.01f, 0.55f, -0.41f}, {2, 120, 14}, steel, 1)});
+            add("Spare Tire Carrier", living, {F("Spare Tire", "Spare Tire", Shape::wheel, 3, {-1.04f, 0.35f, 0}, {44, 44, 16}, black, 0, {0, 90, 0}),
+                                               F("Spare Tire Cover", "Spare Tire", Shape::round, 3, {-1.07f, 0.35f, 0}, {46, 3, 46}, white, 0, {0, 0, 90})});
             add("Entry Step", living, {F("Entry Step", "Entry Step", Shape::box, 2, {0.10f, 0.06f, 0.98f}, {30, 3, 14}, steel, 5)});
             add("Leveling Jacks", living, {F("Left Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, 0.70f}, {5, 26, 5}, dark),
                                            F("Right Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, -0.70f}, {5, 26, 5}, dark),
                                            F("Left Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, 0.70f}, {5, 26, 5}, dark),
                                            F("Right Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, -0.70f}, {5, 26, 5}, dark)});
-            add("Corner Marker Lights", living, {F("Left Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, 0.95f}, {3, 4, 6}, amber2, 2),
-                                                 F("Right Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, -0.95f}, {3, 4, 6}, amber2, 2),
-                                                 F("Left Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, 0.95f}, {3, 4, 6}, red, 2),
-                                                 F("Right Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, -0.95f}, {3, 4, 6}, red, 2)});
+            add("Corner Marker Lights", living, {F("Left Front Marker", "Marker Lights", Shape::box, 2, {0.99f, 0.95f, 0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Right Front Marker", "Marker Lights", Shape::box, 2, {0.99f, 0.95f, -0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Left Rear Marker", "Marker Lights", Shape::box, 2, {-0.99f, 0.95f, 0.95f}, {3, 4, 6}, red, 2),
+                                                 F("Right Rear Marker", "Marker Lights", Shape::box, 2, {-0.99f, 0.95f, -0.95f}, {3, 4, 6}, red, 2)});
             // trailers and towed campers
             add("Tongue and Coupler", towed, {F("Left Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, 0.12f}, {70, 5, 5}, dark, 0, {0, 18, 0}),
                                               F("Right Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, -0.12f}, {70, 5, 5}, dark, 0, {0, -18, 0}),
