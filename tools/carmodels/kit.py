@@ -16,7 +16,8 @@ import os
 import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
-from depth import depth  # noqa: E402
+from depth import depth, flush_lamps  # noqa: E402
+from under import under  # noqa: E402
 import cabin  # noqa: E402
 import tuner  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
@@ -933,9 +934,11 @@ def finish_car(m, g, d, shell=(), parts=None):
     curve_sides(m)
     follow_side(m)
     rake_face(m)
+    flush_lamps(m)  # 12.36: lamps set into the body, not standing out of it (depth.py)
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
+    under(m, g, d)  # 12.36: engine bay and running gear detail on the parts they belong to (under.py)
     modernize(m)
     crisp(m, g)
     add_rules(m, g)
