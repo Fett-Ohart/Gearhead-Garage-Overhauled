@@ -83,6 +83,7 @@
 #include "achievements.h"
 #include "dyno.h"
 #include "engine_sound.h"
+#include "place_sound.h"
 #include "paint.h"
 #include "paintlayers.h"
 #include "paintlayers.h"
@@ -1053,6 +1054,17 @@ int main(int argc, char** argv) {
         if (dlg.open()) later.push_back(std::move(d));
         else dlg = std::move(d);
     };
+    // Save safety (gap check P4): tell the player when a damaged save was swapped for its newest good copy.
+    auto show_rescued = [&](gh::Roster& r) {
+        if (r.recovered().empty()) return;
+        std::string text;
+        for (const auto& line : r.recovered()) text += (text.empty() ? "" : " ") + line;
+        show(gh::Dialog::message(gh::Dialog::Style::signin, "Save Rescued", text));
+        r.clear_recovered();
+    };
+    show_rescued(roster);
+    show_rescued(sandbox_roster);
+    show_rescued(practice_roster);
     // Achievements (Enhanced): what the save can't tell is gathered at sign-in (photos on disk, the player's own
     // cars); each check adds the workshop car's state, then any badge newly earned gets a box (one box for many).
     gh::BadgeFacts badge_facts;
@@ -3198,7 +3210,7 @@ int main(int argc, char** argv) {
             }
             int met = 0, everyone = 0, most = 0;
             for (const auto& [id, l] : st.people) { met += l.jobs > 0; most = std::max(most, l.jobs); }
-            for (const auto& pp : talk_lib.cast) everyone += pp.kind != "story";
+            for (const auto& pp : talk_lib.cast) everyone += pp.walks_in();
             gh::best_stat(*m, "people_met", met);
             gh::best_stat(*m, "best_regular", most);
             if (everyone > 0 && met >= everyone) m->stats["met_everyone"] = 1;
@@ -4983,6 +4995,7 @@ int main(int argc, char** argv) {
             const float price = float(auction.price());
             const int n = gh::sellpile::sell_all(*m, pile_def, price, false);
             gh::add_stat(*m, "earned", price);
+            gh::best_stat(*m, "pile_best", n);  // gap check L3: Clean Sweep
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
             show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Your parts lot of " + std::to_string(n) +
@@ -5214,7 +5227,7 @@ int main(int argc, char** argv) {
         if (talk_on()) {
             std::vector<const gh::talk::Person*> pool;
             for (const auto& p : talk_lib.cast)
-                if (!p.portraits.empty() && p.kind != "story") pool.push_back(&p);
+                if (!p.portraits.empty() && p.walks_in()) pool.push_back(&p);
             if (!pool.empty()) {
                 const gh::talk::Person* who = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
                 const char* mood = buyer_offer.kind == gh::BuyerKind::lowball ? "smug"
@@ -5465,6 +5478,10 @@ int main(int argc, char** argv) {
         engine_until = dyno_start + Uint64(kDynoSecs * 1000);
         if (settings.workshop_bay() && !dyno_bay_on) { dyno_bay_on = true; ++dyno_bay_rev; dyno_session_runs = 0; }
         ++dyno_session_runs;
+        if (gh::Mechanic* dm = mech()) {  // gap check L3: Records and the dyno badges
+            gh::add_stat(*dm, "dyno_runs");
+            gh::best_stat(*dm, "dyno_best", dyno_live.hp);
+        }
         shop.status = "Strapped down on the dyno...";
         SDL_Log("dyno run: %d hp (factory %d)", dyno_live.hp, dyno_live.factory);
     };
@@ -7987,6 +8004,18 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
+            if (!mech()) return;
+            std::error_code fec;
+            auto dir = gh::u8path(mech_dir) / "saves" / std::to_string(mech()->slot);
+            std::filesystem::create_directories(dir, fec);
+            dir = std::filesystem::absolute(dir, fec);
+            std::string p = gh::u8str(dir);
+            for (char& ch : p) if (ch == '\\') ch = '/';
+            if (!p.empty() && p[0] != '/') p = "/" + p;  // Windows: file:///C:/...
+            if (!SDL_OpenURL(("file://" + p).c_str())) SDL_Log("open save folder: %s", SDL_GetError());
+            return;
+        }
         if ((r.rfind("save:", 0) == 0 || r.rfind("load:", 0) == 0) && mech()) {  // the Saves page
             const int row = mech()->slot;
             const std::string id = r.substr(5);
@@ -8881,6 +8910,9 @@ int main(int argc, char** argv) {
     bool text_on = false;
     std::string scripted_text = opt.type;
     std::string ambient_screen;
+    std::string place_screen;
+    gh::PlaceSounds place_now;        // N6: the place's beds and one-shots playing now (Enhanced)
+    Uint64 place_shot_at = 0, place_checked = 0;
     Uint64 crow_at = 0, depart_at = 0, shop_life_at = 0;
     std::string modeler_seen_name = "\x01";
     size_t modeler_seen_pieces = 0;
@@ -9596,8 +9628,32 @@ int main(int argc, char** argv) {
             } else {
                 modeler_seen_name = "\x01";  // re-synced on the next modeler frame
             }
+            if (SDL_GetTicks() >= splash_until && (now_screen != place_screen || SDL_GetTicks() >= place_checked)) {
+                // N6 (Enhanced): each place's quiet beds (rain on a wet day, crickets at night...) and now and then a
+                // short far-off sound. Looked at again every 30 s so the rain or the night comes in while you stay.
+                if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
+                const bool wet = weather_today && gh::season_snow(clock_month) < 0.5f;
+                const bool night = gh::outdoor_light(clock_hour).lamps > 0.3f;
+                const std::string holiday = gh::talk::holiday_mode() == gh::talk::HolidayMode::off ? std::string() : gh::talk::When::now().holiday();
+                gh::PlaceSounds want = gh::place_sounds(pack, now_screen, settings.updated(), wet, night, holiday);
+                if (!(want == place_now) || now_screen != place_screen) {
+                    for (const auto& b : place_now.beds)
+                        if (std::find(want.beds.begin(), want.beds.end(), b) == want.beds.end()) sounds.stop(b);
+                    for (const auto& b : want.beds) sounds.loop(b);
+                    if (!want.shots.empty())
+                        place_shot_at = SDL_GetTicks() + Uint64((want.gap_min + SDL_randf() * (want.gap_max - want.gap_min)) * 1000.0f);
+                    place_now = want;
+                }
+                place_screen = now_screen;
+                place_checked = SDL_GetTicks() + 30000;
+            }
+            if (!place_now.shots.empty() && SDL_GetTicks() >= place_shot_at) {
+                sounds.play(place_now.shots[size_t(SDL_rand(Sint32(place_now.shots.size())))]);
+                place_shot_at = SDL_GetTicks() + Uint64((place_now.gap_min + SDL_randf() * (place_now.gap_max - place_now.gap_min)) * 1000.0f);
+            }
             if (now_screen == "carlot") {
                 Uint64 t = SDL_GetTicks();
+                if (place_now.quiet_crows) crow_at = t + 30000;  // crows sleep at night; owls take over (N6)
                 if (t >= crow_at) {
                     sounds.play((++crow_count & 1) ? "sound/Sound16/ambient/crow1.wav" : "sound/Sound16/ambient/crow2.wav");
                     crow_at = t + Uint64(SDL_randf() * 30000.0f);
