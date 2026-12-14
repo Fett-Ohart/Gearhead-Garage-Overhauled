@@ -1,5 +1,5 @@
 """Test batch of 2002-2010 cars for the model creator. Run: python3 -I cars_2000s.py <out dir>
-Scale: about 64 game units per metre (the official cars are 250-360 long)."""
+Scale: about 64 game units per meter (the official cars are 250-360 long)."""
 import os
 import sys
 
@@ -70,7 +70,7 @@ def crown_victoria():
     m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # front: chrome grille between square headlights, body-colour bumper with a rub strip
+    # front: chrome grille between square headlights, body-color bumper with a rub strip
     front(m, prof, "Grille", -30, 30, yt - 16, yt - 2, proud=1.6, pair=False, color=CHROME, finish=GRILLE)
     front(m, prof, "Headlight", 33, 52, yt - 14, yt - 3, proud=0.9, color=WHITE, finish=LIGHT)
     front(m, prof, "Turn Signal", 52, 61, yt - 14, yt - 3, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
@@ -128,7 +128,7 @@ def jeep_wrangler():
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Tub", prof=prof, lips=False,
                    rocker=False, nose_tuck=1, tail_tuck=1, end_rnd=0.1,
                    doors=[("Door", -12, axf - R - ARCH), ("Tub Side", axr + R + ARCH, -12)])
-    m.wheels(axf, axr, z, 2 * R, tw, hub=GREY)
+    m.wheels(axf, axr, z, 2 * R, tw, hub=GRAY)
     top = G + 2 * R
     for where, ax in (("Front", axf), ("Rear", axr)):
         flare(m, f"{where} Fender Flare", ax, R, top + 1, W / 2 - tw - 6, W / 2 + 6)
@@ -148,7 +148,7 @@ def jeep_wrangler():
     m.span("Front Bumper", "Box", xf, xf + 8, ys - 6, ys + 8, -(W / 2 + 4), W / 2 + 4, color=BLACK, edge=2, steps=2, smooth=True)
     step_bumper(m, "Rear Bumper", xr - 6, xr, ys - 6, ys + 6, W / 2 + 2, color=BLACK, edge=2, steps=2, smooth=True)
     back(m, prof, "Tail Light", 45.5, 53.5, yb - 22, yb - 4, proud=0.8, n=2, color=RED, finish=LIGHT)
-    m.add("Spare Tire", "Wheel", (xr - 10, yb - 8, 0), (2 * R, 2 * R, tw), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire", "Wheel", (xr - 10, yb - 8, 0), (2 * R, 2 * R, tw), color=GRAY, rot=(0, 90, 0))
     zm = prof.side_z(yb)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 6, zm + 3.5), (6, 10, 7), color=BLACK)
     m.pair_at("Windshield Hinge", "Box", (xa - 1, yb + 2, W / 2 - 4), (5, 4, 4), color=BLACK)
@@ -284,15 +284,15 @@ def ford_econoline():
     for side, sz in (("Left", 1), ("Right", -1)):
         m.span(f"{side} Rear Door", "Box", xr - 1, xr, ys + 4, top - 4, *sorted((sz * 0.5, sz * (hw - 3))), paint=True)
         m.span(f"{side} Rear Door Window", "Box", xr - 2, xr - 1, yb + 6, top - 14, *sorted((sz * 5, sz * (hw - 9))), color=GLASS, finish=GLASSF)
-    # front: dark grille, square lamps, grey bumpers
+    # front: dark grille, square lamps, gray bumpers
     yt = prof.top(xf)
     front(m, prof, "Grille", -30, 30, yt - 19, yt - 2, proud=0.8, pair=False, color=DARK, finish=GRILLE)
     x0, _ = prof.end_x(0)
     m.add("Grille Badge", "Round", (x0 + 1.4, yt - 10.5, 0), (4, 1, 16), color=(0.15, 0.25, 0.70), rot=(0, 0, 90))
     front(m, prof, "Headlight", 32, 52, yt - 17, yt - 4, proud=0.9, color=WHITE, finish=LIGHT)
     front(m, prof, "Turn Signal", 52, 61, yt - 17, yt - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
-    bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 10, depth=7, wrap=5, rnd=0.3, out=1.5, color=GREY)
-    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 4, ys + 8, hw + 1, color=GREY, edge=2.5, steps=2, smooth=True)
+    bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 10, depth=7, wrap=5, rnd=0.3, out=1.5, color=GRAY)
+    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 4, ys + 8, hw + 1, color=GRAY, edge=2.5, steps=2, smooth=True)
     back(m, prof, "Tail Light", 57, 63.5, yb - 26, yb + 10, proud=0.8, n=2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb + 16)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, zm + 5.5), (5, 18, 10), color=BLACK)

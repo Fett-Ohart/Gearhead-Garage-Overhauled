@@ -107,7 +107,7 @@ def add(m, kind):
     else:
         x1 = m.wheel_xy[0] + 12
     solid = _names(m, lambda p: p["shape"] not in ("Tube", "Wheel") and part_of(p) not in INSIDE and
-                   "Tyre" not in (part_of(p) or ""))
+                   "Tire" not in (part_of(p) or ""))
     for sgn, side in ((1, "Left"), (-1, "Right")):
         zc = sgn * 16
         y = surface_y(m, solid, (x0 + x1) / 2, zc, y_from=clo[1] + 2)

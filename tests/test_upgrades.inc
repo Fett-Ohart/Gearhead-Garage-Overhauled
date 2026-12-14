@@ -113,7 +113,7 @@ TEST(upgrades_perf_scores_and_routes) {
         CHECK(gh::load_cardef(p, folder, d, err));
         const gh::Perf s = gh::stock_perf(d);
         CHECK(s.handling == gh::vehicle_perf(d).handling && s.looks == gh::vehicle_perf(d).looks);
-        // bolt-ons need no route; swaps take the stock part off; tyres need a rim first. The headers take the stock
+        // bolt-ons need no route; swaps take the stock part off; tires need a rim first. The headers take the stock
         // exhausts' place where the kit has them (a swap bit); on the cars whose kit leaves the stock exhausts out
         // for job length (Bronco, Cab, Econoline, Escort, Fairmont) they bolt straight on.
         const int headers = named_upgrade(d, "Headers"), pipes = named_upgrade(d, "Side Pipes");
@@ -144,14 +144,14 @@ TEST(upgrades_perf_scores_and_routes) {
             auto r = gh::upgrade_route(d, {dice});
             CHECK(r && r->empty());
         }
-        const int rim = named(d, "Front Left Chrome 5-Spoke"), tyre = named(d, "Front Left Whitewall Tyre");
-        if (named(d, "Front Left Wheel") >= 0) {  // every car with wheels (not the Sleigh) takes rims and tyres
-            CHECK(rim >= 0 && tyre >= 0);
-            if (rim >= 0 && tyre >= 0) {
-                CHECK(!gh::upgrade_route(d, {tyre}).has_value());
-                auto wr = gh::upgrade_route(d, {rim, tyre});
+        const int rim = named(d, "Front Left Chrome 5-Spoke"), tire = named(d, "Front Left Whitewall Tire");
+        if (named(d, "Front Left Wheel") >= 0) {  // every car with wheels (not the Sleigh) takes rims and tires
+            CHECK(rim >= 0 && tire >= 0);
+            if (rim >= 0 && tire >= 0) {
+                CHECK(!gh::upgrade_route(d, {tire}).has_value());
+                auto wr = gh::upgrade_route(d, {rim, tire});
                 CHECK(wr && wr->size() == 1 && d.part(wr->front())->name == "Front Left Wheel");
-                CHECK(gh::without_position(d.part(rim)->name) == "Chrome 5-Spoke" && gh::wheel_position(d.part(tyre)->name) == "Front Left");
+                CHECK(gh::without_position(d.part(rim)->name) == "Chrome 5-Spoke" && gh::wheel_position(d.part(tire)->name) == "Front Left");
             }
         }
         // everything an upgrade-happy owner bolts on: scores up, worth more than it cost at the auction
@@ -263,7 +263,7 @@ TEST(junkyard_kit_parts) {
 }
 
 TEST(upgrades_job_extras_on_kit_cars) {
-    // Random customers on the kit cars ask for kit upgrades (bolt-ons and swaps), rims and tyres, and horsepower or
+    // Random customers on the kit cars ask for kit upgrades (bolt-ons and swaps), rims and tires, and horsepower or
     // handling; every such job can be finished, extras and all, and pays over the parts.
     const std::string dir = kit_pack_dir();
     gh::AssetPack real;

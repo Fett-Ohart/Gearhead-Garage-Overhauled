@@ -2,7 +2,7 @@
 # Build the Enhanced look of every official car into the asset pack (<assets>/remodel/cars/<car>/).
 # Usage: tools/remodel/remodel_all.sh <assets/out> <gh_remodel binary> [car ...]   (needs python3 + numpy)
 # Per car: export the official model as a Model Creator remodel file, remodel it (remodel_car.py: outer panels,
-# tyres and rims, spare panels, and every other piece incl. the Model in Photo figure via smooth_parts.py), write the
+# tires and rims, spare panels, and every other piece incl. the Model in Photo figure via smooth_parts.py), write the
 # glTF + car.json copy (gh_remodel make), then snap bolts that float off or sink into their parts (fix_bolts.py).
 # About 15 s a car; the pack is about 125 MB (all 14 cars).
 # The game loads these in Enhanced only; a player's own remodel in userdata/custom/hd/cars wins over them.

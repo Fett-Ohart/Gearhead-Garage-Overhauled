@@ -16,7 +16,7 @@ namespace {
 
 bool has_tag(const CarDef& def, const char* t) { return std::find(def.tags.begin(), def.tags.end(), t) != def.tags.end(); }
 
-// ---- tiny mesh builder (car space, plain colours)
+// ---- tiny mesh builder (car space, plain colors)
 
 struct Mesh {
     std::vector<Vertex> v;
@@ -77,7 +77,7 @@ void build_kit(const std::string& step, const std::vector<WheelSpot>& spots, std
         const bool front = s.pos.x < mean_x;
         const float rise = front ? rf : rb, r = s.radius;
         const float side = s.pos.z < mean_z ? -1.0f : 1.0f;
-        const float z = s.pos.z - side * (s.width * 0.5f + 3.0f);  // just inside the tyre
+        const float z = s.pos.z - side * (s.width * 0.5f + 3.0f);  // just inside the tire
         const float x = s.pos.x;
         if (rise > 0) {  // lift: long shocks to the raised body, blocks on the back axle, spacers up front
             const float y0 = s.pos.y - 0.1f * r, y1 = s.pos.y + 0.8f * r + rise, ym = (y0 + y1) * 0.5f;
@@ -237,7 +237,7 @@ void add_stance_kits(const AssetPack& pack, CarDef& def) {
 
 }  // namespace
 
-// ---- more tyre types (R2 mud, W1/D6 whitewall styles), cloned from the kit's own tyres at each wheel
+// ---- more tire types (R2 mud, W1/D6 whitewall styles), cloned from the kit's own tires at each wheel
 
 namespace {
 
@@ -253,7 +253,7 @@ const TyreType kTyreTypes[] = {
 };
 constexpr int kTyreTypeCount = int(sizeof(kTyreTypes) / sizeof(kTyreTypes[0]));
 
-// The kit's tyre at a position: "^fltyre_whitewall" -> position 0..3 (fl fr bl br), or -1.
+// The kit's tire at a position: "^fltyre_whitewall" -> position 0..3 (fl fr bl br), or -1.
 int kit_tyre_pos(const PartDef& p) {
     static const char* pos[4] = {"fl", "fr", "bl", "br"};
     if (!p.kit || p.mesh.size() < 9 || p.mesh[0] != '^') return -1;
@@ -264,7 +264,7 @@ int kit_tyre_pos(const PartDef& p) {
 
 bool mud_class(const std::string& label) { return label == "Truck" || label == "Off-Road"; }
 
-// R3 big rims: named styles, no sizes to match. The rim face is drawn bigger over the tyre, so whatever tyre is on
+// R3 big rims: named styles, no sizes to match. The rim face is drawn bigger over the tire, so whatever tire is on
 // shows as a thin low-profile band around it.
 struct BigRim { const char* from; const char* name; int k; };
 const BigRim kBigRims[] = {{"rim_chrome5", "Big Chrome Rim", 6}, {"rim_alloy", "Big Alloy Rim", 7}, {"rim_wire", "Big Wire Rim", 8}};
@@ -309,7 +309,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
     const std::string label = stance_class_label(def, &pack);
     if (label.empty()) return;  // race cars, holiday sleighs, rigs and bikes keep their own
     for (auto& p : def.parts)
-        if (kit_tyre_pos(p) >= 0) p.sizes = true;  // every kit tyre comes in sizes, whether or not its kit says so
+        if (kit_tyre_pos(p) >= 0) p.sizes = true;  // every kit tire comes in sizes, whether or not its kit says so
     for (auto& p : def.parts)
         if (kit_tyre_pos(p) >= 0 && p.stripe.empty() && p.mesh.find("tyre_whitewall") != std::string::npos) p.stripe = "wide";
     std::vector<PartDef> added;
@@ -333,7 +333,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
             d.about = ty.mud ? "Big chunky lugs. Best in Big or Huge." :
                       std::string(ty.stripe) == "portawall" ? "Snap-in white rings that turn a plain tire into a whitewall." : "";
             added.push_back(std::move(d));
-            for (auto& o : def.parts)  // the rim waits for this tyre to come off, as it does for the template
+            for (auto& o : def.parts)  // the rim waits for this tire to come off, as it does for the template
                 if (std::find(o.remove_dep.begin(), o.remove_dep.end(), t.id) != o.remove_dep.end()) o.remove_dep.push_back(id);
         }
     }
@@ -379,7 +379,7 @@ const TyreType* tyre_type_of(const PartDef& p) {
 
 namespace {
 
-// W2: whitewalls on cruisers, baggers and scooters that don't have them yet: each stock "<Pos> Tyre" gets a
+// W2: whitewalls on cruisers, baggers and scooters that don't have them yet: each stock "<Pos> Tire" gets a
 // "<Pos> Whitewall Tire" that swaps with it (its mutex, its rules), drawn as that tire with white rings both sides.
 bool bike_whitewall_class(const std::string& c) { return c == "cruiser" || c == "tourer" || c == "scooter"; }
 
@@ -471,7 +471,7 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
             model.parts.push_back(d);
         }
     };
-    for (const auto& p : def.parts) {  // the extra tyre types: sized from the kit's own whitewall at that wheel
+    for (const auto& p : def.parts) {  // the extra tire types: sized from the kit's own whitewall at that wheel
         const TyreType* ty = tyre_type_of(p);
         if (!ty) continue;
         if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
@@ -489,7 +489,7 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
         build_tyre(*ty, c, (hi.y - lo.y) * 0.5f, hi.z - lo.z, side, pieces);
         push(p.mesh, pieces, true);
     }
-    for (const auto& p : def.parts) {  // big rims: the small rim's mesh, grown out from the hub, face over the tyre
+    for (const auto& p : def.parts) {  // big rims: the small rim's mesh, grown out from the hub, face over the tire
         if (!big_rim_of(p) || p.stands_for.empty()) continue;
         if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
         const PartDef* r = def.part(p.stands_for.back());
@@ -499,7 +499,7 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
             if (d.node == r->mesh)
                 for (uint32_t k = d.first; k < d.first + d.count && k < model.vertices.size(); ++k) grow_box(lo, hi, model.vertices[k]);
         if (lo.x > hi.x) continue;
-        // the tyre at that wheel (the kit's whitewall), for where its outer wall is
+        // the tire at that wheel (the kit's whitewall), for where its outer wall is
         Vec3 tlo = lo, thi = hi;
         const std::string tyre_node = "^" + r->mesh.substr(1, 2) + "tyre_whitewall";
         for (const auto& d : model.parts)
@@ -508,7 +508,7 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
         const Vec3 c = (lo + hi) * 0.5f;
         const float side = c.z < (model.min.z + model.max.z) * 0.5f ? -1.0f : 1.0f;
         const float rim_out = side > 0 ? hi.z : lo.z, tyre_out = side > 0 ? thi.z : tlo.z;
-        const float push = (tyre_out - rim_out) + side * 0.25f;  // face just proud of the tyre wall
+        const float push = (tyre_out - rim_out) + side * 0.25f;  // face just proud of the tire wall
         const size_t n0 = model.parts.size();
         for (size_t i = 0; i < n0; ++i) {
             const DrawPart src = model.parts[i];

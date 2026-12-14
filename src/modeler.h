@@ -1,5 +1,5 @@
 // The model creator (phase 7.6): build a car out of simple shapes (boxes, rounds, wheels, wedges, balls), move,
-// turn and size them, colour them, and make the result a car of the player's that the car editor then opens.
+// turn and size them, color them, and make the result a car of the player's that the car editor then opens.
 // Models are kept as their shapes in <userdata>/models/<name>.json so they can be changed later.
 #pragma once
 #include "standard.h"
@@ -35,12 +35,12 @@ struct MPiece {
     std::string name;
     Shape shape = Shape::box;
     int region = 2;           // 1 engine, 2 body, 3 running gear (the part's tab once it's a car)
-    Vec3 pos{0, 0, 0};        // centre, in the game's car units (the Mustang is about 315 long, ground at y -41.15)
+    Vec3 pos{0, 0, 0};        // center, in the game's car units (the Mustang is about 315 long, ground at y -41.15)
     Vec3 rot{0, 0, 0};        // degrees about x, y, z
     Vec3 size{60, 30, 40};    // full width (x), height (y), depth (z)
     float color[3] = {0.7f, 0.7f, 0.7f};
-    bool paint = false;       // takes the car's paint colour
-    int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the colour shades)
+    bool paint = false;       // takes the car's paint color
+    int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the color shades)
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
     std::string part;         // pieces with the same part name make one part of the car (empty: its own part)
     // Moving part (A5): 0 none, 1 lifts on a hinge at its back (hood), 2 swings out on a hinge at its front (door),
@@ -54,10 +54,10 @@ struct MPiece {
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp); outlines: the outer face's rim rounded
     int steps = 0;            // boxes: steps per quarter round of the rounded edges (0 = the usual 4; 1 = a chamfer)
-    // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its centre, pushed out
+    // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its center, pushed out
     // size.z deep. size.x / size.y are the drawing's width and height (changing them stretches the drawing).
     std::vector<std::array<float, 2>> points;
-    std::vector<std::array<float, 3>> cuts;  // round cut-outs from the outline's edge: centre x, y and radius
+    std::vector<std::array<float, 3>> cuts;  // round cut-outs from the outline's edge: center x, y and radius
     // Shells: cross-sections along the piece's own x, joined into one body. Each is
     // {x, bottom y, top y, half width at the bottom, half width at the top, corner roundness 0..1}.
     std::vector<std::array<float, 6>> sections;
@@ -74,19 +74,19 @@ struct MPiece {
     bool spare = false;                  // an alternative copy (open hood, opened door, photo model): shown when chosen
     int detail = 0;                      // 0-3: each step splits every triangle in 4, bent to the smooth surface
     std::vector<std::string> only;       // the trims this piece is in (empty: all of them)
-    // Tubes (bike frames, pipes, bars): a round pipe through these points (piece's own space, around its centre,
+    // Tubes (bike frames, pipes, bars): a round pipe through these points (piece's own space, around its center,
     // full size), `thick` across. Smooth rounds the bends. size is the points' box plus the thickness.
     std::vector<std::array<float, 3>> path;
     float thick = 4;
-    int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes (8 or fewer: cast)
+    int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tire on a thin rim with this many wire spokes (8 or fewer: cast)
     // Taper and bend (B8): the front end (+x) this many times as high (y) / wide (z), and a bend along x (degrees
     // from end to end, + bends the ends down like an arch). Any shape but originals.
     std::array<float, 2> taper{1, 1};
     float bend = 0;
     int sides = 24;  // spin shapes (B6): points are {radius, height} of a side profile, turned round the piece's y axis
-    int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
+    int tire = 0;    // spoked wheels: 0 tire and rim, 1 the tire alone, 2 the rim alone (bike tires are their own part)
     // A picture the piece wears (a grille, lamp, badge, plate, wheel face...): one of the model's pictures
-    // (ModelDoc::pictures) by name, or a built-in one ("Built-in: Headlight"). Empty: none. The piece's colour
+    // (ModelDoc::pictures) by name, or a built-in one ("Built-in: Headlight"). Empty: none. The piece's color
     // shades it (white shows it as drawn); a piece with a picture is never painted. Wheels wear it on the hub.
     std::string picture;
     // Outlines: the outer face shaded as if crowned by this many degrees at its rim (a door's gentle curve), from
@@ -94,7 +94,7 @@ struct MPiece {
     float crown = 0;
     // Smooth pieces: faces meeting at more than `crease` degrees keep their own normal, a hard feature line (a
     // beltline crease, a lid's edge, a bumper's top); 0 = the usual 50. Tight radii between flat faces read as
-    // pressed metal where one big smoothed radius reads as moulded plastic.
+    // pressed metal where one big smoothed radius reads as molded plastic.
     float crease = 0;
     // Shoulder line (shading): on faces looking out to the side (away from the car's middle line), normals above the
     // car-space height shoulder_y + shoulder_slope * x lean up by `shoulder` degrees, so the side shows a crisp
@@ -114,8 +114,8 @@ struct MPiece {
     bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
     bool with_wheel = false;  // stays down with the wheels when the body rises or drops (axle, hub, brake): car.json "with_wheel"
     std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
-    float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
-    float rake = 0;       // A6 0..1: the top slopes down towards the front, a raked nose (1 = the nose top 60% lower)
+    float fastback = 0;   // 0..1: the top slopes down toward the back (1 = all the way to the bottom at the back end)
+    float rake = 0;       // A6 0..1: the top slopes down toward the front, a raked nose (1 = the nose top 60% lower)
 };
 // Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
 // front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
@@ -152,7 +152,7 @@ void stretch_tube(MPiece& p, int axis, float new_size);  // scales the points al
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
 std::vector<std::array<float, 6>> shell_sections(const MPiece& p);
-// A6: how far a raked nose lowers a point of piece p (its own space, centred) for a rake of `rake` (0..1).
+// A6: how far a raked nose lowers a point of piece p (its own space, centered) for a rake of `rake` (0..1).
 float rake_drop(const MPiece& p, float px, float py, float rake);  // as built (smooth: extra blended sections)
 // The outline as drawn (smoothed when the piece is smooth) with its cut-outs taken out, counter-clockwise.
 std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
@@ -161,7 +161,7 @@ void stretch_outline(MPiece& p, int axis, float new_size);  // scales points and
 const char* finish_name(int f);
 constexpr int kFinishes = 15;  // 5-9 (Metal, Cast, Vinyl, Gauge, Rubber): car-style detail, made for the bikes;
                                // 10-14 (Wood, Canvas, Carbon, Plate, Rust): B10. Files store the number: never reorder.
-const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
+const Image& finish_image(int f);  // 64x64 gray texture, empty for plain
 
 // Ready-made groups of pieces (engine, seats, bumpers...), placed for a car of the starter model's size.
 struct ReadyPart {
@@ -212,7 +212,7 @@ struct ModelDoc {
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
     bool link_sides = true;                     // a change to a "Left ..." piece is copied, mirrored, to its "Right ..." piece
-    // Remodelling an official car: its folder, its picture files, and the pictures (loaded, not saved in the file).
+    // Remodeling an official car: its folder, its picture files, and the pictures (loaded, not saved in the file).
     std::string source_car;
     std::vector<std::string> texture_files;
     std::shared_ptr<const std::vector<Image>> images;
@@ -224,7 +224,7 @@ struct ModelDoc {
     // tab prefix). MAKE CAR uses them for new parts instead of the suggestions; the car editor's own setup still wins.
     std::map<std::string, PartRule> rules;
     // Official library parts MAKE CAR fits onto the made car (the player's overlay of it), by library id: the code-made
-    // cars offer the library's tyres and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
+    // cars offer the library's tires and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
     std::vector<std::string> library;
     // Pictures the pieces wear (MPiece::picture), saved in the model (embedded) or beside it (file).
     std::vector<PiecePicture> pictures;
@@ -252,7 +252,7 @@ bool write_remodel(const ModelDoc& doc, const AssetPack& pack, const std::string
                    size_t* triangles = nullptr);
 size_t model_triangles(const ModelDoc& doc);  // what the car will have (hidden pieces left out)
 
-// Real-world sizes: the game's cars are built at about 64 units to the metre.
+// Real-world sizes: the game's cars are built at about 64 units to the meter.
 constexpr float kUnitsPerMetre = 64.0f;
 std::string feet_inches(float units);  // 315 -> 16'2"
 
@@ -291,10 +291,10 @@ ModelDoc starter_bike(int type = 0);
 MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free name, near the middle
 // The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its part name (or its own).
 std::string piece_node(const MPiece& p);
-// Triangles of one piece in car space; wheels have two lists (tyre, hub).
+// Triangles of one piece in car space; wheels have two lists (tire, hub).
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p);
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p);  // the same before smoothing
-// The pieces as a drawable model (one draw part per piece and colour) plus a ground grid ("model" node).
+// The pieces as a drawable model (one draw part per piece and color) plus a ground grid ("model" node).
 // side / top: blueprint pictures (empty = none), drawn the car's length (315 units) behind it and on the ground.
 // show: a spare piece drawn anyway (the chosen one).
 Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr,
@@ -458,7 +458,7 @@ public:
     int add_brakes();
     void set_roof(bool on);
     void set_zone(const std::string& zone);   // the selected piece's paint zone (kPaintZones)
-    void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: centre on it, 2: automatic
+    void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: center on it, 2: automatic
     bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
     bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
     void set_decal_spot(bool on);              // A7: the chosen pieces take decals (and only marked pieces do)
@@ -467,7 +467,7 @@ public:
     // Measure (B9): the next pieces clicked; the result shows in status.
     bool measuring = false;
     int measure_from = -1;
-    std::string measure(int a, int b) const;  // "Gap 1'2" front-back, 0" up...; centres 3'4" apart"
+    std::string measure(int a, int b) const;  // "Gap 1'2" front-back, 0" up...; centers 3'4" apart"
     void set_value(int row, int axis, float v);  // row 0 move, 1 turn, 2 size: a typed number
     bool snap = true;                             // Snap: moved pieces line up with faces they come close to
     int partner_of(int i) const;                  // the other side's piece ("Left Door" <-> "Right Door"), or -1
@@ -491,7 +491,7 @@ public:
     void scroll_by(int rows);
     int rows_shown() const { return (kList.h - kHeaderH - 4) / kRowH; }
     void select(int i);
-    // Multi-select (B1): Ctrl+click adds or takes away pieces; move, turn, size, colour, finish, paint, tab, part,
+    // Multi-select (B1): Ctrl+click adds or takes away pieces; move, turn, size, color, finish, paint, tab, part,
     // smooth, copy, mirror and delete then work on all of them as one change. `selected` stays the main one.
     std::vector<int> also;
     void toggle_also(int i);      // Ctrl+click

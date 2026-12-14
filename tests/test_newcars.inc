@@ -153,7 +153,7 @@ TEST(shipped_new_cars_load) {
         CHECK(gh::load_cardef(p, ci.folder, d, err));
         if (!err.empty()) std::printf("    %s: %s\n", ci.folder.c_str(), err.c_str());
         CHECK(d.id == ci.id && d.kind == gh::VehicleKind::car && d.name == ci.name);
-        CHECK(gh::has_kit(d));  // the library's tyres and rims, as MAKE CAR fits them
+        CHECK(gh::has_kit(d));  // the library's tires and rims, as MAKE CAR fits them
         int stock = 0, bolts = 0, custom = 0;
         for (const auto& pd : d.parts) {
             CHECK(pd.cost_max >= pd.cost_min);

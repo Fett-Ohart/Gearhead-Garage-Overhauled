@@ -4,7 +4,7 @@
 // (out/people/people.json in the asset pack), an array of recipes keyed by "id"; crowd extras are made from a
 // seed by person_look(seed).
 //
-// A person is built standing, feet on y = 0, facing -z, x to their right, in centimetres (a grown man is about
+// A person is built standing, feet on y = 0, facing -z, x to their right, in centimeters (a grown man is about
 // 175 tall). Every body part is its own node, "<prefix>:<bone>", and moves by a matrix (Renderer3D::Item
 // node_xf) worked out from a PersonPose by person_pose_nodes: bend at the hips, waist, neck, shoulders, elbows,
 // hips and knees, like a jointed doll. Held things (paddle, gavel) are nodes of their own so they can be hidden.
@@ -37,7 +37,7 @@ struct PersonLook {
     uint32_t legs_colour = 0x2c3a52;
     std::string glasses = "none";   // none round shades
     std::string beard = "none";     // none stubble full moustache handlebar goatee
-    uint32_t beard_colour = 0;      // 0 = the hair colour
+    uint32_t beard_colour = 0;      // 0 = the hair color
     std::string earrings = "none";  // none gold silver pearl
     nlohmann::json portrait;        // 2D-only face details (the portrait painter's); kept, not used in 3D
     nlohmann::json extra;           // other keys of the entry (name, roles, vehicles, kind...), kept as they were
@@ -47,7 +47,7 @@ inline constexpr uint32_t kSkinTones[6] = {0xf4d6c2, 0xf2c9a0, 0xd9a274, 0xb9825
 
 // A crowd extra from a seed: the same seed always gives the same person.
 PersonLook person_look(uint32_t seed);
-// Recipes to and from JSON (keys not used here kept in `extra`, missing keys keep the defaults; colours "#rrggbb").
+// Recipes to and from JSON (keys not used here kept in `extra`, missing keys keep the defaults; colors "#rrggbb").
 PersonLook person_look_from_json(const nlohmann::json& j);
 nlohmann::json person_look_to_json(const PersonLook& p);
 // Named characters from a people.json array (bad entries left out).
@@ -55,7 +55,7 @@ std::vector<PersonLook> people_from_json(const nlohmann::json& j);
 // The two auctioneers, as shipped in data/people/people.json (used when the pack has no people file).
 PersonLook auctioneer_look(bool woman);
 
-// People in the 3D scenes stand at the official cars' scale: world units per centimetre (a Mustang is 101 units tall).
+// People in the 3D scenes stand at the official cars' scale: world units per centimeter (a Mustang is 101 units tall).
 inline constexpr float kPersonScale = 0.75f;
 // Where a person goes in a scene: standing at `at`, turned by yaw about up (0: facing -z, pi: facing +z), scaled.
 inline Mat4 person_place(Vec3 at, float yaw, float scale = kPersonScale) {
@@ -81,7 +81,7 @@ Model make_person(const PersonLook& p, const std::string& prefix = "person", con
 // Node names that are held things, for hiding: "<prefix>:paddle", "<prefix>:gavel".
 std::string person_prop_node(const std::string& prefix, const char* prop);
 
-// A pose: angles in radians. Pitch turns forward (towards where they face), yaw turns to their left, roll leans
+// A pose: angles in radians. Pitch turns forward (toward where they face), yaw turns to their left, roll leans
 // to their right... Each arm: fwd lifts it forward, out lifts it to the side, twist turns it about itself; elbow
 // bends the forearm up. Each leg: fwd lifts the thigh forward, out spreads it; knee bends the shin back.
 struct PersonPose {
@@ -90,7 +90,7 @@ struct PersonPose {
     float pelvis_pitch = 0;
     float spine_pitch = 0, spine_yaw = 0, spine_roll = 0;
     float head_pitch = 0, head_yaw = 0, head_roll = 0;
-    // 0 left, 1 right. Turned in this order: swing (the lifted arm turned about up, towards the front), out (lifted
+    // 0 left, 1 right. Turned in this order: swing (the lifted arm turned about up, toward the front), out (lifted
     // to the side), fwd (lifted forward), twist. To point at a way `dir` (+ left of ahead): out ~1.35 and swing
     // pi/2 - dir (left arm) or pi/2 + dir (right arm).
     float arm_fwd[2] = {0, 0}, arm_out[2] = {0.06f, 0.06f}, arm_swing[2] = {0, 0}, arm_twist[2] = {0, 0}, elbow[2] = {0.12f, 0.12f};
@@ -102,7 +102,7 @@ void person_pose_nodes(const PersonLook& p, const std::string& prefix, const Per
 
 // Ready poses. t: seconds (for a little life: breathing, weight shifting); seed spreads people apart in time.
 PersonPose pose_standing(float t, uint32_t seed = 0);
-// Seated on a chair whose seat is `seat` cm high, hips at z = 0, back towards +z.
+// Seated on a chair whose seat is `seat` cm high, hips at z = 0, back toward +z.
 PersonPose pose_seated(const PersonLook& p, float seat);
 // Walking: phase 0..1 is one full stride (left foot forward at 0). The body stays at its spot: move it along the
 // way it faces at about person_stride(p) cm per phase.
@@ -124,7 +124,7 @@ struct AuctionStaff {
     enum class Call { none, once, twice };
     // Where things are, as turns (radians about up, + to the left of where they face) seen from each of them.
     void bid(float podium_dir, float ring_dir);   // someone bid: both look and point that way
-    void car(float podium_dir, float ring_dir);   // a new car came up: an arm sweep towards it
+    void car(float podium_dir, float ring_dir);   // a new car came up: an arm sweep toward it
     void call(Call c);                            // going once / going twice: the gavel goes up
     void sold();                                  // the gavel comes down
     void tick(float dt);

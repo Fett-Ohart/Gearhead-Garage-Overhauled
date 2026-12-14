@@ -58,7 +58,7 @@
   },
   "show_condition": {
    "name": "Show Condition",
-   "line": "Colours every part by how worn it is.",
+   "line": "Colors every part by how worn it is.",
    "key": "condition"
   },
   "put_car_in_lot": {

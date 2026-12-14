@@ -1,7 +1,7 @@
 """Batch 15 of the 2002-2010 cars (from the approved candidate list), the last four, the sports and specialty cars:
 2002 Pontiac Firebird Trans Am WS6, 2002 Plymouth Prowler, 2006 Mazda MX-5 Miata, 2005 Ford GT.
 Run: python3 -I cars_batch15.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import math
 import os
 import sys
@@ -48,7 +48,7 @@ def pontiac_firebird():
     m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # the pop-up lamps shut: body-colour doors with a dark seam, on the nose's shoulders
+    # the pop-up lamps shut: body-color doors with a dark seam, on the nose's shoulders
     for side, sz in (("Left", 1), ("Right", -1)):
         zl = hw - 20
         x = prof.end_x(zl)[0] - 14
@@ -214,7 +214,7 @@ def mazda_mx5():
 def ford_gt():
     """2005 Ford GT: the mid-engined Ford supercar (after the GT40). Very low and wide: a wide oval mouth with bars
     over a smooth nose, covered round lamps, a raked windshield into a tiny cockpit whose doors cut into the roof, big
-    intakes behind the doors, the long engine cover with its louvres, round tail lamps, twin stripes. Built mid-engine:
+    intakes behind the doors, the long engine cover with its louvers, round tail lamps, twin stripes. Built mid-engine:
     the engine sits behind the seats under the rear cover (the 'Hood' in the workshop), the front lid is the trunk."""
     L, W = 297, 125
     xf, xr = L / 2, -L / 2
@@ -237,11 +237,11 @@ def ford_gt():
     rename(m, "Hood", "Front Lid")
     rename(m, "Trunk Lid", "Hood")
     rename(m, "Front Lid", "Trunk Lid")
-    # louvres on the engine cover
+    # louvers on the engine cover
     for i in range(4):
         xx = -64 - i * 9
         yy = surface_y(m, ["Hood"], xx, 0) or prof.top(xx)
-        m.add(f"Engine Louvre {i + 1}", "Box", (xx, yy + 0.1, 0), (3.4, 1.2, 40), color=BLACK, part="Hood")
+        m.add(f"Engine Louver {i + 1}", "Box", (xx, yy + 0.1, 0), (3.4, 1.2, 40), color=BLACK, part="Hood")
     # the wide oval mouth with two bars, covered round lamps
     front(m, prof, "Grille", -26, 26, ys + 4, ys + 15, proud=1.4, pair=False, color=MESH, finish=GRILLE, n=12)
     grp = grille_bars(m, prof, "Grille Bar", 26, [ys + 7.5, ys + 11.5], h=1.4, proud=2.2, depth=1.4)
