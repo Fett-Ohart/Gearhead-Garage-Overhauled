@@ -157,7 +157,7 @@ TEST(accessories_classes_and_fit) {
         }
         // the same slot: they share a swap bit, so only one goes on (a pickup's tonneau, bed rack and toolbox...)
         auto final_mutex = [&](const gh::FitResult* fr) {
-            uint32_t mx = fr->part.mutex;
+            uint64_t mx = fr->part.mutex;
             for (const auto& o : cf.fitted)
                 for (const auto& pt : o.patches) if (pt.id == fr->part.id) mx |= pt.mutex;
             return mx;
@@ -180,7 +180,7 @@ TEST(accessories_classes_and_fit) {
     }
     CHECK(ton && fifth);
     if (ton && fifth) {
-        uint32_t tm_ = ton->part.mutex;
+        uint64_t tm_ = ton->part.mutex;
         for (const auto& o : ff.fitted) for (const auto& pt : o.patches) if (pt.id == ton->part.id) tm_ |= pt.mutex;
         CHECK(tm_ & fifth->part.mutex);
     }
