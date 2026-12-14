@@ -62,7 +62,7 @@ const std::vector<std::string> kCats = {
     "extra_upgrade", "extra_remove", "extra_rusty", "extra_wheels", "extra_perf", "extra_deadline", "rush", "smug_paint",
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
-    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist"};
+    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
@@ -308,6 +308,7 @@ nlohmann::json State::to_json() const {
     if (again.is_object()) o["again"] = again;
     o["legend"] = legend_done;
     o["gaps"] = {last_call, last_haggle, last_bad, last_find, last_mystery};
+    o["last_pile"] = last_pile;
     return o;
 }
 
@@ -350,6 +351,7 @@ State State::from_json(const nlohmann::json& o) {
         if (o.contains("holidays")) for (const auto& v : o["holidays"]) s.holidays_done.insert(v.get<std::string>());
         if (o.contains("again") && o["again"].is_object()) s.again = o["again"];
         s.legend_done = o.value("legend", false);
+        s.last_pile = o.value("last_pile", -100);
         if (o.contains("gaps") && o["gaps"].size() == 5) {
             s.last_call = o["gaps"][0]; s.last_haggle = o["gaps"][1]; s.last_bad = o["gaps"][2];
             s.last_find = o["gaps"][3]; s.last_mystery = o["gaps"][4];
@@ -1581,6 +1583,41 @@ std::optional<FindOffer> find_offer(const Library& lib, State& st, const std::ve
     st.last_find = st.counter;
     if (f.text.empty()) return std::nullopt;
     return f;
+}
+
+std::optional<PileAsk> pile_ask(const Library& lib, State& st, const std::vector<PileItem>& items, const When& when, const Rng& rnd) {
+    if (st.counter - st.last_pile < 3) return std::nullopt;  // not more than once every few jobs
+    std::vector<int> can;
+    for (size_t i = 0; i < items.size(); ++i)
+        if (!items[i].keep && items[i].worth > 0 && !items[i].part.empty()) can.push_back(int(i));
+    if (can.empty()) return std::nullopt;
+    const int at = can[pick(can.size(), rnd)];
+    const PileItem& it = items[size_t(at)];
+    const std::string group = it.vehicle.empty() ? "car" : it.vehicle;
+    const Person* who = pick_person(lib, st, group, rnd);
+    if (!who) return std::nullopt;
+    PileAsk a;
+    a.index = at;
+    a.person = who->id;
+    a.price = std::max(5.0f, std::round(it.worth * (0.8f + 0.15f * rnd()) / 5.0f) * 5.0f);
+    Ctx c;
+    c.person = who;
+    c.age = who->age;
+    c.vehicle = group;
+    c.noun = group == "bike" ? "bike" : "car";
+    c.when = when;
+    c.mood = "excited";
+    c.slots["part"] = it.part;
+    c.slots["price"] = "$" + money(a.price);
+    fix_family(lib, c, rnd);
+    a.text = say(lib, st, "pile_ask", c, rnd);
+    if (a.text.empty()) return std::nullopt;
+    c.mood = "happy";
+    a.sold = say(lib, st, "pile_sold", c, rnd);
+    c.mood = "neutral";
+    a.kept = say(lib, st, "pile_kept", c, rnd);
+    st.last_pile = st.counter;
+    return a;
 }
 
 void accept_find(State& st, const FindOffer& f) {

@@ -164,6 +164,7 @@ struct State {
     std::map<std::string, int> repeat_cats;  // not saved: the same, by category
     int repeats = 0;  // not saved: lines a person said again (the variety check counts them)
     int last_call = -100, last_haggle = -100, last_bad = -100, last_find = -100, last_mystery = -100;
+    int last_pile = -100;  // the last sell pile ask (jobs counter)
     nlohmann::json to_json() const;
     static State from_json(const nlohmann::json& j);
 };
@@ -300,6 +301,12 @@ struct FindOffer { int car_id = -1; std::string car, person, text; float max_pri
 std::optional<FindOffer> find_offer(const Library& lib, State& st, const std::vector<const CarInfo*>& pool,
                                     const DressInput& in, const Rng& rnd);
 void accept_find(State& st, const FindOffer& f);
+// Sell pile (Enhanced): now and then someone asks to buy a spare part from the pile. The caller passes the pile's
+// parts with their worth (sellpile::part_worth) and keep flags; parts flagged keep are never asked for. The offer is
+// a good price, 80-95% of the worth, rounded to $5. sold/kept: their answer when you sell or keep it.
+struct PileItem { std::string part, vehicle; float worth = 0; bool keep = false; };  // vehicle: "car", "bike"...
+struct PileAsk { int index = -1; std::string person, text, sold, kept; float price = 0; };
+std::optional<PileAsk> pile_ask(const Library& lib, State& st, const std::vector<PileItem>& items, const When& when, const Rng& rnd);
 // The player has the car (in the lot): the customer's words and what they pay. Expired orders: a line, once.
 std::string find_handover_text(const Library& lib, State& st, const DressInput& in, const Rng& rnd);
 std::string find_expired_text(const Library& lib, State& st, const DressInput& in, const Rng& rnd);

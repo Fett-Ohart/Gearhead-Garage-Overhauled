@@ -256,6 +256,22 @@ def add(m, g, d):
              ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS] + _over_deps())
     for dp, _ in door_parts:
         _deps(m, [(dp, "remove", ["Door Panels"]), ("Door Panels", "attach", [dp])])
+    # round two: mats, chain wheel, toppers, aluminum trim (2000s cars), subwoofer
+    sub = None
+    lid = next((n for n in ("Trunk Lid",) if _pieces_of(m, n)), None)
+    solid = _solid(m)
+    if lid:
+        llo, lhi = _box(m, _pieces_of(m, lid))
+        xm = (llo[0] + lhi[0]) / 2
+        t = _ray(m, [n for n in solid if part_of(piece(m, n)) != lid], (xm, llo[1] - 1.0, 0), (0, -1, 0))
+        if t is not None:
+            yf = llo[1] - 1.0 - t
+            sub = (xm, yf, min(26.0, (lhi[2] - llo[2]) * 0.55), llo[1] - yf - 2.0, False, lid)
+    elif g["kind"] in ("suv", "van") or _pieces_of(m, "Liftgate") or _pieces_of(m, "Back Door"):   # the cargo area
+        sub = (x_cab - 38, floor + 0.7, min(26.0, hw * 1.1), 10.0, True, None)
+    added += _extras(m, dict(zd=zd, x_face=x_face, top=top, drop=drop, seat_front=x_cab + seat["size"][0] / 2,
+                             floor_top=floor + 0.7, hw=hw, tunnel=7.8, glass=["Windshield"] + (["Roof"] if roof else []),
+                             hang=g.get("dice"), trim=("Aluminum Dash Trim", "brushed_alu"), sub=sub), rk)
     return added
 
 
@@ -286,8 +302,9 @@ def _deps(m, deps):
 
 def mark(m):
     """Every piece of an inside part shows on the INTERIOR tab."""
+    more = getattr(m, "cabin_inside", set())
     for p in m.pieces:
-        if part_of(p) in INSIDE:
+        if part_of(p) in INSIDE or part_of(p) in more:
             p["interior"] = True
 
 
@@ -417,4 +434,197 @@ def add_semi(m):
               ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS] + _over_deps())
     for dp in doors:
         _deps(m, [(dp, "remove", ["Door Panels"]), ("Door Panels", "attach", [dp])])
+    # round two: mats, chain wheel, toppers, woodgrain trim, a subwoofer box in the sleeper
+    sub = None
+    if has(m, "Sleeper Box"):
+        slo, shi = _box(m, ["Sleeper Box"])
+        sub = (slo[0] + 10, y_floor + 1.3, min(26.0, cz * 0.8), 10.0, True, None)
+    wsn = [n for n in ("Windshield", "Left Windshield", "Right Windshield") if has(m, n)] + (["Roof"] if has(m, "Roof") else [])
+    hang = None
+    if wsn and has(m, "Roof"):
+        rlo, _ = _box(m, ["Roof"])
+        hang = (xa - 6, rlo[1] - 0.2)
+    seat = piece(m, "Left Seat")
+    added += _extras(m, dict(zd=zd, x_face=x_face, top=y_belt + 2, drop=14, seat_front=seat["pos"][0] + seat["size"][0] / 2,
+                             floor_top=y_floor + 1.3, hw=cz - 5, tunnel=0.0, glass=wsn, hang=hang,
+                             trim=("Woodgrain Dash Trim", "woodgrain"), sub=sub), dict(region=BODY))
+    return added
+
+
+# ---- Round two (Fett's picks 2026-12-13 5:17 PM CT): floor mats, chain steering wheel, dash toppers, dash trim, subwoofer
+EXTRA_PRICES = {"Floor Mats": (5, 40), "Custom Floor Mats": (15, 90), "Chain Steering Wheel": (25, 160), "Hula Girl": (5, 35),
+                "Bobblehead": (5, 35), "Pine Tree Air Freshener": (1, 6), "Woodgrain Dash Trim": (30, 180),
+                "Aluminum Dash Trim": (30, 180), "Subwoofer Box": (45, 280)}
+PRICES.update(EXTRA_PRICES)
+STOCK.append("Floor Mats")
+CUSTOM |= set(EXTRA_PRICES) - {"Floor Mats"}
+SWAPS.append(("Steering Wheel", ["Chain Steering Wheel"]))
+INSIDE |= set(EXTRA_PRICES) - {"Subwoofer Box"}   # a subwoofer in the trunk stays on the Body tab (cabin_inside adds one inside)
+SKIN, PINK, GRASS = (0.80, 0.56, 0.38), (0.95, 0.40, 0.62), (0.30, 0.55, 0.16)
+
+
+def _tube(m, name, pts, thick, color, **kw):
+    lo = [min(q[i] for q in pts) for i in range(3)]
+    hi = [max(q[i] for q in pts) for i in range(3)]
+    c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+    path = [[round(q[i] - c[i], 2) for i in range(3)] for q in pts]
+    size = [max(0.25, hi[i] - lo[i] + thick) for i in range(3)]
+    return m.add(name, "Tube", c, size, color, path=path, thick=round(thick, 2), smooth=True, **kw)
+
+
+def _solid(m):
+    return [p["name"] for p in m.pieces if p["shape"] not in ("Tube",) and part_of(p) not in INSIDE]
+
+
+def _chain_wheel(m, rk):
+    """A welded chain steering wheel over the stock wheel's spot: chain links round the rim, chrome spokes, a hub."""
+    from parts import rotation
+    sw = piece(m, "Steering Wheel")
+    R = rotation(sw["rot"])
+    col = lambda k: [R[i][k] for i in range(3)]
+    u, v, n = col(0), col(1), col(2)       # the wheel's face plane (u, v) and its axle n
+    c = sw["pos"]
+    rad = sw["size"][0] / 2 - 1.6
+    N = 18
+    s = 2 * math.pi * rad / N
+    P = lambda a, r, off=0.0: [c[i] + r * (math.cos(a) * u[i] + math.sin(a) * v[i]) + off * n[i] for i in range(3)]
+    for k in range(N):
+        a = 2 * math.pi * k / N
+        pts = []
+        for j in range(7):   # a link: a small closed oval along the rim, alternately flat and on edge
+            b = 2 * math.pi * j / 6
+            along, across = 0.62 * s * math.cos(b), 0.32 * s * math.sin(b)
+            aa = a + along / rad
+            pts.append(P(aa, rad, across) if k % 2 == 0 else P(aa, rad + across))
+        _tube(m, f"Chain Link {k + 1}", pts, 0.55, CHROME, part="Chain Steering Wheel", **rk)
+    for k, a in enumerate((math.pi / 2, math.pi / 2 + 2.1, math.pi / 2 - 2.1)):
+        _tube(m, f"Chain Wheel Spoke {k + 1}", [P(a, 1.5), P(a, rad - 0.6)], 1.0, CHROME, part="Chain Steering Wheel", **rk)
+    m.add("Chain Wheel Hub", "Wheel", c, (6.0, 6.0, 2.6), BLACK, rot=sw["rot"], part="Chain Steering Wheel", **rk)
+    return [tuple(P(a, 2.0, 0.6)) for a in (0.0, 2.1, 4.2)]
+
+
+def _hula(m, x, y, z, h, rk):
+    add = lambda name, shape, pos, size, *a, **kw: m.add(name, shape, pos, tuple(max(0.3, v) for v in size), *a, **kw)
+    k = h / 6.0
+    add("Hula Girl Base", "Round", (x, y + 0.3 * k, z), (3.4 * k, 0.9 * k, 3.4 * k), BLACK, part="Hula Girl", **rk)
+    add("Hula Girl Skirt", "Round", (x, y + 1.7 * k, z), (2.6 * k, 2.0 * k, 2.6 * k), GRASS, part="Hula Girl", **rk)
+    add("Hula Girl Body", "Round", (x, y + 3.3 * k, z), (1.1 * k, 1.5 * k, 1.1 * k), SKIN, part="Hula Girl", **rk)
+    add("Hula Girl Lei", "Round", (x, y + 3.9 * k, z), (1.6 * k, 0.45 * k, 1.6 * k), PINK, part="Hula Girl", **rk)
+    add("Hula Girl Head", "Ball", (x, y + 4.75 * k, z), (1.25 * k, 1.25 * k, 1.25 * k), SKIN, part="Hula Girl", **rk)
+    add("Hula Girl Hair", "Ball", (x + 0.22 * k, y + 4.9 * k, z), (1.2 * k, 1.2 * k, 1.2 * k), BLACK, part="Hula Girl", **rk)
+    for sz in (-1, 1):
+        _tube(m, f"Hula Girl Arm {'LR'[sz < 0]}", [(x, y + 3.75 * k, z + 0.45 * sz * k), (x - 0.2 * k, y + 4.9 * k, z + 1.3 * sz * k)],
+              0.32 * k, SKIN, part="Hula Girl", **rk)
+
+
+def _bobble(m, x, y, z, h, rk):
+    add = lambda name, shape, pos, size, *a, **kw: m.add(name, shape, pos, tuple(max(0.3, v) for v in size), *a, **kw)
+    k = h / 6.0
+    yh = y + 4.4 * k
+    add("Bobblehead Base", "Round", (x, y + 0.3 * k, z), (2.8 * k, 0.8 * k, 2.8 * k), BLACK, part="Bobblehead", **rk)
+    add("Bobblehead Body", "Round", (x, y + 1.7 * k, z), (1.5 * k, 2.2 * k, 1.5 * k), (0.75, 0.10, 0.09), part="Bobblehead", **rk)
+    add("Bobblehead Spring", "Round", (x, y + 3.1 * k, z), (0.36 * k, 0.6 * k, 0.36 * k), (0.7, 0.7, 0.72), part="Bobblehead", **rk)
+    add("Bobblehead Head", "Ball", (x, yh, z), (2.6 * k, 2.6 * k, 2.6 * k), SKIN, part="Bobblehead", **rk)
+    add("Bobblehead Cap", "Round", (x, yh + 0.9 * k, z), (2.5 * k, 0.75 * k, 2.5 * k), (0.10, 0.22, 0.60), part="Bobblehead", **rk)
+    add("Bobblehead Visor", "Box", (x - 1.3 * k, yh + 0.65 * k, z), (1.4 * k, 0.25 * k, 1.6 * k), (0.10, 0.22, 0.60),
+          part="Bobblehead", **rk)
+    for sz in (-1, 1):   # eyes, looking back at the driver (-x)
+        add(f"Bobblehead Eye {'LR'[sz < 0]}", "Ball", (x - 1.2 * k, yh + 0.15 * k, z + 0.42 * sz * k), (0.32 * k,) * 3, BLACK,
+              part="Bobblehead", **rk)
+
+
+def _pine(m, x, y_hang, z, rk):
+    """A cardboard pine tree on a string from the roof just behind the windshield, flat side to the driver."""
+    green = (0.10, 0.48, 0.20)
+    m.add("Pine Tree String", "Box", (x, y_hang - 2.2, z), (0.3, 4.4, 0.3), (0.92, 0.92, 0.88), part="Pine Tree Air Freshener", **rk)
+    yt = y_hang - 4.4
+    for i, (w, hh) in enumerate(((1.6, 1.4), (2.6, 1.5), (3.4, 1.6))):
+        yt -= hh * 0.85
+        m.add(f"Pine Tree Tier {i + 1}", "Box", (x, yt, z), (0.3, hh, w), green, part="Pine Tree Air Freshener", **rk)
+    m.add("Pine Tree Trunk", "Box", (x, yt - 1.2, z), (0.3, 0.9, 0.5), green, part="Pine Tree Air Freshener", **rk)
+    return [(x, y_hang - 1.0, z), (x, yt, z)]
+
+
+def _extras(m, k, rk):
+    """The second round of inside parts, from the cabin measurements k (see add / add_semi)."""
+    added, deps = [], []
+    zd, zp = k["zd"], -k["zd"]
+    x_face, top, drop = k["x_face"], k["top"], k["drop"]
+    # ---- Floor Mats in the two front foot wells, on the carpet; Custom Floor Mats (checkered) over them
+    xa, xb = k["seat_front"] + 1.0, min(x_face + 4.0, k["seat_front"] + 23.0)
+    if xb - xa > 6:
+        pts = []
+        for zz in (zd, zp):
+            zm = (1 if zz > 0 else -1) * max(abs(zz), k.get("tunnel", 7.0) + 8.0)
+            w = min(7.0, k["hw"] * 0.3)
+            y = k["floor_top"]
+            p = m.span(f"{'LR'[zz < 0]} Floor Mat", "Box", xa, xb, y + 0.02, y + 0.62, zm - w, zm + w, color=(1, 1, 1), edge=0.4,
+                       part="Floor Mats", **rk)
+            _wear(m, p, "rubber_mat", UV_TOP)
+            p = m.span(f"{'LR'[zz < 0]} Custom Floor Mat", "Box", xa - 0.3, xb + 0.3, y + 0.63, y + 0.93, zm - w - 0.3, zm + w + 0.3,
+                       color=(1, 1, 1), edge=0.3, part="Custom Floor Mats", **rk)
+            _wear(m, p, "checker_mat", UV_TOP)
+            pts.append(((xa + xb) / 2, y + 0.62, zm))
+        _bolts(m, ["Floor Mats"], pts)
+        _bolts(m, ["Custom Floor Mats"], [(x, y + 0.31, z) for x, y, z in pts])
+        added += ["Floor Mats", "Custom Floor Mats"]
+        deps += [("Floor Mats", "attach", ["Carpet"]), ("Floor Mats", "remove", ["Custom Floor Mats"]),
+                 ("Custom Floor Mats", "attach", ["Floor Mats"]), ("Carpet", "remove", ["Floor Mats", "Custom Floor Mats"])]
+    # ---- Chain Steering Wheel (swaps with the stock wheel)
+    if has(m, "Steering Wheel"):
+        _bolts(m, ["Chain Steering Wheel"], _chain_wheel(m, rk))
+        added.append("Chain Steering Wheel")
+    # ---- Hula Girl and Bobblehead on the dash top (room up to the windshield), Pine Tree from the roof
+    xt = x_face + 4.0
+    for name, zz, fn in (("Hula Girl", zp * 0.35, _hula), ("Bobblehead", zp * 1.05, _bobble)):
+        t = _ray(m, k["glass"], (xt, top + 0.2, zz), (0, 1, 0))
+        h = min(7.0, (t if t is not None else 12.0) - 1.0)
+        if h < 3.5:
+            continue
+        fn(m, xt, top, zz, h, rk)
+        _bolts(m, [name], [(xt - 1.0, top, zz), (xt + 1.0, top, zz)])
+        added.append(name)
+        deps += [(name, "attach", ["Dash"]), ("Dash", "remove", [name])]
+    if k.get("hang"):
+        hx, hy = k["hang"]
+        _bolts(m, ["Pine Tree Air Freshener"], _pine(m, hx, hy, zp * 0.15 + (2.5 if zp > 0 else -2.5), rk))
+        added.append("Pine Tree Air Freshener")
+    # ---- Dash trim: a band across the dash face, round the gauges and the radio (over the dash)
+    trim, key = k["trim"]
+    ya, yb = top - 4.6, top - 2.6   # on the flat of the dash face, under its rounded top edge
+    cuts = sorted([(zd - 11.6, zd + 11.6), (-8.8, 8.8)])
+    segs, z = [], -k["hw"] + 2.0
+    for a, b in cuts + [(k["hw"] - 2.0, k["hw"] - 2.0)]:
+        if a - z > 2.5:
+            segs.append((z, min(a, k["hw"] - 2.0)))
+        z = max(z, b)
+    for i, (za, zb) in enumerate(segs):
+        p = m.span(f"{trim} {i + 1}", "Box", x_face - 0.6, x_face + 0.2, ya, yb, za, zb, color=(1, 1, 1), edge=0.3, part=trim, **rk)
+        _wear(m, p, key, UV_FRONT)
+    if segs:
+        _bolts(m, [trim], [(x_face - 0.6, (ya + yb) / 2, (za + zb) / 2) for za, zb in segs][:4])
+        added.append(trim)
+        deps += [(trim, "attach", ["Dash"]), ("Dash", "remove", [trim])]
+    # ---- Subwoofer Box: in the trunk, or in the cargo area behind the seats (then on the INTERIOR tab)
+    sp = k.get("sub")
+    if sp:
+        xm, yf, zw, room, inside, lid = sp
+        hy, hx = min(9.0, room), 12.0
+        if hy >= 5.0:
+            p = m.span("Subwoofer Box", "Box", xm - hx / 2, xm + hx / 2, yf + 0.02, yf + hy, -zw / 2, zw / 2, color=(1, 1, 1), edge=0.8,
+                       part="Subwoofer Box", **rk)
+            _wear(m, p, "carpet", UV_FIT)
+            rw = min(hy * 0.76, zw * 0.4)
+            for i, zz in enumerate((-zw / 4, zw / 4)):
+                m.add(f"Subwoofer Cone {i + 1}", "Round", (xm - hx / 2 - 0.3, yf + hy / 2, zz), (rw, 1.0, rw), BLACK, rot=(0, 0, 90),
+                      part="Subwoofer Box", **rk)
+                m.add(f"Subwoofer Ring {i + 1}", "Round", (xm - hx / 2 - 0.1, yf + hy / 2, zz), (rw + 1.2, 0.6, rw + 1.2), CHROME,
+                      rot=(0, 0, 90), part="Subwoofer Box", **rk)
+            _bolts(m, ["Subwoofer Box"], [(xm - hx / 2 + 1, yf, -zw / 2 + 1), (xm + hx / 2 - 1, yf, zw / 2 - 1)])
+            added.append("Subwoofer Box")
+            if lid:
+                deps.append(("Subwoofer Box", "remove", [lid]))
+            if inside:
+                m.cabin_inside = getattr(m, "cabin_inside", set()) | {"Subwoofer Box"}
+    _deps(m, deps)
     return added
