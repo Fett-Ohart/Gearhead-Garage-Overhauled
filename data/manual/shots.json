@@ -44,6 +44,34 @@
      "bays": 3
     }
    }
+  },
+  "veteran": {
+   "from": "mechanic",
+   "edit": {
+    "set": {
+     "skill": 4,
+     "random_done": 212,
+     "work_time": 412000,
+     "reward_cars": 3,
+     "stats": {
+      "earned": 254300,
+      "best_job": 4800,
+      "best_sale": 18500,
+      "cars_bought": 14,
+      "trades": 9,
+      "people_met": 188,
+      "best_regular": 11,
+      "found_cars": 4,
+      "photos": 37,
+      "job_car:mustang": 38,
+      "job_car:f350": 22,
+      "job_car:bmw_r1200gs": 9,
+      "job_car:autocar_a64": 5,
+      "job_car:airstream_bambi": 3
+     }
+    },
+    "done": 31
+   }
   }
  },
  "shots": [
@@ -78,6 +106,15 @@
     "GH_JOB_CAR": "Mustang",
     "GH_FINISH": "1",
     "GH_TRADE": "part"
+   }
+  },
+  {
+   "id": "finale_recap",
+   "setup": "veteran",
+   "clicks": "10,10;wait:500;200,172;wait:1000",
+   "frames": 300,
+   "env": {
+    "GH_RECAP": "14"
    }
   },
   {

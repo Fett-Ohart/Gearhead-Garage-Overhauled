@@ -43,6 +43,7 @@
 #include "sellpile.h"
 #include "talk.h"
 #include "trades.h"
+#include "recap.h"
 #include "jobs.h"
 #include "junkyard.h"
 #include "yardstock.h"
@@ -683,6 +684,7 @@ int main(int argc, char** argv) {
         return g;
     };
     const gh::GpuModel* bay_car = nullptr;
+    gh::recap::Roll recap_roll;  // gap-check N11: the career recap and credits after the last chapter
     int phoenix_shot = -1;  // trades C5: a traded chassis just back to 100%, its photo is taken next workshop frame
     float bay_floor_y = 0;
     std::vector<std::string> bay_hide, bay_car_hidden;
@@ -2962,6 +2964,18 @@ int main(int argc, char** argv) {
             show(gh::Dialog::confirm(gh::Dialog::Style::game, "A Car Instead?", gh::car_offer_text(ci ? ci->name : "car", fee, SDL_randf()),
                                      "carreward:" + std::to_string(offer_car)));
         }
+        if (settings.updated() && (gh::recap::finale_due(*m, jobs) || (std::getenv("GH_FINALE") && !m->stats.count("finale")))) {  // N11: every chapter done: the regulars say goodbye
+            gh::recap::mark_seen(*m);
+            const auto& bye = gh::recap::farewells();
+            for (size_t i = 0; i < bye.size(); ++i) {
+                const gh::recap::Farewell& f = bye[i];
+                const std::string old = "jobs/random/" + f.face + "-h.jpg";
+                std::string img = gh::painted_for_old(old, [&](const std::string& r) { return pack.exists(r); });
+                if (img.empty() && pack.exists(old)) img = old;
+                show(gh::Dialog::job(f.name.empty() ? "One More Thing" : f.name, f.text, img, "", "", i + 1 == bye.size() ? "finale" : "",
+                                     {"ok"}, f.name));
+            }
+        }
         if (m->completed_job_count() == 1) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Congratulations",
                                      "Way to go. You've just completed your first job as a Virtual Mechanic."));
@@ -4752,6 +4766,7 @@ int main(int argc, char** argv) {
         if (u == "chapter3") return m->chapter3_opened;
         if (u == "chapter4") return m->chapter4_opened;
         if (u == "chapter5") return m->chapter5_opened;
+        if (u == "finale") return m->stats.count("finale") > 0;  // N11: after the last chapter
         if (u.rfind("skill:", 0) == 0) return m->skill >= std::atoi(u.c_str() + 6);
         if (u.rfind("badge:", 0) == 0) return gh::badge_earned(*m, u.substr(6));
         return false;
@@ -6254,6 +6269,27 @@ int main(int argc, char** argv) {
     };
 
     // A finished pop-up box: act on its answer.
+    // N11: the career recap and credits (from the last goodbye box; GH_RECAP=<seconds in> for screenshots).
+    auto start_recap = [&](unsigned seconds_in) {
+        if (!mech()) return;
+        gh::Mechanic& m = *mech();
+        gh::recap::Facts f;
+        f.rank = gh::skill_level(m.skill).name;
+        for (const auto& [k, n] : m.stats) {
+            if (k.rfind("job_car:", 0) != 0) continue;
+            const std::string folder = k.substr(8);
+            for (const auto& ci : car_infos) {
+                std::string lower = ci.folder;
+                for (char& ch : lower) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+                if (lower == folder) { f.fixed_by_kind[gh::kind_key(ci)] += int(n); break; }
+            }
+        }
+        f.badges = gh::badges_earned(m);
+        f.badges_total = int(gh::badges().size());
+        const unsigned now = SDL_GetTicks();
+        recap_roll.start(gh::recap::lines(m, f), now - seconds_in * 1000);  // unsigned wrap keeps the gap right
+        save_mech_raw();
+    };
     auto dialog_answer = [&](const std::string& button) {
         if (button.empty()) return;
         sounds.play(ui.click_sound());
@@ -6266,6 +6302,7 @@ int main(int argc, char** argv) {
                 save_settings();
             }
         }
+        if (purpose == "finale") start_recap(0);  // N11: the career recap rolls, then free play goes on
         workshop_answer(purpose, button);
         catalog_answer(purpose, button);
         order_answer(purpose, button);
@@ -7009,6 +7046,7 @@ int main(int argc, char** argv) {
     auto press = [&](SDL_FPoint p) {
         if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
         if (job_showcase_until) return;  // the finished car is on show
+        if (recap_roll.is_open()) { if (recap_roll.can_skip(SDL_GetTicks())) recap_roll.close(); return; }  // a click ends the recap
         if (manual.is_open()) { manual.mouse_down(p.x, p.y); return; }
         if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
@@ -8640,6 +8678,10 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
+                    if (recap_roll.is_open()) {  // Esc ends the recap; other keys wait for it
+                        if (ev.key.key == SDLK_ESCAPE && recap_roll.can_skip(SDL_GetTicks())) recap_roll.close();
+                        break;
+                    }
                     if (manual.is_open()) {  // like the menu: the scaling, art and fullscreen keys still work over it
                         const SDL_Keycode k = ev.key.key;
                         if (manual.typing() || (k != SDLK_F1 && k != SDLK_F2 && k != SDLK_F3 && k != SDLK_F4 && k != SDLK_F11)) {
@@ -10842,6 +10884,11 @@ int main(int argc, char** argv) {
         dlg.draw(draw, fonts);
         manual.draw(draw, fonts, SDL_GetTicks());
         menu.draw(draw, fonts, settings);
+        if (static bool recap_env = false; !recap_env && mech() && std::getenv("GH_RECAP")) {  // screenshots
+            recap_env = true;
+            start_recap(unsigned(std::max(0, std::atoi(std::getenv("GH_RECAP")))));
+        }
+        recap_roll.draw(draw, fonts, SDL_GetTicks());
         draw.layout.pop();
         // The game's own pointer inside the view; the system pointer over the side bars.
         const SDL_FPoint mc = fixed_pointer || !mouse_c_set ? draw.place_pt(mouse.x, mouse.y) : mouse_c;

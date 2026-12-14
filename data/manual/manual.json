@@ -1856,6 +1856,27 @@
    "unlock": "chapter5"
   },
   {
+   "id": "finale",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "After the Last Chapter",
+   "basics": [
+    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+   ],
+   "depth": [
+    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+   ],
+   "pic": {
+    "file": "manual/pics/finale_recap.png",
+    "caption": "Your career rolls past."
+   },
+   "see": [
+    "ch5",
+    "achievements"
+   ],
+   "unlock": "finale"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -2222,6 +2243,7 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
-  "Trades": "trades"
+  "Trades": "trades",
+  "The finale": "finale"
  }
 }
