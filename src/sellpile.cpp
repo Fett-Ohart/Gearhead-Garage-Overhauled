@@ -78,4 +78,11 @@ int sell_all(Mechanic& m, const DefFor& def, float price, bool include_keep) {
     return n;
 }
 
+bool sell_one(Mechanic& m, size_t i, float price) {
+    if (i >= m.sell_pile.size()) return false;
+    m.sell_pile.erase(m.sell_pile.begin() + long(i));
+    m.cash += std::max(0.0f, price);
+    return true;
+}
+
 }  // namespace gh::sellpile

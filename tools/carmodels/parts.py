@@ -36,7 +36,7 @@ class Model:
         """extra: Model Creator 2 fields: edge (rounded box edges), smooth, part (group into one car part),
         points/cuts (outline), sections (shell), only (trims)."""
         assert name not in {p["name"] for p in self.pieces}, name
-        assert all(s >= 1 for s in size), (name, size)
+        assert all(s >= 0.25 for s in size), (name, size)   # (the Model Creator takes 0.25: the bikes' fine pieces)
         p = {"name": name, "shape": shape, "region": region,
              "pos": [round(v, 2) for v in pos], "rot": [round(v, 2) for v in rot],
              "size": [round(v, 2) for v in size], "color": list(color), "paint": paint,

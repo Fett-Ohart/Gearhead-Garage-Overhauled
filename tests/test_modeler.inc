@@ -2004,7 +2004,8 @@ TEST(modeler_standard_interior_and_cabin_check) {
     mc.doc.pieces.push_back(door);
     const size_t before = mc.doc.pieces.size();
     const int made = mc.add_standard_interior();
-    CHECK(made == 14);
+    if (made != 22) std::printf("  standard interior: %s\n", mc.status.c_str());
+    CHECK(made == 22);
     std::set<std::string> parts;
     bool pictures = true, inside = true;
     for (size_t i = before; i < mc.doc.pieces.size(); ++i) {
@@ -2023,8 +2024,11 @@ TEST(modeler_standard_interior_and_cabin_check) {
     CHECK((R["Stereo"].mutex & R["Custom Stereo"].mutex) != 0 && (R["Stereo"].mutex & R["Gauges"].mutex) == 0);
     CHECK((R["Sheepskin Seat Covers"].mutex & R["Saddle Blanket Seat Covers"].mutex) != 0);
     CHECK(R["Door Panels"].bolts.size() == 4);  // two per door
+    CHECK(R["Floor Mats"].bolts.size() == 2 && !R["Floor Mats"].custom && R["Subwoofer Box"].custom && R["Hula Girl"].cost_max == 35);
+    CHECK(R["Chain Steering Wheel"].custom && (R["Chain Steering Wheel"].mutex & R["Steering Wheel"].mutex) != 0);
     auto in = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
     CHECK(in(R["Dash"].remove, "Gauges") && in(R["Gauges"].attach, "Dash") && in(R["Plush Carpet"].attach, "Carpet"));
+    CHECK(in(R["Custom Floor Mats"].attach, "Floor Mats") && in(R["Dash"].remove, "Hula Girl") && in(R["Carpet"].remove, "Subwoofer Box"));
     CHECK(in(R["Left Door"].remove, "Door Panels") && in(R["Left Seat"].remove, "Tuck & Roll Seat Covers") && in(R["Sheepskin Seat Covers"].attach, "Right Seat Back"));
     // the headliner sits just under the roof's top (the starter's roof is a solid box from the belt up)
     for (const auto& p : mc.doc.pieces)
@@ -2045,4 +2049,139 @@ TEST(modeler_standard_interior_and_cabin_check) {
     bool row = false;
     for (const auto& r : mc.all_tool_rows()) row |= r.id == "std_interior";
     CHECK(!row);
+}
+
+TEST(modeler_person_maker) {
+    // G6: a person built row by row, saved to the people folder, shown standing at the Model Creator's scale
+    gh::PersonLook p = gh::new_own_person(42);
+    CHECK(!gh::person_name(p).empty() && gh::person_in_crowd(p) && !gh::person_in_crew(p));
+    auto row = [&](const char* id) {
+        for (const auto& r : gh::person_rows(p)) if (r.id == id) return r.value;
+        return std::string("?");
+    };
+    p.woman = false;
+    CHECK(row("beard") != "?");
+    CHECK(gh::person_step(p, "sex", 1));
+    CHECK(p.woman && p.beard == "none" && row("beard") == "?");
+    const std::string hat = p.hat;
+    for (int k = 0; k < 10; ++k) CHECK(gh::person_step(p, "hat", 1));
+    CHECK(p.hat == hat);  // ten hats round to the start
+    CHECK(gh::person_step(p, "hat", 1) && gh::person_step(p, "hat", -1) && p.hat == hat);
+    p.hat = "cap";
+    CHECK(row("hat_color") != "?");
+    const uint32_t top = p.top_colour;
+    CHECK(gh::person_step(p, "top_color", 1) && p.top_colour != top);
+    for (int k = 0; k < 4; ++k) CHECK(gh::person_step(p, "age", 1));
+    CHECK(!p.teen && p.age == 1);
+    gh::person_step(p, "age", 1);
+    CHECK(p.age == 2);
+    gh::person_step(p, "age", 1);
+    CHECK(p.teen);
+    CHECK(gh::person_step(p, "use", 1) && gh::person_in_crew(p) && !gh::person_in_crowd(p));
+    CHECK(gh::person_step(p, "use", 1) && gh::person_in_crew(p) && gh::person_in_crowd(p));
+    CHECK(gh::person_step(p, "use", 1) && !gh::person_in_crew(p) && gh::person_in_crowd(p));
+    const std::string name = gh::person_name(p);
+    CHECK(gh::person_step(p, "random", 1, 777) && gh::person_name(p) == name && gh::person_in_crowd(p));
+    CHECK(!gh::person_step(p, "nonsense", 1));
+    // standing on the ground, about a person's height in car units, facing the car's front (+x)
+    const gh::Model m = gh::person_display_model(p);
+    CHECK(!m.vertices.empty());
+    CHECK(std::abs(m.min.y - gh::kGroundY) < 3);
+    const float tall = m.max.y - m.min.y;
+    CHECK(tall > 95 && tall < 145);
+    CHECK(m.max.z - m.min.z > m.max.x - m.min.x);  // shoulders across z once turned
+    // saved and read back, ids kept
+    const std::string dir = (std::filesystem::temp_directory_path() / "gh_people_test").string();
+    std::filesystem::remove_all(dir);
+    std::string err;
+    CHECK(gh::save_own_person(dir, "Hank", p, err));
+    gh::PersonLook back;
+    CHECK(gh::load_own_person(dir, "Hank", back, err));
+    CHECK(back.id == "own_Hank" && gh::person_name(back) == name && back.top_colour == p.top_colour && back.teen == p.teen);
+    CHECK(gh::own_people_files(dir) == std::vector<std::string>{"Hank"});
+    CHECK(gh::own_crowd_people(dir).size() == 1);
+    gh::person_step(back, "use", 1);  // crew only: not in the crowd
+    CHECK(gh::save_own_person(dir, "Hank", back, err) && gh::own_crowd_people(dir).empty());
+    std::filesystem::remove_all(dir);
+    // the Model Creator's person mode: rows step on click, any model opened ends it
+    gh::ModelCreator mc;
+    mc.new_person(5);
+    CHECK(mc.person_mode && !mc.dirty() && mc.doc.pieces.empty());
+    const SDL_Rect pr = gh::ModelCreator::person_panel();
+    const float y_hat = float(pr.y + gh::ModelCreator::kHeaderH + 2) + 1.5f * gh::ModelCreator::kPersonRowH;  // row 1: man or woman
+    const bool was = mc.person.woman;
+    CHECK(mc.person_row_at(float(pr.x + 20), y_hat) == 1);
+    CHECK(mc.person_click(float(pr.x + 20), y_hat) && mc.person.woman != was && mc.dirty());
+    CHECK(!mc.person_click(float(pr.x - 5), y_hat));
+    mc.reset(gh::starter_model());
+    CHECK(!mc.person_mode);
+}
+
+TEST(modeler_materials_lamps_glass_and_light_check) {
+    // F1-F3: a piece's material, lamp and glass tint go into the made car's glTF (extras); F5 finds what the new light shows
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.select(0);
+    mc.run_tool("material");
+    CHECK(mc.doc.pieces[0].material == "plain");
+    for (int k = 0; k < 2; ++k) mc.run_tool("material");
+    CHECK(mc.doc.pieces[0].material == "chrome" && std::string(gh::material_label("chrome")) == "Chrome");
+    mc.select(1);
+    mc.run_tool("lamp");
+    CHECK(mc.doc.pieces[1].lamp == "head" && mc.doc.pieces[1].material == "glow");
+    for (int k = 0; k < 5; ++k) mc.run_tool("lamp");
+    CHECK(mc.doc.pieces[1].lamp.empty() && mc.doc.pieces[1].material.empty());
+    mc.run_tool("lamp");
+    // saved and read back
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces[0].material == "chrome" && back.pieces[1].lamp == "head");
+    // into the glTF as material extras
+    const gh::ImportedModel im = gh::to_imported(mc.doc);
+    bool chrome = false, head = false;
+    for (const auto& m : im.materials) { chrome |= m.tag == "chrome"; head |= m.lamp == "head" && m.tag == "glow"; }
+    CHECK(chrome && head);
+    // F3: glass see-through, and the empty cabin row
+    gh::MPiece g = gh::new_piece(gh::Shape::box, mc.doc);
+    g.name = "Windshield";
+    g.finish = 4;
+    g.pos = {48, gh::kGroundY + 82, 0};
+    g.size = {3, 30, 112};
+    mc.doc.pieces.push_back(g);
+    mc.select(int(mc.doc.pieces.size()) - 1);
+    bool row = false;
+    for (const auto& r : mc.all_tool_rows()) row |= r.id == "glass_clear";
+    CHECK(row);
+    CHECK(mc.set_glass_clear(1.0f));
+    auto has = [&](const char* w) {
+        for (const auto& is : gh::check_model(mc.doc)) if (is.text.find(w) != std::string::npos) return true;
+        return false;
+    };
+    CHECK(has("empty cabin"));
+    CHECK(mc.set_glass_clear(0.2f) && mc.doc.pieces.back().material == "glass");
+    CHECK(!has("empty cabin"));
+    // F5: none on the starters and ready parts the game ships
+    auto light = [](const gh::ModelDoc& d) {
+        std::string s;
+        for (const auto& is : gh::light_issues(d)) s += is.text + "\n";
+        return s;
+    };
+    gh::ModelCreator all;
+    all.reset(gh::starter_model());
+    for (int i : gh::ready_parts_for("car")) all.add_ready(i);
+    const std::string car_issues = light(all.doc);
+    if (!car_issues.empty()) std::printf("  light issues on ready parts:\n%s", car_issues.c_str());
+    CHECK(car_issues.empty());
+    for (int t = 0; t < int(gh::bike_starter_names().size()); ++t) CHECK(light(gh::starter_bike(t)).empty());
+    // a box turned inside out, two boxes sharing a face
+    gh::ModelDoc bad = gh::starter_model();
+    gh::MPiece a = gh::new_piece(gh::Shape::box, bad), b = a;
+    a.name = "Plate A"; a.pos = {0, 50, 0}; a.size = {20, 10, 20};
+    b.name = "Plate B"; b.pos = {5, 50, 0}; b.size = {10, 10, 20};  // same top, bottom and sides on z
+    bad.pieces.push_back(a);
+    bad.pieces.push_back(b);
+    const std::string li = light(bad);
+    CHECK(li.find("inside out") == std::string::npos);  // box builders keep faces outward even for a flipped size
+    CHECK(li.find("share a face") != std::string::npos);
 }

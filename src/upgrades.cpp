@@ -322,9 +322,11 @@ PerfGain perf_gain(const PartDef& d) {
     else if (has(n, "bucket seat")) g.comfort = 3;
     else if (has(n, "seat") || has(n, "cushion") || has(n, "upholster")) g.comfort = 6;
     else if (has(n, "air cond") || has(n, "a/c") || has(n, "heater")) g.comfort = 8;
-    else if (has(n, "stereo") || has(n, "radio") || has(n, "speaker") || has(n, "cd player") || has(n, "tape deck")) g.comfort = 5;
+    else if (has(n, "stereo") || has(n, "radio") || has(n, "speaker") || has(n, "cd player") || has(n, "tape deck") ||
+             has(n, "subwoofer") || has(n, "sound bar")) g.comfort = 5;
     else if (has(n, "tint") || has(n, "carpet") || has(n, "curtain") || has(n, "awning") || has(n, "mattress") || has(n, "bed")) g.comfort = 4;
-    else if (has(n, "cb antenna") || has(n, "cb radio")) g.comfort = 2;
+    else if (has(n, "headliner") || has(n, "door panel") || has(n, "floor mat")) g.comfort = 3;
+    else if (has(n, "cb antenna") || has(n, "cb radio") || has(n, "air freshener")) g.comfort = 2;
     // looks
     if (wheelish) {
         if (tire) g.looks = (has(n, "whitewall") || has(n, "raised letter") || has(n, "white letter")) ? 2 : 1;
