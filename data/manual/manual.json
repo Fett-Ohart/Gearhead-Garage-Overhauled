@@ -1590,7 +1590,8 @@
    "depth": [
     "Tires share a spot four to one. Blocks, hoods and frames take more, on the low shelves.",
     "It starts with 8 spots. More shelving grows it to 24, 48, 96 and 160.",
-    "Leftover parts move here when the last car of a model leaves."
+    "Leftover parts and traded parts for models you do not own move here.",
+    "Buy to: StoreRoom, in the Catalog and at the JunkYard, sends what you buy straight to the shelves."
    ],
    "pic": {
     "file": "manual/pics/storeroom.png",
@@ -1600,6 +1601,29 @@
     "parts_bin",
     "catalog",
     "junkyard"
+   ]
+  },
+  {
+   "id": "storeroom_walk",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Walk In",
+   "basics": [
+    "Walk In on the stock sheet steps into the room. Every stored part sits on its shelf.",
+    "Click a part, or use the arrows, to see its card."
+   ],
+   "depth": [
+    "Each shelving step adds rack sets along the walls. Big parts sit on the low shelves.",
+    "Tires and rims stack four high by the door.",
+    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom_walk.png",
+    "caption": "A tire stack by the door."
+   },
+   "see": [
+    "storeroom",
+    "parts_bin"
    ]
   },
   {
