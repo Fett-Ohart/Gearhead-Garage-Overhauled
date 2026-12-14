@@ -3387,7 +3387,7 @@ int main(int argc, char** argv) {
     // H1: what `tow` pulls in the lot, with the tow vehicle's move along its length (shift) so the pair's back stays in
     // the space, where the trailer's front sits (dx, the tow's model x minus the trailer's) and half the pair's length.
     struct LotPair { const gh::OwnedCar* t = nullptr; LotModel* tm = nullptr; float shift = 0, dx = 0, half = 0; };
-    auto lot_pair = [&](const gh::OwnedCar& tow, const gh::Vec3& tmn, const gh::Vec3& tmx, LotPair& out) {
+    auto lot_pair = [&](const gh::OwnedCar& tow, const gh::CarDef* td, const gh::Vec3& tmn, const gh::Vec3& tmx, LotPair& out) {
         gh::Mechanic* m = mech();
         if (!m || !settings.updated()) return false;
         const gh::OwnedCar* t = gh::towed_behind(*m, tow);
@@ -3401,7 +3401,9 @@ int main(int argc, char** argv) {
         out.t = t;
         out.tm = tm;
         out.dx = front - tm->model.min.x;
-        const float end = std::max(tmx.x, front + (tm->model.max.x - tm->model.min.x));
+        if (td && td->has_hitch && tm->def_ok && tm->def.has_hitch)  // both marked (ball and coupler, fifth wheel and kingpin)
+            out.dx = td->hitch[0] - tm->def.hitch[0];
+        const float end = std::max(tmx.x, out.dx + tm->model.max.x);
         out.half = (end - tmn.x) / 2;
         out.shift = tmx.x - end;  // the pair's back where the tow vehicle's was: the nose reaches into the lane, not over the curb
         return true;
@@ -3421,7 +3423,7 @@ int main(int argc, char** argv) {
         auto lot = m->lot_cars();
         if (lot_pos >= lot.size()) return false;
         LotPair lp;
-        if (!lot_pair(*lot[lot_pos], car.min, car.max, lp)) return false;
+        if (!lot_pair(*lot[lot_pos], &car_def, car.min, car.max, lp)) return false;
         shift = lp.shift;
         half = lp.half;
         return true;
@@ -3433,7 +3435,7 @@ int main(int argc, char** argv) {
             const gh::OwnedCar& c = *lot[k];
             if (k == lot_pos) {  // the car on show draws itself; only what it pulls goes here
                 LotPair lp;
-                if (car_gpu && lot_pair(c, car.min, car.max, lp)) lot_add_towed(lp, car_place, car_rest, car.center().z, k);
+                if (car_gpu && lot_pair(c, &car_def, car.min, car.max, lp)) lot_add_towed(lp, car_place, car_rest, car.center().z, k);
                 continue;
             }
             const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
@@ -3455,7 +3457,7 @@ int main(int argc, char** argv) {
                 }
             }
             LotPair lp;
-            const bool pair = lot_pair(c, lm->model.min, lm->model.max, lp);
+            const bool pair = lot_pair(c, lm->def_ok ? &lm->def : nullptr, lm->model.min, lm->model.max, lp);
             if (pair) lc.place = lc.place * gh::translate({lp.shift, 0, 0});
             const gh::Mat4 tow_place = lc.place;
             const float tow_rest = lc.rest;

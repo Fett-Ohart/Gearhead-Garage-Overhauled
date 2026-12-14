@@ -274,7 +274,7 @@ def long_nose(name, *, paint, L=480, W=156, axf=None, tandem=None, td=66, hood_l
     # fifth wheel over the tandem, slightly ahead of its middle
     xfw = (tandem[0] + tandem[1]) / 2 + 12
     m.add("Fifth Wheel Plate", "Round", (xfw, ys_frame + 10, 0), (74, 6, 74), (0.12, 0.12, 0.13), region=GEAR,
-          part="Fifth Wheel", smooth=True)
+          part="Fifth Wheel", smooth=True, hitch=True)
     m.span("Fifth Wheel Throat", "Box", xfw - 38, xfw - 8, ys_frame + 10, ys_frame + 14, -8, 8, color=BLACK, region=GEAR,
            part="Fifth Wheel")
     m.span("Fifth Wheel Mount", "Box", xfw - 22, xfw + 22, ys_frame, ys_frame + 8, -32, 32, color=DARK, region=GEAR,

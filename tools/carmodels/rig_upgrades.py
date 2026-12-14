@@ -205,6 +205,8 @@ def car_box(m):
 
 
 def kind_of(m):
+    if has_part(m, "Kingpin"):
+        return "semi_trailer"
     if has_part(m, "Fifth Wheel"):
         return "rig"
     if has_part(m, "Engine Block"):
@@ -711,7 +713,14 @@ def apply(m):
         return m.upgrades
     u = Up(m)
     k = kind_of(m)
-    {"rig": semi, "camper": camper, "rv": rv}[k](u)
+    if k == "semi_trailer":  # the parts-range thread's trailer catalog (trailer_upgrades.py), once it exists
+        try:
+            import trailer_upgrades
+            trailer_upgrades.apply(u)
+        except ImportError:
+            pass
+    else:
+        {"rig": semi, "camper": camper, "rv": rv}[k](u)
     if k == "rig":
         semi_extras(u)
         semi_interior(u)

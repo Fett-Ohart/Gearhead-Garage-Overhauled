@@ -767,7 +767,7 @@ def running_gear(m, b, nm):
         xc = b.xf + s.tongue + 4
         m.add("Coupler Body", "Box", (xc, yfr - 3, 0), (18, 9, 10), BLACK, region=GEAR, part="Coupler", edge=1.5,
               steps=1)
-        m.add("Coupler Ball Cup", "Ball", (xc + 8, yfr - 6, 0), (10, 8, 10), STEEL, region=GEAR, part="Coupler")
+        m.add("Coupler Ball Cup", "Ball", (xc + 8, yfr - 6, 0), (10, 8, 10), STEEL, region=GEAR, part="Coupler", hitch=True)
         m.add("Coupler Latch", "Box", (xc + 2, yfr + 2, 0), (10, 2, 4), (0.85, 0.15, 0.10), region=GEAR,
               part="Coupler")
         for side, sz in (("Left", 1), ("Right", -1)):
@@ -792,7 +792,7 @@ def running_gear(m, b, nm):
                part="Pin Box", edge=1.5, steps=1)
         m.span("Pin Box Plate", "Box", xp - 20, xp + 16, ypin - 1, ypin + 2, -18, 18, color=BLACK, region=GEAR,
                part="Pin Box")
-        m.add("King Pin", "Round", (xp - 4, ypin - 4, 0), (5, 6, 5), STEEL, region=GEAR, part="Pin Box")
+        m.add("King Pin", "Round", (xp - 4, ypin - 4, 0), (5, 6, 5), STEEL, region=GEAR, part="Pin Box", hitch=True)
         for side, sz in (("Left", 1), ("Right", -1)):
             xj = b.xf - nl + 8
             m.add(f"{side} Landing Jack", "Box", (xj, (G + b.yb) / 2 + 2, sz * (hw - 8)), (5, b.yb - G - 6, 5), BLACK,
