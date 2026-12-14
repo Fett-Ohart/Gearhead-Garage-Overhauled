@@ -163,9 +163,30 @@ def _finish(m, extra_bolts=None):
     for p in m.pieces:
         if p["shape"] == "Wheel" and p["region"] == GEAR and not p["name"].endswith("Inner"):
             g["extra_bolts"][p.get("part", p["name"])] = lambda mm, part: lug_ring(mm, part, 10)
+    _paint_zones(m)
     modernize(m)
     trailer_rules(m, g)
     return m
+
+
+# shells a customer can have painted (tankers, hoppers and dump tubs come polished or painted, so they take paint too)
+PAINT_TOO = ("Tank Barrel", "Tank Head", "Dump Side", "Dump Front", "Dump Tub Floor", "Tailgate Panel", "Side Wall",
+             "Front Slope", "Rear Slope", "Hopper Chute", "Hopper Cone")
+LOWER = ("Main Beams", "Gooseneck", "Lower Deck", "Frame", "Headboard")
+
+
+def _paint_zones(m):
+    """Body Paint zones (car.json paint_zones): the box or tank is the upper color, beams/decks the lower, the roof
+    its own, the rims their own."""
+    for p in m.pieces:
+        name, part = p["name"], p.get("part", p["name"])
+        if any(k in name for k in PAINT_TOO):
+            p["paint"] = True
+            p["finish"] = 0  # a polished finish under paint reads as a mirror
+        if p["shape"] == "Wheel":
+            p["zone"] = "rim"
+        elif p.get("paint"):
+            p["zone"] = "roof" if "Roof" in part else "lower" if any(k in part for k in LOWER) else "upper"
 
 
 BOLTS = {"Front Wall": 6, "Left Side Panel": 8, "Right Side Panel": 8, "Roof": 6, "Left Rear Door": 4,

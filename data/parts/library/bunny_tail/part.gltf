@@ -1,0 +1,194 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Bunny Tail",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$bunny_tail",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$bunny_tail",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-5.6838178634643555,
+6.150000095367432,
+30.655174255371094
+],
+"max": [
+0.6201832294464111,
+12.65000057220459,
+37.05642318725586
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.9713632464408875,
+-1.0,
+-0.9854156970977783
+],
+"max": [
+0.9713632464408875,
+1.0,
+0.9854156970977783
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-5.531825065612793,
+8.200000762939453,
+32.655799865722656
+],
+"max": [
+-4.531825065612793,
+10.600000381469727,
+35.0557975769043
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.9999107718467712,
+-0.9995112419128418,
+-0.9995112419128418
+],
+"max": [
+0.9999107718467712,
+0.9995112419128418,
+0.9995112419128418
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10368,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 20736,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 27648,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38448,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 49248,
+"byteLength": 7200,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Bunny",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.96,
+0.95,
+0.93,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 56448
+}
+]
+}

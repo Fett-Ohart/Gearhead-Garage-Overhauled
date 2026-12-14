@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rigs_semis  # noqa: E402
 import rigs_campers  # noqa: E402
 import rigs_rvs  # noqa: E402
+import rigs_trailers  # noqa: E402
 from rigkit import save_kind  # noqa: E402
 from rig_upgrades import PERF  # noqa: E402
 
@@ -24,15 +25,19 @@ def part_name(p):
 SHIPPED = [(stem, 750 + k, 2, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
 SHIPPED += [(stem, 800 + k, 0, "camper", fn, rigs_campers.INSIDE) for k, (stem, fn) in enumerate(rigs_campers.CAMPERS)]
 SHIPPED += [(stem, 850 + k, 1, "rv", fn, rigs_rvs.INSIDE) for k, (stem, fn) in enumerate(rigs_rvs.RVS)]
-RANGE = (750, 899)
+# semi trailers (900-949) ship once the Truck Yard exists (they'd land in the car lot before that): GH_SHIP_TRAILERS=1
+if os.environ.get("GH_SHIP_TRAILERS") == "1":
+    SHIPPED += [(stem, 900 + k, 2, "semi_trailer", fn, ()) for k, (stem, fn) in enumerate(rigs_trailers.TRAILERS)]
+RANGE = (750, 949)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
 # opens (it adds the "rigs" unlock); kinds "share" sets how often.
-UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
+UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": "", "semi_trailer": "rigs"}
 # factory colors (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
 FACTORY = {
     "rig": [(1969, [6, 3, 24, 26, 0, 15, 2, 9]), (1989, [26, 6, 0, 1, 13, 15, 17, 24]), (9999, [26, 0, 13, 1, 3, 17, 6])],
     "camper": [(1969, [25, 26, 22, 20, 23, 24, 10, 9]), (1989, [26, 25, 12, 9, 17, 13]), (9999, [26, 25, 13, 0])],
     "rv": [(1969, [26, 25, 22, 23, 24]), (1989, [26, 25, 12, 9, 6, 17, 13]), (9999, [26, 25, 13, 1])],
+    "semi_trailer": [(1969, [26, 13, 6, 3, 15, 0]), (9999, [26, 13, 0, 6, 2, 15, 9, 24])],
 }
 
 

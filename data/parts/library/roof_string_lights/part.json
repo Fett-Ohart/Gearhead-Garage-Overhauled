@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "roof_string_lights",
+ "name": "Roof String Lights",
+ "tab": "body",
+ "price": [
+  3.0,
+  25.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof",
+ "size": [
+  80.864,
+  7.289,
+  79.6
+ ],
+ "scale": "fit",
+ "mesh": "$roof_string_lights",
+ "id_hint": 169,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

@@ -74,6 +74,7 @@ public:
     std::vector<DrawPart> parts;
     // look 3: each part's material (src/material.h) and middle (glass is drawn far to near), the model's bounds
     std::vector<uint8_t> material;
+    std::vector<float> depth_push;  // per part: +1 the base shell steps back, -1 glass forward (no flicker where they meet)
     std::vector<Vec3> middle;
     Vec3 min{0, 0, 0}, max{0, 0, 0};
     float radius = 0;
@@ -84,7 +85,8 @@ namespace {
 
 bool g_enhanced3d = false;
 bool g_look3 = false;  // look 3 pipelines made (Renderer3D::init_look3)
-struct VertUniforms { float view_proj[16]; float model[16]; float deform[8] = {0, 0, 0, 0, 1, 1, 0, 0}; float clip[4] = {0, 0, 0, 1}; };  // deform: stance.h TyreDeform; clip: world plane, kept where dot(xyz, p) + w >= 0
+constexpr float kDepthPush = 0.000015f;  // NDC depth a pushed part moves (x w)
+struct VertUniforms { float view_proj[16]; float model[16]; float deform[8] = {0, 0, 0, 0, 1, 1, 0, 0}; float clip[4] = {0, 0, 0, 1}; float misc[4] = {0, 0, 0, 0}; };  // misc.x: depth push (flicker fix)  // deform: stance.h TyreDeform; clip: world plane, kept where dot(xyz, p) + w >= 0
 struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; float finish[4]; };
 struct EnvUniforms { float shadow[16][4]; float shadow_b[16][4]; float lamp[8][4]; float counts[4]; float sun[4]; float lamp_color[4]; };
 
@@ -129,7 +131,7 @@ Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     if (!dev_) { error_ = "no GPU device (3D needs the Vulkan or Direct3D 12 renderer)"; return; }
     if (const char* c = std::getenv("GH_TEST_CLIP")) {  // test switch: a cutaway plane "a,b,c,d" on the cars
         float v[4] = {0, 0, 0, 1};
-        if (std::sscanf(c, "%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3]) == 4) set_clip(true, v[0], v[1], v[2], v[3]);
+        if (std::sscanf(c, "%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3]) == 4) { set_clip(true, v[0], v[1], v[2], v[3]); clip_test_ = true; }
     }
     const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(dev_);
 
@@ -296,6 +298,13 @@ std::shared_ptr<GpuModel> Renderer3D::upload(const Model& m) {
         Material mt = vehicle ? part_material(p) : p.material_tag >= 0 && p.material_tag < kMaterialKinds ? Material(p.material_tag)
                                                  : p.glow ? Material::glow : Material::plain;
         g->material.push_back(uint8_t(mt));
+        // two faces in one place flicker: a vehicle's base shell steps back a hair, its glass forward
+        float push = 0;
+        if (vehicle && !std::getenv("GH_NO_DEPTH_PUSH")) {
+            if (p.node == "$0Body" || p.node == "$Shell" || p.node == "$0Shell") push = 1;
+            else if (mt == Material::glass) push = -1;
+        }
+        g->depth_push.push_back(push);
         Vec3 c{0, 0, 0};
         for (uint32_t i = 0; i < p.count; ++i) {
             const auto& v = m.vertices[p.first + i];
@@ -432,7 +441,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         VertUniforms vu;
         std::memcpy(vu.view_proj, vp.m, sizeof vu.view_proj);
         std::memcpy(vu.model, it.transform.m, sizeof vu.model);
-        if (clip_on_ && it.model->vehicle) std::memcpy(vu.clip, clip_, sizeof vu.clip);
+        if (clip_on_ && (it.clip || (clip_test_ && it.model->vehicle))) std::memcpy(vu.clip, clip_, sizeof vu.clip);
         SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
         SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
@@ -492,8 +501,10 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 auto f = it.deform->find(p.node);
                 if (f != it.deform->end()) dfm = &f->second;
             }
-            if (mv || posed || dfm) {  // this node opened, posed or a sized tire: its own uniforms, then back to the item's
+            const float push = pi < it.model->depth_push.size() ? it.model->depth_push[pi] * kDepthPush : 0.0f;
+            if (mv || posed || dfm || push != 0) {  // this node opened, posed, a sized tire or pushed: its own uniforms, then back
                 VertUniforms mu = vu;
+                mu.misc[0] = push;
                 if (mv || posed) {
                     const Mat4 mm = posed ? it.transform * *posed : it.transform * node_move_matrix(*mv, it.open);
                     std::memcpy(mu.model, mm.m, sizeof mu.model);
@@ -502,7 +513,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 SDL_PushGPUVertexUniformData(cmd, 0, &mu, sizeof mu);
             }
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
-            if (mv || posed || dfm) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
+            if (mv || posed || dfm || push != 0) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         }
     }
     SDL_EndGPURenderPass(pass);
@@ -951,7 +962,8 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             VertUniforms vu;
             std::memcpy(vu.view_proj, view_proj.m, sizeof vu.view_proj);
             std::memcpy(vu.model, it.transform.m, sizeof vu.model);
-            if (clip_on_ && it.model->vehicle) std::memcpy(vu.clip, clip_, sizeof vu.clip);
+            if (clip_on_ && (it.clip || (clip_test_ && it.model->vehicle))) std::memcpy(vu.clip, clip_, sizeof vu.clip);
+            vu.misc[0] = pi < it.model->depth_push.size() ? it.model->depth_push[pi] * kDepthPush : 0.0f;
             VertUniforms pu;
             SDL_PushGPUVertexUniformData(cmd, 0, part_vertex_uniforms(it, p, vu, pu) ? &pu : &vu, sizeof vu);
             if (mode == 3) { SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0); return; }
@@ -1013,7 +1025,9 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             const bool scene_item = is_scene(it);
             if (mode == 2 && !scene_item) continue;  // the reflection map shows the scene, never the cars in it
             if (it.spot_glow && mode != 0) continue;  // Attach Glow: no shadow, not in reflections
-            if (mode == 3 && scene_item && !outdoor) continue;  // indoors the room's own walls and ceiling cast nothing
+            // the scene itself casts nothing: indoors the room's walls and ceiling, outdoors the buildings and fences, whose
+            // shadows the car-sized map would cut off into hard-edged wedges on the ground
+            if (mode == 3 && scene_item) continue;
             SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
             SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
             for (size_t pi = 0; pi < it.model->parts.size(); ++pi) {

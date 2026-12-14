@@ -280,6 +280,8 @@ struct Pickup {
     int worn_in = 0, worn_out = 0;
     int upgrades = 0;              // custom parts fitted that nobody asked for
     int decals = 0;                // stickers put on that nobody asked for
+    std::string holiday_part;      // a holiday bolt-on fitted that nobody asked for ("Reindeer Antlers"), "" none
+    std::string holiday_decal;     // a holiday sticker put on that nobody asked for, "" none
     bool extras_done = true;
 };
 struct PickupResult {
@@ -293,6 +295,9 @@ struct PickupResult {
 };
 // Expected minutes of work for a job (B9 "late"): grows with the parts to fix.
 int expected_seconds(const Job& j);
+// The holiday a holiday bolt-on belongs to (holiday picks P1-P6): "christmas", "halloween", "july4", "easter",
+// "valentine", or "" for any other part.
+std::string holiday_part_theme(const std::string& part_name);
 PickupResult pickup(const Library& lib, State& st, const Job& j, const Pickup& p, const DressInput& in, const Rng& rnd);
 
 // D7/D9/D1: things that happen on the way to the next customer, shown before the request (a check paid back...).
