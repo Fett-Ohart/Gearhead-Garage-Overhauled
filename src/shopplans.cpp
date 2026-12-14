@@ -17,6 +17,7 @@ std::vector<Step> steps(const Mechanic& m) {
     else
         v.push_back({"bay", "Bays", "The shop has all four bays.", 0, 0});
     v.push_back({"bike_bay", "Bike Bay", "A small side bay for bikes, ATVs and karts only; a hire can work it.", bays::kBikeBayPrice, bays::kBikeBayRank});
+    v.push_back({"lift", "Car Lift", "A two-post lift: LIFT over the view raises the car to see under it.", 3500, 1});
     v.push_back({"air_tools", "Air Tools", "A compressor and air ratchets: every bolt click turns two bolts.", 2500, 1});
     v.push_back({"paint_booth", "Paint Booth", "Opens the Brushed finish early; special finishes cost a quarter less.", 8000, 2});
     v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. RVs come in, and Chapter 5's semis.", 40000, 3});
@@ -64,6 +65,7 @@ bool buy(Mechanic& m, const std::string& id) {
 
 bool heavy_bay(const Mechanic& m) { return unlocked(m, "equip:heavy_bay"); }
 bool air_tools(const Mechanic& m) { return unlocked(m, "equip:air_tools"); }
+bool lift(const Mechanic& m) { return unlocked(m, "equip:lift"); }
 bool look(const Mechanic& m, const std::string& id) { return unlocked(m, "equip:" + id); }
 
 }  // namespace gh::plans

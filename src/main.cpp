@@ -626,6 +626,16 @@ int main(int argc, char** argv) {
     float stand_floor_y = 0;
     bool stand_paddock = false;
     bool stand_kart = false;  // stand_gpu is the kart stand
+    // Shop growth E1: the Workshop car lift (a Shop Plans step). The room drops by up to kLiftRaise while the car
+    // stays put, so the camera can go underneath; the lift's arms move with the car.
+    std::shared_ptr<gh::GpuModel> lift_gpu;
+    const void* lift_car = nullptr;
+    float lift_floor_y = 0;
+    bool lift_allowed = false;  // owned, and this vehicle goes up on it (not bikes, karts or the dyno cell)
+    bool lift_up = false;
+    float lift_e = 0;           // 0 down .. 1 up
+    Uint64 lift_tick = 0;
+    std::map<std::string, gh::Mat4> lift_xf;
     gh::Model bay_model;
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
@@ -3756,7 +3766,8 @@ int main(int argc, char** argv) {
         }
         out.push_back({SDL_FRect{x, y, w, h}, -1});  // PLANS: the Shop Plans sheet (G3)
         x += w + gap;
-        if (n > 1 || !gh::crew::crew(*m).empty()) out.push_back({SDL_FRect{x, y, w, h}, -2});  // CREW: hires and Help Wanted
+        if (n > 1 || !gh::crew::crew(*m).empty()) { out.push_back({SDL_FRect{x, y, w, h}, -2}); x += w + gap; }  // CREW: hires and Help Wanted
+        if (lift_allowed) out.push_back({SDL_FRect{x, y, w, h}, -3});  // LIFT: the car lift up or down (E1)
         return out;
     };
     auto bay_plate_click = [&](float x, float y) {
@@ -3765,6 +3776,7 @@ int main(int argc, char** argv) {
         for (const auto& p : bay_plates()) {
             if (x < p.r.x || x >= p.r.x + p.r.w || y < p.r.y || y >= p.r.y + p.r.h) continue;
             if (p.bay >= 0) { switch_bay(p.bay); return true; }
+            if (p.bay == -3) { lift_up = !lift_up; sounds.play("sound/Sound16/air/air7.wav"); return true; }
             sounds.play(ui.click_sound());
             if (p.bay == -2) { crew_office(*m); return true; }
             plans_open = true;
@@ -11634,6 +11646,20 @@ int main(int argc, char** argv) {
                     items.push_back(g);
                 }
             }
+            cam.min_pitch = gh::Camera::kMinPitch;
+            float lift_off = 0;  // E1: how far the room has dropped under the car on the lift
+            {
+                const gh::Mechanic* lm = mech();
+                lift_allowed = ui.current_name() == "workshop" && settings.workshop_bay() && settings.updated() && r3d.ok() && lm &&
+                               !lm->sandbox && !in_practice && gh::plans::lift(*lm) && car_state && !show_bike && !show_kart && !dyno_bay_on;
+                if (!lift_allowed) lift_up = false;
+                const Uint64 now_ms = SDL_GetTicks();
+                const float step = lift_tick ? std::min(float(now_ms - lift_tick) / 1000.0f, 0.1f) / 2.2f : 0.0f;  // 2.2 s up or down
+                lift_tick = now_ms;
+                lift_e = std::clamp(lift_e + (lift_up ? step : -step), 0.0f, 1.0f);
+                if (!lift_allowed) lift_e = 0;
+                lift_off = gh::kLiftRaise * lift_e * lift_e * (3 - 2 * lift_e);
+            }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
                 static std::string bay_holiday;  // the holiday the room was dressed for
                 const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day);
@@ -11706,10 +11732,11 @@ int main(int argc, char** argv) {
                     bay_car_hidden = car_hidden;
                 }
                 if (bay_gpu) {
-                    gh::bay_hidden(bay_model, cam.eye(), bay_hide);
+                    gh::bay_hidden(bay_model, cam.eye() + gh::Vec3{0, lift_off, 0}, bay_hide);
                     items.emplace_back();
                     items.back().model = bay_gpu;
                     items.back().hidden_nodes = &bay_hide;
+                    if (lift_off > 0) items.back().transform = gh::translate({0, -lift_off, 0});
                     if (drive_out_at) {  // N10: the door rolls up into its housing
                         const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
                         const float p = std::clamp(float(drive_elapsed()) / float(kDoorMs), 0.0f, 1.0f);
@@ -11739,6 +11766,25 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+            if (lift_allowed && bay_gpu) {  // E1: the car lift, its posts on the floor and its arms under the car
+                if (!lift_gpu || lift_car != car_gpu.get() || std::fabs(bay_floor_y - lift_floor_y) > 0.5f) {
+                    lift_gpu = r3d.upload(gh::make_car_lift(car.min, car.max, bay_floor_y));
+                    lift_car = car_gpu.get();
+                    lift_floor_y = bay_floor_y;
+                }
+                if (lift_gpu) {
+                    items.emplace_back();
+                    items.back().model = lift_gpu;
+                    items.back().transform = gh::translate({0, -lift_off, 0});
+                    lift_xf["lift:arms"] = lift_xf["lift:pads"] = gh::translate({0, lift_off, 0});
+                    items.back().node_xf = &lift_xf;
+                }
+                if (lift_off > 1) {  // the camera may dip under the car, but not through the floor
+                    const float below = (bay_floor_y - lift_off + 14 - cam.target.y) / std::max(1.0f, cam.distance);
+                    cam.min_pitch = std::clamp(std::asin(std::clamp(below, -1.0f, 1.0f)), -1.2f, gh::Camera::kMinPitch);
+                }
+            }
+            if (ui.current_name() == "workshop") cam.pitch = std::max(cam.pitch, std::min(cam.min_pitch, gh::Camera::kMinPitch));
             // Enhanced: a two-wheeler stands on a stand under its engine in the Workshop (red paddock stand once
             // the first Chapter 3 act is done)
             if (ui.current_name() == "workshop" && settings.updated() && r3d.ok() && show_kart) {
@@ -12778,7 +12824,7 @@ int main(int argc, char** argv) {
                 set_rgba(cur || hot ? card_edge : SDL_Color{120, 120, 120, 255}, 255);
                 rect_at(ren, draw, pl.r);
                 if (cur) { SDL_FRect in{pl.r.x + 1, pl.r.y + 1, pl.r.w - 2, pl.r.h - 2}; rect_at(ren, draw, in); }  // the bay you're in: a double gold edge
-                std::string t = pl.bay >= 0 ? (gh::bays::is_bike_bay(*m, pl.bay) ? std::string("BIKE") : "BAY " + std::to_string(pl.bay + 1)) : pl.bay == -2 ? "CREW" : "PLANS";
+                std::string t = pl.bay >= 0 ? (gh::bays::is_bike_bay(*m, pl.bay) ? std::string("BIKE") : "BAY " + std::to_string(pl.bay + 1)) : pl.bay == -2 ? "CREW" : pl.bay == -3 ? (lift_up ? "LOWER" : "LIFT") : "PLANS";
                 const float tx = pl.r.x + (pl.r.w - float(font_tiny.width(t))) / 2 - (pl.bay >= 0 ? 4 : 0);
                 font_tiny.draw(draw, t, tx, pl.r.y + std::floor((pl.r.h - float(font_tiny.height())) / 2));
                 if (pl.bay >= 0) {  // the bay's state: gray empty, yellow working, green done, red late

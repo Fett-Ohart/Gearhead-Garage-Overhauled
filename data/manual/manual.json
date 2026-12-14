@@ -2318,10 +2318,10 @@
    "section": "The Workshop",
    "title": "Bays and Shop Plans",
    "basics": [
-    "PLANS over the Workshop view opens the Shop Plans sheet: more bays, tools and a Paint Booth."
+    "PLANS opens the Shop Plans sheet: bays, a Bike Bay (bikes, ATVs and karts only), tools and a Heavy Bay."
    ],
    "depth": [
-    "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5; the Bike Bay takes only bikes, ATVs and karts.",
+    "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5.",
     "Click a BAY plate, or press [ and ], to change bays."
    ],
    "see": [
@@ -2355,7 +2355,7 @@
     "The Shop Plans sheet has tools on SHOP and things for the bay on LOOKS."
    ],
    "depth": [
-    "Air Tools turn two bolts a click. The Paint Booth opens Brushed early and makes finishes cheaper.",
+    "Air Tools turn two bolts a click. The Paint Booth opens Brushed early and makes finishes cheaper. LIFT raises the car on the Car Lift so you can look under it.",
     "LOOKS: posters, a radio, a coffee maker, a fridge, an epoxy floor, more lights and a trophy cabinet. Looks only."
    ],
    "see": [
@@ -2367,6 +2367,8 @@
     "radio",
     "fridge",
     "trophy",
+    "lift",
+    "car lift",
     "air tools",
     "paint booth"
    ],
