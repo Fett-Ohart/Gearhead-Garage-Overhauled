@@ -358,6 +358,12 @@ bool offroad_vehicle(const CarInfo& c) {
     return k == "atv" || k == "kart" || (k == "bike" && minibike_id(c.id)) || (k == "car" && buggy_id(c.id) && c.enhanced);
 }
 
+bool tractor_vehicle(const CarInfo& c) { return kind_key(c) == "tractor"; }
+
+namespace { int g_pick_month = 0; }
+void set_pick_month(int month) { g_pick_month = month >= 1 && month <= 12 ? month : 0; }
+int pick_month() { return g_pick_month; }
+
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
     // Group by type, in the order the types are listed (cars first); the other types take their share from the
     // bottom of kind_roll, cars get the rest (car + bike: kind_roll under 0.25 = a bike, as before).
@@ -369,7 +375,7 @@ const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_
         for (const CarInfo* c : pool)
             if (kind_key(*c) == k.id) v.push_back(c);
         if (v.empty()) continue;
-        share.push_back(k.id == "car" ? 0.0f : std::max(0.0f, k.share));
+        share.push_back(k.id == "car" ? 0.0f : std::max(0.0f, k.share_in(g_pick_month)));
         prof.push_back(&k);
         by.push_back(std::move(v));
     }

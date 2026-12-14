@@ -16,6 +16,7 @@ struct Step {
     std::string what;   // one line: what it does
     int cost = 0;       // dollars (the next bay's price for "bay")
     int rank = 0;       // Mechanic::skill needed
+    std::string group = "shop";  // "shop" (bays and equipment) or "looks" (the bay's looks, E7/W4)
 };
 
 // Every step, in the order the board shows them. "bay" is the next bay while the shop can grow.
@@ -31,5 +32,7 @@ bool buy(Mechanic& m, const std::string& id);
 // What the steps do, for the rest of the game.
 bool heavy_bay(const Mechanic& m);   // semis, campers and RVs come in (G4; Chapter 5 waits for it)
 bool air_tools(const Mechanic& m);   // each bolt click turns two bolts (E2)
+// The bay's looks bought (make_bay's BayLooks fields by id: radio, coffee, fridge, posters, floor_paint, lights, trophies).
+bool look(const Mechanic& m, const std::string& id);
 
 }  // namespace gh::plans

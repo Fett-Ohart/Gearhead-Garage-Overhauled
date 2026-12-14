@@ -8,7 +8,7 @@ upgrades  Sport Gauges (swap), two seat covers (side-by-sides: Camo, Saddle Blan
 
 The seats, steering wheel and dash are marked "interior" too, so MAKE CAR writes car.json "interior" and the Workshop
 shows them on the INTERIOR tab. Every new part is measured from the machine's own pieces (seats, dash, floor, cage).
-Model space: +x front, y up, +z left (driver on the left). Few pieces: these models sit close to 400."""
+Model space: +x front, y up; the game shows builder +z on the RIGHT, so the driver sits on -z. Few pieces: these models sit close to 400."""
 from parts import part_of, tris_of, surface_y, surface_x
 from cabin import _wear, UV_FIT, UV_FRONT, UV_TOP
 from offroadkit import BLACK, CHROME, GRILLE, BODY
@@ -85,7 +85,7 @@ def add(m, kind):
                  ("Sport Gauges", "attach", ["Dash"])]
     else:
         wx, wy = m.wheel_xy
-        z = 15.0
+        z = getattr(m, "wheel_z", 15.0)  # in front of the steering wheel
         q = m.add("Instrument Pod", "Box", (wx + 7.5, wy + 2, z), (5.0, 6.0, 8.0), BLACK, edge=1.4, smooth=True, part="Gauges", **rk)
         q = m.add("Pod Dial", "Round", (wx + 4.9, wy + 2, z), (5.2, 0.6, 5.2), BLACK, rot=(0, 0, 90), part="Gauges", **rk)
         _wear(m, q, "gauge", UV_FRONT)

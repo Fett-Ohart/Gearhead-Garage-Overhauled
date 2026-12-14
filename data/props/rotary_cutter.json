@@ -1,0 +1,486 @@
+{
+ "format": 1,
+ "name": "Rotary Cutter",
+ "pieces": [
+  {
+   "name": "Deck",
+   "shape": "Spin",
+   "region": 2,
+   "pos": [
+    0,
+    -31.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    100,
+    12,
+    100
+   ],
+   "color": [
+    0.9,
+    0.45,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     0,
+     6
+    ],
+    [
+     48,
+     6
+    ],
+    [
+     50,
+     2
+    ],
+    [
+     50,
+     -6
+    ],
+    [
+     0,
+     -6
+    ]
+   ],
+   "sides": 32
+  },
+  {
+   "name": "Gearbox",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    0,
+    -19.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.5,
+   "steps": 2
+  },
+  {
+   "name": "Input Shaft",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    14,
+    -17.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    2.2,
+    22,
+    2.2
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  },
+  {
+   "name": "Shaft Guard",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    22,
+    -17.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16,
+    5,
+    5
+   ],
+   "color": [
+    0.92,
+    0.72,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.5,
+   "steps": 2
+  },
+  {
+   "name": "Skid Left",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    0,
+    -38.15,
+    46
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    70,
+    6,
+    3
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.8999999999999999,
+   "steps": 2
+  },
+  {
+   "name": "Skid Right",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    0,
+    -38.15,
+    -46
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    70,
+    6,
+    3
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.8999999999999999,
+   "steps": 2
+  },
+  {
+   "name": "Tail Arm",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -55.0,
+    -27.15,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    20.4,
+    6.4,
+    2.4
+   ],
+   "color": [
+    0.9,
+    0.45,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     9.0,
+     2.0,
+     0.0
+    ],
+    [
+     -9.0,
+     -2.0,
+     0.0
+    ]
+   ],
+   "thick": 2.4,
+   "smooth": true
+  },
+  {
+   "name": "Tail Wheel",
+   "shape": "Wheel",
+   "region": 2,
+   "pos": [
+    -64,
+    -33.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16,
+    16,
+    6
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0
+  },
+  {
+   "name": "Chain Guard",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -49,
+    -35.15,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3,
+    8,
+    70
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.8999999999999999,
+   "steps": 2
+  },
+  {
+   "name": "Mast Left",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    48.0,
+    -12.15,
+    5.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.8,
+    31.8,
+    11.8
+   ],
+   "color": [
+    0.9,
+    0.45,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -2.0,
+     -15.0,
+     5.0
+    ],
+    [
+     2.0,
+     15.0,
+     -5.0
+    ]
+   ],
+   "thick": 1.8,
+   "smooth": true
+  },
+  {
+   "name": "Mast Right",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    48.0,
+    -12.15,
+    -5.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.8,
+    31.8,
+    11.8
+   ],
+   "color": [
+    0.9,
+    0.45,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -2.0,
+     -15.0,
+     -5.0
+    ],
+    [
+     2.0,
+     15.0,
+     5.0
+    ]
+   ],
+   "thick": 1.8,
+   "smooth": true
+  },
+  {
+   "name": "Top Pin",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    50,
+    2.85,
+    0
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    2.4,
+    6,
+    2.4
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  },
+  {
+   "name": "Lower Pin L",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    46,
+    -27.15,
+    14
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    2.2,
+    5,
+    2.2
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  },
+  {
+   "name": "Lower Pin R",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    46,
+    -27.15,
+    -14
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    2.2,
+    5,
+    2.2
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  }
+ ],
+ "car": "",
+ "blueprint_side": "",
+ "blueprint_top": "",
+ "engine": "",
+ "prop": {
+  "place": "lot",
+  "spot": 1,
+  "turn": 0
+ }
+}

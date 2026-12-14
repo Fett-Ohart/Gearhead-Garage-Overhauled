@@ -198,3 +198,22 @@ TEST(stance_kits_move_between_vehicles) {
     CHECK(gh::moved_part_id(a, 1144, c) == -1);
     CHECK(gh::moved_part_id(a, 999, b) == -1);
 }
+
+TEST(tire_maker_farm_treads) {
+    // every tread round-trips, and the lugged farm treads add lugs beyond the plain carcass
+    const gh::Vec3 c{0, 0, 0};
+    gh::TireSpec plain;
+    plain.tread = gh::TireTread::smooth;
+    const size_t base = gh::make_tire(plain, c, 40, 20, 1)[0].verts.size();
+    for (int i = 0; i < gh::kTireTreads; ++i) {
+        gh::TireSpec t;
+        t.tread = gh::TireTread(i);
+        gh::TireSpec back;
+        std::string err;
+        CHECK(gh::tire_spec_from_json(gh::tire_spec_to_json(t), back, err) && back.tread == t.tread);
+        CHECK(std::string(gh::tire_tread_name(t.tread)).size() > 2);
+        const auto pcs = gh::make_tire(t, c, 40, 20, i % 2 ? 1.0f : -1.0f);
+        if (i >= 2) CHECK(pcs[0].verts.size() > base);
+    }
+    CHECK(std::string(gh::tire_tread_name(gh::TireTread::bar)) == "Bar Lug");
+}
