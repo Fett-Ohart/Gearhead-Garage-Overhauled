@@ -30,6 +30,8 @@ bool range_done(const Mechanic& m, const std::vector<Job>& jobs, int first, int 
 
 int story_slot(const Job& j) { return j.after >= 0 ? j.after : j.id; }
 
+bool story_range_done(const Mechanic& m, const std::vector<Job>& jobs, int first, int last) { return range_done(m, jobs, first, last); }
+
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs) { return range_done(m, jobs, 0, kChapter2First - 1); }
 
 bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act) {
