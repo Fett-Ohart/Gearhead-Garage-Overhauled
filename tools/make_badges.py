@@ -45,6 +45,8 @@ BADGES = [
     ('swap_meet', '⇄', 1), ('fair_trade', '$$', 0), ('phoenix', 'flame', 2),
     ('full_spectrum', '27', 1), ('graveyard_shift', '☾', 1),  # paint badges that had no art yet
     ('scavenger', '25', 1), ('crusher_fodder', 'hook', 0), ('knuckle_buster', '10', 1), ('rare_find', '◆', 1),
+    ('show_and_shine', 'SHOW', 0), ('blue_ribbon', '1st', 1), ('grand_champion', 'cup', 1), ('trophy_case', '10', 2),
+    ('show_sweep', '★★★', 2), ('judges_pet', '95', 1),
     ('legend', '♛', 3),
 ]
 

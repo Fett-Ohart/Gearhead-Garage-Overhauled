@@ -284,6 +284,8 @@ json Mechanic::to_json() const {
             j["cars"].back()["log_snap"] = {{"parts", s.parts}, {"paint", s.paint}, {"paint2", s.paint2}, {"finish", s.finish},
                                             {"worn", s.worn}, {"frame", s.frame}, {"dyno_best", s.dyno_best}, {"style", s.style}};
         }
+        if (c.show_trophies > 0) j["cars"].back()["show_trophies"] = c.show_trophies;
+        if (c.show_best > 0) j["cars"].back()["show_best"] = c.show_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -541,6 +543,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     t.dyno_best = s.value("dyno_best", 0);
                     t.style = s.contains("style") && s["style"].is_string() ? s["style"].get<std::string>() : std::string();
                 }
+                o.show_trophies = std::clamp(c.value("show_trophies", 0), 0, 9999);
+                o.show_best = std::clamp(c.value("show_best", 0), 0, 100);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
