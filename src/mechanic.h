@@ -107,6 +107,7 @@ struct OwnedCar {
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
+    int towed_by = 0;             // Enhanced: hitched behind the own car with this career number (hitch.h), 0 = not
     DynoSheet dyno;               // Enhanced: its last dyno sheet (dyno.h); hp -1 = never on the dyno
     int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
     int dyno_best = 0;
@@ -214,7 +215,8 @@ struct Mechanic {
     std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
-    std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)
+    std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor; a car hitched
+                                        // behind another in the lot rides with it and is left out, hitch.h)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
     std::vector<PartsBank> banks; // MECH_PARTSBANK
     std::vector<OwnedCar> cars;   // MECH_AUTO

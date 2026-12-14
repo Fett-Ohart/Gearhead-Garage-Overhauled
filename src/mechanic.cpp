@@ -40,8 +40,14 @@ int Mechanic::own_car_count() const {
 
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
-    for (auto& c : cars)
-        if (!c.job_car && !c.in_workshop && c.parked_bay < 0) out.push_back(&c);
+    for (auto& c : cars) {
+        if (c.job_car || c.in_workshop || c.parked_bay >= 0) continue;
+        bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
+        if (c.towed_by > 0)
+            for (const auto& t : cars)
+                if (&t != &c && !t.job_car && !t.in_workshop && t.parked_bay < 0 && t.career_num == c.towed_by) { riding = true; break; }
+        if (!riding) out.push_back(&c);
+    }
     return out;
 }
 
@@ -285,6 +291,7 @@ json Mechanic::to_json() const {
         }
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
         if (c.parked > 0) j["cars"].back()["parked"] = c.parked;
+        if (c.towed_by > 0) j["cars"].back()["towed_by"] = c.towed_by;
     }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -518,6 +525,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 }
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);
+                if (c.contains("towed_by") && c["towed_by"].is_number_integer()) o.towed_by = std::max(0, c["towed_by"].get<int>());
                 o.parts = parts_from(c, "parts");
                 if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
                                              (*v)[2].get<float>() > 0) {

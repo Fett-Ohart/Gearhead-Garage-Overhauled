@@ -51,6 +51,7 @@
 #include "test_partsrange.inc"
 #include "test_dyno.inc"
 #include "test_sellpile.inc"
+#include "test_hitch.inc"
 #include "test_storeroom.inc"
 #include "test_wishlist.inc"
 #include "test_trades.inc"
