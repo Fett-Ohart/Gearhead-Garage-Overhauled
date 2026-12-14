@@ -34,6 +34,7 @@
 #include "people.h"
 #include "storyfaces.h"
 #include "lotlist.h"
+#include "hitch.h"
 #include "stocksheet.h"
 #include "storeroom.h"
 #include "wishlist.h"
@@ -349,6 +350,9 @@ int main(int argc, char** argv) {
     };
     // The bigger lot (L9): second-row spaces on show (bought, Updated lot), after the scene's own slots
     int lot_row2_shown = 0;
+    // H1 hitching: the lot car on show pulls a camper or trailer. Gives how far to move the tow vehicle (its model
+    // x) so the pair sits in the space, and half the pair's length (set further down, where the lot models live).
+    std::function<bool(float& shift, float& half)> lot_shown_pair;
     // Where lot space k puts a model whose center is c and which stands on rest (its own space): the scene's slots,
     // then the second row, turned round to face the first across the lane. false when there is no such space.
     auto lot_slot_place = [&](size_t k, gh::Vec3 c, float rest, gh::Mat4& out, bool& turned) {
@@ -393,7 +397,10 @@ int main(int argc, char** argv) {
         if (slots.empty() && show_kart && settings.updated() && scene_name.empty() && ui.current_name() == "workshop")
             car_place = gh::translate({0, gh::kKartStandLift, 0});
         bool turned = false;
+        float pair_shift = 0, pair_half = 0;  // H1: a tow vehicle and what it pulls share the space
+        const bool pair = scene_name == "carlot" && settings.updated() && lot_shown_pair && lot_shown_pair(pair_shift, pair_half);
         if (scene_name == "carlot" && place_slot >= int(slots.size()) && lot_slot_place(size_t(place_slot), c, car_rest, car_place, turned)) {
+            if (pair) car_place = car_place * gh::translate({pair_shift, 0, 0});
             if (show_lean > 0)  // as below
                 car_place = car_place * gh::translate({0, car_rest, c.z}) * gh::rotate({1, 0, 0}, show_lean) *
                             gh::translate({0, -car_rest, -c.z});
@@ -401,6 +408,7 @@ int main(int argc, char** argv) {
             const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
             car_place = gh::translate({s.center.x - c.x, ground - car_rest, s.center.z - c.z});
+            if (pair) car_place = car_place * gh::translate({pair_shift, 0, 0});
             // A parked bike leans over onto its kickstand (left side, +z), turning about the line where the tires
             // touch the ground. In the workshop it stands upright on its stand.
             if (show_lean > 0)
@@ -415,7 +423,8 @@ int main(int argc, char** argv) {
             car_place = gh::translate({0, gh::kTurntableHeight, dz}) * car_place;
             stage_centre = {w.x, w.y, w.z + dz};
         }
-        cam.frame(car_place.point(c), car.radius());
+        if (pair) cam.frame(car_place.point({c.x - pair_shift, c.y, c.z}), std::max(car.radius(), pair_half * 1.05f));
+        else cam.frame(car_place.point(c), car.radius());
         if (turned) cam.yaw += 3.14159265f;  // the second row faces the other way: look at it from its own side
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
@@ -2748,6 +2757,8 @@ int main(int argc, char** argv) {
     const SDL_FRect forsale_rect{240, 452, 160, 20};  // Enhanced car lot: under the four boxes
     const SDL_FRect lotlist_rect{420, 452, 110, 20};  // Updated car lot: the Lot List (L3), right of For Sale
     const SDL_FRect lotphoto_rect{110, 452, 110, 20};  // and Photo (L10), left of it
+    const SDL_FRect hitch_rect{540, 452, 90, 20};      // H1: Hitch Up / Unhitch, right of the Lot List (Enhanced)
+    size_t hitch_next = 0;                              // H1: the next lot car Hitch Up tries first (cycles)
     bool lot_list_open = false;
     bool lot_photo_wanted = false;
     int lot_list_scroll = 0;
@@ -4054,43 +4065,126 @@ int main(int argc, char** argv) {
         gh::Vec3 mn, mx;  // the model's bounds, for its shadow
         float rest = 0;   // what stands on the ground (gh::rest_height)
         size_t k = 0;     // its place in the lot
+        bool towed = false;  // H1: hitched behind the car in lot space k (hitch.h)
         std::shared_ptr<gh::StanceDraw> stance;  // Enhanced wheels and stance (stance.h), when it has any
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
     std::map<std::string, std::unique_ptr<LotModel>> lot_models;  // by folder; cleared when the art changes
+    auto lot_load = [&](const std::string& folder) -> LotModel* {
+        auto& lm = lot_models[folder];
+        if (!lm) {
+            lm = std::make_unique<LotModel>();
+            std::string err;
+            if (!gh::load_model(pack_for(folder), "cars/" + folder + "/" + folder + ".gltf", lm->model, err, draw.upscaled())) {
+                SDL_Log("lot car: %s", err.c_str());
+                return nullptr;
+            }
+            lm->def_ok = gh::load_cardef(pack_for(folder), folder, lm->def, err);
+            if (lm->def_ok && settings.updated()) gh::light_dash(lm->model, lm->def);  // L5: dash lights at night
+            lm->gpu = r3d.upload(lm->model);
+        }
+        return lm->gpu ? lm.get() : nullptr;
+    };
+    // Everything a parked lot car needs to draw, but where it stands.
+    auto lot_make = [&](const gh::OwnedCar& c, LotModel* lm, LotCar& lc) {
+        lc.gpu = lm->gpu;
+        if (lm->def_ok) {
+            gh::Auto a(lm->def);
+            std::vector<gh::FittedPart> parts;
+            for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
+            a.set_fitted(parts);
+            lc.hidden = a.hidden_nodes();
+        }
+        lc.rest = lm->def_ok && settings.updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
+        lc.mn = lm->model.min;
+        lc.mx = lm->model.max;
+        if (lm->def_ok && settings.updated()) {  // lifted, lowered, big tires (stance.h)
+            auto sd = std::make_shared<gh::StanceDraw>();
+            gh::stance_draw(lm->model, lm->def, gh::stance_of(lm->def, c.parts), *sd);
+            if (sd->any) { lc.mx.y += sd->top_rise; lc.stance = sd; }
+        }
+        if (!paint_colors.empty()) {
+            const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
+            lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
+        }
+        lc.finish = c.finish;
+        if (c.paint2 >= 0 && !paint_colors.empty()) {
+            const auto& c2 = paint_colors[size_t(c.paint2 % int(paint_colors.size()))];
+            lc.paint2[0] = c2[0]; lc.paint2[1] = c2[1]; lc.paint2[2] = c2[2];
+        }
+        if (settings.updated() && (c.look.any() || (lm->def_ok && lm->def.interior_color >= 0)))
+            lc.looks = gh::build_part_looks(lm->model, lm->def_ok ? &lm->def : nullptr, c.look, {lc.paint[0], lc.paint[1], lc.paint[2]}, paint_colors);
+        lc.glow = settings.updated() ? c.look.glow : -1;
+        gh::PaintTex pt;
+        if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
+        if (settings.lot_updated() && gh::lot_dust(c.parked) > 0) pt.dust(lm->model, gh::lot_dust(c.parked), uint32_t(c.career_num * 131 + c.car_id));
+        lc.tex = r3d.upload_texture(pt.img);
+        if (settings.updated()) {  // its finish per panel (F3)
+            gh::FinishMap fm;
+            if (fm.load(paint_path(c) + ".finish.png") && !fm.img.rgba.empty()) lc.fin = r3d.upload_texture(fm.img);
+        }
+    };
+    // H1: what `tow` pulls in the lot, with the tow vehicle's move along its length (shift) so the pair's back stays in
+    // the space, where the trailer's front sits (dx, the tow's model x minus the trailer's) and half the pair's length.
+    struct LotPair { const gh::OwnedCar* t = nullptr; LotModel* tm = nullptr; float shift = 0, dx = 0, half = 0; };
+    auto lot_pair = [&](const gh::OwnedCar& tow, const gh::CarDef* td, const gh::Vec3& tmn, const gh::Vec3& tmx, LotPair& out) {
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated()) return false;
+        const gh::OwnedCar* t = gh::towed_behind(*m, tow);
+        const gh::CarInfo* info = t ? gh::find_car(car_infos, t->car_id) : nullptr;
+        LotModel* tm = info ? lot_load(info->folder) : nullptr;
+        if (!tm) return false;
+        // the models' front is -x: the hitch is at the tow vehicle's max x, the trailer's coupler at its min x
+        const float len = tmx.x - tmn.x;
+        const bool fifth = tm->def_ok && tm->def.kind_id == "semi_trailer";
+        const float front = fifth ? tmx.x - len * gh::kFifthWheelBack : tmx.x + gh::kHitchGap;
+        out.t = t;
+        out.tm = tm;
+        out.dx = front - tm->model.min.x;
+        if (td && td->has_hitch && tm->def_ok && tm->def.has_hitch)  // both marked (ball and coupler, fifth wheel and kingpin)
+            out.dx = td->hitch[0] - tm->def.hitch[0];
+        const float end = std::max(tmx.x, out.dx + tm->model.max.x);
+        out.half = (end - tmn.x) / 2;
+        out.shift = tmx.x - end;  // the pair's back where the tow vehicle's was: the nose reaches into the lane, not over the curb
+        return true;
+    };
+    // The trailer, placed off its tow vehicle (which stands at `place` on `rest`, center z `cz`).
+    auto lot_add_towed = [&](const LotPair& lp, const gh::Mat4& place, float rest, float cz, size_t k) {
+        LotCar tc;
+        lot_make(*lp.t, lp.tm, tc);
+        tc.place = place * gh::translate({lp.dx, rest - tc.rest, cz - lp.tm->model.center().z});
+        tc.k = k;
+        tc.towed = true;
+        lot_extra.push_back(std::move(tc));
+    };
+    lot_shown_pair = [&](float& shift, float& half) {
+        gh::Mechanic* m = mech();
+        if (!m || !car_gpu) return false;
+        auto lot = m->lot_cars();
+        if (lot_pos >= lot.size()) return false;
+        LotPair lp;
+        if (!lot_pair(*lot[lot_pos], &car_def, car.min, car.max, lp)) return false;
+        shift = lp.shift;
+        half = lp.half;
+        return true;
+    };
     auto lot_build_extra = [&](const std::vector<gh::OwnedCar*>& lot) {
         lot_extra.clear();
         auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
         for (size_t k = 0; k < lot.size() && k < slots.size() + size_t(lot_row2_shown); ++k) {
-            if (k == lot_pos) continue;
             const gh::OwnedCar& c = *lot[k];
+            if (k == lot_pos) {  // the car on show draws itself; only what it pulls goes here
+                LotPair lp;
+                if (car_gpu && lot_pair(c, &car_def, car.min, car.max, lp)) lot_add_towed(lp, car_place, car_rest, car.center().z, k);
+                continue;
+            }
             const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
-            if (!info) continue;
-            auto& lm = lot_models[info->folder];
-            if (!lm) {
-                lm = std::make_unique<LotModel>();
-                std::string err;
-                if (!gh::load_model(pack_for(info->folder), "cars/" + info->folder + "/" + info->folder + ".gltf", lm->model, err, draw.upscaled())) {
-                    SDL_Log("lot car: %s", err.c_str());
-                    continue;
-                }
-                lm->def_ok = gh::load_cardef(pack_for(info->folder), info->folder, lm->def, err);
-                if (lm->def_ok && settings.updated()) gh::light_dash(lm->model, lm->def);  // L5: dash lights at night
-                lm->gpu = r3d.upload(lm->model);
-            }
-            if (!lm->gpu) continue;
+            LotModel* lm = info ? lot_load(info->folder) : nullptr;
+            if (!lm) continue;
             LotCar lc;
-            lc.gpu = lm->gpu;
-            if (lm->def_ok) {
-                gh::Auto a(lm->def);
-                std::vector<gh::FittedPart> parts;
-                for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
-                a.set_fitted(parts);
-                lc.hidden = a.hidden_nodes();
-            }
+            lot_make(c, lm, lc);
             gh::Vec3 mc = lm->model.center();
-            lc.rest = lm->def_ok && settings.updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
             bool turned = false;
             if (!lot_slot_place(k, mc, lc.rest, lc.place, turned)) continue;
             lc.k = k;
@@ -4103,34 +4197,13 @@ int main(int argc, char** argv) {
                     lc.tints[gh::kFrameNode] = {fc[0], fc[1], fc[2], 1};
                 }
             }
-            lc.mn = lm->model.min;
-            lc.mx = lm->model.max;
-            if (lm->def_ok && settings.updated()) {  // lifted, lowered, big tires (stance.h)
-                auto sd = std::make_shared<gh::StanceDraw>();
-                gh::stance_draw(lm->model, lm->def, gh::stance_of(lm->def, c.parts), *sd);
-                if (sd->any) { lc.mx.y += sd->top_rise; lc.stance = sd; }
-            }
-            if (!paint_colors.empty()) {
-                const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
-                lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
-            }
-            lc.finish = c.finish;
-            if (c.paint2 >= 0 && !paint_colors.empty()) {
-                const auto& c2 = paint_colors[size_t(c.paint2 % int(paint_colors.size()))];
-                lc.paint2[0] = c2[0]; lc.paint2[1] = c2[1]; lc.paint2[2] = c2[2];
-            }
-            if (settings.updated() && (c.look.any() || (lm->def_ok && lm->def.interior_color >= 0)))
-                lc.looks = gh::build_part_looks(lm->model, lm->def_ok ? &lm->def : nullptr, c.look, {lc.paint[0], lc.paint[1], lc.paint[2]}, paint_colors);
-            lc.glow = settings.updated() ? c.look.glow : -1;
-            gh::PaintTex pt;
-            if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
-            if (settings.lot_updated() && gh::lot_dust(c.parked) > 0) pt.dust(lm->model, gh::lot_dust(c.parked), uint32_t(c.career_num * 131 + c.car_id));
-            lc.tex = r3d.upload_texture(pt.img);
-            if (settings.updated()) {  // its finish per panel (F3)
-                gh::FinishMap fm;
-                if (fm.load(paint_path(c) + ".finish.png") && !fm.img.rgba.empty()) lc.fin = r3d.upload_texture(fm.img);
-            }
+            LotPair lp;
+            const bool pair = lot_pair(c, lm->def_ok ? &lm->def : nullptr, lm->model.min, lm->model.max, lp);
+            if (pair) lc.place = lc.place * gh::translate({lp.shift, 0, 0});
+            const gh::Mat4 tow_place = lc.place;
+            const float tow_rest = lc.rest;
             lot_extra.push_back(std::move(lc));
+            if (pair) lot_add_towed(lp, tow_place, tow_rest, mc.z, k);
         }
     };
     auto lot_show = [&]() {  // loads the lot car on show (or empties the view)
@@ -4143,6 +4216,64 @@ int main(int argc, char** argv) {
         place_slot = int(lot_pos);
         show_owned(lot[lot_pos], false);
         lot_build_extra(lot);
+    };
+    // H1: the next lot car the car on show can hitch to (either way round), starting from hitch_next.
+    auto hitch_find = [&](gh::OwnedCar*& tow, gh::OwnedCar*& t, size_t& at) {
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated() || !car_gpu) return false;
+        auto lot = m->lot_cars();
+        if (lot_pos >= lot.size()) return false;
+        gh::OwnedCar* c = lot[lot_pos];
+        if (!gh::can_pull(car_def, &pack) && !gh::is_towable(car_def)) return false;
+        for (size_t i = 0; i < lot.size(); ++i) {
+            const size_t k = (hitch_next + i) % lot.size();
+            if (k == lot_pos) continue;
+            gh::OwnedCar* o = lot[k];
+            if (gh::towed_behind(*m, *o)) continue;
+            const gh::CarInfo* info = gh::find_car(car_infos, o->car_id);
+            LotModel* om = info ? lot_load(info->folder) : nullptr;
+            if (!om || !om->def_ok) continue;
+            if (gh::can_tow(car_def, om->def, &pack).ok) { tow = c; t = o; at = k; return true; }
+            if (gh::can_tow(om->def, car_def, &pack).ok) { tow = o; t = c; at = k; return true; }
+        }
+        return false;
+    };
+    // H1: Hitch Up shows on a car that has something in the lot to hitch to; Unhitch on a pair.
+    auto hitch_shown = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated() || lot_overview || !car_gpu) return false;
+        auto lot = m->lot_cars();
+        if (lot_pos >= lot.size()) return false;
+        if (gh::towed_behind(*m, *lot[lot_pos])) return true;
+        gh::OwnedCar *tow = nullptr, *t = nullptr;
+        size_t at = 0;
+        return hitch_find(tow, t, at);
+    };
+    auto hitch_click = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        auto lot = m->lot_cars();
+        if (lot_pos >= lot.size()) return;
+        gh::OwnedCar* c = lot[lot_pos];
+        if (gh::towed_behind(*m, *c)) {  // Unhitch: the trailer needs a space of its own
+            if (int(lot.size()) >= m->lot_size(settings.updated())) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "There's no free space to park it. Sell a car or buy more spaces first."));
+                return;
+            }
+            gh::unhitch(*m, *c);
+            save_mech_raw();
+            lot_show();
+            return;
+        }
+        gh::OwnedCar *tow = nullptr, *t = nullptr;
+        size_t at = 0;
+        if (!hitch_find(tow, t, at) || !gh::hitch(*m, *tow, *t)) return;
+        hitch_next = at + 1;
+        save_mech_raw();
+        auto now = m->lot_cars();
+        for (size_t j = 0; j < now.size(); ++j)
+            if (now[j] == tow) lot_pos = j;
+        lot_show();
     };
     // Enhanced JunkYard rows (V4 pick and pull, yardscene.h): every wreck drawn in its slot with only the parts it
     // still has, on cinder blocks; the camera walks the lane to the part on show, lit up gold.
@@ -8069,6 +8200,12 @@ int main(int argc, char** argv) {
             else lot_photo_wanted = true;  // run_shortcut comes later in the file
             return;
         }
+        if (ui.current_name() == "carlot" && in_rect(hitch_rect, p) && hitch_shown()) {
+            ui.mouse_up(-1, -1);
+            sounds.play(ui.click_sound());
+            hitch_click();
+            return;
+        }
         if (ui.current_name() == "carlot" && settings.updated() && in_rect(forsale_rect, p) && mech() && !lot_overview) {
             ui.mouse_up(-1, -1);
             auto lot = mech()->lot_cars();
@@ -10493,7 +10630,7 @@ int main(int argc, char** argv) {
                     auto footprint = [&](size_t k, gh::LotFootprint& f) {
                         if (k == lot_pos && car_gpu) { f = gh::lot_footprint(car.min, car.max, car_place); return true; }
                         for (const auto& lc : lot_extra)
-                            if (lc.k == k) { f = gh::lot_footprint(lc.mn, lc.mx, lc.place); return true; }
+                            if (lc.k == k && !lc.towed) { f = gh::lot_footprint(lc.mn, lc.mx, lc.place); return true; }
                         return false;
                     };
                     // the buyer: a deal waiting on a car in the lot
@@ -11825,6 +11962,17 @@ int main(int argc, char** argv) {
                                                    int(forsale_rect.w) - 6);
                 font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
                               forsale_rect.y + std::floor((forsale_rect.h - float(font_std.height())) / 2));
+            }
+            if (hitch_shown()) {  // H1: Hitch Up / Unhitch
+                const SDL_FRect r = hitch_rect;
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, r);
+                set_rgba(card_fill, 220);
+                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                fill_at(ren, draw, in);
+                const bool on = lot_pos < lot.size() && gh::towed_behind(*mech(), *lot[lot_pos]);
+                const std::string t = font_std.fit(on ? "Unhitch" : "Hitch Up", int(r.w) - 6);
+                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
             }
             if (settings.lot_updated() && !lot.empty()) {  // Lot List and Photo, beside For Sale
                 for (int b = 0; b < 2; ++b) {
