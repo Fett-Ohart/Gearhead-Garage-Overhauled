@@ -465,14 +465,9 @@ def main():
     have = [s for s in styles.ALL if os.path.isdir(os.path.join(a.pack, 'skins', s.id))]
     write_index(idx_path, have)
     sparkplug_pointer(a.pack)
-    # The Shop Manual's header, plate and screen line in each style (tools/make_manual_art.py), so that
-    # rebuilding the styles keeps them.
-    try:
-        sys.path.insert(0, os.path.dirname(HERE))
-        import make_manual_art
-        print(make_manual_art.skins(a.pack, make_manual_art.Font(src, 'standard.png', 8)))
-    except Exception as e:  # noqa: BLE001 (the styles are done; the Manual falls back to the classic art)
-        print('shop manual art skipped:', e)
+    # The Shop Manual's art in each style (skins/<id>/manual) is drawn by the later "shop manual" step of
+    # build_assets.py (tools/make_manual_art.py), not here, so a Manual change does not redo the styles' cache.
+    # Running this script on its own: run tools/make_manual_art.py <pack> after it.
     import make_kind_tabs  # vehicle types' own tab words in every style (data/kinds "tabs")
     print(make_kind_tabs.make(a.pack))
 
