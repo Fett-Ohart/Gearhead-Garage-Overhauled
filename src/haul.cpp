@@ -66,6 +66,7 @@ std::string trailer_type(const std::string& folder) {
 
 bool takes(const std::string& trailer, const std::string& load) {
     if (trailer.empty()) return false;
+    if (trailer == "any") return true;                         // the shipper's own trailer (no trailer of yours)
     if (trailer == load) return true;
     if (trailer == "reefer" && load == "van") return true;     // a reefer runs dry freight with the unit off
     if (trailer == "step" && load == "flatbed") return true;   // a step deck carries flatbed loads
@@ -211,6 +212,7 @@ bool start(Mechanic& m, const std::string& driver, int rig, int trailer, int loa
     Trip tr;
     tr.driver = driver; tr.rig = rig; tr.trailer = trailer; tr.load = *it;
     tr.left = d; tr.due = d + it->days;
+    if (trailer == 0) tr.load.pay = std::round(tr.load.pay * 0.8f / 25.0f) * 25.0f;  // the shipper's trailer: they keep a cut
     b.erase(it);
     t.push_back(tr);
     set_board(m, b);
@@ -310,6 +312,75 @@ void assign(Mechanic& m, const std::string& driver, int rig) {
         if (it.value() == driver) it = a.erase(it); else ++it;
     }
     if (rig > 0 && !driver.empty()) a[std::to_string(rig)] = driver;
+}
+
+std::vector<DriverAd> driver_ads(const Mechanic& m) {
+    std::vector<DriverAd> out;
+    const auto& s = cstate(m);
+    if (s.contains("ads") && s["ads"].is_array())
+        for (const auto& j : s["ads"]) out.push_back({Staff::from_json(j.value("who", nlohmann::json::object())), j.value("until", 0)});
+    return out;
+}
+void set_driver_ads(Mechanic& m, const std::vector<DriverAd>& a) {
+    auto arr = nlohmann::json::array();
+    for (const auto& x : a) arr.push_back({{"who", x.who.to_json()}, {"until", x.until}});
+    state(m)["ads"] = arr;
+}
+void weekly_driver_ads(Mechanic& m, int d, const Rng& rnd, const std::vector<std::pair<std::string, std::string>>& faces) {
+    auto ads = driver_ads(m);
+    ads.erase(std::remove_if(ads.begin(), ads.end(), [&](const DriverAd& a) { return a.until < d; }), ads.end());
+    std::vector<std::pair<std::string, std::string>> free;
+    for (const auto& f : faces) {
+        bool used = false;
+        for (const auto& s : m.staff) used |= s.person == f.first;
+        for (const auto& a : ads) used |= a.who.person == f.first;
+        if (!used) free.push_back(f);
+    }
+    const int n = std::min(int(free.size()), pick(rnd, 3));  // 0-2 replies (sometimes nobody)
+    for (int k = 0; k < n; ++k) {
+        const size_t i = size_t(pick(rnd, int(free.size())));
+        Staff s;
+        std::vector<Staff> all = m.staff;
+        for (const auto& a : ads) all.push_back(a.who);
+        s.id = staff::next_id(all, StaffRole::driver);
+        s.role = StaffRole::driver;
+        s.person = free[i].first;
+        s.name = free[i].second;
+        const float r = rnd();
+        s.nature = r < 0.3f ? StaffNature::ambitious : r < 0.85f ? StaffNature::steady : StaffNature::lifer;
+        s.skill = 0.25f + 0.65f * rnd();
+        s.honesty = rnd() < 0.15f ? 0.2f + 0.25f * rnd() : 0.6f + 0.4f * rnd();
+        s.loyalty = 0.3f;
+        s.rank = s.skill > 0.75f ? 2 : s.skill > 0.5f ? 1 : 0;
+        const bool greedy = rnd() < 0.2f;  // P2: the only reply asks far too much
+        s.base_pay = std::round((kFairBase + 50.0f * float(s.rank)) * (greedy ? 1.8f : 1.0f) / 10.0f) * 10.0f;
+        s.share = greedy ? 0.4f : kFairShare;
+        ads.push_back({s, d + 10});
+        free.erase(free.begin() + long(i));
+    }
+    set_driver_ads(m, ads);
+}
+bool hire_driver(Mechanic& m, size_t k, int d) {
+    auto ads = driver_ads(m);
+    if (k >= ads.size()) return false;
+    Staff s = ads[k].who;
+    s.hired_day = d;
+    m.staff.push_back(s);
+    ads.erase(ads.begin() + long(k));
+    set_driver_ads(m, ads);
+    return true;
+}
+void fire_driver(Mechanic& m, const std::string& id) {
+    auto t = trips(m);
+    t.erase(std::remove_if(t.begin(), t.end(), [&](const Trip& x) { return x.driver == id; }), t.end());
+    set_trips(m, t);
+    assign(m, id, 0);
+    m.staff.erase(std::remove_if(m.staff.begin(), m.staff.end(), [&](const Staff& s) { return s.id == id; }), m.staff.end());
+}
+std::vector<Staff*> drivers(Mechanic& m) {
+    std::vector<Staff*> out;
+    for (auto& s : m.staff) if (s.role == StaffRole::driver) out.push_back(&s);
+    return out;
 }
 
 }  // namespace gh::haul

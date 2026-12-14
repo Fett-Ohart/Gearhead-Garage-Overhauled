@@ -238,6 +238,16 @@
    }
   },
   {
+   "id": "diagnose",
+   "setup": "mechanic",
+   "clicks": "10,10;wait:500;160,172;wait:2500;580,205;wait:2000",
+   "frames": 500,
+   "env": {
+    "GH_JOB_CAR": "Mustang",
+    "GH_DIAG": "1"
+    }
+   },
+   {
    "id": "job_trade",
    "setup": "mechanic",
    "clicks": "10,10;wait:500;160,172;wait:2500;580,205;wait:1500;key:Return;wait:4000;key:Return;wait:2000",
@@ -564,6 +574,16 @@
     464,
     288
    ]
+  },
+  {
+   "id": "car_show",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1500;key:Return;wait:800;key:Return;wait:800;key:Return;wait:4200",
+   "frames": 1000,
+   "env": {
+    "GH_CAR_SHOW": "1",
+    "GH_SHOW_HOLD": "1"
+   }
   }
  ]
 }

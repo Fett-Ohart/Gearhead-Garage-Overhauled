@@ -75,6 +75,9 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"garage_sale_green", "Garage Sale Green", {96 / 256.0f, 140 / 256.0f, 40 / 256.0f}, "trade"},
         {"trading_post_tan", "Trading Post Tan", {184 / 256.0f, 150 / 256.0f, 104 / 256.0f}, "trade"},
         {"handshake_maroon", "Handshake Maroon", {104 / 256.0f, 22 / 256.0f, 40 / 256.0f}, "trade"},
+        // Diagnose jobs (gap check N5): rare rewards for a hard diagnosis (diagnose.h hard_reward)
+        {"stethoscope_silver", "Stethoscope Silver", {140 / 256.0f, 165 / 256.0f, 190 / 256.0f}, "diag:hard"},
+        {"check_engine_amber", "Check Engine Amber", {255 / 256.0f, 176 / 256.0f, 0 / 256.0f}, "diag:hard"},
     };
     return list;
 }
