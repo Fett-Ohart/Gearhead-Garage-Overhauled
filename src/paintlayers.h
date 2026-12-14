@@ -2,7 +2,7 @@
 // so Original and old saves are untouched), and beside it the work since a starting picture (the base) is kept as
 // a list of steps: sprays, whole-part fills, Roof / Lower / tank presets, resprays, styles and stickers. Every step
 // can be played again exactly, so a step can be undone, peeled off from the middle of the list, or given another
-// colour, and the picture is made again from the base. Anything not kept as a step (a car arriving weathered, an
+// color, and the picture is made again from the base. Anything not kept as a step (a car arriving weathered, an
 // old save) simply becomes the base. Past kMaxSteps the oldest step is pressed into the base.
 #pragma once
 
@@ -25,10 +25,10 @@ struct CarDef;
 struct PaintStep {
     enum class Kind { spray, parts, band, tank, weather, fill, style, stamp };
     Kind kind = Kind::spray;
-    Rgb c1{1, 1, 1}, c2{1, 1, 1}, c3{0, 0, 0};    // c1 the colour (style: car, stripe and outline colours)
+    Rgb c1{1, 1, 1}, c2{1, 1, 1}, c3{0, 0, 0};    // c1 the color (style: car, stripe and outline colors)
     std::vector<std::array<float, 3>> dabs;       // spray: u, v, radius in 256-texel units
     std::vector<std::string> nodes;               // parts: the painted nodes filled
-    std::vector<Rgb> node_colors;                 // parts: each node's own colour (donor panels), else all c1
+    std::vector<Rgb> node_colors;                 // parts: each node's own color (donor panels), else all c1
     float a = 0, b = 0;                           // band: heights; weather: amount
     int i = 0;                                    // style: PaintTex::Style; tank: TankStyle; stamp: decal id
     uint32_t seed = 0;                            // weather
@@ -40,7 +40,7 @@ struct PaintStep {
     std::string mask_node;                        // stamp: kept on this panel (bikes)
     std::vector<std::string> taped;               // masking tape at the time
     int finish = -2;                              // spray / parts: the finish laid on that spot (F3): -2 none, -1 the car's own, 0..13
-    // The colour the Layers list shows and a new colour replaces: a style's stripe colour, else c1.
+    // The color the Layers list shows and a new color replaces: a style's stripe color, else c1.
     const Rgb& key_color() const { return kind == Kind::style ? c2 : c1; }
     bool recolorable() const { return kind != Kind::weather && (kind != Kind::stamp || tinted); }
     std::string label() const;                    // as the Layers list shows it ("Spray, Royal Blue")
@@ -67,7 +67,7 @@ public:
     void clear() { base = {}; base_fin = {}; steps.clear(); }
     // A new step, already painted on the picture; past kMaxSteps the oldest goes into the base.
     void push(const PaintStep& s, const PaintReplay& r);
-    // Adds spray dabs to the last step (one held stroke), if it is a spray of the same colour.
+    // Adds spray dabs to the last step (one held stroke), if it is a spray of the same color.
     bool extend(const std::array<float, 3>& dab, const Rgb& c);
     // Make the picture again: the base, then every step.
     void replay(PaintTex& t, const PaintReplay& r) const;

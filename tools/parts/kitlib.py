@@ -134,7 +134,7 @@ def box(lo, hi):
 
 
 def obox(center, size, R, r=1.0):
-    """Rounded box of the given size centred on center, turned by matrix R."""
+    """Rounded box of the given size centered on center, turned by matrix R."""
     s = np.asarray(size, float) / 2
     return xf(rbox(-s, s, r), R, center)
 
@@ -275,6 +275,7 @@ class Kit:
         self.textures = []     # file names
         self.parts = []
         self.patches = {}
+        self.interior = []     # meshes on the Workshop's INTERIOR tab (parts.json "interior"; kit or the car's own)
 
     def material(self, name, rgb, tex=None, rubber=False, paint=False, env=False):
         """env: texture looked up by the surface normal (sky above, horizon, ground below): reads as chrome."""
@@ -376,6 +377,8 @@ class Kit:
         json.dump(g, open(os.path.join(self.dir, 'parts.gltf'), 'w'), indent=0)
         doc = {'car': self.car, 'about': 'Enhanced parts kit, made by tools/parts/make_kit.py; merged by load_cardef while Enhanced is on',
                'parts': self.records(), 'patch': list(self.patches.values())}
+        if self.interior:
+            doc['interior'] = list(dict.fromkeys(self.interior))
         json.dump(doc, open(os.path.join(self.dir, 'parts.json'), 'w'), indent=1)
         return tri_count
 
@@ -383,7 +386,7 @@ class Kit:
 def sweep(profile, path, up=(0, 1, 0), per=1, caps=True, smooth=False):
     """Sweep a closed 2D profile [(n, u), ...] (counter-clockwise seen with the path coming at you) along a path.
     Local axes at each path point: u = `up` made square to the path, n = u x tangent (the outward side for a
-    path running towards -z on the car's front, towards +z at the back)."""
+    path running toward -z on the car's front, toward +z at the back)."""
     C = catmull(path, per) if smooth else np.asarray(path, float)
     T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
     Pr = np.asarray(profile, float)

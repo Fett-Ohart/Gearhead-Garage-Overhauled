@@ -8,22 +8,22 @@ without this folder plays the same. A car.json `"kind"` names a type; one the ga
 | --- | --- |
 | id | the name car.json and model files use (letters, digits, _) |
 | label, noun | shown in lists; customers' words ("the whole bike") |
-| base | `car` or `bike`: the built-in behaviour it borrows (bike stand, frame tints, bike badges, bike ready parts) |
+| base | `car` or `bike`: the built-in behavior it borrows (bike stand, frame tints, bike badges, bike ready parts) |
 | lean | radians a parked one leans (bikes: kickstand); 0 stands level |
-| labour | job fee multiplier by skill level 0-4 |
+| labor | job fee multiplier by skill level 0-4 |
 | share | part of random jobs and auctions when any are installed (cars get what is left) |
 | id_first, id_last | ids shipped vehicles of this type use (player-made ones are 1000+) |
 | parts, bolts | a typical one, for MAKE CAR's job-length report |
-| tyres | tyre and wheel family: wheel parts fit only types of the same family |
+| tires | tire and wheel family: wheel parts fit only types of the same family |
 | prices | `car` or `bike`: which price and bolt suggestions new parts get |
 | size | small, normal, large, xlarge: camera distance, lot spacing, workshop bay |
-| length | a typical one's length in game units (64 to the metre): blueprints and the size ghost |
+| length | a typical one's length in game units (64 to the meter): blueprints and the size ghost |
 | engines | engine sound types offered in the Model Creator (empty: all) |
 | starter | a model file in this folder that New starts from (empty: the built-in car or bike) |
 | decal_spots | words a mesh name must hold for decals to go on it, any case (empty: anywhere); a made vehicle's own marked pieces (car.json `decal_spots`) win |
 | engine | false: no engine (a trailer): the Model Creator's check doesn't ask for an engine block or starter |
 | hitch | true: one must have a hitch marked (a trailer's coupler), and the check says so |
-| interior | true: a living area (campers, RVs): pieces marked Inside show on the Workshop's INTERIOR tab (car.json "interior") |
+| interior | true: pieces marked Inside show on the Workshop's INTERIOR tab (car.json "interior"): campers and RVs (living area), cars and semis (dash, seats, carpet, trim) |
 | sets | shipped sets inside the type: `{"id", "share", "id_first", "id_last"}`. Vehicles whose cars/index.json row has that `"set"` take `share` of this type's random jobs, auctions and reward cars when installed; vehicles in no set get the rest |
 
 `car` has one set, `2000s`: the 79 shipped 2002-2010 cars (81 with the Crown Victoria's Sedan / Police / Taxi trims, ids
@@ -33,5 +33,5 @@ bikes (0.25 of all) that is 45% 2000s cars, 30% other cars, 25% bikes. Sets are 
 `trailer` (share 0: no random jobs or auctions until its own vehicles ship) starts from a built-in flatbed with a
 coupler marked as its hitch.
 
-`rig` (semi tractors, ids 750-799, xlarge, truck tyres), `camper` (ids 800-849, no engine, hitch, interior: the Workshop tests the lights in
+`rig` (semi tractors, ids 750-799, xlarge, truck tires), `camper` (ids 800-849, no engine, hitch, interior: the Workshop tests the lights in
 Start Engine's place) and `rv` (motorhomes, ids 850-899, large, interior) are the Big Rigs and Road Trip types; share 0 until their vehicles ship.

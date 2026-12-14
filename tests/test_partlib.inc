@@ -556,7 +556,7 @@ TEST(partlib_model_creator_tire_maker) {
     CHECK(gh::list_library(none, &cp).size() == 4);
     if (!have_pack) return;
     CHECK(fl->needs == lib_find(mc.tire_templates, "front_left_tyre_whitewall")->needs);
-    CHECK(fl->blocked_by == std::vector<std::string>{"Front Left Whitewall Tyre"});
+    CHECK(fl->blocked_by == std::vector<std::string>{"Front Left Whitewall Tire"});
     // fitted to the Mustang: a tire to the game (sizes, its stripe), at the front left wheel
     gh::CarDef merged;
     gh::VehicleMounts mu;

@@ -59,7 +59,7 @@ struct LibPart {
     // scale "axles": the front half sits on the front axle, the back half on the rear, each side on its side, all
     // scaled by the wheel size (spot height); "pairs": the left half on the left end of the spot, the right on the
     // right, scaled by the spot's length and height. Pieces must not cross the middle. "wheel": the size of the
-    // vehicle's own wheels (made for a 49-unit wheel) standing on the bottom of the spot; "spare": the same, centred
+    // vehicle's own wheels (made for a 49-unit wheel) standing on the bottom of the spot; "spare": the same, centered
     // on the spot (a spare carrier). "" = uniform / fit.
     std::string anchor;
     int id_hint = -1;                    // id to use when free (universal accessories keep 180-189 / 1080-1089)
@@ -149,13 +149,13 @@ std::vector<std::string> role_words(const std::string& name);
 // fewest others (stock before aftermarket). "A|B": the first alternative found. -1 if none.
 int find_role(const CarDef& def, const std::string& role, int skip_id = -1);
 // A free id for a new part on this vehicle: hint when free and fitting, else the region's kit range (engine 60-99,
-// body 160-199, running gear 1060-1099, then 1100-1139, the tyres and rims range); 180-189 / 1080-1089 only for
+// body 160-199, running gear 1060-1099, then 1100-1139, the tires and rims range); 180-189 / 1080-1089 only for
 // universal accessories. A hint in 1200-1299 (the class accessories' range, any tab) is kept when free, else the
 // next free id there. -1 if full.
 int alloc_kit_id(const CarDef& def, int region, bool universal, int hint = -1);
 uint32_t free_mutex_bit(const CarDef& def);  // 0 if all 32 are used
-bool fits_kind(Fits f, const std::string& kind);  // by the type's built-in behaviour (an ATV takes car parts)
-// The whole check: the part's own kinds list, else fits, and tyres/wheels only on types of their family. why: the reason.
+bool fits_kind(Fits f, const std::string& kind);  // by the type's built-in behavior (an ATV takes car parts)
+// The whole check: the part's own kinds list, else fits, and tires/wheels only on types of their family. why: the reason.
 bool part_fits_kind(const LibPart& p, const std::string& kind, std::string* why = nullptr);
 bool wheel_part(const LibPart& p);
 
@@ -175,6 +175,9 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def, cons
                    const std::vector<LibPart>* lib = nullptr);
 // Every class accessory (a library part with classes) that suits the vehicle, fitted one after another into def
 // (each sees the ones before: ids, slot bits). Returns the fitted parts and the reasons the others were left off.
+// A class accessory spot inside the cab (racing seats, cage, gauges, shifter, steering wheel, CB, dash cam): those
+// accessories go on the INTERIOR tab.
+bool inside_spot(const std::string& spot);
 struct ClassFit { std::vector<FitResult> fitted; std::vector<std::pair<std::string, std::string>> skipped; };
 ClassFit fit_class_accessories(const AssetPack& lib_pack, const std::vector<LibPart>& lib, const CarDef& def,
                                const VehicleMounts& mounts);

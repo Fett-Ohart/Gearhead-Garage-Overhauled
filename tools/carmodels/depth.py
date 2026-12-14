@@ -1,15 +1,15 @@
 """Contrast and depth on every code-made car (12.33, car pass v7), through finish_car (kit.py) before the nose details
-are raked (parts.rake_face) and dressed (dress.py). Beside the remodelled ("Enhanced") official cars the new cars read
+are raked (parts.rake_face) and dressed (dress.py). Beside the remodeled ("Enhanced") official cars the new cars read
 as one smooth piece of paint with flat stickers for lamps and grilles; the official cars are built of separate pieces
-that stand in and out of the body. So, true to the 2002-2010 cars (mostly body-colour bumpers):
+that stand in and out of the body. So, true to the 2002-2010 cars (mostly body-color bumpers):
 
 - lamps: each lamp lens (a nose / tail band, nose_piece) sits in a housing: a dark rim standing proud round it, so the
   lens lies at the bottom of a shallow recess; headlamps get chrome reflector rings round their bowls (where the
   lamp picture, art.headlamp, draws them), tail lamps dark dividers between their sections (art.taillamp)
 - grilles: a surround (chrome or black, as the make had it) standing proud of the grille, and the make's bars in 3D
   in front of the mesh, where the picture (art.grille) draws them; lower grilles get a black rim
-- bumpers: a black lower valance along the bottom of a body-colour bumper (the air dam / lower fascia the real
-  cars have in black or dark grey); at the back on SUVs, vans, wagons and hatchbacks (the scuff strip)
+- bumpers: a black lower valance along the bottom of a body-color bumper (the air dam / lower fascia the real
+  cars have in black or dark gray); at the back on SUVs, vans, wagons and hatchbacks (the scuff strip)
 Every piece goes on the part of the piece it dresses (part and bolt counts stay), each car's own pieces win (a car
 that drew its own surround, bars or valance keeps them), and the TRIM table below says where a car differs.
 All in the car's own +x-forward space, before scale_model.
@@ -45,8 +45,8 @@ TRIM = {
     # lean: no reflector rings (the car was already near 60,000 triangles before v7)
     "2009 Honda Pilot": dict(lean=True),
 }
-# Side trim, true to each car (12.33): the window belt moulding ("chrome" / "black"), a body-side moulding on the
-# doors ("black" rubbing strip, "body" body-colour moulding, "chrome" black with a chrome line, None: smooth doors,
+# Side trim, true to each car (12.33): the window belt molding ("chrome" / "black"), a body-side molding on the
+# doors ("black" rubbing strip, "body" body-color molding, "chrome" black with a chrome line, None: smooth doors,
 # as most 2002-2010 cars) and dark lower cladding along the bottom of the doors (SUVs that had it). Default: black
 # belt, no strip, no cladding. A car that builds its own Side Molding / Cladding keeps it (no strip / cladding here).
 SIDE = {

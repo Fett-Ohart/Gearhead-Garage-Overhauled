@@ -10,7 +10,7 @@
 //   gh_remodel car <assets> <model.json> <custom root>     MAKE CAR for a new model (one car per trim) into
 //                                                          <custom root>/cars/, with the job-length check; GH_TRIS=1
 //                                                          also lists the triangles of each part; the model's
-//                                                          "library" parts (tyres and rims) are fitted to each car
+//                                                          "library" parts (tires and rims) are fitted to each car
 // The custom root is <userdata>/custom. Model files can be opened and changed in the Model Creator as usual.
 #include <cstdio>
 #include <cstdlib>
@@ -73,6 +73,13 @@ int fit_accessories(const gh::AssetPack& pack, const std::string& root, std::vec
                     if (std::find(it->remove_dep.begin(), it->remove_dep.end(), d) == it->remove_dep.end()) it->remove_dep.push_back(d);
             }
             gh::overlay_put(o, fr.part, fr.meshes, official);
+            // inside accessories (seats, cage, gauges, shifter, steering wheel, CB, dash cam) go on the INTERIOR tab
+            // of a vehicle that has one
+            const gh::LibPart* lp = nullptr;
+            for (const auto& l : lib) if (l.id_hint == fr.part.id || l.name == fr.part.name) lp = &l;
+            if (!def.interior.empty() && lp && gh::inside_spot(lp->spot) &&
+                std::find(o.doc.interior.begin(), o.doc.interior.end(), fr.part.mesh) == o.doc.interior.end())
+                o.doc.interior.push_back(fr.part.mesh);
             ids += " " + std::to_string(fr.part.id);
         }
         if (o.doc.about.empty() || o.doc.about.find("class accessories") == std::string::npos)
@@ -130,6 +137,25 @@ int main(int argc, char** argv) {
     gh::load_kind_profiles(pack);  // the pack's vehicle types (data/kinds), so a camper or a semi keeps its "kind"
     std::string err;
     gh::ModelDoc doc;
+    if (mode == "ready") {  // gh_remodel ready <assets> <model.json> <out.json>: adds the ready parts named in GH_READY (a;b;c)
+        std::ifstream in(argv[3]);
+        nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+        if (j.is_discarded() || !gh::model_from_json(j, doc, err)) { std::fprintf(stderr, "%s: %s\n", argv[3], err.c_str()); return 1; }
+        gh::ModelCreator mc;
+        mc.reset(doc);
+        std::string names = std::getenv("GH_READY") ? std::getenv("GH_READY") : "";
+        for (size_t a = 0; a <= names.size();) {
+            size_t b = names.find(';', a);
+            if (b == std::string::npos) b = names.size();
+            const std::string n = names.substr(a, b - a);
+            if (n == "@interior") std::printf("standard interior: %d parts (%s)\n", mc.add_standard_interior(), mc.status.c_str());
+            for (int i : gh::ready_parts_for(mc.doc.kind))
+                if (gh::ready_parts()[size_t(i)].name == n) mc.add_ready(i);
+            a = b + 1;
+        }
+        std::ofstream(argv[4]) << gh::model_to_json(mc.doc).dump();
+        return 0;
+    }
     if (mode == "starter") {
         doc = gh::starter_bike(std::atoi(argv[3]));
         std::ofstream(argv[4]) << gh::model_to_json(doc).dump();

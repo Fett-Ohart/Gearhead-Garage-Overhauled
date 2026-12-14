@@ -4,7 +4,7 @@ textures). build_assets copies data/parts into the pack (parts/cars/<car>/); the
 Usage: python3 -I tools/parts/make_kit.py <assets/out> <car folder> [out dir]
   needs numpy + Pillow; the car's spec is tools/parts/spec_<car>.py (build(kit, ctx)).
 After the spec, official LIBRARY parts are fitted into the kit by the library fitting (fitlib.py, like the game's
-fit_part): the tyres and rims of wheels.py on every kit car, or the spec's own LIBRARY list of library ids. They use
+fit_part): the tires and rims of wheels.py on every kit car, or the spec's own LIBRARY list of library ids. They use
 the car's mount spots (mounts.json, from make_library.py), so run make_wheels.py first.
 Checks (printed, non-zero exit on failure): every part touches what it is mounted on, every bolt sits on its
 part, ids in the kit ranges and not used by the car, prices and bolt totals against the official cars."""
@@ -17,6 +17,7 @@ from carmesh import CarMesh, nearest_dist, uv_from      # noqa: E402
 from kitlib import Kit                                  # noqa: E402
 import kitlib, textures                                 # noqa: E402
 import fitlib, wheels                                   # noqa: E402
+import interior                                         # noqa: E402
 
 TOUCH = 0.8    # a part counts as touching its mount within this distance (units; 64 = 1 m)
 BOLT = 1.8     # a bolt must sit this close to its part's surface
@@ -111,7 +112,7 @@ def check(kit, ctx):
         if T is None:
             print('  no mesh', p['mesh']); ok = False; continue
         msg = []
-        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140):
+        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200):
             msg.append('BAD ID'); ok = False
         V = T.reshape(-1, 3)
         if len(V) > 4000: V = V[np.random.default_rng(1).choice(len(V), 4000, replace=False)]
@@ -165,7 +166,9 @@ def main():
     mod.build(kit, ctx)
     lib_ids = getattr(mod, 'LIBRARY', None)
     fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
+    interior.add(kit, ctx, getattr(mod, 'CABIN', None))   # the INTERIOR tab parts (interior.py)
     tris = kit.write()
+    interior.prune(out)
     good = check(kit, ctx)
     print(f'{car}: {len(kit.parts)} parts, {tris} triangles, written to {out}')
     sys.exit(0 if good else 1)

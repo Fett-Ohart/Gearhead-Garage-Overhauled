@@ -18,8 +18,8 @@
    "key": "manual"
   },
   "car_editor": {
-   "name": "Car Editor",
-   "line": "Open, change and make cars and bikes."
+   "name": "Editors",
+   "line": "Open, change and make vehicles and parts."
   }
  },
  "credits": {
@@ -58,7 +58,7 @@
   },
   "show_condition": {
    "name": "Show Condition",
-   "line": "Colours every part by how worn it is.",
+   "line": "Colors every part by how worn it is.",
    "key": "condition"
   },
   "put_car_in_lot": {
@@ -244,9 +244,17 @@
    "name": "Back",
    "line": "Back to the sign-in screen."
   },
-  "editor_modeler": {
+  "mode_editor": {
+   "name": "Car Editor",
+   "line": "Open and change any vehicle."
+  },
+  "mode_modeler": {
    "name": "Model Creator",
-   "line": "Make the 3D model."
+   "line": "Build the 3D model; the vehicle carries across."
+  },
+  "mode_part": {
+   "name": "Make A Part",
+   "line": "Make a part for your parts library."
   }
  },
  "modeler": {
@@ -274,7 +282,15 @@
    "name": "Back",
    "line": "Back to the Car Editor."
   },
-  "model_partmode": {
+  "mode_editor": {
+   "name": "Car Editor",
+   "line": "Open and change any vehicle."
+  },
+  "mode_modeler": {
+   "name": "Model Creator",
+   "line": "Build the 3D model; the vehicle carries across."
+  },
+  "mode_part": {
    "name": "Make A Part",
    "line": "Make a part for your parts library."
   }

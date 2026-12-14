@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "front_left_tyre_slick",
- "name": "Front Left Drag Slick Tyre",
+ "name": "Front Left Drag Slick Tire",
  "tab": "running_gear",
  "price": [
   19,
@@ -27,7 +27,7 @@
  "off_first": [],
  "swaps": [],
  "blocked_by": [
-  "Front Left Whitewall Tyre"
+  "Front Left Whitewall Tire"
  ],
  "covers": [
   "Front Left Steel Hubcap Rim",

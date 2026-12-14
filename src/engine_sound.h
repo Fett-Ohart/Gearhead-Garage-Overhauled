@@ -39,4 +39,8 @@ float engine_start_pitch(float condition, unsigned rnd);
 std::string engine_start_sound(const AssetPack& pack, const std::string& type, EngineStart r, float condition,
                                unsigned rnd);
 
+// Enhanced dyno: a full-throttle pull on the rollers for the type's group (hd/sound/engine/<group>_dyno_*.wav,
+// tools/sound/make_dyno_pulls.py), "" if the pack has none.
+std::string engine_dyno_sound(const AssetPack& pack, const std::string& type, unsigned rnd);
+
 }  // namespace gh

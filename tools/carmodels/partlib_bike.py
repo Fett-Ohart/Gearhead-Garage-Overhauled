@@ -30,7 +30,7 @@ def unit(v):
 
 
 def mat_of(p):
-    """The stand-in's look: chrome-ish greys wear the chrome picture, the rest keep colour and finish."""
+    """The stand-in's look: chrome-ish grays wear the chrome picture, the rest keep color and finish."""
     c = tuple(p["color"])
     if max(c) - min(c) < 0.05 and min(c) >= 0.64:
         return CHROME

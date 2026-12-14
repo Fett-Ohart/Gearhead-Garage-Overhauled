@@ -1,7 +1,7 @@
 """Remodel of an official car (option C) on a Model Creator remodel file. Generic rules plus per-car extras (CONFIG).
 In:  model file from `gh_remodel export` (one 'Original' mesh piece per draw part, car space = piece mesh + pos)
-Out: the same model with the outer panels rebuilt dense and sculpted, round tyres and rims, and Model Creator
-     detail 2 on the rest. Node names, parts, colours, paint flags, pivots and spin axes are untouched, so
+Out: the same model with the outer panels rebuilt dense and sculpted, round tires and rims, and Model Creator
+     detail 2 on the rest. Node names, parts, colors, paint flags, pivots and spin axes are untouched, so
      write_remodel keeps every part, rule and bolt.
 Usage: python3 -I remodel_car.py <in.json> <out.json> [car folder]"""
 import json, math, sys
@@ -143,23 +143,23 @@ def ext(p):
 def round_xy(e, tol=0.12): return abs(e[0] - e[1]) <= tol * max(e[0], e[1])
 
 def tyre_and_rim(ps):
-    """The node's dark plain tyre and its flat textured rim face, when they can be rebuilt round."""
-    tyres = [p for p in ps if p.get('texture', -1) < 0 and max(p['color']) < 0.45 and round_xy(ext(p))]
-    if not tyres: return None, None
-    tyre = max(tyres, key=lambda p: ext(p)[0])
-    te = ext(tyre)
-    # a textured piece as big as the tyre: its lettered sidewalls (flat faces both sides); the dark piece is the tread
-    big = [p for p in ps if p is not tyre and p.get('texture', -1) >= 0 and abs(ext(p)[0] - te[0]) < 0.1 * te[0]]
+    """The node's dark plain tire and its flat textured rim face, when they can be rebuilt round."""
+    tires = [p for p in ps if p.get('texture', -1) < 0 and max(p['color']) < 0.45 and round_xy(ext(p))]
+    if not tires: return None, None
+    tire = max(tires, key=lambda p: ext(p)[0])
+    te = ext(tire)
+    # a textured piece as big as the tire: its lettered sidewalls (flat faces both sides); the dark piece is the tread
+    big = [p for p in ps if p is not tire and p.get('texture', -1) >= 0 and abs(ext(p)[0] - te[0]) < 0.1 * te[0]]
     if big:
         P3 = world(big[0]).reshape(-1, 3, 3); fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
         flat = np.abs(fn[:, 2]).sum() / (np.linalg.norm(fn, axis=1).sum() + 1e-9)
-        if flat > 0.85: return tyre, ('walls', big[0])   # lettered sidewalls (flat faces both sides)
+        if flat > 0.85: return tire, ('walls', big[0])   # lettered sidewalls (flat faces both sides)
         return None, None                                 # a textured tread: left as it is
-    rims = [p for p in ps if p is not tyre and p.get('texture', -1) >= 0 and round_xy(ext(p)) and ext(p)[2] < 0.45 * ext(p)[0]]
-    return tyre, (max(rims, key=lambda p: ext(p)[0]) if rims else None)
+    rims = [p for p in ps if p is not tire and p.get('texture', -1) >= 0 and round_xy(ext(p)) and ext(p)[2] < 0.45 * ext(p)[0]]
+    return tire, (max(rims, key=lambda p: ext(p)[0]) if rims else None)
 
 def main_wheels():
-    """Centre and radius of the four wheels the car normally stands on."""
+    """Center and radius of the four wheels the car normally stands on."""
     out = []
     for n, ps in WHEEL_NODES.items():
         if all(p.get('spare') for p in ps): continue
@@ -177,7 +177,7 @@ def build_tyre(p, rim):
     else:
         r_in = R * 0.55
     z0, z1 = lo[2], hi[2]; w = z1 - z0; sh = min(4.0, w * 0.25)
-    # cross-section (radius, z) going round the tyre: inner bead -> sidewall -> rounded shoulder -> tread -> back
+    # cross-section (radius, z) going round the tire: inner bead -> sidewall -> rounded shoulder -> tread -> back
     prof = [(r_in, z0 + 1.0)]
     for k in range(5):  # shoulder 1
         a = k / 4 * math.pi / 2
@@ -198,7 +198,7 @@ def build_tyre(p, rim):
             a, b, cc, d = i * m + k, j * m + k, j * m + k + 1, i * m + k + 1
             F += [[a, b, cc], [a, cc, d]]
     V = np.array(V); F = np.array(F)
-    # facing out: the tyre's outward normals should point away from the axle
+    # facing out: the tire's outward normals should point away from the axle
     test = vnormals(V, F)[m * 0 + 6]; radial = V[6] - np.array([c[0], c[1], V[6][2]])
     if test @ radial < 0: F = F[:, ::-1]
     UV = np.zeros((len(V), 2))
@@ -239,7 +239,7 @@ def build_rim(p, tyre_p, split=False):
         p['mesh'] = {k: sum((m[k] for m in out), []) for k in ('pos', 'normal', 'uv')}
         return
     P = world(p); U = uvs(p)
-    tyre = world(tyre_p); c2 = (tyre.min(0) + tyre.max(0)) / 2
+    tire = world(tyre_p); c2 = (tire.min(0) + tire.max(0)) / 2
     # UV is a flat projection of the face: fit u, v = A [x, y, 1]
     X = np.c_[P[:, 0], P[:, 1], np.ones(len(P))]
     A, *_ = np.linalg.lstsq(X, U, rcond=None)
@@ -249,7 +249,7 @@ def build_rim(p, tyre_p, split=False):
     for ri, zi in zip(np.round(r, 1), P[:, 2]): rings.setdefault(ri, []).append(zi)
     rs = sorted(rings)
     prof = [(ri, float(np.median(rings[ri]))) for ri in rs]
-    if prof[0][0] > 0.05: prof.insert(0, (0.0, prof[0][1]))   # a flat face with no centre point: close it
+    if prof[0][0] > 0.05: prof.insert(0, (0.0, prof[0][1]))   # a flat face with no center point: close it
     SEG = 48; V = []; F = []
     for i in range(SEG):
         a = 2 * math.pi * i / SEG
@@ -274,13 +274,13 @@ for p in pieces:
     if p.get('paint') and not p.get('spare') and not p.get('hidden') and p.get('node', '').startswith('$') and p.get('mesh'):
         GROUPS.setdefault(p['node'], []).append(p['name'])
 GROUPS = {k: v for k, v in GROUPS.items() if sum(len(byname[n]['mesh']['pos']) // 9 for n in v) >= 2}
-remodelled = set(n for g in GROUPS.values() for n in g)
+remodeled = set(n for g in GROUPS.values() for n in g)
 
 # outline points shared with pieces we don't remodel stay pinned (their displacement fades to 0 near them)
-other_pts = np.concatenate([world(p) for p in pieces if p['name'] not in remodelled and not p.get('spare')
+other_pts = np.concatenate([world(p) for p in pieces if p['name'] not in remodeled and not p.get('spare')
                             and p['name'] not in ('model',)])
 
-_tris = np.concatenate([world(p).reshape(-1, 3, 3) for p in pieces if p['name'] not in remodelled and not p.get('spare') and p['name'] != 'model'])
+_tris = np.concatenate([world(p).reshape(-1, 3, 3) for p in pieces if p['name'] not in remodeled and not p.get('spare') and p['name'] != 'model'])
 OTHER_SEG = (np.concatenate([_tris[:, 0], _tris[:, 1], _tris[:, 2]]), np.concatenate([_tris[:, 1], _tris[:, 2], _tris[:, 0]]))
 def touching(O):
     d = np.full(len(O), 1e9)
@@ -295,7 +295,7 @@ def touching(O):
 def pinned_weight(V, outline_ids):
     if not len(outline_ids): return np.ones(len(V))
     O = V[outline_ids]
-    # outline points lying on an edge of a non-remodelled piece
+    # outline points lying on an edge of a non-remodeled piece
     d = np.full(len(O), 1e9)
     A, Bv = OTHER_SEG
     for k in range(0, len(A), 3000):
@@ -360,7 +360,7 @@ def sculpt(group, V, N, edge_dist=None):
         up += -0.8 * gauss(x - front_lo, 4.5)
         if CFG.get('louvers'):
             up += 0.45 * gauss(z - ZC, 2.5) * smoothstep(xmin, xmin + 10, x)
-            for sgn in (-1, 1):   # twin louver pods by the windscreen, 4 slats each
+            for sgn in (-1, 1):   # twin louver pods by the windshield, 4 slats each
                 cx, cz, hx, hz = xmax - 16, ZC + sgn * 15, 9, 3.2
                 ins = np.clip(1 - np.maximum(np.abs(x - cx) / hx, np.abs(z - cz) / hz), 0, 1)
                 pod = np.clip(ins * 5, 0, 1)
@@ -377,10 +377,10 @@ def sculpt(group, V, N, edge_dist=None):
         D[:, 1] += 1.2 * np.clip(1 - ((z - ZC) / W) ** 2, 0, 1) * topw * inset
     return D
 
-# one shared normal per corner position over every remodelled panel, so curved seams between them line up
+# one shared normal per corner position over every remodeled panel, so curved seams between them line up
 def _gnorm():
     G = {}
-    for n in remodelled:
+    for n in remodeled:
         P = world(byname[n]); P3 = P.reshape(-1, 3, 3)
         fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
         for t in range(len(P3)):
@@ -516,13 +516,13 @@ for gname, names in GROUPS.items():
     print(f'{gname}: {t} triangles')
 rebuilt = set()
 for n, ps in WHEEL_NODES.items():
-    tyre, rim = tyre_and_rim(ps)
-    if tyre is None: print(f'{n}: wheel kept (not a plain round tyre)'); continue
+    tire, rim = tyre_and_rim(ps)
+    if tire is None: print(f'{n}: wheel kept (not a plain round tire)'); continue
     if isinstance(rim, tuple):   # tread band + lettered sidewalls
-        build_band(tyre); build_rim(rim[1], tyre, split=True); rebuilt.update((tyre['name'], rim[1]['name']))
+        build_band(tire); build_rim(rim[1], tire, split=True); rebuilt.update((tire['name'], rim[1]['name']))
         continue
-    build_tyre(tyre, rim); rebuilt.add(tyre['name'])
-    if rim is not None: build_rim(rim, tyre); rebuilt.add(rim['name'])
+    build_tyre(tire, rim); rebuilt.add(tire['name'])
+    if rim is not None: build_rim(rim, tire); rebuilt.add(rim['name'])
 # spare body panels (custom hoods, roofs, wings...): rebuilt like the closed panels; a spare that is an exact copy
 # of a closed node (tinted-glass doors and windows) takes that node's rebuilt pieces as they are
 SPARE_PASS = True
@@ -540,7 +540,7 @@ for gname, names in SPARE_GROUPS.items():
             for c in range(3):
                 k = tuple(np.round(P3[t, c], 2)); own[k] = own.get(k, 0) + fn[t]
         for k, v in own.items(): GNORM.setdefault(k, v)
-    t = remodel_group(names); total += t; remodelled.update(names)
+    t = remodel_group(names); total += t; remodeled.update(names)
     print(f'{gname} (spare): {t} triangles')
 
 # everything else (engine, running gear, interior, glass, trim, spares, the photo model): smoothed where round,
@@ -556,7 +556,7 @@ if CFG.get('parts_library', True) and _os.environ.get('GH_PARTS_LIBRARY', '1') !
 rest = {}
 for p in pieces:
     if p.get('_lib'): continue
-    if p['name'] in remodelled or p['name'] in rebuilt or p.get('hidden') or not p.get('mesh'): continue
+    if p['name'] in remodeled or p['name'] in rebuilt or p.get('hidden') or not p.get('mesh'): continue
     if p.get('node') in COPY_OF: continue
     rest.setdefault(p.get('node', ''), []).append(p)
 if CFG.get('smooth_rest', True):
@@ -581,4 +581,4 @@ for n, m in COPY_OF.items():   # exact copies take the closed node's result
     print(f'{n}: copy of {m}')
 doc['name'] = (CAR or 'Car') + ' remodel'
 json.dump(doc, open(dst, 'w'))
-print('remodelled panels:', total, 'triangles')
+print('remodeled panels:', total, 'triangles')

@@ -4,7 +4,7 @@ for the starter) with real shapes, fitted to the same spot and size, so the part
 stay the same while it looks like the parts of the official kits (tools/parts/kitparts.py).
 
 How it fits in: kit.finish_car calls detail(m, g) after the body work and before the rules. Each part is written
-as Model Creator "Mesh" pieces (one per material, all sharing the part's centre so spinning parts turn as one),
+as Model Creator "Mesh" pieces (one per material, all sharing the part's center so spinning parts turn as one),
 with the part's own pictures embedded in the model (m.pictures) and uvs of their own. Engine looks follow
 m.engine (four_modern, v6_modern, v8_modern, diesel_modern, hybrid...): STYLE below.
 
@@ -22,7 +22,7 @@ import textures  # noqa: E402
 
 # ---------------------------------------------------------------- engine looks
 
-# per engine type: layout (vee or inline), cylinders, block/head metal, cover colour and look
+# per engine type: layout (vee or inline), cylinders, block/head metal, cover color and look
 STYLE = {
     "v8_modern": dict(layout="vee", cyl=8, block="iron", head="alu", cover=(0.08, 0.08, 0.09), coils=True, badge=(0.75, 0.10, 0.08)),
     "v6_modern": dict(layout="vee", cyl=6, block="alu", head="alu", cover=(0.10, 0.10, 0.11), coils=True, badge=(0.70, 0.72, 0.74)),
@@ -42,7 +42,7 @@ def style_of(m):
     return STYLE.get(getattr(m, "engine", "") or "", STYLE["v8_modern"])
 
 
-# ---------------------------------------------------------------- materials (colour + optional picture)
+# ---------------------------------------------------------------- materials (color + optional picture)
 
 METALS = {"iron": (0.36, 0.36, 0.35), "iron_dark": (0.22, 0.23, 0.25), "alu": (0.70, 0.71, 0.72), "orange": (0.85, 0.36, 0.10),
           "blue": (0.15, 0.30, 0.62), "green": (0.42, 0.52, 0.38)}
@@ -68,7 +68,7 @@ class Mat:
 
 
 def metal(key):
-    """Engine metal: cast iron wears the iron picture (shaded by the colour), the rest are plain colours."""
+    """Engine metal: cast iron wears the iron picture (shaded by the color), the rest are plain colors."""
     c = METALS[key]
     if key.startswith("iron"):
         return Mat(tuple(min(1.0, v / 0.36) for v in c), "lib_iron", 0.06)
@@ -522,7 +522,7 @@ def _mesh_piece(name, part, region, special, sub, center, ext, rot=(0, 0, 0), no
 
 def put_part(m, part, region, special, subs, rot=(0, 0, 0), uvfns=None, keep_names=()):
     """Replaces the part's stand-in pieces with the built ones. subs: [(tris, Mat)] in car space (or in the
-    piece's own space when rot is given: they are placed round the stand-in's centre). Pieces named in keep_names
+    piece's own space when rot is given: they are placed round the stand-in's center). Pieces named in keep_names
     stay (sockets other parts measure from)."""
     old = [p for p in m.pieces if (p.get("part") or p["name"]) == part and p["name"] not in keep_names]
     if not old:
@@ -530,7 +530,7 @@ def put_part(m, part, region, special, subs, rot=(0, 0, 0), uvfns=None, keep_nam
     node = {1: "#", 2: "$", 3: "^"}[region] + part
     allT = np.concatenate([np.asarray(t, float).reshape(-1, 3) for t, _ in subs])
     lo, hi = allT.min(0), allT.max(0)
-    if rot != (0, 0, 0):   # own space: centre on the stand-in's centre
+    if rot != (0, 0, 0):   # own space: center on the stand-in's center
         c0 = np.array(old[0]["pos"], float)
         center, ext = c0, hi - lo
         off = -(lo + hi) / 2
@@ -540,7 +540,7 @@ def put_part(m, part, region, special, subs, rot=(0, 0, 0), uvfns=None, keep_nam
         center, ext = (lo + hi) / 2, hi - lo
     for p in old:
         m.pieces.remove(p)
-    # group by material so each Mesh piece is one colour/picture
+    # group by material so each Mesh piece is one color/picture
     groups = {}
     for t, mt in subs:
         groups.setdefault((mt.color, mt.picture, mt.uv, getattr(mt, "finish", 0)), []).append((t, mt))

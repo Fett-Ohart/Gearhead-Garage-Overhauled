@@ -22,7 +22,7 @@ YELLOWBRASS = Mat((0.80, 0.64, 0.26), "", 0.08, METAL)
 
 
 def round_axis(p):
-    """Round piece: (centre, axis, radius, length)."""
+    """Round piece: (center, axis, radius, length)."""
     R, c, s = frame_of(p)
     return c, R[:, 1], min(s[0], s[2]) / 2, s[1]
 
@@ -93,7 +93,7 @@ def can_r(p, dome=True, color=None):
 
 
 def turbo_ball(p):
-    """Turbocharger: exhaust snail (iron), compressor housing (aluminum), centre section, outlet."""
+    """Turbocharger: exhaust snail (iron), compressor housing (aluminum), center section, outlet."""
     R, c, s = frame_of(p)
     (a, A), (b, B), (_, C) = axes_by_size(R, s)
     shaft = R[:, int(np.argmin(s))]
@@ -328,7 +328,7 @@ def appliance(p, kind):
     f = c + face_n * s[k] / 2
     Rb = np.column_stack([R[:, i], R[:, j], face_n])
     if kind in ("furnace", "generator", "heater"):
-        for sgn in (1, -1):   # vent louvres on the outside face, a service panel on the inside one
+        for sgn in (1, -1):   # vent louvers on the outside face, a service panel on the inside one
             ff = c + face_n * sgn * s[k] / 2
             for t in np.linspace(-0.3, 0.3, 6 if sgn > 0 else 3):
                 P.append((obox(tuple(ff + R[:, j] * s[j] * t), (s[i] * 0.7, s[j] * 0.05, 0.25), Rb, 0.08), DARK))

@@ -1,6 +1,6 @@
 """Shared pieces for the semi tractors (kind "rig"), campers (kind "camper") and RVs (kind "rv").
 
-Built on parts.py / kit.py like the 2002-2010 cars: 64 game units a metre, +x front, +z the left side, y up from the
+Built on parts.py / kit.py like the 2002-2010 cars: 64 game units a meter, +x front, +z the left side, y up from the
 ground G. A rig is about 7.5 m long (480 units): it fits the workshop bay, a lot space and the auction turntable,
 which all size themselves from the model (tested Dec 2026, data/kinds/rig.json "length").
 
@@ -16,10 +16,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *  # noqa: F401,F403
-from parts import ENGINE, GEAR, BODY, G, BLACK, DARK, GREY, CHROME, WHITE, RED, AMBER, GLASS, GLASSF, LIGHT, GRILLE, HUB  # noqa
+from parts import ENGINE, GEAR, BODY, G, BLACK, DARK, GRAY, CHROME, WHITE, RED, AMBER, GLASS, GLASSF, LIGHT, GRILLE, HUB  # noqa
 import kit  # noqa: E402
 
-ALU = (0.80, 0.81, 0.84)       # polished aluminium (tanks, wheels)
+ALU = (0.80, 0.81, 0.84)       # polished aluminum (tanks, wheels)
 STEEL = (0.38, 0.39, 0.41)
 RUBBER = (0.07, 0.07, 0.08)
 VINYL = (0.32, 0.22, 0.16)
@@ -59,7 +59,7 @@ def flat_bolts(n):
 
 
 def lug_wheel(m, name, x, z, dia, width, *, inner=None, hub=HUB, part=None):
-    """A truck wheel: tyre + polished rim (the Wheel shape draws the hub) and a raised hub cap with lug studs."""
+    """A truck wheel: tire + polished rim (the Wheel shape draws the hub) and a raised hub cap with lug studs."""
     y = G + dia / 2
     sz = 1 if z > 0 else -1
     m.add(name, "Wheel", (x, y, z), (dia, dia, width), color=hub, region=GEAR, part=part or name, smooth=True)

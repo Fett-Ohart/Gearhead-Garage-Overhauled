@@ -16,7 +16,7 @@ double stat_of(const Mechanic& m, const char* key) { auto it = m.stats.find(key)
 }  // namespace
 
 const char* finish_label(int id) {
-    static const char* names[kFinishCount] = {"Gloss", "Metallic", "Pearl", "Matte", "Metalflake", "Candy", "Colour-Shift",
+    static const char* names[kFinishCount] = {"Gloss", "Metallic", "Pearl", "Matte", "Metalflake", "Candy", "Color-Shift",
                                               "Satin", "Chrome", "Brushed", "Frost", "Glow", "Prism", "Patina"};
     return id >= 0 && id < kFinishCount ? names[id] : "";
 }
@@ -26,7 +26,7 @@ bool finish_open(const Mechanic& m, int id) {
     switch (id) {
         case kPearl: return has_unlock(m, "finish:pearl") || m.job_done(144);           // Pearl, special customer
         case kCandy: return has_unlock(m, "finish:candy") || m.job_done(109);           // Mrs. Pickett's Candy Apple Red
-        case kShift: return badge_earned(m, "full_spectrum");                           // secret: every chart colour
+        case kShift: return badge_earned(m, "full_spectrum");                           // secret: every chart color
         case kChrome: return m.skill >= 4;                                              // Mekada
         case kBrushed: return m.skill >= 3 || (paint_booth_in_game() && has_paint_booth(m));  // Expert or the booth
         case kFrost: return m.skill >= 2;                                               // Handy
@@ -105,12 +105,12 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
                  : h == "stpatrick" ? "Holiday: a St. Patrick's Day visitor"
                  : h == "easter"    ? "Holiday: an Easter visitor" : "A holiday visitor";
         }
-        out.push_back({"Colours", e.name, open, hint});
+        out.push_back({"Colors", e.name, open, hint});
     }
-    out.push_back({"Colours", "Colour Mixer", mixer_open(m), "Reach Handy"});
+    out.push_back({"Colors", "Color Mixer", mixer_open(m), "Reach Handy"});
     out.push_back({"Extras", "Gold Rims", look_open(m, LookOption::rim_gold), "Reach Expert"});
     out.push_back({"Extras", "Blackout Trim", look_open(m, LookOption::blackout), "Reach Handy"});
-    out.push_back({"Extras", "Engine Bay Colours", look_open(m, LookOption::bay), "Reach Expert"});
+    out.push_back({"Extras", "Engine Bay Colors", look_open(m, LookOption::bay), "Reach Expert"});
     const bool glow = look_open(m, LookOption::underglow);
     out.push_back({"Extras", "Underglow", glow, glow ? "Graveyard Shift and a Glow car" : "???"});
     return out;

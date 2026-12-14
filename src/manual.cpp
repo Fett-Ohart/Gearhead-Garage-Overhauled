@@ -88,8 +88,11 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
         tab.label = t.value("label", tab.id);
         tab.title = t.value("title", tab.label);
         tab.left = t.value("side", "right") == "left";
-        if (t.contains("colour") && t["colour"].is_array() && t["colour"].size() == 3)
-            tab.colour = {Uint8(t["colour"][0].get<int>()), Uint8(t["colour"][1].get<int>()), Uint8(t["colour"][2].get<int>()), 255};
+        for (const char* key : {"color", "colour"})  // "colour": tabs written before the American spelling
+            if (t.contains(key) && t[key].is_array() && t[key].size() == 3) {
+                tab.color = {Uint8(t[key][0].get<int>()), Uint8(t[key][1].get<int>()), Uint8(t[key][2].get<int>()), 255};
+                break;
+            }
         tab.sections = strings(t, "sections");
         if (tab.id.empty() || !ids.insert("tab:" + tab.id).second) return fail("tab without id or twice: " + tab.id);
         tabs_.push_back(std::move(tab));
@@ -688,7 +691,7 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
             if (on) { r.w += 3; if (!t.left) r.x -= 3; }
             const float k = on ? 1.0f : 0.82f;
             d.fill_rect(r, {40, 40, 40, 255});
-            d.fill_rect({r.x + 1, r.y + 1, r.w - 2, r.h - 2}, {Uint8(t.colour.r * k), Uint8(t.colour.g * k), Uint8(t.colour.b * k), 255});
+            d.fill_rect({r.x + 1, r.y + 1, r.w - 2, r.h - 2}, {Uint8(t.color.r * k), Uint8(t.color.g * k), Uint8(t.color.b * k), 255});
             float ly = r.y + 6;
             const float step = std::min(13.0f, (kTabH - 10) / float(std::max<size_t>(1, t.label.size())));
             for (char c : t.label) {
