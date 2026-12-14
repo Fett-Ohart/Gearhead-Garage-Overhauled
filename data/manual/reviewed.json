@@ -69,7 +69,7 @@
  "Shop Manual": "6ca0c979",
  "Tooltips": "8641ae94",
  "Enhanced or Original at first launch": "fd56b455",
- "Settings panel": "fd1a8475",
+ "Settings panel": "a350cdf5",
  "Modern screens": "79b82a0d",
  "Frame rate cap": "7c1f9e3c",
  "Keyboard shortcuts": "169ff294",
@@ -106,5 +106,8 @@
  "Shop bills": "297f49e7",
  "Owner mode": "a4c04805",
  "Trades": "b908f791",
- "StoreRoom": "7722c757"
+ "StoreRoom": "7722c757",
+ "Keys sheet": "131e2ad8",
+ "Continue plate": "e6104639",
+ "Drag Lock": "905fafac"
 }

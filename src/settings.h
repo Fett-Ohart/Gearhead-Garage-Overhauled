@@ -47,6 +47,8 @@ struct Settings {
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
     std::string holidays = "full";   // Holiday Events (Enhanced): full, lines (customer lines only) or off
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
+    int last_mechanic = -1;          // sign-in row of the mechanic who played last (the CONTINUE plate, Enhanced)
+    bool drag_lock = false;          // Enhanced: click a part to pick it up and click again to drop it (no holding)
     bool attach_glow = false;        // Enhanced: while a part is dragged from the Parts Bin, its spot on the vehicle glows
     std::string job_timers = "normal";  // Enhanced: normal | relaxed (deadlines x1.5, slower auction) | off (no deadlines)
     std::vector<std::string> manual_marks;  // Shop Manual pages marked by the player
