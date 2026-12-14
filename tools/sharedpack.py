@@ -24,7 +24,7 @@ total size limit of about 10 GB): publishing prunes the older ones.
 Other commands: status (entries and whether they match here), prune [--keep N], coverage-list --base <pack>;
 get --no-publish (use the cache, upload nothing), get --rebuild (ignore the cache).
 """
-import argparse, hashlib, json, os, random, re, shutil, string, subprocess, sys, tarfile, tempfile, time
+import argparse, hashlib, json, os, random, re, shutil, string, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -476,7 +476,7 @@ def find_nearest(out, memo):
     mine = branch_changes()
     touched = sorted(f for f in mine if f.startswith(VEHICLE_PACK_SOURCES))
     why = []
-    for e in entries('vehicles'):
+    for e in entries('vehicles', f'main-v{VERSION}'):   # only builds of a clean main checkout (see publish)
         c = e.get('commit', '')
         if not c or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'refs/sharedpack/main']).returncode \
                 or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'HEAD']).returncode:
@@ -493,6 +493,13 @@ def find_nearest(out, memo):
     return None, '; '.join(why) or 'no vehicles entry built from main'
 
 
+def write_stamp(path, data):
+    tmp = f'{path}.{os.getpid()}.tmp'   # atomic: a run that dies never leaves a half-written stamp
+    with open(tmp, 'w') as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
 def cmd_get(a):
     check_steps()
     out = os.path.abspath(a.out)
@@ -507,13 +514,15 @@ def cmd_get(a):
     binputs = base_input_hash()
 
     # Made by an earlier get from the same inputs? (base inputs, and every repo/src file the vehicles read)
-    stamp = json.load(open(stamp_path)) if os.path.exists(stamp_path) else {}
+    try:
+        stamp = json.load(open(stamp_path))
+    except (OSError, ValueError):   # missing or unreadable (a run that died): treat as no stamp
+        stamp = {}
     if os.path.exists(stamp_path):
         os.unlink(stamp_path)
     if not a.rebuild and not stamp.get('nearest') and stamp.get('base') == binputs and os.path.isfile(os.path.join(out, 'MANIFEST.txt')) \
             and deps_match(stamp.get('vehicle_repo_deps', [['repo', '.', 'never']]), out, {}) is None:
-        with open(stamp_path, 'w') as f:
-            json.dump(stamp, f)
+        write_stamp(stamp_path, stamp)
         log(f'asset pack in {out} is already up to date')
         return
 
@@ -550,6 +559,7 @@ def cmd_get(a):
             log('  (tests about those newer vehicle changes may fail here; they are main\'s, not this branch\'s)')
         else:
             log(f'vehicles: --nearest found nothing usable ({stale})')
+            stale = None
     if veh:
         if not stale:
             log(f'vehicles: cached entry {veh["key"]} (built from {veh["commit"][:8]}) matches')
@@ -573,9 +583,8 @@ def cmd_get(a):
         if not a.no_publish:
             publish('vehicles', out, changed, deps, {'removed': removed, 'src': rsrc})
             prune('vehicles', a.keep)
-    with open(stamp_path, 'w') as f:
-        json.dump({'base': binputs, 'time': time.time(), 'nearest': bool(stale),
-                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale else rsrc)}, f)
+    write_stamp(stamp_path, {'base': binputs, 'time': time.time(), 'nearest': bool(stale),
+                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale else rsrc)})
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
 
 
@@ -629,7 +638,7 @@ def prune(stage, keep, cap=CAP):
     - then the oldest entries of any version go until the whole store is under `cap` bytes."""
     mv = main_version()
     protect = main_entry(stage)
-    for e in entries(stage)[keep:]:
+    for e in entries(stage, f'v{VERSION}')[keep:]:   # branch builds only: main-v<N>/ keeps its own newest (publish)
         if protect and e['key'] == protect['key']:
             continue
         _drop(e)
@@ -665,7 +674,8 @@ def prune(stage, keep, cap=CAP):
             for st in os.listdir(os.path.join(STORE, v)):
                 allents += entries(st, v)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
-    keep_keys = {e['key'] for e in (protect, entries(stage)[:1][0] if entries(stage) else None) if e}
+    newest = entries(stage, f'v{VERSION}')
+    keep_keys = {e['key'] for e in (protect, newest[0] if newest else None) if e}
     for st in ('step-skins', 'vehicles'):   # main's own entries stay, whoever is pruning
         me = main_entry(st, f'v{mv}')
         if me:

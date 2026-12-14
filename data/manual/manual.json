@@ -1563,7 +1563,8 @@
    "depth": [
     "Tires share a spot four to one. Blocks, hoods and frames take more, on the low shelves.",
     "It starts with 8 spots. More shelving grows it to 24, 48, 96 and 160.",
-    "Leftover parts move here when the last car of a model leaves."
+    "Leftover parts and traded parts for models you do not own move here.",
+    "Buy to: StoreRoom, in the Catalog and at the JunkYard, sends what you buy straight to the shelves."
    ],
    "pic": {
     "file": "manual/pics/storeroom.png",
@@ -1573,6 +1574,29 @@
     "parts_bin",
     "catalog",
     "junkyard"
+   ]
+  },
+  {
+   "id": "storeroom_walk",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Walk In",
+   "basics": [
+    "Walk In on the stock sheet steps into the room. Every stored part sits on its shelf.",
+    "Click a part, or use the arrows, to see its card."
+   ],
+   "depth": [
+    "Each shelving step adds rack sets along the walls. Big parts sit on the low shelves.",
+    "Tires and rims stack four high by the door.",
+    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom_walk.png",
+    "caption": "A tire stack by the door."
+   },
+   "see": [
+    "storeroom",
+    "parts_bin"
    ]
   },
   {
@@ -2399,7 +2423,7 @@
    "section": "The Workshop",
    "title": "Bays and Shop Plans",
    "basics": [
-    "PLANS over the Workshop view opens the Shop Plans sheet: more bays, Air Tools, a Paint Booth and a Heavy Bay."
+    "PLANS opens the Shop Plans sheet: bays, a Bike Bay (bikes, ATVs and karts only), tools and a Heavy Bay."
    ],
    "depth": [
     "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5.",
@@ -2416,6 +2440,7 @@
     "build",
     "plans",
     "heavy bay",
+    "bike bay",
     "air tools",
     "paint booth"
    ],
@@ -2435,7 +2460,7 @@
     "The Shop Plans sheet has tools on SHOP and things for the bay on LOOKS."
    ],
    "depth": [
-    "Air Tools turn two bolts a click. The Paint Booth opens Brushed early and makes finishes cheaper.",
+    "Air Tools turn two bolts a click. The Paint Booth opens Brushed early and makes finishes cheaper. LIFT raises the car on the Car Lift so you can look under it.",
     "LOOKS: posters, a radio, a coffee maker, a fridge, an epoxy floor, more lights and a trophy cabinet. Looks only."
    ],
    "see": [
@@ -2447,6 +2472,8 @@
     "radio",
     "fridge",
     "trophy",
+    "lift",
+    "car lift",
     "air tools",
     "paint booth"
    ],

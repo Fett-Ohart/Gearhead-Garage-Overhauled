@@ -30,8 +30,10 @@ void reset_late(ShopBills& b) {
 Costs costs(const Mechanic& m) {
     // Economy X1: both weekly, growing with your rank (a better street), your bays and the equipment on the power.
     const econ::Tuning& t = econ::tuning();
-    const int extra = std::max(0, m.bays - 1), rank = std::clamp(m.skill, 0, 4);
-    Costs c{t.power[rank] + t.power_bay * extra + t.power_equip * econ::equipment_count(m), t.rent[rank] + t.rent_bay * extra};
+    const int extra = std::max(0, bays::full(m) - 1), rank = std::clamp(m.skill, 0, 4);
+    const bool bike = bays::has_bike_bay(m);  // shop growth G9: the bike side bay runs at half a full bay's bills
+    Costs c{t.power[rank] + t.power_bay * extra + (bike ? t.power_bay / 2 : 0) + t.power_equip * econ::equipment_count(m),
+            t.rent[rank] + t.rent_bay * extra + (bike ? t.rent_bay / 2 : 0)};
     if (m.owner) {
         c.power = int(std::lround(float(c.power) * t.owner_bills));
         c.rent = int(std::lround(float(c.rent) * t.owner_bills));
@@ -135,6 +137,7 @@ void fresh_start(Mechanic& m) {
     m.cars.clear();  // the lot, the bays, the customers' cars: gone with the shop
     m.bays = 1;
     m.bay = 0;
+    m.bike_bay = -1;
     m.bay_jobs.clear();
     m.job = -1;
     m.random_job = nullptr;
@@ -150,7 +153,7 @@ void fresh_start(Mechanic& m) {
 float sell_newest_bay(Mechanic& m) {
     if (m.bays <= 1 || m.bay == m.bays - 1) return 0;
     const int gone = m.bays - 1;
-    const float money = float(bays::build_price(gone)) / 2;
+    const float money = bays::sell_value(m, gone);
     m.cash += money;
     for (auto it = m.cars.begin(); it != m.cars.end();) {
         if (it->parked_bay == gone) {
@@ -159,6 +162,7 @@ float sell_newest_bay(Mechanic& m) {
         }
         ++it;
     }
+    if (m.bike_bay == gone) m.bike_bay = -1;
     --m.bays;
     m.bay_jobs.resize(size_t(m.bays));
     return money;
