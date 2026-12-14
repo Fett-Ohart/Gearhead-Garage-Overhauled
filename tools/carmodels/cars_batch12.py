@@ -1,7 +1,7 @@
 """Batch 12 of the 2002-2010 cars (from the approved candidate list), minivans and the Chevy van: 2004 Toyota
 Sienna, 2004 Ford Freestar, 2005 Chevrolet Uplander, 2006 Kia Sedona, 2003 Chevrolet Express 1500 van.
 Run: python3 -I cars_batch12.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -85,7 +85,7 @@ def toyota_sienna():
 
 def ford_freestar():
     """2004 Ford Freestar: the upright Ford van. A taller, squarer nose with the chrome egg-crate grille and the blue
-    oval between square lamps, a body-side moulding along the doors, flat upright sides, a near-vertical liftgate with
+    oval between square lamps, a body-side molding along the doors, flat upright sides, a near-vertical liftgate with
     tall tail lamps."""
     L, W = 327, 125
     xf, xr = L / 2, -L / 2
@@ -100,9 +100,9 @@ def ford_freestar():
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # the body-side moulding
+    # the body-side molding
     zm = prof.side_z(ys + 18)
-    m.pair("Side Moulding", "Box", axr + R + ARCH + 1, axf - R - ARCH - 1, ys + 16, ys + 21, zm - 0.4, zm + 1.2,
+    m.pair("Side Molding", "Box", axr + R + ARCH + 1, axf - R - ARCH - 1, ys + 16, ys + 21, zm - 0.4, zm + 1.2,
            color=GUN, rot=(-prof.lean, 0, 0))
     front(m, prof, "Grille", -26, 26, yt - 16, yt - 1.5, proud=1.0, pair=False, color=MESH, finish=GRILLE)
     front(m, prof, "Grille Surround", -28, 28, yt - 2.2, yt + 0.2, proud=2.0, depth=2.2, pair=False, color=CHROME)
@@ -121,7 +121,7 @@ def ford_freestar():
     back(m, prof, "Tail Light", 50, hw - 1, yb - 20, yb + 16, proud=1.0, n=2, color=RED, finish=LIGHT)
     back(m, prof, "Liftgate Handle", -12, 12, yb - 9, yb - 5, proud=1.6, depth=1.2, pair=False, color=CHROME)
     bumper_shell(m, "Rear Bumper", prof, ys - 2, ys + 17, front=False, depth=5, wrap=8, rnd=0.45, paint=True)
-    return finish_car(m, g, d, shell=shl + ["Grille Surround", "Left Side Moulding", "Right Side Moulding"],
+    return finish_car(m, g, d, shell=shl + ["Grille Surround", "Left Side Molding", "Right Side Molding"],
                       parts={**parts, **grp, "Left Turn Signal": "Headlights", "Right Turn Signal": "Headlights",
                              "Front Lower Grille": "Front Bumper", "Left Fog Light": "Front Bumper",
                              "Right Fog Light": "Front Bumper", "Liftgate Handle": "Liftgate"})
@@ -129,7 +129,7 @@ def ford_freestar():
 
 def chevrolet_uplander():
     """2005 Chevrolet Uplander (extended): the minivan with an SUV nose. A long tall hood with a raised middle, the
-    two-tier grille split by a chrome bar with the gold bowtie, the windshield set far back, a tall body with grey
+    two-tier grille split by a chrome bar with the gold bowtie, the windshield set far back, a tall body with gray
     lower cladding, roof rails, tall tail lamps."""
     L, W = 333, 117
     xf, xr = L / 2, -L / 2

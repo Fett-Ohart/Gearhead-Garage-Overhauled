@@ -2,7 +2,7 @@
 #pragma once
 #include <cstdio>
 #include <cstdlib>
-#include <string>
+#include <cstring>
 #include <functional>
 #include <vector>
 
@@ -13,20 +13,9 @@ struct Test { const char* name; std::function<void()> fn; };
 inline std::vector<Test>& tests() { static std::vector<Test> t; return t; }
 struct Register { Register(const char* n, std::function<void()> f) { tests().push_back({n, std::move(f)}); } };
 inline int run_all() {
-    // GH_TEST_ONLY=a,b runs only the tests whose names contain one of those words (re-running failures)
-    const char* only = std::getenv("GH_TEST_ONLY");
+    const char* only = std::getenv("GH_TEST_ONLY");  // comma-separated test names (re-running the ones that failed)
     for (auto& t : tests()) {
-        if (only && *only) {
-            bool hit = false;
-            std::string list = only;
-            for (size_t a = 0; a <= list.size();) {
-                size_t b = list.find(',', a);
-                if (b == std::string::npos) b = list.size();
-                if (b > a && std::string(t.name).find(list.substr(a, b - a)) != std::string::npos) hit = true;
-                a = b + 1;
-            }
-            if (!hit) continue;
-        }
+        if (only && !std::strstr(only, t.name)) continue;
         int before = failures;
         t.fn();
         std::printf("%s %s\n", failures == before ? "ok  " : "FAIL", t.name);

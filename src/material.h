@@ -1,7 +1,7 @@
 // Enhanced look 3 material tags: what a model part is made of (paint, chrome, glass ...), which decides how the look 3
 // engine shades it (shaders/look3.frag SURF_*). A part's tag comes from its model file when it has one (the Model
 // Creator's finish picker writes it: glTF material extras "gh_material"), else it is guessed from the material and
-// node names and the part's colour. Original mode ignores tags.
+// node names and the part's color. Original mode ignores tags.
 #pragma once
 #include <string>
 
@@ -21,7 +21,7 @@ const char* material_label(Material m);
 
 // The tag a part is drawn with: its own (DrawPart::material_tag) or the guess.
 Material part_material(const DrawPart& p);
-// The guess alone, from names and colour.
+// The guess alone, from names and color.
 Material guess_material(const DrawPart& p);
 
 }  // namespace gh

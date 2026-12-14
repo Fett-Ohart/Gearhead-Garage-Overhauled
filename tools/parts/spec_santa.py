@@ -2,15 +2,15 @@
 The sleigh has no car systems (reindeer for an engine, skis for wheels, no bolts), so the kit is all sleigh-themed
 extras: the parachute (the car's own unused $para mesh, lines to the sleigh's back), sleigh bells on the reins,
 lanterns on the front corners, Christmas lights along the rims, a wreath on the front and candy cane runners that swap
-the skis. No tyres or rims (no wheels), no stock parts, no bolts.
-Car space (x front negative, y up, z sideways); the reindeer pull towards -x."""
+the skis. No tires or rims (no wheels), no stock parts, no bolts.
+Car space (x front negative, y up, z sideways); the reindeer pull toward -x."""
 import math
 import numpy as np
 import kitparts as kp
 from kitlib import tube, cyl, sphere, torus, lathe, rbox
 import spec_santa_naughty as naughty
 
-LIBRARY = []    # no wheels: no tyres or rims
+LIBRARY = []    # no wheels: no tires or rims
 
 # INTERIOR tab (interior.py): an open sleigh: the sled lining, seats and dice only, no car trim
 CABIN = {'only_mark': True}
@@ -43,7 +43,7 @@ def build(k, c):
     P = []
     for s in (-1, 1):
         S = R[R[:, 2] * s > 4.0]
-        def at(x):   # the rein strip's centre near x (the strips run straight from the sleigh to the last pair's collars)
+        def at(x):   # the rein strip's center near x (the strips run straight from the sleigh to the last pair's collars)
             Q = S[np.abs(S[:, 0] - x) < 0.6]
             return Q.mean(axis=0)
         p0, p1 = at(float(S[:, 0].max())), at(-14.5)
@@ -83,7 +83,7 @@ def build(k, c):
         P.append((lathe([(0, -5.2), (1.9, -5.2), (1.9, -4.4), (0, -4.4)], (lx, ly - 0.4, lz), (0, 1, 0), 8), m.black, None))
     k.mesh('$lanterns', P); c.mount('$lanterns', '$ldoor', '$rdoor')
 
-    # ---- Christmas lights: a green wire on each rim with coloured bulbs, red/green/yellow/blue in turn
+    # ---- Christmas lights: a green wire on each rim with colored bulbs, red/green/yellow/blue in turn
     P = []
     for s in (-1, 1):
         pts = rims[s]
@@ -134,7 +134,7 @@ def build(k, c):
     # ================================================================ part records
     Pr = c.price
     k.part(75, 'Sleigh Bells', 1, '#bells', Pr('Reins', 'Donner', scale=1.5), custom=True, attach=[REINS])
-    k.part(190, 'Parachute', 2, '$para', Pr('Sled Lining', 'Bottom Panelling', 'Bag O Toys', scale=1.5), custom=True, attach=[LINING])
+    k.part(190, 'Parachute', 2, '$para', Pr('Sled Lining', 'Bottom Paneling', 'Bag O Toys', scale=1.5), custom=True, attach=[LINING])
     k.part(191, 'Lanterns', 2, '$lanterns', Pr('Front Panel', 'Back Panel', 'Left Door'), custom=True, attach=[LDOOR, RDOOR],
            mutex=naughty.MX_LANTERN)
     k.part(192, 'Christmas Lights', 2, '$xlights', Pr('Santa\'s Hat', 'Helper Elf', 'Front Panel', scale=2.0), custom=True,

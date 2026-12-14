@@ -1,6 +1,6 @@
 """Batch 11 of the 2002-2010 cars (from the approved candidate list), crossovers: 2008 Toyota Highlander, 2007 Ford
 Edge, 2003 Subaru Forester XT, 2009 Chevrolet Traverse, 2007 Jeep Patriot. Run: python3 -I cars_batch11.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -35,7 +35,7 @@ def toyota_highlander():
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # the rounded haunch over the rear wheel (body colour)
+    # the rounded haunch over the rear wheel (body color)
     flare(m, "Rear Haunch", axr, R, G + 2 * R + 3, hw - 15 - 3, hw + 1.6, paint=True, edge=1.0)
     front(m, prof, "Grille", -22, 22, yt - 11, yt - 1, proud=0.9, pair=False, color=MESH, finish=GRILLE)
     grp = grille_bars(m, prof, "Grille Bar", 22, [yt - 8.5, yt - 6, yt - 3.5], h=1.0, proud=1.8, depth=1.2)
@@ -104,7 +104,7 @@ def ford_edge():
 
 def subaru_forester():
     """2003 Subaru Forester XT (second generation): the tall rally wagon. A low nose with the chrome-framed grille and
-    the turbo's bonnet scoop, a tall upright glasshouse with thin pillars, two-tone grey lower bumpers and cladding,
+    the turbo's hood scoop, a tall upright glasshouse with thin pillars, two-tone gray lower bumpers and cladding,
     roof rails, an upright tail with lamps wrapping the corners."""
     L, W = 287, 111
     xf, xr = L / 2, -L / 2
@@ -121,17 +121,17 @@ def subaru_forester():
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # the turbo's bonnet scoop
+    # the turbo's hood scoop
     xs_ = 90
     ysc = surface_y(m, ["Hood"], xs_, 0) - 0.4
-    m.add("Bonnet Scoop", "Box", (xs_, ysc + 2.0, 0), (22, 4.0, 22), paint=True, part="Hood", edge=1.6, steps=2, smooth=True)
-    m.add("Bonnet Scoop Mouth", "Box", (xs_ + 11.2, ysc + 2.2, 0), (1, 2.4, 17), color=BLACK, finish=GRILLE, part="Hood")
+    m.add("Hood Scoop", "Box", (xs_, ysc + 2.0, 0), (22, 4.0, 22), paint=True, part="Hood", edge=1.6, steps=2, smooth=True)
+    m.add("Hood Scoop Mouth", "Box", (xs_ + 11.2, ysc + 2.2, 0), (1, 2.4, 17), color=BLACK, finish=GRILLE, part="Hood")
     front(m, prof, "Grille", -18, 18, yt - 9, yt - 1.5, proud=0.9, pair=False, color=MESH, finish=GRILLE)
     front(m, prof, "Grille Frame", -20, 20, yt - 2.2, yt - 0.2, proud=1.8, depth=2, pair=False, color=CHROME)
     front(m, prof, "Grille Bar", -18, 18, yt - 6, yt - 4.5, proud=1.8, depth=1.6, pair=False, color=CHROME)
     front(m, prof, "Grille Badge", -4, 4, yt - 7, yt - 3.5, proud=2.4, depth=1, pair=False, color=CHROME, part="Grille")
     front(m, prof, "Headlight", 20, hw - 3, yt - 10, yt - 0.5, proud=0.9, color=WHITE, finish=LIGHT)
-    # two-tone: grey lower bumpers and cladding, body colour above
+    # two-tone: gray lower bumpers and cladding, body color above
     bumper_shell(m, "Front Bumper", prof, ys - 3, ys + 17, depth=6, wrap=7, rnd=0.45, out=1.4, paint=True)
     front(m, prof, "Lower Valance", -(hw - 4), hw - 4, ys - 3, ys + 7, proud=6.4, depth=2.5, pair=False, color=CLAD, n=12)
     front(m, prof, "Front Lower Grille", -22, 22, ys + 8, ys + 13, proud=6.6, depth=2, pair=False, color=BLACK, finish=GRILLE)

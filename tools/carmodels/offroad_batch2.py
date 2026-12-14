@@ -1,4 +1,4 @@
-"""Off-road batch 2: side-by-sides (ATV type, ids 658-662). Real sizes, 64 units per metre.
+"""Off-road batch 2: side-by-sides (ATV type, ids 658-662). Real sizes, 64 units per meter.
 Run: python3 -I offroad_batch2.py <out dir>
 Engine sounds (reusing the bike takes): singles and V-twins -> vtwin, parallel twins -> ptwin."""
 import os

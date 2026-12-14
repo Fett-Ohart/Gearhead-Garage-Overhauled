@@ -5,7 +5,7 @@ Types: 0x8000 container, 0x2000 int32, 0x4000 float32, 0x6000 string, 0x0000 raw
 Known tags (see docs/formats.md):
   1 file > 100 car: 201 name, 202 texture, 203 material, 204 mesh, 205 shine overlay mesh, 206 part
   202 texture: 400 source name, 402 > 1000 width, 1001 height, 1002 bits, 1003 pixels, 1004 palette(s)
-  203 material: 600 name, 601 colour (3 floats), 608 texture index (if textured)
+  203 material: 600 name, 601 color (3 floats), 608 texture index (if textured)
   204 mesh: 700 name, 701 node index, 702 position, 703-705 rotation rows (vertices are local to the node), 706 vertex count, 707 face count,
             708 > 900 position, 901 normal; 709 face > 800-802 vertex indices, 803-805 uv (u, -v), 806 material
   206 part: 300 id, 301 name, 304 group, 305/306 numbers (weight/price?), 307 attached-to ids,

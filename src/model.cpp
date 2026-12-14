@@ -68,7 +68,7 @@ std::pair<const AssetPack*, std::string> remodel_file(const AssetPack& pack, con
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
     bool ok = false;
     if (auto [rp, path] = remodel_file(pack, gltf_rel); rp && load_original_model(*rp, path, out, error, upscaled)) {
-        // remodels (Enhanced only) draw their tyres as rubber: dark plain parts of the wheel nodes
+        // remodels (Enhanced only) draw their tires as rubber: dark plain parts of the wheel nodes
         for (auto& p : out.parts)
             p.rubber = p.node.find("wheel") != std::string::npos && p.texture < 0 && !p.paint &&
                        std::max({p.color[0], p.color[1], p.color[2]}) < 0.3f;
@@ -117,7 +117,7 @@ bool add_kit_meshes(const AssetPack& pack, const std::string& gltf_rel, Model& o
     const int tbase = int(out.textures.size());
     out.vertices.insert(out.vertices.end(), kit.vertices.begin(), kit.vertices.end());
     for (auto& t : kit.textures) out.textures.push_back(std::move(t));
-    for (auto p : kit.parts) {  // keeps rubber: hoses, wires and tyres use a material named "Rubber"
+    for (auto p : kit.parts) {  // keeps rubber: hoses, wires and tires use a material named "Rubber"
         p.first += vbase;
         if (p.texture >= 0) p.texture += tbase;
         out.parts.push_back(p);

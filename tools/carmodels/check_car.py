@@ -171,7 +171,7 @@ def rules_check(car):
 
 
 def near(A, B, lo, hi, olo, ohi, tol=2.0):
-    """Some point of A's surface within tol of B's (vertices and triangle centres, both ways)."""
+    """Some point of A's surface within tol of B's (vertices and triangle centers, both ways)."""
     for X, Y, ylo, yhi in ((A, B, olo, ohi), (B, A, lo, hi)):
         P = np.concatenate([X.reshape(-1, 3), X.mean(1)])
         P = P[(P >= ylo - tol).all(1) & (P <= yhi + tol).all(1)]

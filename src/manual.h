@@ -61,7 +61,7 @@ struct ManualPage {
 struct ManualTab {
     std::string id, label;  // label: the letters down the tab
     std::string title;      // heading of its contents page
-    SDL_Color colour{150, 190, 140, 255};
+    SDL_Color color{150, 190, 140, 255};
     bool left = false;      // which side of the book
     std::vector<std::string> sections;  // in order; a page's section must be one of them
 };

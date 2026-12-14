@@ -47,6 +47,9 @@
 #include "test_talk.inc"
 #include "test_faces.inc"
 #include "test_naughty.inc"
+#include "test_dyno.inc"
+#include "test_sellpile.inc"
+#include "test_spelling.inc"
 #include "test_material.inc"
 
 int main() { return check::run_all(); }

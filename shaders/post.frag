@@ -1,7 +1,7 @@
 #version 450
 // Enhanced look 3: the last pass. The HDR scene (look3.frag, resolved from 4x MSAA) gets a soft bloom from blurred
 // copies at 1/4, 1/8 and 1/16 size, a filmic tone map (ACES fit) in linear light, and is then laid over the sky
-// picture or the view's background colour by its coverage (alpha), so cut-out edges and see-through glass stay right.
+// picture or the view's background color by its coverage (alpha), so cut-out edges and see-through glass stay right.
 layout(location = 0) in vec2 v_uv;
 layout(set = 2, binding = 0) uniform sampler2D hdr;
 layout(set = 2, binding = 1) uniform sampler2D b4;
@@ -12,7 +12,7 @@ layout(set = 3, binding = 0) uniform Post {
     vec4 p;       // x: exposure; y: bloom strength; z: bloom threshold; w: 1 = sky picture
     vec4 texel;   // xy: 1 / size of b4; zw: 1 / size of b8
     vec4 texel2;  // xy: 1 / size of b16; z: sky covers the top z of the view (0..1); w: 1 = bloom on
-    vec4 bg;      // the view's background colour (straight alpha), under the sky picture's bottom edge too
+    vec4 bg;      // the view's background color (straight alpha), under the sky picture's bottom edge too
 };
 layout(location = 0) out vec4 out_color;
 
@@ -39,7 +39,7 @@ void main() {
         a = max(a, clamp(dot(b * p.y, vec3(0.33)), 0.0, 1.0));  // a glow spills a little past the car's edge
     }
     // filmic shoulder for the bright end (HDR highlights roll off instead of clipping); the darks and mid-tones keep
-    // the game's own colours, so night scenes and the original palette are not crushed by the curve's toe
+    // the game's own colors, so night scenes and the original palette are not crushed by the curve's toe
     vec3 lin = pow(max(c, 0.0), vec3(2.2)) * p.x;
     vec3 tone = pow(aces(lin), vec3(1.0 / 2.2));
     float peak = max(c.r, max(c.g, c.b));

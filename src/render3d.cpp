@@ -487,7 +487,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 auto f = it.deform->find(p.node);
                 if (f != it.deform->end()) dfm = &f->second;
             }
-            if (mv || posed || dfm) {  // this node opened, posed or a sized tyre: its own uniforms, then back to the item's
+            if (mv || posed || dfm) {  // this node opened, posed or a sized tire: its own uniforms, then back to the item's
                 VertUniforms mu = vu;
                 if (mv || posed) {
                     const Mat4 mm = posed ? it.transform * *posed : it.transform * node_move_matrix(*mv, it.open);
@@ -616,7 +616,7 @@ bool part_shown(const Renderer3D::Item& it, const DrawPart& p) {
     return true;
 }
 
-// The vertex uniforms of one part when it is opened, posed or a sized tyre; false = the item's own.
+// The vertex uniforms of one part when it is opened, posed or a sized tire; false = the item's own.
 bool part_vertex_uniforms(const Renderer3D::Item& it, const DrawPart& p, const VertUniforms& base, VertUniforms& out) {
     const NodeMove* mv = nullptr;
     if (it.moves && it.open > 0)

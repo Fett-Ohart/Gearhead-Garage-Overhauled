@@ -1,6 +1,6 @@
 """Batch 7 of the 2002-2010 cars (from the approved candidate list): 2004 Ford Ranger, 2005 Honda Odyssey, 2007 Dodge
 Caliber, 2003 Ford Mustang GT ("New Edge"), 2006 Ford Fusion. Run: python3 -I cars_batch7.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -15,7 +15,7 @@ FORD_BLUE = (0.15, 0.25, 0.70)
 
 def ford_ranger():
     """2004 Ford Ranger regular cab, long bed: the simple small pickup. A squared nose with the tall grille split by a
-    wide body-colour bar carrying the blue oval, big square lamps, a short square cab with a flat roof, a long bed
+    wide body-color bar carrying the blue oval, big square lamps, a short square cab with a flat roof, a long bed
     with tall tail lamps, a chrome step bumper."""
     L, W = 304, 112
     xf, xr = L / 2, -L / 2
@@ -151,8 +151,8 @@ def ford_mustang_new_edge():
     # the GT's hood scoop (stock, a closed one)
     xs_ = 92
     ysc = surface_y(m, ["Hood"], xs_, 0) - 0.4
-    m.add("Bonnet Scoop", "Box", (xs_, ysc + 2.2, 0), (24, 4.6, 24), paint=True, part="Hood", edge=1.8, steps=2, smooth=True)
-    m.add("Bonnet Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.4, 0), (1, 2.6, 18), color=BLACK, finish=GRILLE, part="Hood")
+    m.add("Hood Scoop", "Box", (xs_, ysc + 2.2, 0), (24, 4.6, 24), paint=True, part="Hood", edge=1.8, steps=2, smooth=True)
+    m.add("Hood Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.4, 0), (1, 2.6, 18), color=BLACK, finish=GRILLE, part="Hood")
     # small grille with the pony, big angular lamps sweeping up into the fenders
     front(m, prof, "Grille", -18, 18, yt - 9, yt - 2, proud=0.9, pair=False, color=BLACK, finish=GRILLE)
     front(m, prof, "Grille Badge", -4, 4, yt - 7.5, yt - 3.5, proud=1.6, depth=1, pair=False, color=CHROME, part="Grille")

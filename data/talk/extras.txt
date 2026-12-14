@@ -1,5 +1,5 @@
 ; Extra wishes in the customer's own words (Enhanced job extras). Slots: {decal} the sticker, {where} "on the Hood"
-; or "somewhere on it", {color}, {upgrade} "a Hood Scoop" / "a set of Fog Lights", {part}, {rims}, {tyres}, {hp},
+; or "somewhere on it", {color}, {upgrade} "a Hood Scoop" / "a set of Fog Lights", {part}, {rims}, {tires}, {hp},
 ; {handling}, {minutes}.
 
 @extra_decal
@@ -126,17 +126,17 @@ Oh, and I want it Rusty. Like it's been in a barn for fifty years.
 And I'm going for the rat bike look. Make the paint Rusty, the more the better.
 
 @extra_wheels
-And put {rims} rims on it with {tyres} tyres.
-Oh, and new wheels. {rims} rims, {tyres} tyres.
-I want {rims} rims and {tyres} tyres. It's all about the wheels.
-And swap the wheels: {rims} rims with {tyres} tyres.
-{rims} rims, {tyres} tyres, all round. That's the dream.
-New shoes, please. {rims} rims on {tyres} tyres.
-And I'll need {rims} rims with {tyres} tyres. It's the look.
-And new shoes: {rims} rims with {tyres} tyres all round.
-Oh, and I want {rims} rims with {tyres} tyres. All four. Or however many it has.
-And a set of {rims} rims and {tyres} tyres, please.
-And {rims} rims. With {tyres} tyres. It'll look so good.
+And put {rims} rims on it with {tires} tires.
+Oh, and new wheels. {rims} rims, {tires} tires.
+I want {rims} rims and {tires} tires. It's all about the wheels.
+And swap the wheels: {rims} rims with {tires} tires.
+{rims} rims, {tires} tires, all round. That's the dream.
+New shoes, please. {rims} rims on {tires} tires.
+And I'll need {rims} rims with {tires} tires. It's the look.
+And new shoes: {rims} rims with {tires} tires all round.
+Oh, and I want {rims} rims with {tires} tires. All four. Or however many it has.
+And a set of {rims} rims and {tires} tires, please.
+And {rims} rims. With {tires} tires. It'll look so good.
 
 @extra_hp
 And give it some guts. {hp} horsepower or better. The {upgrade} should do it.

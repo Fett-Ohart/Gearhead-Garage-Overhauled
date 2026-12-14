@@ -3,7 +3,7 @@
 own silhouette: the Malibu upright and square, the Altima a long wedge with a fast rear window, the Taurus round
 (oval lamps, oval grille, domed roof), the Sonata long and level with a big chrome grille, the Corolla short and tall.
 Run: python3 -I cars_batch13.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -18,7 +18,7 @@ FORD_BLUE = (0.15, 0.25, 0.70)
 
 def chevrolet_malibu():
     """2004 Chevrolet Malibu: the square, upright Chevy. A blunt nose with the two-tier grille split by a
-    body-colour bar and the gold bowtie, square lamps, a near-flat hood, a tall upright greenhouse with a nearly
+    body-color bar and the gold bowtie, square lamps, a near-flat hood, a tall upright greenhouse with a nearly
     flat roof and an upright back window, a short square deck with tall tail lamps."""
     L, W = 306, 114
     xf, xr = L / 2, -L / 2

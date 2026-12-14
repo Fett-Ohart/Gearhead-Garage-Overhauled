@@ -1,5 +1,5 @@
 """Motorhomes (kind "rv", ids 850-899: an engine, an INTERIOR tab). Run: python3 -I rigs_rvs.py <out> [stem]
-64 game units a metre, +x front, +z the left (road) side; the entry door is on the right (curb) side.
+64 game units a meter, +x front, +z the left (road) side; the entry door is on the right (curb) side.
 A 24 ft Class C is about 470 units long: the longest that still fits the workshop, a lot space and the auction well
 (30 ft Class A is the limit, tested Dec 2026)."""
 import math
@@ -52,7 +52,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     xa = axf - R - ARCH
     xb = xa - 78                              # cab back (B pillar)
     xw = xa - 40                              # windshield top
-    ycb = G + 62                              # coach floor (over the rear tyres)
+    ycb = G + 62                              # coach floor (over the rear tires)
     yt = G + yr
     prof = Profile(xf=xf, xr=xb, hw=hw, ys=ys, yb=yh, xa=xa, xc=xb, nose_drop=nose_drop, hood_curve=1.5, nose_r=10,
                    nose_flat=0.6, tail_r=3, tail_flat=0.9, lean=1.0, y_wide=ys + 0.3 * (yb - ys))
@@ -150,7 +150,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
         m.add("Bunk Window", "Box", (xn - 3, (ybo + yt) / 2 + 2, 0), (2, 18, 60), GLASS, finish=GLASSF, region=BODY,
               rot=(0, 0, 70), edge=0.8, steps=2, smooth=True)
     else:
-        # no bunk over the cab: a sloped fibreglass fairing from the cab roof up to the coach roof
+        # no bunk over the cab: a sloped fiberglass fairing from the cab roof up to the coach roof
         for u in (0.0, 0.5, 1.0):
             x = xb - 3 + (xw - 4 - xb + 3) * u
             over.append((x, yg - 2 + (0 if u < 1 else 0), yt - (yt - yg - 6) * u ** 1.4, cw - 10 * u, cw - 3 - 14 * u,
@@ -265,7 +265,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
           region=GEAR, rot=(0, 0, 90), part="Propane Tank", smooth=True)
     m.span("Fresh Water Tank", "Box", axr + 34, axr + 80, ys - 10, ys + 6, -14, 22, color=(0.85, 0.85, 0.80),
            region=GEAR, part="Water Tanks", edge=2, steps=1)
-    m.span("Grey Water Tank", "Box", axr - 70, axr - 34, ys - 10, ys + 4, -24, 24, color=(0.15, 0.15, 0.16),
+    m.span("Gray Water Tank", "Box", axr - 70, axr - 34, ys - 10, ys + 4, -24, 24, color=(0.15, 0.15, 0.16),
            region=GEAR, part="Water Tanks", edge=2, steps=1)
 
     # ---------------- systems (ENGINE tab): generator, house battery, furnace, water heater ----------------
@@ -367,7 +367,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
 
 def ford_e350_class_c():
     """2005 Ford E-350 Class C, 24 ft: the Super Duty van nose with its chrome grille, a square white coach over and
-    behind the cab with a rounded cab-over nose, grey and blue side stripes of our own, a roof air conditioner, a rear
+    behind the cab with a rounded cab-over nose, gray and blue side stripes of our own, a roof air conditioner, a rear
     ladder, an awning over the curb-side door, dual rear wheels."""
     return class_c("2005 Ford E-350 Class C", engine="v8_modern")
 

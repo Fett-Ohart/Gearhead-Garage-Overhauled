@@ -55,7 +55,7 @@ Material guess_material(const DrawPart& p) {
     auto named = [&](const char* w) { return has(mat, w) || (!textured && has(node, w)); };
     if (named("glass") || named("window") || named("windshield") || named("windscreen") || has(mat, "tinted"))
         return Material::glass;
-    // the original game's window colour (pale cyan), wherever it is used without a texture
+    // the original game's window color (pale cyan), wherever it is used without a texture
     if (!textured && std::abs(r - 0.588f) < 0.02f && std::abs(g - 0.863f) < 0.02f && std::abs(b - 0.863f) < 0.02f)
         return Material::glass;
     if (named("rubber") || named("tire") || named("tyre") || has(mat, "hose") || has(mat, "wire")) return Material::rubber;
@@ -63,7 +63,7 @@ Material guess_material(const DrawPart& p) {
         named("fog light") || named("turn signal") || named("lamp"))
         return Material::glow;
     if (named("chrome")) return Material::chrome;
-    // wheels: the dark plain part is the tyre, the pictured part the rim
+    // wheels: the dark plain part is the tire, the pictured part the rim
     if (has(node, "wheel")) {
         if (!textured && mx < 0.3f) return Material::rubber;
         if (textured) return Material::metal;
@@ -73,7 +73,7 @@ Material guess_material(const DrawPart& p) {
     if (named("seat") || named("dash") || named("carpet") || named("headliner") || named("door card") || named("doorcard") ||
         named("gauge") || named("console"))
         return Material::plain;
-    if (!textured && sat < 0.08f) {  // grey parts by how bright they are
+    if (!textured && sat < 0.08f) {  // gray parts by how bright they are
         if (mx > 0.78f) return Material::chrome;
         if (mx > 0.42f) return Material::metal;
         if (mx < 0.14f) return Material::plastic;

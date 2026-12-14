@@ -29,14 +29,14 @@ TEST(material_guesses) {
     CHECK(gh::guess_material(p) == gh::Material::paint);
     CHECK(gh::guess_material(part("$fwindow", "windows", 0.59f, 0.86f, 0.86f)) == gh::Material::glass);
     CHECK(gh::guess_material(part("$fwindowt", "tinted windows", 0, 0, 0)) == gh::Material::glass);
-    CHECK(gh::guess_material(part("$roof02", "Material #57", 0.588f, 0.863f, 0.863f)) == gh::Material::glass);  // the original's window colour
+    CHECK(gh::guess_material(part("$roof02", "Material #57", 0.588f, 0.863f, 0.863f)) == gh::Material::glass);  // the original's window color
     CHECK(gh::guess_material(part("Windshield", "Windshield", 0.2f, 0.25f, 0.3f)) == gh::Material::glass);
     CHECK(gh::guess_material(part("^flwheel", "Material #761", 0.22f, 0.22f, 0.22f)) == gh::Material::rubber);
     CHECK(gh::guess_material(part("^flwheel", "Material #751", 1, 1, 1, 0)) == gh::Material::metal);
     CHECK(gh::guess_material(part("Trunk Chrome", "Trunk Chrome", 0.85f, 0.85f, 0.87f)) == gh::Material::chrome);
     CHECK(gh::guess_material(part("Left Headlight", "Left Headlight", 1, 1, 0.9f)) == gh::Material::glow);
     CHECK(gh::guess_material(part("^lmuffler", "Material #5", 0.31f, 0.31f, 0.31f)) == gh::Material::metal);
-    CHECK(gh::guess_material(part("#block", "Bug", 0.53f, 0.62f, 0.43f)) == gh::Material::plain);  // a coloured engine part
+    CHECK(gh::guess_material(part("#block", "Bug", 0.53f, 0.62f, 0.43f)) == gh::Material::plain);  // a colored engine part
     CHECK(gh::guess_material(part("$seats", "Material #15", 0.53f, 0.53f, 0.53f)) == gh::Material::plain);
     gh::DrawPart rub = part("hose", "Rubber", 0.1f, 0.1f, 0.1f);
     rub.rubber = true;
@@ -51,7 +51,7 @@ TEST(material_guesses) {
 TEST(material_official_cars) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
-    // every official car has glass, tyres and paint, and no paint part is guessed as anything else
+    // every official car has glass, tires and paint, and no paint part is guessed as anything else
     for (const char* car : {"Mustang", "tbird", "torino", "f150", "bronco"}) {
         gh::Model m; std::string err;
         const std::string rel = std::string("cars/") + car + "/" + car + ".gltf";

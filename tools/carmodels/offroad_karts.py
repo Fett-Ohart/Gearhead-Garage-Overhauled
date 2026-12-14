@@ -1,6 +1,6 @@
 """Go-karts (kind "kart", ids 700-749): yard karts, caged off-road fun karts and a sprint racing kart.
-Units as the cars: 64 per metre, +x front, +z left, ground G. Real sizes: a sprint kart is 1.8 m long on a 1.04 m
-wheelbase; an off-road fun kart about 2 m long with 16-22 in. balloon tyres.
+Units as the cars: 64 per meter, +x front, +z left, ground G. Real sizes: a sprint kart is 1.8 m long on a 1.04 m
+wheelbase; an off-road fun kart about 2 m long with 16-22 in. balloon tires.
 
 kart(name, sound, spec) builds the stock kart; kart_upgrades adds at least six upgrades; kart_rules the order of work.
 """
@@ -24,19 +24,19 @@ KART_PRICES = {
     "Clutch": (12, 60), "Torque Converter": (30, 160), "Chain": (6, 30), "Sprockets": (6, 35), "Rear Axle": (25, 140),
     "Rear Brakes": (10, 60), "Spindles": (12, 70), "Tie Rods": (6, 35), "Steering Column": (10, 60), "Steering Wheel": (10, 70),
     "Pedals": (6, 35), "Seat": (15, 90), "Bench Seat": (25, 140), "Front Bumper": (10, 60), "Rear Bumper": (10, 60),
-    "Nose Cone": (15, 110), "Side Pods": (20, 140), "Floor Panels": (8, 50), "Number Plate": (3, 15), "Roll Cage": (50, 260),
+    "Nose Cone": (15, 110), "Side Pods": (20, 140), "Floor Panels": (8, 50), "License Plate": (3, 15), "Roll Cage": (50, 260),
     "Side Nets": (8, 40), "Headlights": (8, 45), "Front Panel": (12, 70), "Rear Shock": (15, 90), "Left Front Shock": (12, 70),
     "Right Front Shock": (12, 70), "Left Front A-Arms": (15, 90), "Right Front A-Arms": (15, 90), "Swingarm": (20, 110),
     "Cylinder": (20, 110), "Expansion Chamber": (20, 120), "Battery": (8, 40),
     "Left Front Wheel": (10, 60), "Right Front Wheel": (10, 60), "Left Rear Wheel": (12, 70), "Right Rear Wheel": (12, 70),
-    "Left Front Tyre": (6, 35), "Right Front Tyre": (6, 35), "Left Rear Tyre": (8, 45), "Right Rear Tyre": (8, 45),
+    "Left Front Tire": (6, 35), "Right Front Tire": (6, 35), "Left Rear Tire": (8, 45), "Right Rear Tire": (8, 45),
     # upgrades
     "Performance Air Filter": (4, 25), "Performance Exhaust": (15, 90), "Racing Seat": (25, 140), "Nerf Bars": (15, 80),
     "Whip Flag": (2, 15), "Light Bar": (10, 60), "Roof Panel": (15, 80), "Aero Nose": (25, 150), "Data Display": (20, 120),
     "Chain Guard": (4, 25), "Billet Clutch": (20, 110), "Big-Bore Kit": (25, 150), "Torque Converter Kit": (40, 210),
 }
 for _c in CORNERS:
-    for _t, _p in (("Mud Tyre", (9, 50)), ("Racing Slick", (9, 55)), ("Rain Tyre", (9, 55))):
+    for _t, _p in (("Mud Tire", (9, 50)), ("Racing Slick", (9, 55)), ("Rain Tire", (9, 55))):
         KART_PRICES[f"{_c} {_t}"] = _p
 
 # karts keep to 50-110 bolts
@@ -45,7 +45,7 @@ KART_BOLTS = {
     "Exhaust Header": 2, "Fuel Tank": 2, "Spark Plug": 0, "Clutch": 1, "Torque Converter": 3, "Chain": 1, "Sprockets": ("ring", 4),
     "Rear Axle": ("axle", 1), "Rear Brakes": 2, "Spindles": 2, "Tie Rods": 2, "Steering Column": 2, "Steering Wheel": 1,
     "Pedals": 2, "Seat": 4, "Bench Seat": 4, "Front Bumper": 2, "Rear Bumper": 2, "Nose Cone": 2, "Side Pods": 4,
-    "Floor Panels": 4, "Number Plate": 2, "Roll Cage": 6, "Side Nets": 2, "Headlights": 2, "Front Panel": 2, "Rear Shock": 2,
+    "Floor Panels": 4, "License Plate": 2, "Roll Cage": 6, "Side Nets": 2, "Headlights": 2, "Front Panel": 2, "Rear Shock": 2,
     "Left Front Shock": 2, "Right Front Shock": 2, "Left Front A-Arms": 2, "Right Front A-Arms": 2, "Swingarm": 2, "Cylinder": 4,
     "Expansion Chamber": 2, "Battery": 2,
     "Left Front Wheel": ("ring", 3), "Right Front Wheel": ("ring", 3), "Left Rear Wheel": ("ring", 3), "Right Rear Wheel": ("ring", 3),
@@ -73,7 +73,7 @@ def _wheels(m, s, tread=None, part_fmt=None, tyre_fmt=None, dR=0.0, dw=0.0):
 
 def _kart_two_stroke(m, x, y, z, out=-1):
     """A 100 cc air-cooled kart two-stroke (KT100 type): round crankcase, upright finned barrel, head, carb with an
-    intake silencer, the clutch drum on the inner side. Returns the exhaust port and the clutch point."""
+    intake muffler, the clutch drum on the inner side. Returns the exhaust port and the clutch point."""
     m.add("Crankcase Body", "Ball", (x, y, z), (12, 11, 9), SILVER, region=ENGINE, special=1, smooth=True, part="Engine Block")
     m.rnd("Crankcase Side", (x, y, z + out * 4.6), 9, 1.4, SILVER, axis="z", region=ENGINE, part="Engine Block")
     for k in range(7):
@@ -85,7 +85,7 @@ def _kart_two_stroke(m, x, y, z, out=-1):
               smooth=True, part="Cylinder Head")
     m.rnd("Spark Plug Body", (x + 1, y + 19.6, z), 1.2, 2.4, WHITE, region=ENGINE, part="Spark Plug")
     m.rnd("Carb Body", (x - 7, y + 8, z), 3.6, 4, ALLOY, axis="x", region=ENGINE, part="Carburetor")
-    m.rnd("Intake Silencer", (x - 12, y + 8, z), 7, 6, (0.12, 0.12, 0.13), axis="x", region=ENGINE, part="Air Filter")
+    m.rnd("Intake Muffler", (x - 12, y + 8, z), 7, 6, (0.12, 0.12, 0.13), axis="x", region=ENGINE, part="Air Filter")
     m.rnd("Clutch Drum", (x, y, z - out * 6.5), 7, 2.6, (0.55, 0.55, 0.57), axis="z", region=ENGINE, part="Clutch")
     m.rnd("Clutch Sprocket", (x, y, z - out * 8.4), 4.4, 0.9, DARK, axis="z", region=ENGINE, part="Clutch")
     return (x + 6, y + 9, z), (x, y, z - out * 8.4)
@@ -113,7 +113,7 @@ def kart(name, sound, s):
         m.tube(nm, [(x, fy, W), (x, fy, -W)], 2.2 if st == "sprint" else 2.8, fc, region=GEAR)
     m.tube("Axle Carrier", [(xr, fy + 1, W), (xr, Rr + G, W - 1), (xr, Rr + G, -(W - 1)), (xr, fy + 1, -W)], 2.4, fc, region=GEAR)
     fix(m, [p["name"] for p in m.pieces[first:]])
-    # wheels, tyres
+    # wheels, tires
     _wheels(m, s)
     # front end: spindles (kingpins), tie rods, column, wheel, pedals
     for sgn, side in ((1, "Left"), (-1, "Right")):
@@ -129,7 +129,7 @@ def kart(name, sound, s):
             coilover(m, f"{side} Front Shock", (xf - 1, G + R + 1, kz - sgn * 2), (xf - 4, G + 2 * R + 6, sgn * (W - 4)), 2.8, spring=s["spring"])
         else:
             m.tube(f"{side} Front Axle Stub", [(xf, fy, sgn * (W - 2)), (xf, G + R, kz)], 2.2, fc, part="Spindles")
-    sz = 0.0 if s["seats"] == 1 and st != "sprint" else (4.0 if st == "sprint" else 12.0)  # driver's seat centre (left of middle)
+    sz = 0.0 if s["seats"] == 1 and st != "sprint" else (4.0 if st == "sprint" else 12.0)  # driver's seat center (left of middle)
     dash_y = G + (24 if st == "sprint" else 2 * R + 14 if caged else 30)
     wx = xf - (12 if st == "sprint" else 16)
     _steering_wheel(m, (wx, dash_y, sz), 11 if st == "sprint" else 12, 55 if st == "sprint" else 42)
@@ -198,7 +198,7 @@ def kart(name, sound, s):
         m.box("Floor Tray", ((xf + 10 + seat_x) / 2, G + 3.2, sz), (xf + 10 - seat_x, 0.8, 22), (0.2, 0.2, 0.21), region=GEAR, finish=12,
               part="Floor Panels")
         m.box("Fuel Tank Body", (xf - 4, fy + 6, sz), (10, 8, 9), (0.92, 0.92, 0.88), region=ENGINE, edge=2.5, part="Fuel Tank")
-        m.box("Number Plate Panel", (xf + 6, G + 18, 0), (0.8, 10, 14), (0.95, 0.85, 0.1), region=BODY, rot=(0, 0, -25), part="Number Plate")
+        m.box("License Plate Panel", (xf + 6, G + 18, 0), (0.8, 10, 14), (0.95, 0.85, 0.1), region=BODY, rot=(0, 0, -25), part="License Plate")
         m.tube("Rear Bumper Bar", [(xr - 2, fy + 2, W - 4), (xr - Rr - 6, fy + 5, W + 4), (xr - Rr - 8, fy + 5, tr + 2), (xr - Rr - 8, fy + 5, -(tr + 2)),
                                    (xr - Rr - 6, fy + 5, -(W + 4)), (xr - 2, fy + 2, -(W - 4))], 2.2, fc, region=BODY, part="Rear Bumper")
         m.tube("Front Bumper Bar", [(xf + 14, G + 5, 10), (xf + 26, G + 5, 6), (xf + 26, G + 5, -6), (xf + 14, G + 5, -10)], 2.0, fc, region=BODY,
@@ -290,16 +290,16 @@ def kart(name, sound, s):
 
 
 def kart_upgrades(m):
-    """Six or more upgrades on every kart. Off-road karts: mud tyres, light bar (caged), roof panel (caged), nerf bars,
+    """Six or more upgrades on every kart. Off-road karts: mud tires, light bar (caged), roof panel (caged), nerf bars,
     whip flag, pod filter, performance exhaust, racing seat. Yard karts: slicks, nerf bars, whip flag, pod filter,
-    performance exhaust, racing seat, big-bore. Sprint kart: rain tyres, aero nose, data display, chain guard, pod filter,
+    performance exhaust, racing seat, big-bore. Sprint kart: rain tires, aero nose, data display, chain guard, pod filter,
     performance exhaust, racing seat."""
     s, fy, W = m.s, m.fy, m.W
     st, xf, xr = s["style"], s["axf"], s["axr"]
     seat_x, seat_y, seats = m.seat
     ups = []
-    # tyres
-    t = {"sprint": ("Rain Tyre", "knobby", 0.0), "cage": ("Mud Tyre", "mud", 0.8), "yard": ("Racing Slick", "slick", 0.0)}[st]
+    # tires
+    t = {"sprint": ("Rain Tire", "knobby", 0.0), "cage": ("Mud Tire", "mud", 0.8), "yard": ("Racing Slick", "slick", 0.0)}[st]
     _wheels(m, s, tread=t[1], part_fmt="_up_rim_{c}", tyre_fmt="{c} " + t[0], dR=t[2], dw=0.6 if st != "sprint" else 0)
     m.pieces = [p for p in m.pieces if not p.get("part", "").startswith("_up_rim_")]
     ups += [f"{c} {t[0]}" for c in CORNERS]
@@ -371,8 +371,8 @@ def kart_upgrades(m):
 def kart_rules(m, ups):
     swaps = [("Air Filter", ["Performance Air Filter"]), ("Muffler", ["Performance Exhaust"]),
              (["Seat", "Bench Seat"], ["Racing Seat"]), ("Nose Cone", ["Aero Nose"])] + \
-        [(f"{c} Tyre", [f"{c} Mud Tyre", f"{c} Racing Slick", f"{c} Rain Tyre"]) for c in CORNERS]
-    deps = wheel_deps(extra_tyres=("Mud Tyre", "Racing Slick", "Rain Tyre")) + [
+        [(f"{c} Tire", [f"{c} Mud Tire", f"{c} Racing Slick", f"{c} Rain Tire"]) for c in CORNERS]
+    deps = wheel_deps(extra_tyres=("Mud Tire", "Racing Slick", "Rain Tire")) + [
         ("Left Front Wheel", "attach", ["Spindles"]), ("Right Front Wheel", "attach", ["Spindles"]),
         ("Spindles", "remove", ["Left Front Wheel", "Right Front Wheel", "Tie Rods", "Left Front Shock", "Right Front Shock"]),
         ("Left Front A-Arms", "remove", ["Left Front Wheel", "Left Front Shock", "Spindles"]),
@@ -396,8 +396,8 @@ def kart_rules(m, ups):
         ("Swingarm", "remove", ["Rear Axle", "Rear Shock"]), ("Rear Axle", "attach", ["Swingarm"]),
         ("Floor Panels", "remove", ["Seat", "Bench Seat", "Racing Seat", "Pedals", "Fuel Tank", "Battery"]),
         ("Front Panel", "remove", ["Headlights"]), ("Headlights", "attach", ["Front Panel"]),
-        ("Nose Cone", "remove", ["Number Plate", "Front Bumper"]), ("Aero Nose", "remove", ["Number Plate", "Front Bumper"]),
-        ("Number Plate", "attach", ["Nose Cone", "Aero Nose"]),
+        ("Nose Cone", "remove", ["License Plate", "Front Bumper"]), ("Aero Nose", "remove", ["License Plate", "Front Bumper"]),
+        ("License Plate", "attach", ["Nose Cone", "Aero Nose"]),
         ("Roll Cage", "remove", ["Light Bar", "Roof Panel", "Side Nets", "Whip Flag"]), ("Light Bar", "attach", ["Roll Cage"]),
         ("Roof Panel", "attach", ["Roll Cage"]), ("Side Nets", "attach", ["Roll Cage"]),
         ("Whip Flag", "attach", ["Roll Cage"] if "Roll Cage" in {p.get("part") for p in m.pieces} else ["Rear Bumper"]),

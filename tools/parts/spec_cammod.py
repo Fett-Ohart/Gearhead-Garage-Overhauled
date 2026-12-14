@@ -164,7 +164,7 @@ def build(k, c):
     for name, node in nodes.items():
         k.mesh(node, brk[name][0]); c.mount(node, '^' + name[:2] + 'wheel', '^01' if name[0] == 'f' else '^train')
 
-    # ---- Sport wheels: wide tyres on polished 5-spoke rims, in the stock wheels' places
+    # ---- Sport wheels: wide tires on polished 5-spoke rims, in the stock wheels' places
     sw_nuts = {}
     for name, s in (('fl', -1), ('fr', 1), ('bl', -1), ('br', 1)):
         lo, hi = cm.box('^' + name + 'wheel')

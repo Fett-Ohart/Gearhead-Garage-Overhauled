@@ -1,6 +1,6 @@
-"""Engine start takes per GROUP, each modelled on a real car (Fett, 2026-12-12 9:38 PM CT: "find a couple sounds
+"""Engine start takes per GROUP, each modeled on a real car (Fett, 2026-12-12 9:38 PM CT: "find a couple sounds
 from cars in those groups that we like ... implement that in the tuning"). Every take is the game's own Enhanced
-carstart.wav retuned (key click and crank stay, no join), and after the catch it takes on the colour (EQ) and the
+carstart.wav retuned (key click and crank stay, no join), and after the catch it takes on the color (EQ) and the
 rhythm (idle lope) of one real recording. The game nudges the pitch a little each time it plays a take.
 Lengths/levels from Fett's notes on the bike sounds: starts 3.5 s, matched by loudness (LUFS) to the game's own
 (Enhanced carstart -15.8 LUFS, false1 -23.0 LUFS).
@@ -46,7 +46,7 @@ def body(rate, bass):
     return y + bass * lp(y, 180) if bass else y
 
 
-def modelled(rate, bass, rec_id, run_a, run_b, lope=0.6, total=3.5, top=None):
+def modeled(rate, bass, rec_id, run_a, run_b, lope=0.6, total=3.5, top=None):
     y = body(rate, bass)
     catch = int((cm.CATCH / rate + 0.25) * SR)
     rec = cm.load(rec_id)[int(run_a * SR):int(run_b * SR)]
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     write("v8_start_a", plain(0.90, 0.8))      # Fett's keep (Mustang, way 2)
     for g, (rate, bass, takes) in GROUPS.items():
         for t, rid, a, b, _ in takes:
-            write(f"{g}_start_{t}", modelled(rate, bass, rid, a, b, top=7000 if g in ("diesel", "small", "family") else 8000))
+            write(f"{g}_start_{t}", modeled(rate, bass, rid, a, b, top=7000 if g in ("diesel", "small", "family") else 8000))
     # won't-starts at the game's false1 loudness
     for n in ("any_false_a", "any_false_b", "any_false_c", "big_false_a"):
         x, _ = sf.read(os.path.join(sys.argv[5] if len(sys.argv) > 5 else OUT, n + ".wav"))
