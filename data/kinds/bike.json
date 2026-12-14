@@ -6,5 +6,31 @@
  "parts": [35, 55], "bolts": [100, 190],
  "tires": "bike", "prices": "bike", "size": "small", "length": 140,
  "engines": [], "decal_spots": [],
- "starters": [{"label": "Minibike", "file": "minibike.model.json"}]
+ "starters": [{"label": "Minibike", "file": "minibike.model.json"}],
+ "standard": {"min_upgrades": 10, "stock": [
+   ["Engine", "crankcase|cylinder|engine"],
+   ["Carburetor or injection", "carb|injection|throttle body"],
+   ["Air cleaner", "air cleaner|air filter|airbox"],
+   ["Ignition", "coil|spark plug|ignition|magneto"],
+   ["Fuel tank", "fuel tank|tank"],
+   ["Exhaust", "exhaust|muffler|pipe|header"],
+   ["Wheels", "wheel"],
+   ["Tires", "t[iy]re"],
+   ["Brakes", "brake"],
+   ["Front suspension", "fork|leading link|front shock"],
+   ["Rear suspension", "shock|swingarm|suspension"],
+   ["Handlebars", "handlebar|bars|steering"],
+   ["Seat", "seat|saddle"],
+   ["Headlight", "headlight"],
+   ["Tail light", "tail ?light"],
+   ["Final drive", "chain|belt|drive ?shaft|final drive|cvt"]], "upgrades": [
+   ["Exhaust upgrade", "exhaust|pipe|muffler|expansion|4-into-1|slip-on"],
+   ["Intake upgrade", "air cleaner|air filter|velocity|big bore|carb"],
+   ["Seat upgrade", "seat|backrest|sissy"],
+   ["Bars or controls", "hangers|clip-ons|bars|rearsets|controls|pegs|grips"],
+   ["Screen or fairing", "screen|windshield|fairing"],
+   ["Lights", "light|lamp"],
+   ["Luggage or rack", "bag|pannier|case|rack|trunk|basket|tour pack"],
+   ["Protection", "crash|slider|guard|skid|brace"],
+   ["Tires or wheels", "t[iy]re|wheel"]]}
 }

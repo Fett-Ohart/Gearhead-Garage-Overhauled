@@ -20,6 +20,7 @@
 #include "math3d.h"
 #include "model.h"
 #include "partlib.h"
+#include "personmaker.h"
 
 namespace gh {
 // Pieces in one Model Creator file (semis and RVs at the Enhanced finish need several hundred).
@@ -116,6 +117,11 @@ struct MPiece {
     std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down toward the back (1 = all the way to the bottom at the back end)
     float rake = 0;       // A6 0..1: the top slopes down toward the front, a raked nose (1 = the nose top 60% lower)
+    // F1: what the piece is made of for the Enhanced renderer's light (kMaterials: "" lets the renderer guess from
+    // its finish, color and name): MAKE CAR writes it on the piece's glTF material as extras "gh_material".
+    std::string material;
+    // F2: a lamp (kLamps: head, tail, brake, marker, reverse; "" none): glows at night, written as extras "gh_lamp".
+    std::string lamp;
 };
 // Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
 // front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
@@ -124,6 +130,14 @@ struct MPiece {
 constexpr const char* kPaintZones[] = {"", "roof", "upper", "lower", "stripe", "trim", "wood", "rim", "glass"};
 constexpr int kPaintZoneCount = 9;
 const char* paint_zone_name(const std::string& zone);
+constexpr const char* kMaterials[] = {"", "plain", "paint", "chrome", "metal", "glass", "rubber", "plastic", "glow"};
+constexpr int kMaterialCount = 9;
+const char* material_label(const std::string& m);  // "Auto", "Chrome", "Bare Metal", "Lamp Lens"...
+constexpr const char* kLamps[] = {"", "head", "tail", "brake", "marker", "reverse"};
+constexpr int kLampCount = 6;
+const char* lamp_label(const std::string& l);       // "None", "Headlight", "Tail light"...
+// F3: a glass piece (glass finish, glass zone or glass material).
+bool is_glass_piece(const MPiece& p);
 enum class PictureUV { fit = 0, front = 1, side = 2, top = 3 };
 constexpr int kPictureUVs = 4;
 const char* picture_uv_name(int uv);
@@ -333,6 +347,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
 // Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
 struct ModelIssue { int piece = -1; std::string text; };
 std::vector<ModelIssue> check_model(const ModelDoc& doc);
+std::vector<ModelIssue> light_issues(const ModelDoc& doc);  // F5: inside-out pieces, shared faces, slivers
 const std::vector<std::string>& standard_interior_parts();  // the part names add_standard_interior makes
 // The standard parts check on a model (standard.h): its parts (part name, aftermarket by its rules) against its
 // type's list; rows a library part in doc.library fills count as there.
@@ -352,7 +367,7 @@ public:
     static constexpr SDL_Rect kShapes{420, 280, 210, 158};
     static constexpr SDL_Rect kInfo{10, 300, 400, 138};
     static constexpr SDL_Rect kPicker{120, 60, 400, 330};
-    static constexpr int kRowH = 13, kHeaderH = 16;
+    static constexpr int kRowH = 13, kHeaderH = 16, kPersonRowH = 17;
 
     ModelDoc doc;
     int selected = -1;
@@ -463,6 +478,9 @@ public:
     int add_standard_interior();
     void set_roof(bool on);
     void set_zone(const std::string& zone);   // the selected piece's paint zone (kPaintZones)
+    void set_material(const std::string& m);  // F1: the selected pieces' material (kMaterials)
+    void set_lamp(const std::string& l);      // F2: the selected pieces light up as this lamp (kLamps); glow material
+    bool set_glass_clear(float clear);        // F3: the chosen glass piece's see-through amount 0.1..1 (its tint)
     void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: center on it, 2: automatic
     bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
     bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
@@ -554,6 +572,16 @@ public:
     // (SETUP) or the chosen piece (PIECE). Saved to the player's library (<userdata>/custom/partlib/<id>/), fitted to
     // many vehicles from the Fit picker (main.cpp: fit_to_vehicles into each vehicle's overlay).
     bool part_mode = false;
+    // G6 person maker (NEW, Person): a 3D person for the auction crowd or crew ads, changed row by row in the
+    // list (a click steps a row to its next choice), saved to the people folder. Any other model opened ends it.
+    bool person_mode = false;
+    PersonLook person;
+    std::string person_file;  // stem in the people folder (empty until saved)
+    void new_person(uint32_t seed);
+    void open_person(const PersonLook& p, const std::string& stem);
+    int person_row_at(float x, float y) const;  // index into person_rows(person), or -1
+    static SDL_Rect person_panel();             // where the rows show
+    bool person_click(float x, float y);        // steps the row under the point; false if none
     // C12: light the 3D view like the car lot (0 off: the workshop's light, 1 lot at noon, 2 lot in the evening, 3 lot
     // at night under the lamps). The Car Editor shares it. Not saved.
     int light_preview = 0;
