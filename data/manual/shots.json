@@ -212,6 +212,23 @@
     },
     "done": 31
    }
+  },
+  "looks": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "bays": 2,
+     "unlocks": [
+      "equip:radio",
+      "equip:coffee",
+      "equip:fridge",
+      "equip:posters",
+      "equip:floor_paint",
+      "equip:lights",
+      "equip:trophies"
+     ]
+    }
+   }
   }
  },
  "shots": [
@@ -545,6 +562,12 @@
    ]
   },
   {
+    "id": "shop_looks",
+    "setup": "looks",
+    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
+    "frames": 400
+   },
+   {
    "id": "wishlist",
    "setup": "wishlist",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,293;wait:1500",

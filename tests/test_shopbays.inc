@@ -441,3 +441,23 @@ TEST(shopplans_steps_need_rank_and_cash_and_open_things) {
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && gh::plans::heavy_bay(*back) && gh::plans::air_tools(*back));
 }
+
+#include "bay.h"
+
+TEST(shopplans_looks_dress_the_bay) {
+    gh::Mechanic m;
+    m.cash = 10000;
+    int looks = 0;
+    for (const auto& st : gh::plans::steps(m)) looks += st.group == "looks";
+    CHECK(looks == 7);
+    CHECK(gh::plans::buy(m, "radio") && gh::plans::look(m, "radio") && !gh::plans::look(m, "fridge"));
+    auto nodes = [](const gh::Model& b) { std::set<std::string> n; for (const auto& p : b.parts) n.insert(p.node); return n; };
+    const auto plain = nodes(gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0));
+    gh::BayLooks all;
+    all.radio = all.coffee = all.fridge = all.posters = all.floor_paint = all.lights = all.trophies = true;
+    const auto dressed = nodes(gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0, {}, nullptr, "", nullptr, all));
+    for (const char* n : {"bay:right:radio", "bay:right:coffee", "bay:left:fridge", "bay:left:poster0", "bay:ceiling:extralight0", "bay:back:cups"}) {
+        CHECK(!plain.count(n));
+        CHECK(dressed.count(n));
+    }
+}
