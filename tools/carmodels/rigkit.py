@@ -111,6 +111,8 @@ def _spread(m, part, n):
 def rules_with(m, g, prices):
     """kit.add_rules with these prices and the rig/camper bolt rules (g["extra_bolts"], then g["bolt_counts"])."""
     import rig_upgrades
+    import rig_service
+    service = rig_service.add(m, rig_upgrades.kind_of(m))  # oil, coolant, wipers, brake linings (quick service jobs)
     up = rig_upgrades.apply(m)
     if not getattr(m, "holiday_done", False):   # holiday picks P1-P6: the bolt-ons that suit this rig, after its upgrades
         import holiday_kit
@@ -121,6 +123,7 @@ def rules_with(m, g, prices):
         m.holiday_done = True
     saved = dict(kit.PRICES)
     saved_swaps = list(kit.SWAPS)
+    kit.PRICES.update({k: v for k, v in rig_service.PRICES.items() if k in service})
     kit.PRICES.update(prices)
     kit.PRICES.update({k: v for k, v in rig_upgrades.PRICES.items() if k not in prices})
     kit.SWAPS.extend((stock, list(ups)) for stock, ups in up.swaps)
@@ -139,7 +142,7 @@ def rules_with(m, g, prices):
         g = dict(g)
         g.setdefault("kind", "rig")
         g["custom"] = set(g.get("custom", ())) | {u for _, ups in up.swaps for u in ups} | set(up.addons)
-        g["bolt_counts"] = dict(g.get("bolt_counts", {}), **up.addons)
+        g["bolt_counts"] = dict({k: rig_service.BOLTS[k] for k in service}, **dict(g.get("bolt_counts", {}), **up.addons))
         rules = kit.add_rules(m, g)
         for stock, ups in up.swaps:  # an upgrade bolts on where the stock part did
             for u in ups:
