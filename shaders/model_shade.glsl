@@ -82,6 +82,11 @@ void gh_shade() {
         vec3 r0 = reflect(-to_cam, n);
         vec3 skyc = mix(vec3(0.30, 0.28, 0.26), vec3(0.85, 0.90, 0.98), smoothstep(-0.2, 0.6, r0.y));
         float spec2 = pow(max(dot(reflect(-l, n), to_cam), 0.0), 40.0) * 0.35 * shine + spec * 0.4;
+#ifdef GH_LOOK3
+        // look 3's clear coat brings its own sharp highlight and room reflection: the wide old lobe on paint
+        // turned into a big white blob on dark colors under the shop's ceiling light
+        if (surface.x > 0.5 && surface.x < 1.5) spec2 *= 0.25;
+#endif
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + vec3(spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);

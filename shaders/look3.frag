@@ -91,7 +91,8 @@ void look3_finish(inout vec3 rgb, vec4 base, vec3 n, vec3 to_cam, vec3 l, float 
             vec3 e = maps ? l3_cube(R, satin ? 3.5 : 1.0) : mix(vec3(0.25, 0.23, 0.21), vec3(0.85, 0.9, 0.98), smoothstep(-0.2, 0.6, R.y));
             float F = (0.05 + 0.95 * fr) * (satin ? 0.5 : 1.0) * k * mix(0.6, 1.0, sh);
             rgb = rgb * (1.0 - F) + e * F;
-            rgb += vec3(pow(nh, satin ? 60.0 : 500.0)) * sky_low.w * sh * (satin ? 0.3 : 1.0);
+            // a clear coat is near mirror smooth: the shop light is a small sharp spot, not a wide glow
+            rgb += vec3(pow(nh, satin ? 60.0 : 2500.0)) * sky_low.w * sh * (satin ? 0.3 : 1.3);
         }
     } else if (s > 1.5 && s < 2.5) {          // chrome: a mirror with a hint of its own color
         vec3 e = maps ? l3_cube(R, 0.0) : mix(vec3(0.08, 0.07, 0.06), vec3(1.0), smoothstep(-0.3, 0.5, R.y));
