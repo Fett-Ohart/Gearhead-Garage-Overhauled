@@ -164,7 +164,8 @@ def add(m, g, d):
             supercharger(m, d)
         else:
             turbo_kit(m, d)
-    fog_lights(m)
+    if not g.get("no_fog"):  # a bumper of bullets and lamps with no face for them (the holiday hearse)
+        fog_lights(m)
 
 
 def bolts(m, part, face, box):

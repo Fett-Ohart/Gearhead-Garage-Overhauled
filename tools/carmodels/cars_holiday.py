@@ -158,7 +158,7 @@ def coachman_hearse():
     bumper_shell(m, "Rear Bumper", prof, ys - 3, ys + 14, front=False, depth=6, wrap=12, rnd=0.5, out=1.6, color=CHROME)
     back(m, prof, "License Recess", -12, 12, ys + 3, ys + 10, proud=6.2, depth=1.4, pair=False, color=DARK,
          part="Rear Bumper")
-    g.update(rollbar=None, classic=True, bolt_counts={"Liftgate": 4}, custom=g_custom,
+    g.update(rollbar=None, classic=True, no_fog=True, bolt_counts={"Liftgate": 4}, custom=g_custom,
              extra_bolts={"Purple Coach Lamps": _bolts_on(["Left Coach Lamp Bracket", "Right Coach Lamp Bracket"])})
     parts.update({"Left Bumper Bullet": "Front Bumper", "Right Bumper Bullet": "Front Bumper",
                   "Left Tail Light Upper": "Tail Lights", "Right Tail Light Upper": "Tail Lights",

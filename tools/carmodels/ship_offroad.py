@@ -45,7 +45,7 @@ def offroad_art(m):
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = list(offroad_batch1.VEHICLES)
-for mod in ("offroad_batch2", "offroad_batch3", "offroad_batch4", "offroad_batch5"):
+for mod in ("offroad_batch2", "offroad_batch3", "offroad_batch4", "offroad_batch5", "offroad_holiday"):
     try:
         SHIPPED += __import__(mod).VEHICLES
     except ModuleNotFoundError:
@@ -92,6 +92,8 @@ def main(out, gh_remodel, only=()):
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             if folder in offroad_colors.COLORS:
                 cj["factory_colors"] = offroad_colors.COLORS[folder]  # factory paint
+            if folder in getattr(offroad_colors, "MONTHS", {}):
+                cj["months"] = offroad_colors.MONTHS[folder]  # a seasonal vehicle (the holiday buggies)
             if kind == "car":
                 cj["enhanced"] = True  # buggies: Enhanced only, like the other new vehicles
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
@@ -101,6 +103,8 @@ def main(out, gh_remodel, only=()):
             row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind}
             if kind == "car":
                 row["enhanced"] = True
+            if "months" in cj:
+                row["months"] = cj["months"]
             index.append(row)
             ids.add(vid)
             print(f"  {folder} ({vid}): {r.stdout.strip().split(': ', 1)[-1]}")

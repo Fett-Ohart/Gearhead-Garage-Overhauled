@@ -545,29 +545,37 @@
   {
    "id": 1550,
    "holiday": "easter",
-   "car": "mini_cooper_2002",
+   "car": "bunny_buggy",
    "person": "easter_bunny",
    "face": "julie",
    "person_mood": "worried",
    "difficulty": "Easy",
    "fee": 1500,
-   "request": "Easter's a week away and every bump cracks another egg. Two hundred dozen so far. The little car bounces like, well, like me. Could you stiffen her up and see to the brakes? I stop very suddenly when I see a carrot.",
+   "request": "Easter's a week away and every bump in my buggy cracks another egg. Two hundred dozen so far. It bounces like, well, like me. Could you stiffen it up and see to the brakes? I stop very suddenly when I see a carrot.",
    "hints": [
-    "In RUNNING GEAR the Front Shocks and Rear Shocks are worn out.",
-    "The Front Brake Pads are thin too."
+    "In RUNNING GEAR all four shocks are worn out.",
+    "The Front Brakes are worn too."
    ],
    "thanks": "Not one cracked egg on the way home! I hopped the last block anyway, out of habit.",
    "start": [
     {
-     "part": "Front Shocks",
+     "part": "Left Front Shock",
      "cond": 0
     },
     {
-     "part": "Rear Shocks",
+     "part": "Right Front Shock",
      "cond": 0
     },
     {
-     "part": "Front Brake Pads",
+     "part": "Left Rear Shock",
+     "cond": 0
+    },
+    {
+     "part": "Right Rear Shock",
+     "cond": 0
+    },
+    {
+     "part": "Front Brakes",
      "cond": 1
     }
    ]
@@ -575,18 +583,19 @@
   {
    "id": 1551,
    "holiday": "easter",
-   "car": "mini_cooper_2002",
+   "car": "bunny_buggy",
    "person": "easter_bunny",
    "face": "julie",
    "person_mood": "excited",
    "difficulty": "Easy",
    "fee": 1400,
-   "request": "The children say my car doesn't look very Easter. Can you believe it? Ears on top, a fluffy tail on the back, and some eggs and a basket painted on the sides, please. A bunny has a reputation.",
+   "request": "The children say my buggy doesn't look very Easter. Can you believe it? Ears up on the hutch top, a fluffy tail on the back, and some eggs and a basket painted on the sides, please. A bunny has a reputation. Oh, and my helpers hid five practice eggs somewhere on it. If you spot one, it's yours to find.",
    "hints": [
-    "The Bunny Ears and Bunny Tail are in the BODY pages.",
-    "The Painted Egg and Egg Basket stickers are in the catalog."
+    "The Bunny Ears and Bunny Tail are in the BODY pages. They go on the Hutch Top.",
+    "The Painted Egg and Egg Basket stickers are in the catalog.",
+    "Five painted eggs are hidden on parts all over the buggy. Click one in the Workshop to find it; some only show with a tab open or a part off."
    ],
-   "thanks": "Oh my whiskers. She looks just like me! Well, a car-shaped me.",
+   "thanks": "Oh my whiskers. It looks just like me! Well, a buggy-shaped me.",
    "fit": [
     "Bunny Ears",
     "Bunny Tail"
@@ -600,20 +609,24 @@
      "decal": "Egg Basket",
      "pay": 60
     }
-   ]
+   ],
+   "eggs": {
+    "n": 5,
+    "pay": 50
+   }
   },
   {
    "id": 1552,
    "holiday": "easter",
-   "car": "mini_cooper_2002",
+   "car": "bunny_buggy",
    "person": "easter_bunny",
    "face": "julie",
    "person_mood": "panicked",
    "difficulty": "Hard",
    "fee": 2300,
-   "request": "It's Easter morning and she won't start! Clicks and nothing. And the headlights are dead, and I deliver in the dark before sunrise. Every basket in town is waiting. Please hurry, I'm shedding from the stress.",
+   "request": "It's Easter morning and my buggy won't start! Clicks and nothing. And the headlights are dead, and I deliver in the dark before sunrise. Every basket in town is waiting. Please hurry, I'm shedding from the stress.",
    "hints": [
-    "In ENGINE mode the Battery is dead and the Starter is worn out.",
+    "In ENGINE mode the Battery is dead and the Starter Motor is worn out.",
     "The Headlights are out. The sun comes up in 30 minutes."
    ],
    "thanks": "Every basket delivered and the sun's just peeking up. You saved Easter! Here, a can of my favorite color, and don't tell the chickens.",
@@ -623,7 +636,7 @@
      "cond": 0
     },
     {
-     "part": "Starter",
+     "part": "Starter Motor",
      "cond": 1
     },
     {

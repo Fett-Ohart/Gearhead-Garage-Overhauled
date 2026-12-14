@@ -278,6 +278,13 @@
    "looks": 56,
    "comfort": 30
   },
+  "bunny_buggy": {
+   "class": "buggy",
+   "hp": 50,
+   "handling": 60,
+   "looks": 78,
+   "comfort": -1
+  },
   "cab": {
    "class": "family",
    "hp": 0,

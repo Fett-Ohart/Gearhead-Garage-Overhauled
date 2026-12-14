@@ -226,7 +226,10 @@ float paint_value_factor(int worn) {
     return f[std::clamp(worn, 0, 3)];
 }
 
-int random_arrival_worn(float roll) { return roll < 0.02f ? 3 : roll < 0.07f ? 2 : roll < 0.15f ? 1 : 0; }
+int random_arrival_worn(float roll, float winter) {
+    const float k = 1.0f + 1.5f * std::clamp(winter, 0.0f, 1.0f);  // B4: salted winter roads rust more of them
+    return roll < 0.02f * k ? 3 : roll < 0.07f * k ? 2 : roll < 0.15f * k ? 1 : 0;
+}
 
 int give_kit_parts(Mechanic& m, const std::function<const CarDef*(int car_id)>& def_of) {
     int changed = 0;
@@ -1049,6 +1052,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 return false;
             }
             job.holiday = e.value("holiday", std::string());
+            if (e.contains("eggs")) {
+                const auto& h = e["eggs"];
+                job.eggs = h.value("n", 0);
+                job.egg_pay = h.value("pay", 0.0f);
+                if (job.eggs < 1 || job.eggs > 12 || job.egg_pay < 0) { error = where + "eggs needs n 1 to 12 and a pay"; return false; }
+            }
             if (holiday_job(job.id) != !job.holiday.empty()) {
                 error = where + "holiday jobs (and only they) are numbered " + std::to_string(kHolidayFirst) + " to " +
                         std::to_string(kHolidayLast) + " and name their holiday";

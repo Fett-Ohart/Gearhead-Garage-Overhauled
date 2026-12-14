@@ -73,6 +73,7 @@ public:
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
         bool scene = false;   // look 3: always part of the surroundings (the bay while a car drives out of it)
         float grime = 0.0f;   // look 3: 0 clean .. 1 filthy; road grime over paint and body (set_grime_texture's pattern)
+        float snow = 0.0f;    // look 3: 0 none .. 1 heavy; snow on the upward faces (winter season B4); wins over grime
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light color
     // over everything (time of day) and pools of lamp light. Off (on = false) everywhere else.

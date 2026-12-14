@@ -174,7 +174,7 @@ void reward_condition(Auto& car, const std::function<float()>& rnd);
 // weathered, and rusty below an average of yellow-ish.
 int worn_for_condition(const Auto& car);
 // A random customer's car as it comes in: mostly fresh, 8% worn, 5% weathered, 2% rusty (barn finds).
-int random_arrival_worn(float roll);
+int random_arrival_worn(float roll, float winter = 0);  // winter: the lot's season_snow (B4: more salt rust)
 // What selling with aged paint does to the price (Enhanced): fresh 1, worn 0.96, weathered 0.92, rusty 0.88. Tuned with
 // the flip sim so a repainted flip earns what it did before and an unpainted one about half.
 float paint_value_factor(int worn);
