@@ -1432,7 +1432,14 @@ int main(int argc, char** argv) {
         es.buttons.push_back(text_button("editor_save_own", "SAVE", "editor_save_own", {380, 446, 64, 24}));
         es.buttons.push_back(text_button("editor_save", "SAVE COPY", "editor_save", {448, 446, 104, 24}));
         es.buttons.push_back(text_button("editor_back", "BACK", "goto:signin", {588, 446, 46, 24}));
-        es.buttons.push_back(text_button("editor_modeler", "MODEL CREATOR", "goto:modeler", {490, 12, 140, 24}));
+        // G7: one Editors shell, a mode tab for each editor along the top (the current vehicle carries across)
+        auto mode_tabs = [&](gh::Screen& sc) {
+            gh::Button a = text_button("mode_editor", "CAR EDITOR", "mode:editor", {8, 10, 116, 26});
+            gh::Button b = text_button("mode_modeler", "MODEL CREATOR", "mode:modeler", {128, 10, 140, 26});
+            gh::Button c = text_button("mode_part", "MAKE A PART", "mode:part", {272, 10, 124, 26});
+            for (gh::Button* t : {&a, &b, &c}) sc.buttons.push_back(*t);  // no group: the game sets which is down
+        };
+        mode_tabs(es);
         ui.add_screen(es);
         {  // Enhanced: campers and RVs. INTERIOR tab, made from the game's own tab art (tools/make_interior_tab.py)
             gh::Button it;
@@ -1456,11 +1463,11 @@ int main(int argc, char** argv) {
         ms.buttons.push_back(text_button("model_car", "MAKE CAR", "model_car", {388, 446, 100, 24}));
         ms.buttons.push_back(text_button("model_blueprint", "BLUEPRINT", "model_blueprint", {492, 446, 92, 24}));
         ms.buttons.push_back(text_button("model_back", "BACK", "goto:editor", {588, 446, 46, 24}));
-        // Part mode (Enhanced parts library): make a part, save it to your library, fit it to many vehicles.
-        ms.buttons.push_back(text_button("model_partmode", "MAKE A PART", "model_partmode", {490, 12, 140, 24}));
+        // Part mode (Enhanced parts library): make a part, save it to your library, fit it to many vehicles (MAKE A PART tab).
+        mode_tabs(ms);
         ui.add_screen(ms);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
-            ui.add_button("signin", text_button("car_editor", "CAR EDITOR", "goto:editor", {296, 428, 140, 26}));
+            ui.add_button("signin", text_button("car_editor", "EDITORS", "goto:editor", {296, 428, 140, 26}));
         if (std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
             ui.add_button("signin", text_button("manual", "MANUAL", "manual", {176, 428, 110, 26}));  // the Shop Manual (Enhanced)
         for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {  // Sandbox, on the rows of mechanics with the Legend badge
@@ -1757,11 +1764,16 @@ int main(int argc, char** argv) {
             }
         }
     };
+    // G7 mode tabs: what carries across when the Editors switch mode
+    bool carry_from_editor = false, carry_to_editor = false, carry_part_mode = false;
+    std::string carry_car;  // the vehicle on show when the mode changed (FIT CARS ticks it)
     // Part mode: the library picker's parts, the Fit picker's vehicles, and the buttons' labels.
     std::vector<gh::LibPart> lib_list;
     std::vector<std::string> fit_cars;
     auto modeler_part_labels = [&]() {
-        if (gh::Button* b = ui.find_in("modeler", "model_partmode")) b->label = modeler.part_mode ? "MAKE A CAR" : "MAKE A PART";
+        if (gh::Button* b = ui.find_in("modeler", "mode_modeler")) b->selected = !modeler.part_mode;
+        if (gh::Button* b = ui.find_in("modeler", "mode_part")) b->selected = modeler.part_mode;
+        if (gh::Button* b = ui.find_in("editor", "mode_editor")) b->selected = true;
         if (gh::Button* b = ui.find_in("modeler", "model_car")) b->label = modeler.part_mode ? "FIT CARS" : modeler.doc.prop ? "PLACE IT" : "MAKE CAR";
     };
     auto fill_spot_sizes = [&]() {  // a size reference per spot: the Mustang's first, then the other cars'
@@ -1825,6 +1837,8 @@ int main(int argc, char** argv) {
             modeler.picker_notes.push_back(note);
         }
         modeler.picker_ticked.assign(fit_cars.size(), false);
+        for (size_t i = 0; i < fit_cars.size(); ++i)  // G7: the vehicle the Editors had on show is ticked
+            if (!carry_car.empty() && fit_cars[i] == carry_car && modeler.picker_notes[i].empty()) modeler.picker_ticked[i] = true;
         modeler.pick = gh::ModelCreator::Pick::vehicles;
         modeler.picker_scroll = 0;
         modeler.picker_open = true;
@@ -4078,6 +4092,23 @@ int main(int argc, char** argv) {
             }
         return ui.click_sound();
     };
+    // G7 mode tabs: what carries across when the Editors switch mode
+    auto modeler_open_stem = [&](const std::string& stem_in) {
+        std::string stem = stem_in;
+        const bool is_prop = stem.rfind("Prop: ", 0) == 0;
+        if (is_prop) stem = stem.substr(6);
+        std::ifstream in(gh::u8path(is_prop ? props_dir : models_dir) / gh::u8path(stem + ".json"));
+        gh::ModelDoc d;
+        std::string err;
+        nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+        if (j.is_discarded() || !gh::model_from_json(j, d, err)) { modeler.status = "Can't open " + stem + "."; return false; }
+        if (!d.source_car.empty()) gh::load_model_images(pack, d, draw.upscaled());
+        gh::resolve_piece_pictures(d, models_dir);
+        modeler.reset(std::move(d), stem);
+        modeler.status = "Opened " + modeler.doc.name + ".";
+        modeler_build(true);
+        return true;
+    };
     auto act = [&](std::string action) {
         if (action.empty()) return;
         if (ui.current_name() == "catalog" && !seen_unlocks.empty()) {  // NEW tags go once their page was looked at
@@ -4101,6 +4132,18 @@ int main(int argc, char** argv) {
             show(gh::Dialog::confirm(gh::Dialog::Style::game, "Job Active",
                  "If you leave now, you'll have to restart this job when you return!", "jobexit"));
             return;
+        }
+        if (action.rfind("mode:", 0) == 0) {  // G7: the Editors' mode tabs
+            const std::string to = action.substr(5);
+            const std::string here = ui.current_name() == "editor" ? "editor" : modeler.part_mode ? "part" : "modeler";
+            if (to == here) return;
+            carry_from_editor = here == "editor";
+            carry_to_editor = to == "editor";
+            carry_part_mode = to == "part";
+            carry_car = here == "editor" ? (editor.has_car() ? editor.car().folder : std::string()) : modeler.doc.car_folder;
+            if (here == "editor") action = "goto:modeler";
+            else if (to == "editor") action = "goto:editor";
+            else action = "model_partmode";
         }
         if (in_practice && action.rfind("goto:", 0) == 0 && action != "goto:workshop" && action != "goto:catalog" &&
             action != "goto:junkyard") {  // C1: leaving the practice workshop goes back to the Car Editor
@@ -4229,21 +4272,7 @@ int main(int argc, char** argv) {
             return;
         }
         if (action.rfind("modelload:", 0) == 0) {
-            std::string stem = action.substr(10);
-            const bool is_prop = stem.rfind("Prop: ", 0) == 0;
-            if (is_prop) stem = stem.substr(6);
-            std::ifstream in(gh::u8path(is_prop ? props_dir : models_dir) / gh::u8path(stem + ".json"));
-            gh::ModelDoc d;
-            std::string err;
-            nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
-            if (j.is_discarded() || !gh::model_from_json(j, d, err)) modeler.status = "Can't open " + stem + ".";
-            else {
-                if (!d.source_car.empty()) gh::load_model_images(pack, d, draw.upscaled());
-                gh::resolve_piece_pictures(d, models_dir);
-                modeler.reset(std::move(d), stem);
-                modeler.status = "Opened " + modeler.doc.name + ".";
-                modeler_build(true);
-            }
+            modeler_open_stem(action.substr(10));
             SDL_Log("modeler: %s", modeler.status.c_str());
             return;
         }
@@ -4505,7 +4534,12 @@ int main(int argc, char** argv) {
             sign_out();
             ui.show("editor");
             set_scene("");
+            const bool carried = carry_to_editor && !carry_car.empty() && modeler_made_car.empty();
+            if (carried) modeler_made_car = carry_car;  // G7: the model's car opens in the Car Editor
+            carry_to_editor = false;
             editor_enter();
+            if (carried && editor.has_car() && editor.car().folder == carry_car) editor.status = "From the Model Creator: " + editor.def().name + ".";
+            modeler_part_labels();
             SDL_Log("screen: editor");
         } else if (action == "goto:modeler") {
             editor.commit_typing();
@@ -4517,6 +4551,27 @@ int main(int argc, char** argv) {
             }
             paint_reset();
             modeler_build(true);
+            if (carry_from_editor && !carry_car.empty() && !modeler.dirty() && modeler.doc.car_folder != carry_car) {
+                // G7: the car in the Car Editor was made here: its model opens (official cars keep the model shown)
+                for (const auto& stem : gh::saved_models(models_dir)) {
+                    std::ifstream in(gh::u8path(models_dir) / gh::u8path(stem + ".json"));
+                    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+                    if (j.is_discarded()) continue;
+                    bool match = j.value("car", std::string()) == carry_car;
+                    if (j.contains("trim_cars") && j["trim_cars"].is_array())
+                        for (const auto& t : j["trim_cars"]) match |= t.is_string() && t.get<std::string>() == carry_car;
+                    if (match && modeler_open_stem(stem)) break;
+                }
+            }
+            carry_from_editor = false;
+            if (carry_part_mode && !modeler.part_mode) {  // straight to MAKE A PART (a fresh part)
+                fill_spot_sizes();
+                modeler.new_part();
+                modeler_build(true);
+                modeler.status = "Build the part inside the box: the middle of its spot.";
+            }
+            carry_part_mode = false;
+            modeler_part_labels();
             SDL_Log("screen: modeler");
         } else if (action == "editor_tools") {  // the Car Editor's TOOLS list (C1-C12)
             editor.commit_typing();
