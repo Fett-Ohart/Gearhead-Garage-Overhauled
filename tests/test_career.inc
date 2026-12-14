@@ -1,3 +1,4 @@
+#include "economy.h"
 // Enhanced career pacing (career.h).
 #include "achievements.h"
 #include "career.h"
@@ -21,7 +22,7 @@ TEST(career_enhanced_levels) {
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 0);
     done_range(m, 0, 8);
     CHECK(gh::check_skill_enhanced(m, jobs) && m.skill == 1);
-    // Handy needs 20 story jobs, $15,000 and 5 random jobs all at once.
+    // Handy needs 20 story jobs, $10,000 and 5 random jobs all at once (economy W3).
     done_range(m, 9, 19);
     m.cash = 20000;
     m.random_done = 4;
@@ -41,9 +42,10 @@ TEST(career_enhanced_levels) {
     done_range(m, 117, 123);
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 3);
     m.set_job_done(124);
-    m.cash = 99999;
-    CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 3);
-    m.cash = 100000;
+    m.cash = 1000000;
+    CHECK(gh::mekada_test_ready(m, jobs));
+    CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 3);  // economy W2: cash in hand isn't enough, the test's fee is
+    CHECK(gh::econ::pay_mekada_fee(m));
     auto msg = gh::check_skill_enhanced(m, jobs);
     CHECK(msg && m.skill == 4 && msg->find("to the Mekada skill level") != std::string::npos);
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 4);

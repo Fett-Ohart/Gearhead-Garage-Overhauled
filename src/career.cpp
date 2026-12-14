@@ -1,4 +1,6 @@
 #include "career.h"
+
+#include "economy.h"
 #include "carlook.h"
 #include "styleunlock.h"
 
@@ -43,10 +45,14 @@ std::array<bool, 5> enhanced_levels(const Mechanic& m, const std::vector<Job>& j
     const int story = m.completed_job_count();
     std::array<bool, 5> r{};
     r[1] = story >= 9;
-    r[2] = story >= 20 && m.cash >= 15000.0f && m.random_done >= 5;
-    r[3] = chapter1_done(m, jobs) && act_done(m, jobs, 0) && act_done(m, jobs, 1) && m.cash >= 35000.0f && m.random_done >= 15;
-    r[4] = act_done(m, jobs, 2) && act_done(m, jobs, 3) && m.cash >= 100000.0f && m.random_done >= 30;
+    r[2] = story >= 20 && m.cash >= econ::tuning().hold_handy && m.random_done >= 5;
+    r[3] = chapter1_done(m, jobs) && act_done(m, jobs, 0) && act_done(m, jobs, 1) && m.cash >= econ::tuning().hold_expert && m.random_done >= 15;
+    r[4] = mekada_test_ready(m, jobs) && econ::mekada_fee_paid(m);  // economy W2: a fee paid, not $100,000 held
     return r;
+}
+
+bool mekada_test_ready(const Mechanic& m, const std::vector<Job>& jobs) {
+    return m.skill == 3 && act_done(m, jobs, 2) && act_done(m, jobs, 3) && m.random_done >= 30;
 }
 
 std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<Job>& jobs) {
@@ -85,9 +91,9 @@ int deadline_minutes(const Job& j, const Job::Extra& e) {
     return g_job_timers == JobTimers::relaxed ? relaxed_minutes(e.minutes) : e.minutes;
 }
 
-float story_fee(const Job& j, bool enhanced) {
-    if (enhanced && j.id == 80 && j.fee > 4000.0f) return 4000.0f;  // the Fairmont: $12,555 in the original
-    return j.fee;
+float story_fee(const Job& j, bool enhanced, bool owner) {
+    if (enhanced && j.id == 80 && j.fee > 4000.0f) return econ::owner_pay(owner, 4000.0f);  // the Fairmont: $12,555 in the original
+    return enhanced ? econ::owner_pay(owner, j.fee) : j.fee;
 }
 
 int story_gap(const Mechanic& m, const Job& next) {
