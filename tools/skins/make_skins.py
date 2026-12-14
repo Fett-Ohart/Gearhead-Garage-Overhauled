@@ -42,7 +42,8 @@ ARROWS = {'workshop': {'bin_up': 'up', 'bin_down': 'down'}, 'junkyard': {'bin_up
           'carlot': {'next_car': 'right', 'prev_car': 'left'}}
 ARROWS['junkyard'].update({'next_part': 'right', 'prev_part': 'left'})
 # Overlays: re-colored; the dialog buttons are drawn fresh as plates with these labels.
-DIALOG_BUTTONS = {'ok': 'OK', 'yes': 'Yes', 'no': 'No', 'cancel': 'Cancel', 'restart': 'Restart'}
+DIALOG_BUTTONS = {'ok': 'OK', 'yes': 'Yes', 'no': 'No', 'cancel': 'Cancel', 'restart': 'Restart', 'cash': 'Cash', 'trade': 'Trade',
+                  'keep': 'Keep'}
 OVERLAYS = ['overlays/dialog/frame.png', 'overlays/job/jobframe.png', 'overlays/job/jobtab.png', 'overlays/partsbin.png',
             'overlays/cameraup.png', 'overlays/cameradn.png', 'overlays/decalsup.png', 'overlays/decalsdn.png',
             'overlays/usekeys.png', 'overlays/timer.png', 'overlays/assemg.png', 'overlays/assemr.png', 'overlays/assemy.png']
