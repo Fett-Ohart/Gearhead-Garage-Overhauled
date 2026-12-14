@@ -104,8 +104,27 @@ struct Event {
 };
 // One game day for every trip. `condition(rig)` 0..1 from the rig's worst brakes, tires, engine and lights (main
 // works it out from the parts), `lights_ok(rig)` for weigh stations (G5).
+// `fuel_cut(rig)` 0..0.3 (D4: a roof fairing on the rig, side skirts on its trailer). Check-ins (E2) and breakdown
+// calls (D3) go on the driver's Staff::waiting; skipped ones get the driver's own answer the next day.
 std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<float(int)>& condition,
-                       const std::function<bool(int)>& lights_ok);
+                       const std::function<bool(int)>& lights_ok, const std::function<float(int)>& fuel_cut = {});
+// Carries out a check-in answer (gh::staff::answer's effects) for that driver's trip: money now, days late, wear,
+// extra pay, a dropped load. The event says what came of it.
+Event settle(Mechanic& m, const std::string& driver, const nlohmann::json& effects, const Rng& rnd);
+// D4: what a rig's and trailer's aero parts cut off fuel (part names on them).
+float fuel_cut_for(const std::vector<std::string>& rig_parts, const std::vector<std::string>& trailer_parts);
+
+// Road grime (P1 look 3): 0 clean .. 0.85 filthy. Runs dirty a rig and its trailer (longer and harder runs more),
+// parked days slowly wash it off (rain), a trip in the workshop's wash bay (wash()) cleans it.
+float grime(const Mechanic& m, int career_num);
+void wash(Mechanic& m, int career_num);
+
+// A3: the first load ever is yours to drive (once hauling is open, before any trip has run). first_load puts a short
+// run together for the rig's trailer type; finish_first_load drives it: `stop` = pull in at the scale house to fix a
+// light ($60) rather than chance a fine. The event's text is the trip summary, its cash the shop's money.
+bool first_load_due(const Mechanic& m);
+Load first_load(Mechanic& m, int d, const std::string& trailer, const Rng& rnd);
+Event finish_first_load(Mechanic& m, const Load& l, bool stop, const Rng& rnd);
 
 // Weekly report (E1): loads run, money in, fuel, wages, damage, a hint line per driver. Clears the week's tally.
 struct Report {

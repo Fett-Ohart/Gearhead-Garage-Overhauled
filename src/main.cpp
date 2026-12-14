@@ -4410,6 +4410,7 @@ int main(int argc, char** argv) {
         float rest = 0;   // what stands on the ground (gh::rest_height)
         size_t k = 0;     // its place in the lot
         bool towed = false;  // H1: hitched behind the car in lot space k (hitch.h)
+        float grime = 0;     // P1 look 3: road grime from hauling (haul::grime)
         std::shared_ptr<gh::StanceDraw> stance;  // Enhanced wheels and stance (stance.h), when it has any
     };
     std::vector<LotCar> lot_extra;
@@ -4433,6 +4434,7 @@ int main(int argc, char** argv) {
     // Everything a parked lot car needs to draw, but where it stands.
     auto lot_make = [&](const gh::OwnedCar& c, LotModel* lm, LotCar& lc) {
         lc.gpu = lm->gpu;
+        lc.grime = mech() ? gh::haul::grime(*mech(), c.career_num) : 0.0f;
         if (lm->def_ok) {
             gh::Auto a(lm->def);
             std::vector<gh::FittedPart> parts;
@@ -4653,6 +4655,15 @@ int main(int argc, char** argv) {
                 std::any_of(rig.parts.begin(), rig.parts.end(), [&](const gh::OwnedPart& o) { return o.id == p.id; })) return true;
         return false;
     };
+    auto haul_part_names = [&](const gh::OwnedCar& c) {
+        std::vector<std::string> out;
+        if (const gh::CarDef* d = haul_def(c.car_id))
+            for (const auto& o : c.parts)
+                if (o.bolted)
+                    for (const auto& p : d->parts) if (p.id == o.id) out.push_back(p.name);
+        return out;
+    };
+    gh::haul::Load haul_first;  // A3: the first load, between its two boxes
     // 0..1: how well kept the rig is (its parts' condition), and whether it is road ready (every part on).
     auto haul_condition = [&](const gh::OwnedCar& rig) {
         if (rig.parts.empty()) return 0.0f;
@@ -4700,6 +4711,20 @@ int main(int argc, char** argv) {
         const size_t nb = gh::haul::board(m).size(), nd = gh::haul::drivers(m).size();
         t += "\n" + std::to_string(nb) + (nb == 1 ? " load" : " loads") + " on the board. " + std::to_string(nd) + (nd == 1 ? " driver" : " drivers") + " on the payroll.";
         show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", t));
+        for (const auto* s : gh::haul::drivers(m))  // E2/D3: check-ins waiting on you (yes = the first answer)
+            for (const auto& q : s->waiting) {
+                const std::string purpose = "haulask:" + s->id + ":" + q.id;
+                if (const gh::talk::Person* face = talk_lib.person(s->person); face && !face->portraits.empty())
+                    show(gh::Dialog::job("Check-in", q.question, gh::talk::portrait(*face, q.id.rfind("brk_", 0) == 0 ? "worried" : "neutral", pack), "", "",
+                                         purpose, {"yes", "no"}, s->name));
+                else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Check-in", q.question, purpose));
+            }
+        if (gh::haul::first_load_due(m) && gh::haul::drivers(m).empty() && haul_ready(rig) && !gh::haul::on_road(m, rig.career_num)) {
+            haul_first = gh::haul::first_load(m, day, tt, [] { return SDL_randf(); });
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Your first load", "A shipper in Millbrook needs " + (haul_first.cargo.empty() ? std::string() : char(std::tolower(haul_first.cargo[0])) + haul_first.cargo.substr(1)) + " taken to " + haul_first.to +
+                                     " today, and no driver is on the payroll yet. It pays $" + money(haul_first.pay) + ".\nDrive it yourself?",
+                                     "haulfirst:" + std::to_string(rig.career_num)));
+        }
         for (const auto& a : gh::haul::driver_ads(m)) {
             const bool greedy = a.who.base_pay > gh::haul::kFairBase * 1.5f;
             const std::string q = a.who.name + " answered your driver ad.\nAsks $" + money(a.who.base_pay) + " a load and " +
@@ -4923,6 +4948,7 @@ int main(int argc, char** argv) {
         }
         want->in_workshop = true;
         want->parked = 0;  // worked on again: the dust comes off
+        gh::haul::wash(*m, want->career_num);  // and the road grime (P1)
         save_mech_raw();
         sounds.play("sound/Sound16/ambient/cardepart.wav");
         lot_show();
@@ -7983,6 +8009,39 @@ int main(int argc, char** argv) {
                     }
             }
             if (kind == "haulpick" && button == "yes") gh::haul::set_player_picks(*m, !gh::haul::player_picks(*m));
+            if (kind == "haulask") {  // a check-in answered: yes = the first choice
+                const auto c2 = arg.find(':');
+                if (c2 != std::string::npos) {
+                    const std::string who = arg.substr(0, c2), id = arg.substr(c2 + 1);
+                    for (auto& s : m->staff)
+                        if (s.id == who) {
+                            const auto eff = gh::staff::answer(s, id, button == "yes" ? 0 : 1);
+                            if (eff.empty()) break;
+                            const auto ev = gh::haul::settle(*m, who, eff, [] { return SDL_randf(); });
+                            m->cash += ev.cash;
+                            if (ev.cash < 0) gh::add_stat(*m, "spent", -ev.cash);
+                            show(gh::Dialog::message(gh::Dialog::Style::game, "Check-in", "You told " + s.name + ": " + ev.text));
+                            break;
+                        }
+                }
+            }
+            if (kind == "haulfirst" && button == "yes")
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Your first load", "Halfway to " + haul_first.to +
+                                         ", a marker light on the rig goes out, and there's a scale house ahead.\nPull in at the truck stop and fix it ($60)?",
+                                         "haulfirst2:" + arg));
+            if (kind == "haulfirst2") {
+                const auto ev = gh::haul::finish_first_load(*m, haul_first, button == "yes", [] { return SDL_randf(); });
+                m->cash += ev.cash;
+                if (ev.cash > 0) gh::add_stat(*m, "earned", ev.cash);
+                const int cn = std::atoi(arg.c_str());
+                for (auto& c : m->cars)
+                    if (c.career_num == cn && !c.parts.empty()) {  // a day on the road: a little wear, a little grime
+                        auto& p = c.parts[size_t(SDL_rand(int(c.parts.size())))];
+                        p.condition = std::max(0, p.condition - 1);
+                    }
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Your first load", ev.text));
+            }
             if (kind == "haulfire" && button == "yes") gh::haul::fire_driver(*m, arg);
             save_mech_raw();
         }
@@ -10184,7 +10243,14 @@ int main(int argc, char** argv) {
         }
         const auto evs = gh::haul::day(m, d, rnd,
             [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return c ? haul_condition(*c) : 1.0f; },
-            [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return !c || haul_condition(*c) >= 0.4f; });
+            [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return !c || haul_condition(*c) >= 0.4f; },
+            [&](int cn) {  // D4: aero parts on the rig and its trailer
+                const gh::OwnedCar* c = by_cn(cn);
+                if (!c) return 0.0f;
+                int tcn = 0;
+                haul_trailer(m, *c, tcn);
+                return gh::haul::fuel_cut_for(haul_part_names(*c), tcn ? haul_part_names(*by_cn(tcn)) : std::vector<std::string>{});
+            });
         for (const auto& e : evs) {
             m.cash += e.cash;
             if (e.cash > 0) gh::add_stat(m, "earned", e.cash); else if (e.cash < 0) gh::add_stat(m, "spent", -e.cash);
@@ -11524,6 +11590,7 @@ int main(int argc, char** argv) {
                     it.finish = settings.updated() ? lc.finish : 0;
                     std::copy(std::begin(lc.paint2), std::end(lc.paint2), std::begin(it.paint2));
                     it.hidden_nodes = &lc.hidden;
+                    it.grime = settings.updated() ? lc.grime : 0.0f;
                     if (settings.updated() && !lc.tints.empty()) it.tints = &lc.tints;
                     if (settings.updated() && !lc.looks.empty()) it.looks = &lc.looks;
                     if (lc.stance) { it.node_xf = &lc.stance->node_xf; it.deform = &lc.stance->deform; }
