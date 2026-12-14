@@ -1,4 +1,5 @@
 #include "bay.h"
+#include "holidaydeco.h"
 
 #include <algorithm>
 #include <cmath>
@@ -529,7 +530,8 @@ BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y) {  // the same sizes
     return d;
 }
 
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos, const DynoBay* dyno) {
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos, const DynoBay* dyno,
+               const std::string& holiday, const Image* calendar) {
     const float M = kUnitsPerMetre;
     const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;
     const float len = car_max.x - car_min.x, wid = car_max.z - car_min.z;
@@ -727,6 +729,54 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
             const Vec3 pin = at(0, ph * 0.5f - 1.6f);
             b.box({pin.x - 1.2f, pin.y - 0.8f, pin.z - 0.8f}, {pin.x, pin.y + 0.8f, pin.z + 0.8f});
         }
+    }
+
+    // The shop's wall calendar (B1) on the right wall near the door, hung on a nail
+    if (calendar && calendar->width > 0) {
+        textures.push_back(*calendar);
+        const float w = 0.55f * M, h = w * float(calendar->height) / float(calendar->width);
+        const float xc = cx - hx * 0.62f, yc = y0 + 1.75f * M, z = z1 - 0.8f;
+        b.begin("bay:right:calendar", 1, 1, 1, int(textures.size()) - 1);
+        b.quad({xc + w / 2, yc - h / 2, z}, {xc - w / 2, yc - h / 2, z}, {xc - w / 2, yc + h / 2, z}, {xc + w / 2, yc + h / 2, z}, 0, 1, 1, 0);
+        b.begin("bay:right:calendarnail", 0.35f, 0.35f, 0.37f);
+        b.box({xc - 1, yc + h / 2 + 2, z - 3}, {xc + 1, yc + h / 2 + 4, z});
+    }
+
+    // Holiday dressing (holidaydeco, Holiday Events Full): a string of bulbs along the top of the back wall, cutouts
+    // up on the walls, and small things on the bench, the tool chest and the tire stack. Each wall's pieces are
+    // named after it ("bay:<wall>:holiday:<thing>") so they go with the wall when the camera moves past it.
+    if (!holiday.empty()) {
+        using holidaydeco::Spot;
+        using holidaydeco::SpotKind;
+        const Vec3 to_front{-1, 0, 0}, to_left{0, 0, -1}, to_right{0, 0, 1}, to_back{1, 0, 0};
+        const float eye = y0 + 2.05f * M;
+        std::vector<Spot> back = {{SpotKind::roof_edge, {x1 - 3, y1 - 0.25f * M, cz}, to_front, hz * 2 - 60}};
+        std::vector<Spot> front = {{SpotKind::wall_in, {x0 + 1, eye, (z0 + dz0) * 0.5f}, to_back, std::max(40.0f, dz0 - z0 - 30)}};
+        std::vector<Spot> left, right;
+        // bunting high along the side walls, under the ceiling (the back wall has the bulbs)
+        const float bunt_y = y1 - 0.35f * M;
+        left.push_back({SpotKind::bunting, {cx, bunt_y, z0 + 3}, to_right, hx * 1.5f});
+        right.push_back({SpotKind::bunting, {cx, bunt_y, z1 - 3}, to_left, hx * 1.5f});
+        if (!dyno) {
+            back.push_back({SpotKind::stack, {x1 - 0.55f * M, y0 + 0.83f * M, z0 + 0.55f * M}, to_front, 60});
+            back.push_back({SpotKind::wall_in, {x1 - 1, eye, z0 + 0.9f * M}, to_front, 1.2f * M});
+            const float bx0 = cx + hx * 0.05f, bx1 = bx0 + 2.0f * M, top = y0 + 0.9f * M;
+            right.push_back({SpotKind::table, {bx1 - 0.35f * M, top, z1 - 0.35f * M}, to_left, 0.5f * M});
+            right.push_back({SpotKind::wall_in, {(bx0 + bx1) * 0.5f, top + 1.45f * M, z1 - 1}, to_left, 1.6f * M});
+            const float tx0 = cx + hx * 0.30f, tx1 = tx0 + 0.75f * M;
+            left.push_back({SpotKind::table, {(tx0 + tx1) * 0.5f, y0 + 1.05f * M, z0 + 0.25f * M}, to_right, 0.5f * M});
+            left.push_back({SpotKind::wall_in, {cx - hx * 0.35f, eye, z0 + 1}, to_right, 1.6f * M});
+        } else {
+            left.push_back({SpotKind::wall_in, {cx, eye, z0 + 1}, to_right, 1.6f * M});
+            right.push_back({SpotKind::wall_in, {cx, eye, z1 - 1}, to_left, 1.6f * M});
+        }
+        outdoor::Builder hb;  // the prop kit builds with the outdoor builder; its pieces move over as they are
+        holidaydeco::add(hb, textures, "bay:back", holiday, back, 11);
+        holidaydeco::add(hb, textures, "bay:front", holiday, front, 12);
+        holidaydeco::add(hb, textures, "bay:left", holiday, left, 13);
+        holidaydeco::add(hb, textures, "bay:right", holiday, right, 14);
+        for (auto& p : hb.pieces) b.pieces.push_back({p.part, std::move(p.v)});
+        b.cur = b.pieces.empty() ? nullptr : &b.pieces.back();
     }
 
     Model m = b.finish("bay");

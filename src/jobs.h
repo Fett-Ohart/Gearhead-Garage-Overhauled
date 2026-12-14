@@ -71,6 +71,7 @@ struct Job {
     std::string person_mood;  // and the mood they ask in (empty: worried)
     std::string person;    // Enhanced: a story job's own painted person (people.json id), in place of its old face
     nlohmann::json talk;   // Enhanced customer talk (talk.h): who, mood, events; null for story jobs and Original
+    nlohmann::json diag;   // Enhanced diagnose job (diagnose.h): the hidden fault(s) and the hunt so far; null otherwise
     std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 
     std::string request() const;     // the first type-0 text

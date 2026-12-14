@@ -8,6 +8,7 @@
 
 #include "jobs.h"
 #include "kinds.h"
+#include "talk.h"
 
 namespace gh {
 
@@ -286,6 +287,9 @@ PerfGain perf_gain(const PartDef& d) {
         return g;
     }
     const std::string n = lower(d.name);
+    // holiday bolt-ons (antlers, bat wings, hood ornaments...) are seasonal fun: a little looks, nothing else, even
+    // where a word like "wing" or "hood" would count it as a real part
+    if (!talk::holiday_part_theme(d.name).empty()) { g.looks = 1; return g; }
     if (has(n, "mud tire")) { g.handling = -1; g.looks = 3; return g; }
     if (!d.stripe.empty()) { g.handling = 1; g.looks = d.stripe == "portawall" ? 2 : 3; return g; }
     if (has(n, "big chrome") || has(n, "big alloy") || has(n, "big wire")) { g.handling = 1; g.looks = 4; return g; }

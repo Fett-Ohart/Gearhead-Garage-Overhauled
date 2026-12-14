@@ -41,7 +41,10 @@ void set_bay_trophies(unsigned flags);
 // The roll-up door in the front wall (ahead of the car, at -x): its wall's x, bottom and top, and width.
 struct BayDoor { float x = 0, bottom = 0, top = 0, width = 0; };
 BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y);
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr);
+// holiday: a holidaydeco id ("" = none) dresses the room for it (nodes "bay:<wall>:holiday:<thing>").
+// calendar: the wall calendar page (holidaydeco::calendar_image) hung on the right wall near the door ("bay:right:calendar").
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr,
+               const std::string& holiday = "", const Image* calendar = nullptr);
 // Where the player's props (Model Creator, place "workshop", D2) stand in the bay: two along the side walls near
 // the door, two against the back wall either side of the cork board, clear of the bench, chest, tires and drum.
 // facing turns the prop's front (+x) into the room. wall: the bay wall it stands by ("left", "right", "back"),

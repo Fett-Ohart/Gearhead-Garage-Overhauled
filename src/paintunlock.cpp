@@ -43,7 +43,7 @@ std::string finish_hint(int id) {
         case kCandy: return "A Chapter 2 payoff";
         case kShift: case kGlow: return "???";
         case kChrome: return "Reach Mekada";
-        case kBrushed: return "Reach Expert";
+        case kBrushed: return "Reach Expert or build a Paint Booth";
         case kFrost: return "Reach Handy";
         case kPrism: return "A special customer's trick";
         case kPatina: return "Finish a rat rod job";
@@ -57,7 +57,7 @@ int finish_cost(int id, bool booth) {
     return booth ? cost[id] * 3 / 4 : cost[id];
 }
 
-bool paint_booth_in_game() { return false; }
+bool paint_booth_in_game() { return true; }  // shop growth: the Paint Booth is a Shop Plans step
 bool has_paint_booth(const Mechanic& m) { return has_unlock(m, "equip:paint_booth"); }
 
 bool extra_paint_open(const Mechanic& m, size_t k) {
@@ -99,6 +99,7 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
         }
         if (naughty) hint = "A secret";
         if (std::string(e.source) == "trade") hint = "A customer's trade";
+        if (std::string(e.source) == "diag:hard") hint = "Rare: a hard diagnose job, solved clean";
         if (std::string(e.source).rfind("holiday:", 0) == 0) {
             const std::string h = std::string(e.source).substr(8);
             hint = h == "christmas" ? "Holiday: fix Santa's Sleigh in December"

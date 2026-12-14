@@ -491,6 +491,9 @@ TEST(chapter_five_big_rigs) {
     const gh::Job* next = gh::story_next(story, m, cars, true, false);
     CHECK(next && !gh::chapter5_job(next->id));  // Chapter 3 first
     for (const auto& j : story) if (j.id < gh::kChapter5First && !j.special) m.set_job_done(j.id);
+    int gate = -1;
+    CHECK(!gh::story_next(story, m, cars, true, false, &gate) && gate == gh::kHeavyBayGate);  // shop growth G4: a Heavy Bay first
+    m.unlocks.push_back("equip:heavy_bay");
     next = gh::story_next(story, m, cars, true, false);
     CHECK(next && next->id == gh::kChapter5First);
     CHECK(!gh::story_next(story, m, cars, false, false));  // Original: no Chapter 5

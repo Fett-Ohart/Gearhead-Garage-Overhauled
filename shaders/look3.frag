@@ -14,10 +14,13 @@
 #define SURF_GLASS   4.0   // dark see-through glass
 #define SURF_RUBBER  5.0   // matte, nothing
 #define SURF_PLASTIC 6.0   // satin plastic / trim: a soft sheen
-#define SURF_GLOW    7.0   // lamp lenses: a glassy reflection, they glow at night
+#define SURF_GLOW    7.0
+#define L3_GRIME_SCALE (1.0 / 160.0)   // grime pattern repeat in model units   // lamp lenses: a glassy reflection, they glow at night
 
 layout(set = 2, binding = 2) uniform sampler2DShadow shadowmap;
 layout(set = 2, binding = 3) uniform samplerCube envcube;
+layout(set = 2, binding = 4) uniform sampler2D grime_map;  // red: dirt blotches, green: streaks down the sides (tiles)
+layout(location = 3) in vec3 v_local;                      // the model-space point, for the grime
 
 layout(set = 3, binding = 2) uniform Look3 {
     mat4 shadow_vp;     // world -> shadow map clip space
@@ -85,13 +88,37 @@ void look3_finish(inout vec3 rgb, vec4 base, vec3 n, vec3 to_cam, vec3 l, float 
     bool satin = fx > 6.5 && fx < 7.5;
     bool own_mirror = fx > 7.5 && fx < 9.5;  // chrome / brushed finishes already reflect the scene (look3_env)
 
+    // road grime (Item.grime in surface.w): tiled in the vehicle's own space, blended by the face's facing (triplanar),
+    // heavier low down and on faces turned to the ground; it dulls the color and takes the shine off whatever it covers
+    float grime = 0.0;
+    if (surface.w > 0.001 && (s < 3.5 || (s > 4.5 && s < 6.5))) {
+        vec3 ln = normalize(cross(dFdx(v_local), dFdy(v_local)));
+        vec3 w3 = pow(abs(ln), vec3(4.0));
+        w3 /= max(w3.x + w3.y + w3.z, 1e-4);
+        vec3 q = v_local * L3_GRIME_SCALE;
+        vec2 gx = texture(grime_map, q.zy).rg, gy = texture(grime_map, q.xz).rg, gz = texture(grime_map, q.xy).rg;
+        vec2 g = gx * w3.x + gy * w3.y + gz * w3.z;
+        float low = clamp(1.0 - n.y, 0.0, 1.0);                  // sides and undersides
+        float c = surface.w;
+        // the condition sets how much of the pattern is covered: a few blotches low down, up to caked all over
+        float edge = 1.0 - c;
+        float amount = smoothstep(edge - 0.18, edge + 0.12, g.x * (0.55 + 0.45 * low) + 0.3 * low * c) * (0.35 + 0.6 * c);
+        amount = max(amount, g.y * (1.0 - w3.y) * c * 0.75);     // streaks run down the side panels only
+        grime = clamp(amount, 0.0, 0.92);
+        vec3 dirt = vec3(0.30, 0.25, 0.19) * (0.55 + 0.45 * max(dot(n, l), 0.0)) * (dot(rgb, vec3(0.33)) * 0.6 + 0.4);
+        rgb = mix(rgb, dirt, grime);
+    }
+    k *= 1.0 - grime;
+    sh *= 1.0 - 0.9 * grime;  // (sh only feeds the highlights from here on)
+
     float out_a = 1.0;
     if (s > 0.5 && s < 1.5) {                 // paint: a clear coat over the color (Schlick fresnel, F0 ~0.05)
         if (!matte && !own_mirror) {
             vec3 e = maps ? l3_cube(R, satin ? 3.5 : 1.0) : mix(vec3(0.25, 0.23, 0.21), vec3(0.85, 0.9, 0.98), smoothstep(-0.2, 0.6, R.y));
             float F = (0.05 + 0.95 * fr) * (satin ? 0.5 : 1.0) * k * mix(0.6, 1.0, sh);
             rgb = rgb * (1.0 - F) + e * F;
-            rgb += vec3(pow(nh, satin ? 60.0 : 500.0)) * sky_low.w * sh * (satin ? 0.3 : 1.0);
+            // a clear coat is near mirror smooth: the shop light is a small sharp spot, not a wide glow
+            rgb += vec3(pow(nh, satin ? 60.0 : 2500.0)) * sky_low.w * sh * (satin ? 0.3 : 1.3);
         }
     } else if (s > 1.5 && s < 2.5) {          // chrome: a mirror with a hint of its own color
         vec3 e = maps ? l3_cube(R, 0.0) : mix(vec3(0.08, 0.07, 0.06), vec3(1.0), smoothstep(-0.3, 0.5, R.y));
