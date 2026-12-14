@@ -159,8 +159,9 @@
     "Each skill has three steps, I, II and III, earned with jobs. Your rank shows on the sign-in screen."
    ],
    "depth": [
-    "Past Mekada come Master Mekada (Chapters 3 and 4 done at Mekada III) and Grand Mekada (Chapter 5 done at Master III).",
-    "Every step takes a little off Catalog prices, and a framed certificate on the bay wall shows your rank. Garage Records also names your shop: Corner Shop, Garage, Auto Center or Big Garage."
+    "Before Handy, Expert and Mekada you fix a trade school test car in time. Miss it and another comes later.",
+    "Past Mekada: Master Mekada (Chapters 3 and 4 done at Mekada III), then Grand Mekada (Chapter 5 at Master III).",
+    "Steps take a little off Catalog prices. A certificate on the bay wall shows your rank; Records shows specialties."
    ],
    "see": [
     "mechanics",
@@ -174,7 +175,12 @@
     "master mekada",
     "grand mekada",
     "certificate",
-    "shop rank"
+    "shop rank",
+    "test",
+    "rank test",
+    "trade school",
+    "specialty",
+    "specialties"
    ]
   },
   {
@@ -2570,7 +2576,7 @@
    "depth": [
     "Labor pays more as your skill goes up. Every job uses a little of the shop's supplies.",
     "A repaired part can give out within a few weeks: the customer comes back and you fit a good one for free. New parts never come back.",
-    "Mekada asks $25,000 for its test once the rest is done. Owner mode pays a tenth less and its bills are higher.",
+    "Mekada's test car costs $25,000 once the rest is done. Owner mode pays a tenth less and its bills are higher.",
     "Garage Records, Money: what came in and went out each week."
    ],
    "pic": {

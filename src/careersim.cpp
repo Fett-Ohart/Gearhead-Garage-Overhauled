@@ -288,6 +288,7 @@ Career run(const World& w, const Options& o, unsigned seed) {
             econ::pay_mekada_fee(m);
             c.mekada_fee = econ::tuning().mekada_fee;
         }
+        if (const int test = rank_test_due(m, jobs); test >= 2) m.stats["rank_test_" + std::to_string(test)] = 1;  // R3: passes its tests
         check_skill_enhanced(m, jobs);
         // --- grow the shop
         if (m.chapter2_opened && bays::full(m) < bays::kMaxBays) {

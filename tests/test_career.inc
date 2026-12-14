@@ -28,6 +28,9 @@ TEST(career_enhanced_levels) {
     m.random_done = 4;
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 1);
     m.random_done = 5;
+    CHECK(gh::rank_test_due(m, jobs) == 2);  // shop growth R3: the trade school's test car first
+    CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 1);
+    m.stats["rank_test_2"] = 1;
     CHECK(gh::check_skill_enhanced(m, jobs) && m.skill == 2);
     // Lots of cash and cars: no Expert without Chapter 1 and Acts 1-2 (the original would jump to Mekada).
     m.cash = 500000;
@@ -38,6 +41,7 @@ TEST(career_enhanced_levels) {
     done_range(m, 100, 115);
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 2);  // job 116 still open
     m.set_job_done(116);
+    m.stats["rank_test_3"] = 1;
     CHECK(gh::check_skill_enhanced(m, jobs) && m.skill == 3);
     done_range(m, 117, 123);
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 3);
@@ -46,6 +50,8 @@ TEST(career_enhanced_levels) {
     CHECK(gh::mekada_test_ready(m, jobs));
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 3);  // economy W2: cash in hand isn't enough, the test's fee is
     CHECK(gh::econ::pay_mekada_fee(m));
+    CHECK(gh::rank_test_due(m, jobs) == 4 && !gh::check_skill_enhanced(m, jobs));  // the fee pays for the test car
+    m.stats["rank_test_4"] = 1;
     auto msg = gh::check_skill_enhanced(m, jobs);
     CHECK(msg && m.skill == 4 && msg->find("to the Mekada skill level") != std::string::npos);
     CHECK(!gh::check_skill_enhanced(m, jobs) && m.skill == 4);

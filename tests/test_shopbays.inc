@@ -574,3 +574,35 @@ TEST(ranks_steps_inside_ranks_and_past_mekada) {
     m.bays = 3;
     CHECK(gh::ranks::shop_rank(m) == "Auto Center");
 }
+
+TEST(ranks_specialties_come_from_the_work) {
+    gh::Mechanic m;
+    CHECK(gh::ranks::specialties(m).empty());
+    m.stats["bike_jobs"] = 6;
+    m.stats["rig_jobs"] = 25;
+    m.stats["repaints"] = 60;
+    const auto sp = gh::ranks::specialties(m);
+    CHECK(sp.size() == 3 && sp[0] == "Bike Hand" && sp[1] == "Big Rig Pro" && sp[2] == "Paint Master");
+}
+
+TEST(ranks_test_car_gates_handy_expert_and_mekada) {
+    gh::Mechanic m;
+    m.random_done = 10;
+    gh::Job j;
+    j.id = gh::kRandomJobId;
+    j.start.resize(4);
+    gh::ranks::make_test(j, 2);
+    CHECK(gh::ranks::is_test(j) && gh::ranks::test_level(j) == 2 && j.extras.size() == 1 && j.extras[0].minutes >= 15);
+    CHECK(j.request().find("Handy") != std::string::npos);
+    const int mins = j.extras[0].minutes;
+    auto line = gh::ranks::test_result(m, j, mins * 60 + 5, true);  // late: fail, another in three jobs
+    CHECK(!gh::ranks::test_passed(m, 2) && line.find("Out of time") == 0 && !gh::ranks::test_ready(m));
+    m.random_done += 3;
+    CHECK(gh::ranks::test_ready(m));
+    line = gh::ranks::test_result(m, j, mins * 60 - 5, true);
+    CHECK(gh::ranks::test_passed(m, 2) && line == "You passed the Handy test.");
+    gh::Staff s;
+    s.rank = 1;
+    s.steps = 2;
+    CHECK(gh::crew::rank_label(s) == "Novice III");
+}

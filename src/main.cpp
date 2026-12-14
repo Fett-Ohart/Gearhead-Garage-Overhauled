@@ -3341,10 +3341,13 @@ int main(int argc, char** argv) {
             const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
             gh::note_job_paid(*m, *j, car_is_workshop && car_state ? car_state.get() : nullptr, m->work_time - m->job_start_time,
                               ji ? ji->folder : std::string());
+            if (gh::ranks::is_test(*j))  // R3: the rank test's verdict, before the rank-up box
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Rank Test",
+                     gh::ranks::test_result(*m, *j, m->work_time - m->job_start_time, gh::job_timers() != gh::JobTimers::off)));
         }
         // Enhanced customer talk: what they say and the face they make as the car leaves, a tip or a short payment.
         std::string talk_thanks, talk_image, talk_note, reward_note, talk_mood;
-        if (talk_on() && random && j->talk.is_object() && !gh::econ::is_comeback(*j)) {
+        if (talk_on() && random && j->talk.is_object() && !gh::econ::is_comeback(*j) && !gh::ranks::is_test(*j)) {
             auto st = gh::talk::State::from_json(m->talk);
             const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
             const bool here = car_state && car_def.id == j->car_id;
@@ -3784,7 +3787,7 @@ int main(int argc, char** argv) {
         std::string roster;
         for (const gh::Staff* s : hires) {
             const int days = std::max(0, day - s->hired_day);
-            roster += (roster.empty() ? "" : "\n") + s->name + ", " + gh::crew::rank_name(s->rank) + ", Bay " + std::to_string(s->bay + 1) +
+            roster += (roster.empty() ? "" : "\n") + s->name + ", " + gh::crew::rank_label(*s) + ", " + gh::bays::info(m, s->bay).label +
                       ": " + std::to_string(s->jobs) + (s->jobs == 1 ? " job, " : " jobs, ") +
                       std::to_string(int(std::lround(s->share * 100))) + "% of each fee. " + gh::staff::skill_hint(*s, days);
         }
@@ -3916,7 +3919,7 @@ int main(int argc, char** argv) {
             if (p.x < pl.r.x || p.x >= pl.r.x + pl.r.w || p.y < pl.r.y || p.y >= pl.r.y + pl.r.h || pl.bay < 0) continue;
             const gh::Staff* s = gh::crew::in_bay(*m, pl.bay);
             if (!s) return false;
-            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", s->name + ", " + gh::crew::rank_name(s->rank) + ", " + std::to_string(s->jobs) +
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", s->name + ", " + gh::crew::rank_label(*s) + ", " + std::to_string(s->jobs) +
                                      (s->jobs == 1 ? " job" : " jobs") + " in the " + gh::bays::info(*m, pl.bay).label + ".\nLet them go?", "crewletgo:" + s->id));
             return true;
         }
@@ -4013,6 +4016,24 @@ int main(int argc, char** argv) {
             m->chapter5_opened = true;
             if (std::find(m->unlocks.begin(), m->unlocks.end(), "rigs") == m->unlocks.end()) m->unlocks.push_back("rigs");
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter5Title, gh::kChapter5Note));
+        }
+        if (const int test = settings.updated() && !force_car && !bike_bay_here ? gh::rank_test_due(*m, jobs) : -1; test >= 2) {
+            // R3: the trade school's test car before Handy, Expert and Mekada, in place of the next customer
+            std::vector<const gh::CarInfo*> tpool = gh::random_job_pool(car_infos, m->skill, true, december);
+            tpool.erase(std::remove_if(tpool.begin(), tpool.end(), [&](const gh::CarInfo* ci) {
+                return gh::kind_key(*ci) != "car" || !gh::vehicle_open(*ci, *m) || ci->id == gh::kSantaCarId; }), tpool.end());
+            for (int tries = 0; tries < 6 && !tpool.empty(); ++tries) {
+                const gh::CarInfo* ci = tpool[std::min(tpool.size() - 1, size_t(SDL_randf() * float(tpool.size())))];
+                gh::CarDef def;
+                std::string err;
+                if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
+                gh::JobTuning tune{m->skill, true, true, true, true};
+                job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                if (!job_offer) continue;
+                gh::ranks::make_test(*job_offer, test);
+                j = &*job_offer;
+                break;
+            }
         }
         if (!j && !force_car && settings.updated() && rumor.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
@@ -9473,7 +9494,7 @@ int main(int argc, char** argv) {
         r.photos = gh::list_photos(gh::photo_dir(userdir, m->name));
         r.stats = gh::stat_lines(*m, r.photos.size());
         if (!settings.updated())  // Original: no ranks past the five skill levels, no shop rank
-            r.stats.erase(std::remove_if(r.stats.begin(), r.stats.end(), [](const auto& l) { return l.first == "Rank" || l.first == "Shop"; }), r.stats.end());
+            r.stats.erase(std::remove_if(r.stats.begin(), r.stats.end(), [](const auto& l) { return l.first == "Rank" || l.first == "Shop" || l.first == "Specialties"; }), r.stats.end());
         for (const auto& b : gh::badges()) {
             gh::GameMenu::Records::BadgeRow row;
             row.earned = gh::badge_earned(*m, b.id);

@@ -71,6 +71,11 @@ const char* rank_name(int rank) {
     return n[std::clamp(rank, 0, 6)];
 }
 
+std::string rank_label(const Staff& s) {
+    static const char* kSteps[3] = {"I", "II", "III"};
+    return std::string(rank_name(s.rank)) + " " + kSteps[std::clamp(s.steps, 0, 2)];
+}
+
 std::vector<Ad> ads(const Mechanic& m) {
     std::vector<Ad> v;
     if (const json* a = field(m, "ads"); a && a->is_array())

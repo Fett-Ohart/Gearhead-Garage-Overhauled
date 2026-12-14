@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "career.h"
+#include "jobs.h"
 #include "shopbays.h"
 #include "skill.h"
 
@@ -77,7 +78,60 @@ std::optional<std::string> check(Mechanic& m, const std::vector<Job>& jobs) {
     return check_with(m, c34, c5);
 }
 
+bool test_passed(const Mechanic& m, int level) { return stat(m, ("rank_test_" + std::to_string(level)).c_str()) > 0; }
+bool test_ready(const Mechanic& m) { return double(m.random_done) >= stat(m, "rank_test_wait"); }
+bool is_test(const Job& j) { return j.talk.is_object() && j.talk.contains("rank_test"); }
+int test_level(const Job& j) { return is_test(j) ? j.talk.value("rank_test", -1) : -1; }
+
+void make_test(Job& j, int level) {
+    const std::string rank = skill_level(level).name;
+    const int broken = int(j.start.size());
+    const int minutes = std::clamp(12 + broken * 3, 15, 45);
+    j.phases.clear();
+    j.phases.push_back({0, "The trade school sends its test car for the " + rank + " rank. Put it right inside " +
+                               std::to_string(minutes) + " minutes and the rank is yours.", 0});
+    j.phases.push_back({1, "Rank test for " + rank + ": fix everything on this car before the time runs out.", 0});
+    j.phases.push_back({2, "The examiner looks it over and nods.", 1});
+    j.extras.clear();
+    Job::Extra e;
+    e.kind = Job::Extra::deadline;
+    e.minutes = minutes;
+    j.extras.push_back(e);
+    j.fee = 300;  // the school's voucher for your parts and time
+    j.talk = nlohmann::json::object();
+    j.talk["rank_test"] = level;
+    j.talk["caption"] = "Trade School";
+}
+
+std::string test_result(Mechanic& m, const Job& j, int seconds, bool timers_on) {
+    const int level = test_level(j);
+    if (level < 0) return {};
+    int minutes = 0;
+    for (const auto& e : j.extras) if (e.kind == Job::Extra::deadline) minutes = e.minutes;
+    const std::string rank = skill_level(level).name;
+    m.stats["rank_tests"] += 1;
+    if (!timers_on || minutes <= 0 || seconds <= minutes * 60) {
+        m.stats["rank_test_" + std::to_string(level)] = 1;
+        return "You passed the " + rank + " test.";
+    }
+    m.stats["rank_test_wait"] = double(m.random_done + 3);  // another test car after three more jobs
+    return "Out of time on the " + rank + " test. The school will send another car in a few jobs.";
+}
+
 float catalog_discount(const Mechanic& m) { return std::min(0.08f, 0.004f * float(total_steps(m))); }
+
+std::vector<std::string> specialties(const Mechanic& m) {
+    static const std::pair<const char*, const char*> kFields[] = {
+        {"bike_jobs", "Bike"}, {"offroad_jobs", "Off-Road"}, {"rig_jobs", "Big Rig"}, {"tractor_jobs", "Tractor"}, {"repaints", "Paint"}};
+    std::vector<std::string> out;
+    for (const auto& [key, field] : kFields) {
+        const double n = stat(m, key);
+        if (n >= 50) out.push_back(std::string(field) + " Master");
+        else if (n >= 20) out.push_back(std::string(field) + " Pro");
+        else if (n >= 5) out.push_back(std::string(field) + " Hand");
+    }
+    return out;
+}
 
 std::string shop_rank(const Mechanic& m) {
     switch (bays::full(m)) {

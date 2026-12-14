@@ -66,6 +66,11 @@ std::vector<std::pair<std::string, std::string>> stat_lines(const Mechanic& m, s
         {"Skill", skill_level(m.skill).name},
         {"Rank", ranks::name(m)},
         {"Shop", ranks::shop_rank(m)},
+        {"Specialties", [&] {
+             std::string t;
+             for (const auto& sp : ranks::specialties(m)) t += (t.empty() ? "" : ", ") + sp;
+             return t.empty() ? std::string("None yet") : t;
+         }()},
         {"Time In The Garage", hours(m.work_time)},
         {"Story Jobs Done", whole(m.completed_job_count())},
         {"Customer Jobs Done", whole(m.random_done)},
