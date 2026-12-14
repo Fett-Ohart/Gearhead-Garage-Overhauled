@@ -198,6 +198,8 @@ json Mechanic::to_json() const {
         if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
         if (c.kit) j["cars"].back()["kit"] = true;
         if (c.dyno.ran()) j["cars"].back()["dyno"] = dyno_to_json(c.dyno);
+        if (c.dyno_runs > 0) j["cars"].back()["dyno_runs"] = c.dyno_runs;
+        if (c.dyno_best > 0) j["cars"].back()["dyno_best"] = c.dyno_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -324,6 +326,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.complete_shown = c.value("complete_shown", false);
                 o.kit = c.value("kit", false);
                 if (c.contains("dyno")) o.dyno = dyno_from_json(c["dyno"]);
+                o.dyno_runs = std::max(0, c.value("dyno_runs", 0));
+                o.dyno_best = std::clamp(c.value("dyno_best", 0), 0, 5000);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
