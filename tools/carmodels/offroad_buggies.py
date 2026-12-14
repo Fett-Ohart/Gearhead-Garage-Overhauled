@@ -155,9 +155,9 @@ def buggy(name, s):
             m.tube(f"{side} Trailing Arm", [(xf - 3, G + R - 3, sgn * (tf - s["wf"] / 2 - 6)), (xf + 1, G + R - 2, kz)], 2.6, SILVER, part="Front Beam")
             coilover(m, f"{side} Front Shock", (xf + 1, G + R - 3, sgn * (tf - s["wf"] / 2 - 5)), (xf - 2, G + R + 16, sgn * (tf - s["wf"] / 2 - 8)), 3.4,
                      spring=s["spring"])
-    m.box("Steering Box Body", (xf - 5, G + R + 7, 6), (5, 5, 6), DARK, region=GEAR, part="Steering Box")
+    m.box("Steering Box Body", (xf - 5, G + R + 7, -6), (5, 5, 6), DARK, region=GEAR, part="Steering Box")
     for sgn in (1, -1):
-        m.tube(f"Tie Rod {'LR'[sgn < 0]}", [(xf - 6, G + R + 4, 4), (xf - 6, G + R + 1, sgn * (tf - s["wf"] / 2 - 4))], 1.6, SILVER, part="Tie Rods")
+        m.tube(f"Tie Rod {'LR'[sgn < 0]}", [(xf - 6, G + R + 4, -4), (xf - 6, G + R + 1, sgn * (tf - s["wf"] / 2 - 4))], 1.6, SILVER, part="Tie Rods")
     # brakes (drums behind the wheels)
     for where, x, t, rr, w in (("Front", xf, tf, R, s["wf"]), ("Rear", xr, tr, Rr, s["wr"])):
         for sgn in (1, -1):
@@ -192,8 +192,8 @@ def buggy(name, s):
         m.shell(f"{side} Seat Back", (sx - 9, fy + 4, z), [(0, 0, 24, 9.5, 8.5, 1.0), (-2.5, 1, 26, 10, 9, 1.0), (-4.5, 3, 24, 9, 8, 1.0)], seat_col,
                 region=BODY, rot=(0, 0, 16), part="Seats")
     wx, wy = sx + 34, G + 54
-    _steering_wheel(m, (wx, wy, 15), 15, 40)
-    m.tube("Steering Column Shaft", [(wx, wy, 15), (xf - 5, G + R + 8, 6)], 2.2, SILVER, part="Steering Column")
+    _steering_wheel(m, (wx, wy, -15), 15, 40)  # driver on builder -z (the game shows builder +z on the right)
+    m.tube("Steering Column Shaft", [(wx, wy, -15), (xf - 5, G + R + 8, -6)], 2.2, SILVER, part="Steering Column")
     m.box("Fuel Tank Body", (xf - 2, G + R + 16, 0), (18, 10, 30), (0.7, 0.7, 0.72), region=ENGINE, edge=2.5, part="Fuel Tank")
     m.box("Battery Box", (sx - 2, fy + 5, 0), (8, 8, 7), BLACK, region=ENGINE, edge=1, part="Battery")
     # bodywork
@@ -297,7 +297,7 @@ def buggy(name, s):
               rot=(0, 0, 70), finish=3, part="Spare Tire")
         m.add("Spare Tire Rim", "Round", (xr - 7.4, G + 80, 0), (Rr, s["wr"] * 0.82, Rr), s["rim_color"], region=BODY, smooth=True, rot=(0, 0, 70),
               part="Spare Tire")
-    m.s, m.sx, m.fy, m.wheel_xy, m.engine_c = s, sx, fy, (wx, wy), (cx, cy)
+    m.s, m.sx, m.fy, m.wheel_xy, m.wheel_z, m.engine_c = s, sx, fy, (wx, wy), -15.0, (cx, cy)
     return m
 
 
