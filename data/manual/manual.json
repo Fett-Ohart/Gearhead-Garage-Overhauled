@@ -532,10 +532,10 @@
    "section": "Car Editor",
    "title": "The Car Editor",
    "basics": [
-    "CAR EDITOR on the sign-in screen opens any car to look at its parts and save your own copy. Change names, prices, rules and bolts, with undo."
+    "EDITORS on the sign-in screen opens any car to look at its parts and save your own copy. Change names, prices, rules and bolts, with undo."
    ],
    "depth": [
-    "Your own cars show up at the Auction and in random jobs. Official cars stay as they shipped: your changes go into your copy.",
+    "Tabs at the top switch to the Model Creator and Make a Part, keeping the vehicle. Your own cars show up at the Auction and in random jobs; official cars stay as they shipped.",
     "IMPORT brings in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder, and share files from other players."
    ],
    "pic": {
@@ -678,8 +678,8 @@
     "Build a car or bike of your own from shapes and ready-made parts, then Make Car turns it into a vehicle you can buy, fix and sell."
    ],
    "depth": [
-    "Open it from the Car Editor. NEW has a starter for each type. Pieces that share a part name make one part of the car. Linked sides change both sides at once and Snap lines pieces up.",
-    "Each type has its own ready parts, plus a pre-war kit.",
+    "Open it with its tab in the Editors. NEW has a starter for each type. Pieces that share a part name make one part of the car. Linked sides change both sides at once and Snap lines pieces up.",
+    "Each type has its own ready parts, plus a pre-war kit. TOOLS, Parts adds a standard interior.",
     "Make Car prices and bolts each part like similar official parts and says how long its jobs will be."
    ],
    "pic": {
