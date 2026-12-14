@@ -49,7 +49,7 @@ TEST(painted_faces_in_pack) {
         }
     }
     CHECK(n >= 400);
-    CHECK(oneoffs == 345);
+    CHECK(oneoffs == 403);
     CHECK(crew >= 51);
     // every old customer picture of the story has its painted person
     for (const char* face : {"cop", "granny", "granny2", "cigar", "raul", "hank", "pickett", "teen", "worker", "fonz", "sneed"})

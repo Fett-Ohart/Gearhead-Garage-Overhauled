@@ -23,7 +23,8 @@ def ranger_hat(f,cx,cy,hrx,hry):
     f.shape(cr,G(f,"#b59a62","#7a6236","#d9c28c"),6)
     f.shape([(cx-90,cy-80),(cx+90,cy-80),(cx+88,cy-98),(cx-88,cy-98)],"#4a3a22",4)
     f.line([(cx-30,cy-186),(cx-40,cy-140)],3,"#7a6236"); f.line([(cx+30,cy-186),(cx+40,cy-140)],3,"#7a6236")
-def ball_cap(col,txt=None,txtcol="#fff",front="#e8e8ee"):
+def ball_cap(col,txt=None,txtcol="#fff",front=None):
+    front=front or col  # never a white panel: it merges into the white background
     def h(f,cx,cy,hrx,hry):
         d=[(cx-hrx-4,cy-50),(cx-hrx,cy-120),(cx-50,cy-170),(cx+40,cy-172),(cx+hrx+4,cy-120),(cx+hrx+6,cy-50),(cx,cy-64)]
         f.shape(d,G(f,col,"#5a0e0e" if col.startswith("#c") else "#222","#ff8a7a" if col.startswith("#c") else col),6)
@@ -131,8 +132,8 @@ CH.update({
  "burglar_a":dict(skin="light",shirt="#f4f2ec",stripes="#1d1d26",domino="#151518",stubble="#3b2a22",lid=0.3,eyescale=1.15,nose=30,nosetype="long",mouth="smirk",look=-8,front=[knit_hat("#2a2a32","#0c0c10","#55556a")]),
  "burglar_b":dict(skin="tan",shirt="#2a2a32",shades=True,stubble="#3b2a22",nose=28,mouth="teeth",jaw=0.15,front=[ball_cap("#222228",None,front="#333340")]),
  "burglar_c":dict(skin="olive",shirt="#3a3a48",mask="#2f3a2a",eyescale=1.2,pupil=5,lid=0.0,mouth="o",look=9,lookv=-2,nose=24,front=[]),
- "mechanic_a":dict(skin="light",shirt="#3a5f8a",patch=True,stubble="#4a3626",lid=0.3,nose=28,mouth="smirk",front=[grease,ball_cap("#5a5f68","GG","#f4c430",front="#d8d8de")]),
- "mechanic_b":dict(skin="tan",shirt="#4d6b3a",patch=True,female=True,lips="#9a4a52",neckerchief="#c8364a",lid=0.22,nose=20,nosetype="button",mouthw=22,hrx=100,hry=124,jaw=0.28,neck=42,brow="#2a1a12",broww=6,eyescale=1.1,front=[grease,short_hair("#2a1a12","#0e0806")]),
+ "mechanic_a":dict(skin="light",shirt="#3a5f8a",patch=True,stubble="#4a3626",lid=0.3,nose=28,mouth="smirk",front=[ball_cap("#5a5f68","GG","#f4c430",front="#9a9aa4")]),
+ "mechanic_b":dict(skin="tan",shirt="#4d6b3a",patch=True,female=True,lips="#9a4a52",neckerchief="#c8364a",lid=0.22,nose=20,nosetype="button",mouthw=22,hrx=100,hry=124,jaw=0.28,neck=42,brow="#2a1a12",broww=6,eyescale=1.1,front=[short_hair("#2a1a12","#0e0806")]),
  "mechanic_c":dict(skin="pale",shirt="#7a4a2a",patch=True,old=True,stache="#d8d4cc",brow="#cfcac0",broww=8,lid=0.35,nose=30,front=[flat_cap("#6a6a5a","#3a3a2e")]),
 })
 
@@ -141,7 +142,5 @@ CH["burglar_b"]=dict(CH["burglar_b"],mouth="flat")
 CH["burglar_a"]=dict(CH["burglar_a"],eyescale=1.0,lid=0.25,look=-6)
 CH["racer"]=dict(CH["racer"],lidtilt=0,lid=0.2,look=3)
 for k in ("mechanic_a","mechanic_b","mechanic_c"): CH[k]=dict(CH[k],coverall=True)
-CH["mechanic_a"]["front"]=[grease]+[x for x in CH["mechanic_a"]["front"] if x is not grease]
-CH["mechanic_c"]["front"]=[grease]+CH["mechanic_c"]["front"]
 
 CH["racer"]=dict(CH["racer"],lid=0.08,lidtilt=0,browtilt=2,look=2,brow="#b08a3a",broww=6)

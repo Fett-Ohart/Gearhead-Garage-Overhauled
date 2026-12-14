@@ -3025,7 +3025,7 @@
   "glasses": "none",
   "beard": "moustache",
   "earrings": "none",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#8a8a92",
   "beard_colour": "#000000",
   "portrait": {
    "role": "trucker",
@@ -8548,7 +8548,7 @@
   "glasses": "round",
   "beard": "moustache",
   "earrings": "none",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#b8bcc6",
   "beard_colour": "#e8e6e0",
   "portrait": {
    "seed": 100833
@@ -8811,7 +8811,7 @@
   "glasses": "none",
   "beard": "none",
   "earrings": "gold",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#b8bcc6",
   "portrait": {
    "seed": 100903
   }
@@ -10431,7 +10431,7 @@
   "glasses": "none",
   "beard": "moustache",
   "earrings": "none",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#b8bcc6",
   "beard_colour": "#6a2814",
   "portrait": {
    "seed": 101337
@@ -10980,7 +10980,7 @@
   "glasses": "none",
   "beard": "moustache",
   "earrings": "none",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#b8bcc6",
   "beard_colour": "#9a7a2a",
   "portrait": {
    "seed": 101484
@@ -11552,7 +11552,7 @@
   "glasses": "none",
   "beard": "none",
   "earrings": "gold",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#b8bcc6",
   "portrait": {
    "seed": 101638
   }
@@ -13290,7 +13290,7 @@
  },
  {
   "id": "crew_001",
-  "name": "Eric Fenton",
+  "name": "Brian Yates",
   "sex": "m",
   "age": "young",
   "kind": "crew",
@@ -13319,7 +13319,7 @@
  },
  {
   "id": "crew_002",
-  "name": "Steve Gibbs",
+  "name": "Tony Grady",
   "sex": "m",
   "age": "young",
   "kind": "crew",
@@ -13348,7 +13348,7 @@
  },
  {
   "id": "crew_003",
-  "name": "Amber Delgado",
+  "name": "Lindsay Overby",
   "sex": "f",
   "age": "teen",
   "kind": "crew",
@@ -13377,7 +13377,7 @@
  },
  {
   "id": "crew_004",
-  "name": "Eric Purdy",
+  "name": "Danny Pruitt",
   "sex": "m",
   "age": "young",
   "kind": "crew",
@@ -13392,14 +13392,13 @@
   "skin": 1,
   "hair": "slick",
   "hair_colour": "#2e1e14",
-  "hat": "cap",
+  "hat": "none",
   "top": "coverall",
   "top_colour": "#4d6b3a",
   "legs_colour": "#4d6b3a",
   "glasses": "none",
   "beard": "none",
   "earrings": "none",
-  "hat_colour": "#c8282a",
   "portrait": {
    "role": "crew_rookie",
    "seed": 323757
@@ -13407,7 +13406,7 @@
  },
  {
   "id": "crew_005",
-  "name": "Amy Miller",
+  "name": "Gina Hollis",
   "sex": "f",
   "age": "young",
   "kind": "crew",
@@ -13422,13 +13421,14 @@
   "skin": 2,
   "hair": "bob",
   "hair_colour": "#d8b860",
-  "hat": "none",
+  "hat": "cap",
   "top": "coverall",
   "top_colour": "#2a3a5a",
   "legs_colour": "#2a3a5a",
   "glasses": "round",
   "beard": "none",
   "earrings": "gold",
+  "hat_colour": "#3a3a40",
   "portrait": {
    "role": "crew_rookie",
    "seed": 331676
@@ -13436,7 +13436,7 @@
  },
  {
   "id": "crew_006",
-  "name": "Erin Quinlan",
+  "name": "Amber Lund",
   "sex": "f",
   "age": "teen",
   "kind": "crew",
@@ -13451,13 +13451,14 @@
   "skin": 1,
   "hair": "bob",
   "hair_colour": "#d8b860",
-  "hat": "none",
+  "hat": "cap",
   "top": "uniform",
   "top_colour": "#8a3a2e",
   "legs_colour": "#2c3a52",
   "glasses": "none",
   "beard": "none",
   "earrings": "gold",
+  "hat_colour": "#3a3a40",
   "portrait": {
    "role": "crew_rookie",
    "seed": 339595
@@ -13465,7 +13466,7 @@
  },
  {
   "id": "crew_007",
-  "name": "Rachel Haney",
+  "name": "Rachel Ochoa",
   "sex": "f",
   "age": "young",
   "kind": "crew",
@@ -13480,13 +13481,14 @@
   "skin": 1,
   "hair": "bob",
   "hair_colour": "#a8482a",
-  "hat": "none",
+  "hat": "cap",
   "top": "uniform",
   "top_colour": "#2a4a7a",
   "legs_colour": "#2c3a52",
   "glasses": "none",
   "beard": "none",
   "earrings": "gold",
+  "hat_colour": "#3a3a40",
   "portrait": {
    "role": "crew_rookie",
    "seed": 347514
@@ -13494,7 +13496,7 @@
  },
  {
   "id": "crew_008",
-  "name": "Lisa Quinlan",
+  "name": "Gina Nguyen",
   "sex": "f",
   "age": "young",
   "kind": "crew",
@@ -13523,7 +13525,7 @@
  },
  {
   "id": "crew_009",
-  "name": "Brandon Dubois",
+  "name": "Marcus Vance",
   "sex": "m",
   "age": "teen",
   "kind": "crew",
@@ -13552,7 +13554,7 @@
  },
  {
   "id": "crew_010",
-  "name": "Ashley Barnes",
+  "name": "Ashley Dawson",
   "sex": "f",
   "age": "teen",
   "kind": "crew",
@@ -13581,7 +13583,7 @@
  },
  {
   "id": "crew_011",
-  "name": "Tiffany Mercer",
+  "name": "Erin Esposito",
   "sex": "f",
   "age": "teen",
   "kind": "crew",
@@ -13610,7 +13612,7 @@
  },
  {
   "id": "crew_012",
-  "name": "Tiffany Overby",
+  "name": "Erin Fisk",
   "sex": "f",
   "age": "teen",
   "kind": "crew",
@@ -13639,7 +13641,7 @@
  },
  {
   "id": "crew_013",
-  "name": "Kim Kemp",
+  "name": "Kim Delgado",
   "sex": "f",
   "age": "young",
   "kind": "crew",
@@ -13697,7 +13699,7 @@
  },
  {
   "id": "crew_015",
-  "name": "Nicole Tran",
+  "name": "Rachel Reyes",
   "sex": "f",
   "age": "young",
   "kind": "crew",
@@ -13712,14 +13714,13 @@
   "skin": 5,
   "hair": "ponytail",
   "hair_colour": "#1a1414",
-  "hat": "cap",
+  "hat": "none",
   "top": "coverall",
   "top_colour": "#7a2a2a",
   "legs_colour": "#7a2a2a",
   "glasses": "none",
   "beard": "none",
   "earrings": "none",
-  "hat_colour": "#c8282a",
   "portrait": {
    "role": "crew_rookie",
    "seed": 410866
@@ -13727,7 +13728,7 @@
  },
  {
   "id": "crew_016",
-  "name": "Courtney Vance",
+  "name": "Amber Easley",
   "sex": "f",
   "age": "teen",
   "kind": "crew",
@@ -13756,7 +13757,7 @@
  },
  {
   "id": "crew_017",
-  "name": "Lisa Nguyen",
+  "name": "Nicole Calloway",
   "sex": "f",
   "age": "young",
   "kind": "crew",
@@ -13771,13 +13772,14 @@
   "skin": 0,
   "hair": "ponytail",
   "hair_colour": "#2e1e14",
-  "hat": "none",
+  "hat": "cap",
   "top": "uniform",
   "top_colour": "#2a4a7a",
   "legs_colour": "#2c3a52",
   "glasses": "none",
   "beard": "none",
   "earrings": "gold",
+  "hat_colour": "#3a3a40",
   "portrait": {
    "role": "crew_rookie",
    "seed": 426704
@@ -13785,7 +13787,7 @@
  },
  {
   "id": "crew_018",
-  "name": "Ryan Pruitt",
+  "name": "Tyler Jarvis",
   "sex": "m",
   "age": "teen",
   "kind": "crew",
@@ -13800,14 +13802,13 @@
   "skin": 4,
   "hair": "short",
   "hair_colour": "#2e1e14",
-  "hat": "cap",
+  "hat": "none",
   "top": "uniform",
   "top_colour": "#2a4a7a",
   "legs_colour": "#2c3a52",
   "glasses": "none",
   "beard": "none",
   "earrings": "none",
-  "hat_colour": "#c8282a",
   "portrait": {
    "role": "crew_rookie",
    "seed": 434623
@@ -13815,7 +13816,7 @@
  },
  {
   "id": "crew_019",
-  "name": "Marge Purdy",
+  "name": "Irma Sutter",
   "sex": "f",
   "age": "senior",
   "kind": "crew",
@@ -13845,7 +13846,7 @@
  },
  {
   "id": "crew_020",
-  "name": "Hazel Esposito",
+  "name": "Dot Mercer",
   "sex": "f",
   "age": "senior",
   "kind": "crew",
@@ -13860,14 +13861,13 @@
   "skin": 2,
   "hair": "long",
   "hair_colour": "#cfcac0",
-  "hat": "cap",
+  "hat": "none",
   "top": "coverall",
   "top_colour": "#4d6b3a",
   "legs_colour": "#4d6b3a",
   "glasses": "none",
   "beard": "none",
   "earrings": "pearl",
-  "hat_colour": "#3a3a40",
   "portrait": {
    "role": "crew_seasoned",
    "seed": 450461
@@ -13875,7 +13875,7 @@
  },
  {
   "id": "crew_021",
-  "name": "Mabel Hargrove",
+  "name": "Edna Kemp",
   "sex": "f",
   "age": "senior",
   "kind": "crew",
@@ -13890,14 +13890,13 @@
   "skin": 4,
   "hair": "short",
   "hair_colour": "#e8e6e0",
-  "hat": "cap",
+  "hat": "none",
   "top": "coverall",
   "top_colour": "#3a3a40",
   "legs_colour": "#3a3a40",
   "glasses": "round",
   "beard": "none",
   "earrings": "none",
-  "hat_colour": "#c8282a",
   "portrait": {
    "role": "crew_seasoned",
    "seed": 458380
@@ -13905,7 +13904,7 @@
  },
  {
   "id": "crew_022",
-  "name": "Gary Mayfield",
+  "name": "Larry Pruitt",
   "sex": "m",
   "age": "adult",
   "kind": "crew",
@@ -13935,7 +13934,7 @@
  },
  {
   "id": "crew_023",
-  "name": "Vern Miller",
+  "name": "Floyd Gibbs",
   "sex": "m",
   "age": "senior",
   "kind": "crew",
@@ -13950,13 +13949,14 @@
   "skin": 1,
   "hair": "bald",
   "hair_colour": "#e8e6e0",
-  "hat": "none",
+  "hat": "cap",
   "top": "coverall",
   "top_colour": "#3a3a40",
   "legs_colour": "#3a3a40",
   "glasses": "none",
   "beard": "moustache",
   "earrings": "none",
+  "hat_colour": "#24305e",
   "beard_colour": "#e8e6e0",
   "portrait": {
    "role": "crew_seasoned",
@@ -13965,7 +13965,7 @@
  },
  {
   "id": "crew_024",
-  "name": "Roy Calloway",
+  "name": "Floyd Cobb",
   "sex": "m",
   "age": "senior",
   "kind": "crew",
@@ -13987,7 +13987,7 @@
   "glasses": "none",
   "beard": "goatee",
   "earrings": "none",
-  "beard_colour": "#9a948a",
+  "beard_colour": "#6a645a",
   "portrait": {
    "role": "crew_seasoned",
    "seed": 482137
@@ -14010,13 +14010,14 @@
   "skin": 1,
   "hair": "ponytail",
   "hair_colour": "#d8b860",
-  "hat": "none",
+  "hat": "cap",
   "top": "coverall",
   "top_colour": "#3a3a40",
   "legs_colour": "#3a3a40",
   "glasses": "none",
   "beard": "none",
   "earrings": "none",
+  "hat_colour": "#24305e",
   "portrait": {
    "role": "crew_seasoned",
    "seed": 490056
@@ -14024,7 +14025,7 @@
  },
  {
   "id": "crew_026",
-  "name": "Gloria Fontaine",
+  "name": "Karen Haney",
   "sex": "f",
   "age": "adult",
   "kind": "crew",
@@ -14053,7 +14054,7 @@
  },
  {
   "id": "crew_027",
-  "name": "Earl Reyes",
+  "name": "Floyd Toliver",
   "sex": "m",
   "age": "senior",
   "kind": "crew",
@@ -14068,14 +14069,13 @@
   "skin": 4,
   "hair": "combover",
   "hair_colour": "#9a948a",
-  "hat": "cap",
+  "hat": "none",
   "top": "coverall",
   "top_colour": "#3a5f8a",
   "legs_colour": "#3a5f8a",
   "glasses": "round",
   "beard": "moustache",
   "earrings": "none",
-  "hat_colour": "#24305e",
   "beard_colour": "#9a948a",
   "portrait": {
    "role": "crew_seasoned",
@@ -14084,7 +14084,7 @@
  },
  {
   "id": "crew_028",
-  "name": "Gary Gibbs",
+  "name": "Dave Vance",
   "sex": "m",
   "age": "adult",
   "kind": "crew",
@@ -14114,7 +14114,7 @@
  },
  {
   "id": "crew_029",
-  "name": "Ruth Jarvis",
+  "name": "Opal Castillo",
   "sex": "f",
   "age": "senior",
   "kind": "crew",
@@ -14143,7 +14143,7 @@
  },
  {
   "id": "crew_030",
-  "name": "Joyce Tate",
+  "name": "Donna Bradley",
   "sex": "f",
   "age": "adult",
   "kind": "crew",
@@ -14165,7 +14165,7 @@
   "glasses": "none",
   "beard": "none",
   "earrings": "pearl",
-  "hat_colour": "#24305e",
+  "hat_colour": "#c8282a",
   "portrait": {
    "role": "crew_seasoned",
    "seed": 529651
@@ -14326,7 +14326,7 @@
  },
  {
   "id": "mgr_001",
-  "name": "Otis Nguyen",
+  "name": "Vern Miller",
   "sex": "m",
   "age": "senior",
   "kind": "crew",
@@ -14383,7 +14383,7 @@
  },
  {
   "id": "mgr_003",
-  "name": "Gloria Sutter",
+  "name": "Gloria Booker",
   "sex": "f",
   "age": "adult",
   "kind": "crew",
@@ -14516,7 +14516,7 @@
   "glasses": "none",
   "beard": "stubble",
   "earrings": "none",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#8a8a92",
   "beard_colour": "#6a2814",
   "portrait": {
    "role": "driver",
@@ -14555,7 +14555,7 @@
  },
  {
   "id": "drv_003",
-  "name": "Hector Booker",
+  "name": "Hector Haney",
   "sex": "m",
   "age": "adult",
   "kind": "crew",
@@ -14614,7 +14614,7 @@
  },
  {
   "id": "drv_005",
-  "name": "Dot Haney",
+  "name": "Dot Overby",
   "sex": "f",
   "age": "senior",
   "kind": "crew",
@@ -14800,7 +14800,7 @@
  },
  {
   "id": "insp_001",
-  "name": "Dave Overby",
+  "name": "Dave Yates",
   "sex": "m",
   "age": "adult",
   "kind": "unique",
@@ -15249,7 +15249,8 @@
   "kind": "oneoff",
   "roles": [],
   "vehicles": [
-   "car"
+   "car",
+   "bike"
   ],
   "build": "average",
   "skin": 1,
@@ -15272,14 +15273,13 @@
  },
  {
   "id": "oneoff_306",
-  "name": "Karen Dubois",
+  "name": "Teresa Quinlan",
   "sex": "f",
   "age": "adult",
   "kind": "oneoff",
   "roles": [],
   "vehicles": [
-   "car",
-   "bike"
+   "car"
   ],
   "build": "slim",
   "skin": 5,
@@ -15412,14 +15412,14 @@
  },
  {
   "id": "oneoff_311",
-  "name": "Floyd Washington",
+  "name": "Clyde Esposito",
   "sex": "m",
   "age": "senior",
   "kind": "oneoff",
   "roles": [],
   "vehicles": [
    "car",
-   "offroad"
+   "bike"
   ],
   "build": "average",
   "skin": 1,
@@ -15746,7 +15746,7 @@
   "glasses": "none",
   "beard": "none",
   "earrings": "none",
-  "hat_colour": "#e8e8ee",
+  "hat_colour": "#b8bcc6",
   "portrait": {
    "seed": 410056,
    "sex": "m",
@@ -16311,14 +16311,13 @@
  },
  {
   "id": "oneoff_342",
-  "name": "Dave Garza",
+  "name": "Dave Overby",
   "sex": "m",
   "age": "adult",
   "kind": "oneoff",
   "roles": [],
   "vehicles": [
    "car",
-   "offroad",
    "rig"
   ],
   "build": "heavy",
@@ -16407,7 +16406,7 @@
   "roles": [],
   "vehicles": [
    "car",
-   "offroad"
+   "bike"
   ],
   "build": "slim",
   "skin": 4,
@@ -16429,7 +16428,7 @@
  },
  {
   "id": "farmer_5",
-  "name": "Ray Booker",
+  "name": "Dave Stamper",
   "sex": "m",
   "age": "adult",
   "kind": "variant",
@@ -16501,7 +16500,7 @@
  },
  {
   "id": "farmer_7",
-  "name": "Carlos Mayfield",
+  "name": "Carlos Fontaine",
   "sex": "m",
   "age": "young",
   "kind": "variant",
@@ -16706,6 +16705,4232 @@
   }
  },
  {
+  "id": "oneoff_346",
+  "name": "Dustin Whitlock",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "flatcap",
+  "top": "flannel",
+  "top_colour": "#e8402a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#4a5a6a",
+  "portrait": {
+   "seed": 420000,
+   "sex": "m",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_347",
+  "name": "Courtney Underwood",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#2ab8e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "seed": 420007,
+   "sex": "f",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_348",
+  "name": "Brian Vance",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike",
+   "camper"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#7a5230",
+  "hat": "beanie",
+  "top": "coverall",
+  "top_colour": "#5a5e68",
+  "legs_colour": "#5a5e68",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "portrait": {
+   "seed": 420014,
+   "sex": "m",
+   "age": "young",
+   "skin": "brown",
+   "heavy": true
+  }
+ },
+ {
+  "id": "oneoff_349",
+  "name": "Monica Lund",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#7a5230",
+  "hat": "sunhat",
+  "top": "tshirt",
+  "top_colour": "#3756a8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "hat_colour": "#d8c088",
+  "portrait": {
+   "seed": 420021,
+   "sex": "f",
+   "age": "young",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_350",
+  "name": "Bill Quinlan",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420028,
+   "sex": "m",
+   "age": "adult",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_351",
+  "name": "Donna Fontaine",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "rig"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#3a3a48",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "seed": 420035,
+   "sex": "f",
+   "age": "adult",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_352",
+  "name": "Earl Cobb",
+  "sex": "m",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#9a948a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420042,
+   "sex": "m",
+   "age": "senior",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_353",
+  "name": "Viola Fisk",
+  "sex": "f",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#9a948a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#7a5aa6",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "seed": 420049,
+   "sex": "f",
+   "age": "senior",
+   "skin": "brown",
+   "heavy": true
+  }
+ },
+ {
+  "id": "oneoff_354",
+  "name": "Tyler Hargrove",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#2ab8e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420056,
+   "sex": "m",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_355",
+  "name": "Lindsay Esposito",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#a8482a",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#24305e",
+  "portrait": {
+   "seed": 420063,
+   "sex": "f",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_356",
+  "name": "Chris Overby",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#7a5230",
+  "hat": "bandana",
+  "top": "vest",
+  "top_colour": "#222024",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "beard_colour": "#4a2e16",
+  "portrait": {
+   "seed": 420070,
+   "sex": "m",
+   "age": "young",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_357",
+  "name": "Rachel Mercer",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#7a5230",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#2a6a3a",
+  "portrait": {
+   "seed": 420077,
+   "sex": "f",
+   "age": "young",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_358",
+  "name": "Curtis Haney",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#d8b860",
+  "hat": "cap",
+  "top": "flannel",
+  "top_colour": "#a85a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#b8bcc6",
+  "beard_colour": "#9a7a2a",
+  "portrait": {
+   "seed": 420084,
+   "sex": "m",
+   "age": "adult",
+   "skin": "brown",
+   "heavy": true
+  }
+ },
+ {
+  "id": "oneoff_359",
+  "name": "Joyce Grady",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#1a1414",
+  "hat": "cap",
+  "top": "suit",
+  "top_colour": "#2a3048",
+  "legs_colour": "#2a3048",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "hat_colour": "#6a3a7a",
+  "portrait": {
+   "seed": 420091,
+   "sex": "f",
+   "age": "adult",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_360",
+  "name": "Otis Dubois",
+  "sex": "m",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#8a6a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420098,
+   "sex": "m",
+   "age": "senior",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_361",
+  "name": "Dot Fenton",
+  "sex": "f",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#9a948a",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#d8a030",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "seed": 420105,
+   "sex": "f",
+   "age": "senior",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_362",
+  "name": "Kevin Fontaine",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#2ab8e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420112,
+   "sex": "m",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_363",
+  "name": "Erin Booker",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#1a1414",
+  "hat": "cowboy",
+  "top": "flannel",
+  "top_colour": "#f4c430",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#9a6a3c",
+  "portrait": {
+   "seed": 420119,
+   "sex": "f",
+   "age": "teen",
+   "skin": "brown",
+   "heavy": true
+  }
+ },
+ {
+  "id": "oneoff_364",
+  "name": "Jason Ochoa",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420126,
+   "sex": "m",
+   "age": "young",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_365",
+  "name": "Rachel Zeller",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "seed": 420133,
+   "sex": "f",
+   "age": "young",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_366",
+  "name": "Rick Esposito",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "rig"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#2a7a8a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#4a2e16",
+  "portrait": {
+   "seed": 420140,
+   "sex": "m",
+   "age": "adult",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_367",
+  "name": "Linda Miller",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#d8a030",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "seed": 420147,
+   "sex": "f",
+   "age": "adult",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_368",
+  "name": "Harold Calloway",
+  "sex": "m",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#2a7a8a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420154,
+   "sex": "m",
+   "age": "senior",
+   "skin": "brown",
+   "heavy": true
+  }
+ },
+ {
+  "id": "oneoff_369",
+  "name": "Irma Ingram",
+  "sex": "f",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bun",
+  "hair_colour": "#e8e6e0",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#a85a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#6a3a7a",
+  "portrait": {
+   "seed": 420161,
+   "sex": "f",
+   "age": "senior",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_370",
+  "name": "Jamal Novak",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#e8402a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420168,
+   "sex": "m",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_371",
+  "name": "Jess Washington",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#f4c430",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 420175,
+   "sex": "f",
+   "age": "teen",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_372",
+  "name": "Steve Overby",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#d8b860",
+  "hat": "cap",
+  "top": "coverall",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#3a3a48",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "beard_colour": "#9a7a2a",
+  "portrait": {
+   "seed": 420182,
+   "sex": "m",
+   "age": "young",
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "oneoff_373",
+  "name": "Rosa Esposito",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#4d6b3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "seed": 420189,
+   "sex": "f",
+   "age": "young",
+   "skin": "brown",
+   "heavy": true
+  }
+ },
+ {
+  "id": "cop_4",
+  "name": "Brenda Washington",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "cop"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#4a2e1c",
+  "hat": "police",
+  "top": "tshirt",
+  "top_colour": "#24305e",
+  "legs_colour": "#2c3a52",
+  "glasses": "shades",
+  "beard": "none",
+  "earrings": "pearl",
+  "hat_colour": "#24305e",
+  "portrait": {
+   "seed": 421000,
+   "sex": "f",
+   "age": "adult",
+   "skin": "brown",
+   "role": "cop",
+   "forced": true
+  }
+ },
+ {
+  "id": "nurse_3",
+  "name": "Brian Bradley",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "nurse"
+  ],
+  "vehicles": [
+   "car",
+   "camper"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#3aa8a0",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#9a7a2a",
+  "portrait": {
+   "seed": 428919,
+   "sex": "m",
+   "age": "young",
+   "skin": "brown",
+   "role": "nurse",
+   "forced": true
+  }
+ },
+ {
+  "id": "trucker_3",
+  "name": "Herb Easley",
+  "sex": "m",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "trucker"
+  ],
+  "vehicles": [
+   "car",
+   "rig"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#9a948a",
+  "hat": "cap",
+  "top": "flannel",
+  "top_colour": "#8a3a2e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "hat_colour": "#8a8a92",
+  "beard_colour": "#9a948a",
+  "portrait": {
+   "seed": 436838,
+   "sex": "m",
+   "age": "senior",
+   "skin": "brown",
+   "role": "trucker",
+   "forced": true
+  }
+ },
+ {
+  "id": "teacher_3",
+  "name": "Brenda Calloway",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "teacher"
+  ],
+  "vehicles": [
+   "car",
+   "camper"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "vest",
+  "top_colour": "#8a3a4a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 444757,
+   "sex": "f",
+   "age": "adult",
+   "skin": "brown",
+   "role": "teacher",
+   "forced": true
+  }
+ },
+ {
+  "id": "mechanic_4",
+  "name": "Chris Vance",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "mechanic"
+  ],
+  "vehicles": [
+   "car",
+   "rig"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#3a5f8a",
+  "legs_colour": "#3a5f8a",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 452676,
+   "sex": "m",
+   "age": "young",
+   "skin": "brown",
+   "role": "mechanic",
+   "forced": true
+  }
+ },
+ {
+  "id": "soccer_mom_3",
+  "name": "Linda Dubois",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "soccer_mom"
+  ],
+  "vehicles": [
+   "car",
+   "camper"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "hoodie",
+  "top_colour": "#b8e0b0",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "seed": 460595,
+   "sex": "f",
+   "age": "adult",
+   "skin": "brown",
+   "role": "soccer_mom",
+   "forced": true
+  }
+ },
+ {
+  "id": "biker_4",
+  "name": "Doug Esposito",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "biker"
+  ],
+  "vehicles": [
+   "bike",
+   "rig"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "vest",
+  "top_colour": "#222024",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "moustache",
+  "earrings": "silver",
+  "beard_colour": "#6a2814",
+  "portrait": {
+   "seed": 468514,
+   "sex": "m",
+   "age": "adult",
+   "skin": "brown",
+   "role": "biker",
+   "forced": true
+  }
+ },
+ {
+  "id": "granny_4",
+  "name": "Ruth Overby",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "granny"
+  ],
+  "vehicles": [
+   "car",
+   "camper"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bun",
+  "hair_colour": "#cfcac0",
+  "hat": "beanie",
+  "top": "blouse",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#d6a6b6",
+  "portrait": {
+   "seed": 476433,
+   "sex": "f",
+   "age": "senior",
+   "skin": "brown",
+   "role": "granny",
+   "forced": true
+  }
+ },
+ {
+  "id": "college_kid_3",
+  "name": "Gina Kowalski",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "college_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "hoodie",
+  "top_colour": "#8a2a2a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "seed": 484352,
+   "sex": "f",
+   "age": "young",
+   "skin": "brown",
+   "role": "college_kid",
+   "forced": true
+  }
+ },
+ {
+  "id": "rancher_3",
+  "name": "Doug Whitlock",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "rancher"
+  ],
+  "vehicles": [
+   "car",
+   "offroad",
+   "rig"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#d8b860",
+  "hat": "cowboy",
+  "top": "tshirt",
+  "top_colour": "#4a6a9a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#9a6a3c",
+  "beard_colour": "#9a7a2a",
+  "portrait": {
+   "seed": 492271,
+   "sex": "m",
+   "age": "adult",
+   "skin": "brown",
+   "role": "rancher",
+   "forced": true
+  }
+ },
+ {
+  "id": "pastor_3",
+  "name": "Harold Lund",
+  "sex": "m",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "pastor"
+  ],
+  "vehicles": [
+   "car",
+   "camper"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#1c1c22",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 500190,
+   "sex": "m",
+   "age": "senior",
+   "skin": "brown",
+   "role": "pastor",
+   "forced": true
+  }
+ },
+ {
+  "id": "skater_3",
+  "name": "Tyler Novak",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "skater"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 508109,
+   "sex": "m",
+   "age": "teen",
+   "skin": "brown",
+   "role": "skater",
+   "forced": true
+  }
+ },
+ {
+  "id": "hot_rodder",
+  "name": "Carlos Tran",
+  "sex": "m",
+  "age": "young",
+  "kind": "regular",
+  "roles": [
+   "hot_rodder"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#1c1a1e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "hot_rodder",
+   "seed": 440000,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "hot_rodder_2",
+  "name": "Walt Kemp",
+  "sex": "m",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "hot_rodder"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "bald",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#1c1a1e",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#8a847a",
+  "portrait": {
+   "role": "hot_rodder",
+   "seed": 447919,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "hot_rodder_3",
+  "name": "Carol Sutter",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "hot_rodder"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "bald",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "hot_rodder",
+   "seed": 455838,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "lowrider",
+  "name": "Carol Vance",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "lowrider"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "bob",
+  "hair_colour": "#a8482a",
+  "hat": "bandana",
+  "top": "blouse",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "portrait": {
+   "role": "lowrider",
+   "seed": 441000,
+   "skin": "tan"
+  }
+ },
+ {
+  "id": "lowrider_2",
+  "name": "Frank Haney",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "lowrider"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "bandana",
+  "top": "tshirt",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "goatee",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "beard_colour": "#24160c",
+  "portrait": {
+   "role": "lowrider",
+   "seed": 448919,
+   "skin": "deep"
+  }
+ },
+ {
+  "id": "lowrider_3",
+  "name": "Chris Tate",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "lowrider"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 0,
+  "hair": "slick",
+  "hair_colour": "#1a1414",
+  "hat": "bandana",
+  "top": "tshirt",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "beard_colour": "#000000",
+  "portrait": {
+   "role": "lowrider",
+   "seed": 456838,
+   "skin": "pale"
+  }
+ },
+ {
+  "id": "drag_racer",
+  "name": "Sharon Pike",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "drag_racer"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#24305e",
+  "legs_colour": "#24305e",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "drag_racer",
+   "seed": 442000,
+   "skin": "olive"
+  }
+ },
+ {
+  "id": "drag_racer_2",
+  "name": "Karen Wilder",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "drag_racer"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#24305e",
+  "legs_colour": "#24305e",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "drag_racer",
+   "seed": 449919,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "drag_racer_3",
+  "name": "Amy Pruitt",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "drag_racer"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#24305e",
+  "legs_colour": "#24305e",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "drag_racer",
+   "seed": 457838,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "derby_driver",
+  "name": "Kim Barnes",
+  "sex": "f",
+  "age": "young",
+  "kind": "regular",
+  "roles": [
+   "derby_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#8a3a2e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "derby_driver",
+   "seed": 443000,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "derby_driver_2",
+  "name": "Eric Reyes",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "derby_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#8a3a2e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "goatee",
+  "earrings": "none",
+  "beard_colour": "#24160c",
+  "portrait": {
+   "role": "derby_driver",
+   "seed": 450919,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "derby_driver_3",
+  "name": "Teresa Yates",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "derby_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "ponytail",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#8a3a2e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "derby_driver",
+   "seed": 458838,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "tow_driver",
+  "name": "Rosa Booker",
+  "sex": "f",
+  "age": "young",
+  "kind": "regular",
+  "roles": [
+   "tow_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "bob",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#d8e82a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "tow_driver",
+   "seed": 444000,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "tow_driver_2",
+  "name": "Brian Easley",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "tow_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "cap",
+  "top": "uniform",
+  "top_colour": "#d8e82a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#24305e",
+  "beard_colour": "#6a2814",
+  "portrait": {
+   "role": "tow_driver",
+   "seed": 451919,
+   "skin": "tan"
+  }
+ },
+ {
+  "id": "tow_driver_3",
+  "name": "Rick Vance",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "tow_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 5,
+  "hair": "short",
+  "hair_colour": "#2e1e14",
+  "hat": "cap",
+  "top": "uniform",
+  "top_colour": "#d8e82a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "beard_colour": "#140c06",
+  "portrait": {
+   "role": "tow_driver",
+   "seed": 459838,
+   "skin": "deep"
+  }
+ },
+ {
+  "id": "repo_man",
+  "name": "Otis Haney",
+  "sex": "m",
+  "age": "senior",
+  "kind": "regular",
+  "roles": [
+   "repo_man"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "bald",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#1c1a1e",
+  "legs_colour": "#2c3a52",
+  "glasses": "shades",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#8a847a",
+  "portrait": {
+   "role": "repo_man",
+   "seed": 445000,
+   "skin": "pale"
+  }
+ },
+ {
+  "id": "repo_man_2",
+  "name": "Gary Fisk",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "repo_man"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#1c1a1e",
+  "legs_colour": "#2c3a52",
+  "glasses": "shades",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#000000",
+  "portrait": {
+   "role": "repo_man",
+   "seed": 452919,
+   "skin": "olive"
+  }
+ },
+ {
+  "id": "repo_man_3",
+  "name": "Otis Hargrove",
+  "sex": "m",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "repo_man"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#1c1a1e",
+  "legs_colour": "#2c3a52",
+  "glasses": "shades",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#8a847a",
+  "portrait": {
+   "role": "repo_man",
+   "seed": 460838,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "car_salesman",
+  "name": "Doug Jarvis",
+  "sex": "m",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "car_salesman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "slick",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#3a8a6a",
+  "legs_colour": "#3a8a6a",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#000000",
+  "portrait": {
+   "role": "car_salesman",
+   "seed": 446000,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "car_salesman_2",
+  "name": "Rick Delgado",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "car_salesman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "slick",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#3a8a6a",
+  "legs_colour": "#3a8a6a",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "car_salesman",
+   "seed": 453919,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "car_salesman_3",
+  "name": "Gary Reyes",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "car_salesman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "slick",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#c8282a",
+  "legs_colour": "#c8282a",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "car_salesman",
+   "seed": 461838,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "adjuster",
+  "name": "Brenda Kemp",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "adjuster"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "bob",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "adjuster",
+   "seed": 447000,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "adjuster_2",
+  "name": "Linda Underwood",
+  "sex": "f",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "adjuster"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 4,
+  "hair": "bob",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "adjuster",
+   "seed": 454919,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "adjuster_3",
+  "name": "Bill Ingram",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "adjuster"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "adjuster",
+   "seed": 462838,
+   "skin": "tan"
+  }
+ },
+ {
+  "id": "tuner_kid",
+  "name": "Keisha Quinlan",
+  "sex": "f",
+  "age": "teen",
+  "kind": "regular",
+  "roles": [
+   "tuner_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 5,
+  "hair": "bald",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "hoodie",
+  "top_colour": "#5a5e68",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "tuner_kid",
+   "seed": 448000,
+   "skin": "deep"
+  }
+ },
+ {
+  "id": "tuner_kid_2",
+  "name": "Kim Overby",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "tuner_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "bald",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "hoodie",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "tuner_kid",
+   "seed": 455919,
+   "skin": "pale"
+  }
+ },
+ {
+  "id": "tuner_kid_3",
+  "name": "Mike Underwood",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "tuner_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 2,
+  "hair": "bald",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "hoodie",
+  "top_colour": "#3a58e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "tuner_kid",
+   "seed": 463838,
+   "skin": "olive"
+  }
+ },
+ {
+  "id": "tradesman",
+  "name": "Debbie Ingram",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "tradesman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#1a1414",
+  "hat": "cap",
+  "top": "uniform",
+  "top_colour": "#2a4a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "portrait": {
+   "role": "tradesman",
+   "seed": 449000,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "tradesman_2",
+  "name": "Monica Stamper",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "tradesman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "bob",
+  "hair_colour": "#7a5230",
+  "hat": "cap",
+  "top": "uniform",
+  "top_colour": "#2a4a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#24305e",
+  "portrait": {
+   "role": "tradesman",
+   "seed": 456919,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "tradesman_3",
+  "name": "Jason Novak",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "tradesman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#8a3a2e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#24160c",
+  "portrait": {
+   "role": "tradesman",
+   "seed": 464838,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "baker",
+  "name": "Tanya Mercer",
+  "sex": "f",
+  "age": "young",
+  "kind": "regular",
+  "roles": [
+   "baker"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#f8f8f4",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "baker",
+   "seed": 450000,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "baker_2",
+  "name": "Opal Ingram",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "baker"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "ponytail",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#f8f8f4",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "baker",
+   "seed": 457919,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "baker_3",
+  "name": "Mabel Ingram",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "baker"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#f8f8f4",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "baker",
+   "seed": 465838,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "florist",
+  "name": "Carol Fenton",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "florist"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "vest",
+  "top_colour": "#3a6a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "florist",
+   "seed": 451000,
+   "skin": "tan"
+  }
+ },
+ {
+  "id": "florist_2",
+  "name": "Stacy Toliver",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "florist"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "ponytail",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "vest",
+  "top_colour": "#2a5a4a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "florist",
+   "seed": 458919,
+   "skin": "deep"
+  }
+ },
+ {
+  "id": "florist_3",
+  "name": "Stacy Easley",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "florist"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 0,
+  "hair": "ponytail",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "vest",
+  "top_colour": "#3a6a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "florist",
+   "seed": 466838,
+   "skin": "pale"
+  }
+ },
+ {
+  "id": "cab_driver",
+  "name": "Gary Quinlan",
+  "sex": "m",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "cab_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "slick",
+  "hair_colour": "#a8482a",
+  "hat": "flatcap",
+  "top": "vest",
+  "top_colour": "#4a3a2a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#3a3a40",
+  "portrait": {
+   "role": "cab_driver",
+   "seed": 452000,
+   "skin": "olive"
+  }
+ },
+ {
+  "id": "cab_driver_2",
+  "name": "Hazel Zeller",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "cab_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "long",
+  "hair_colour": "#cfcac0",
+  "hat": "flatcap",
+  "top": "vest",
+  "top_colour": "#222024",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#f4c430",
+  "portrait": {
+   "role": "cab_driver",
+   "seed": 459919,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "cab_driver_3",
+  "name": "Bev Vance",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "cab_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "bun",
+  "hair_colour": "#9a948a",
+  "hat": "flatcap",
+  "top": "vest",
+  "top_colour": "#222024",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#f4c430",
+  "portrait": {
+   "role": "cab_driver",
+   "seed": 467838,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "bus_driver",
+  "name": "Pam Delgado",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "bus_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "bob",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "bus_driver",
+   "seed": 453000,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "bus_driver_2",
+  "name": "Viola Purdy",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "bus_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bob",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "bus_driver",
+   "seed": 460919,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "bus_driver_3",
+  "name": "Frank Delgado",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "bus_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "slick",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "bus_driver",
+   "seed": 468838,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "soldier",
+  "name": "Joyce Gibbs",
+  "sex": "f",
+  "age": "adult",
+  "kind": "regular",
+  "roles": [
+   "soldier"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#5a6a40",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "soldier",
+   "seed": 454000,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "soldier_2",
+  "name": "Carlos Novak",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "soldier"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "bald",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#5a6a40",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "soldier",
+   "seed": 461919,
+   "skin": "tan"
+  }
+ },
+ {
+  "id": "soldier_3",
+  "name": "Jason Cobb",
+  "sex": "m",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "soldier"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "bald",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#5a6a40",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "soldier",
+   "seed": 469838,
+   "skin": "deep"
+  }
+ },
+ {
+  "id": "teen_athlete",
+  "name": "Cody Pruitt",
+  "sex": "m",
+  "age": "teen",
+  "kind": "regular",
+  "roles": [
+   "teen_athlete"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 0,
+  "hair": "bald",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#24305e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "teen_athlete",
+   "seed": 455000,
+   "skin": "pale"
+  }
+ },
+ {
+  "id": "teen_athlete_2",
+  "name": "Trevor Booker",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "teen_athlete"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "slick",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#6a3a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "teen_athlete",
+   "seed": 462919,
+   "skin": "olive"
+  }
+ },
+ {
+  "id": "teen_athlete_3",
+  "name": "Amber Novak",
+  "sex": "f",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "teen_athlete"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#e8702a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "teen_athlete",
+   "seed": 470838,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "band_kid",
+  "name": "Courtney Pruitt",
+  "sex": "f",
+  "age": "teen",
+  "kind": "regular",
+  "roles": [
+   "band_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "bob",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#5a5e68",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "band_kid",
+   "seed": 456000,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "band_kid_2",
+  "name": "Josh Jarvis",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "band_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 4,
+  "hair": "slick",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "band_kid",
+   "seed": 463919,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "band_kid_3",
+  "name": "Lindsay Wilder",
+  "sex": "f",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "band_kid"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "uniform",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "band_kid",
+   "seed": 471838,
+   "skin": "brown"
+  }
+ },
+ {
+  "id": "prom_date",
+  "name": "Maria Esposito",
+  "sex": "f",
+  "age": "teen",
+  "kind": "regular",
+  "roles": [
+   "prom_date"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "ponytail",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3a58e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "prom_date",
+   "seed": 457000,
+   "skin": "light"
+  }
+ },
+ {
+  "id": "prom_date_2",
+  "name": "Brittany Pike",
+  "sex": "f",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "prom_date"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 4,
+  "hair": "bob",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3a58e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "prom_date",
+   "seed": 464919,
+   "skin": "dark"
+  }
+ },
+ {
+  "id": "prom_date_3",
+  "name": "Josh Calloway",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "prom_date"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "slick",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#1d1d26",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "prom_date",
+   "seed": 472838,
+   "skin": "tan"
+  }
+ },
+ {
+  "id": "student_driver",
+  "name": "Kevin Haney",
+  "sex": "m",
+  "age": "teen",
+  "kind": "regular",
+  "roles": [
+   "student_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 5,
+  "hair": "slick",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3a58e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "student_driver",
+   "seed": 458000,
+   "skin": "deep"
+  }
+ },
+ {
+  "id": "student_driver_2",
+  "name": "Dustin Tran",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "student_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 0,
+  "hair": "short",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "student_driver",
+   "seed": 465919,
+   "skin": "pale"
+  }
+ },
+ {
+  "id": "student_driver_3",
+  "name": "Tiffany Calloway",
+  "sex": "f",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "student_driver"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3a58e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "student_driver",
+   "seed": 473838,
+   "skin": "olive"
+  }
+ },
+ {
+  "id": "impersonator",
+  "name": "Bill Kowalski",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "impersonator"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#f4f2ec",
+  "legs_colour": "#2c3a52",
+  "glasses": "shades",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "impersonator",
+   "seed": 460000,
+   "skin": "brown",
+   "forced": true,
+   "sex": "m",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "impersonator_2",
+  "name": "Elmer Washington",
+  "sex": "m",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "impersonator"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 1,
+  "hair": "bald",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "racing",
+  "top_colour": "#f4f2ec",
+  "legs_colour": "#2c3a52",
+  "glasses": "shades",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "impersonator",
+   "seed": 467919,
+   "skin": "light",
+   "forced": true,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "twin_a_1",
+  "name": "Doug Grady",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "twin"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "sunhat",
+  "top": "tshirt",
+  "top_colour": "#6a8a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#d8c088",
+  "beard_colour": "#24160c",
+  "portrait": {
+   "role": "everyday",
+   "seed": 470000,
+   "skin": "dark",
+   "forced": true,
+   "sex": "m",
+   "age": "adult",
+   "more": true
+  },
+  "twin": "twin_b_1"
+ },
+ {
+  "id": "twin_b_1",
+  "name": "Curtis Grady",
+  "sex": "m",
+  "age": "adult",
+  "kind": "variant",
+  "roles": [
+   "twin"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "sunhat",
+  "top": "tshirt",
+  "top_colour": "#2ab8e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "hat_colour": "#d8c088",
+  "beard_colour": "#24160c",
+  "portrait": {
+   "role": "everyday",
+   "seed": 470000,
+   "skin": "dark",
+   "forced": true,
+   "sex": "m",
+   "age": "adult",
+   "more": true,
+   "shirt": "#2ab8e8"
+  },
+  "twin": "twin_a_1"
+ },
+ {
+  "id": "twin_a_2",
+  "name": "Gina Booker",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "twin"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#7a5aa6",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "everyday",
+   "seed": 477919,
+   "skin": "brown",
+   "forced": true,
+   "sex": "f",
+   "age": "young",
+   "more": true
+  },
+  "twin": "twin_b_2"
+ },
+ {
+  "id": "twin_b_2",
+  "name": "Tanya Booker",
+  "sex": "f",
+  "age": "young",
+  "kind": "variant",
+  "roles": [
+   "twin"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#e8402a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "everyday",
+   "seed": 477919,
+   "skin": "brown",
+   "forced": true,
+   "sex": "f",
+   "age": "young",
+   "more": true,
+   "shirt": "#e8402a"
+  },
+  "twin": "twin_a_2"
+ },
+ {
+  "id": "twin_a_3",
+  "name": "Tyler Grady",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "twin"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "bald",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#7ac83a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 485838,
+   "skin": "light",
+   "forced": true,
+   "sex": "m",
+   "age": "teen",
+   "more": true
+  },
+  "twin": "twin_b_3"
+ },
+ {
+  "id": "twin_b_3",
+  "name": "Cody Grady",
+  "sex": "m",
+  "age": "teen",
+  "kind": "variant",
+  "roles": [
+   "twin"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "bald",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#7ac83a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 485838,
+   "skin": "light",
+   "forced": true,
+   "sex": "m",
+   "age": "teen",
+   "more": true,
+   "shirt": "#7ac83a"
+  },
+  "twin": "twin_a_3"
+ },
+ {
+  "id": "nonagenarian",
+  "name": "Herb Haney",
+  "sex": "m",
+  "age": "senior",
+  "kind": "regular",
+  "roles": [
+   "nonagenarian"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "combover",
+  "hair_colour": "#e8e6e0",
+  "hat": "flatcap",
+  "top": "tshirt",
+  "top_colour": "#7a5aa6",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#6a6a5a",
+  "portrait": {
+   "role": "nonagenarian",
+   "seed": 480000,
+   "skin": "dark",
+   "forced": true,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "nonagenarian_2",
+  "name": "Mabel Sutter",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "nonagenarian"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "bun",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "blouse",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "nonagenarian",
+   "seed": 487919,
+   "skin": "tan",
+   "forced": true,
+   "sex": "f",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "nonagenarian_3",
+  "name": "Earl Nguyen",
+  "sex": "m",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "nonagenarian"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "combover",
+  "hair_colour": "#9a948a",
+  "hat": "flatcap",
+  "top": "tshirt",
+  "top_colour": "#8a6a4a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "goatee",
+  "earrings": "none",
+  "hat_colour": "#6a6a5a",
+  "beard_colour": "#6a645a",
+  "portrait": {
+   "role": "nonagenarian",
+   "seed": 495838,
+   "skin": "deep",
+   "forced": true,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "nonagenarian_4",
+  "name": "Viola Cobb",
+  "sex": "f",
+  "age": "senior",
+  "kind": "variant",
+  "roles": [
+   "nonagenarian"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "bun",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "blouse",
+  "top_colour": "#a8c0e0",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "nonagenarian",
+   "seed": 503757,
+   "skin": "pale",
+   "forced": true,
+   "sex": "f",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_374",
+  "name": "Ryan Zeller",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "sunhat",
+  "top": "tshirt",
+  "top_colour": "#3a58e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#d8c088",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490000,
+   "skin": "olive",
+   "forced": true,
+   "sex": "m",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_375",
+  "name": "Tiffany Fisk",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "short",
+  "hair_colour": "#d8b860",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#e8402a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "hat_colour": "#6a3a7a",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490007,
+   "skin": "brown",
+   "forced": true,
+   "sex": "f",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_376",
+  "name": "Matt Hollis",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 1,
+  "hair": "short",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "stubble",
+  "earrings": "none",
+  "beard_colour": "#000000",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490014,
+   "skin": "light",
+   "forced": true,
+   "sex": "m",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_377",
+  "name": "Lisa Wilder",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "bald",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#4d6b3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490021,
+   "skin": "dark",
+   "forced": true,
+   "sex": "f",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_378",
+  "name": "Ray Zeller",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#8a3a2e",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "beard_colour": "#000000",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490028,
+   "skin": "brown",
+   "forced": true,
+   "sex": "m",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_379",
+  "name": "Carol Bradley",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "long",
+  "hair_colour": "#9a948a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490035,
+   "skin": "light",
+   "forced": true,
+   "sex": "f",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_380",
+  "name": "Floyd Overby",
+  "sex": "m",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "long",
+  "hair_colour": "#9a948a",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#4d6b3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "goatee",
+  "earrings": "none",
+  "beard_colour": "#6a645a",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490042,
+   "skin": "dark",
+   "forced": true,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_381",
+  "name": "Agnes Tran",
+  "sex": "f",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "bald",
+  "hair_colour": "#9a948a",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#8a6a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490049,
+   "skin": "tan",
+   "forced": true,
+   "sex": "f",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_382",
+  "name": "Jamal Tran",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 5,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "cap",
+  "top": "tshirt",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#d8a030",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490056,
+   "skin": "deep",
+   "forced": true,
+   "sex": "m",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_383",
+  "name": "Courtney Pike",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 0,
+  "hair": "short",
+  "hair_colour": "#2e1e14",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#6a3a7a",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490063,
+   "skin": "pale",
+   "forced": true,
+   "sex": "f",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_384",
+  "name": "Eric Bradley",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "heavy",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "hat_colour": "#6a3a7a",
+  "beard_colour": "#24160c",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490070,
+   "skin": "olive",
+   "forced": true,
+   "sex": "m",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_385",
+  "name": "Amy Mayfield",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#c8282a",
+  "legs_colour": "#c8282a",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490077,
+   "skin": "brown",
+   "forced": true,
+   "sex": "f",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_386",
+  "name": "Dave Pike",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "short",
+  "hair_colour": "#7a5230",
+  "hat": "cowboy",
+  "top": "tshirt",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#d2b27a",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490084,
+   "skin": "light",
+   "forced": true,
+   "sex": "m",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_387",
+  "name": "Linda Ingram",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#1a1414",
+  "hat": "cap",
+  "top": "tshirt",
+  "top_colour": "#d86a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#c8282a",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490091,
+   "skin": "dark",
+   "forced": true,
+   "sex": "f",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_388",
+  "name": "Chester Haney",
+  "sex": "m",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490098,
+   "skin": "brown",
+   "forced": true,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_389",
+  "name": "Agnes Pruitt",
+  "sex": "f",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "bald",
+  "hair_colour": "#e8e6e0",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#4a3a2a",
+  "legs_colour": "#4a3a2a",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490105,
+   "skin": "light",
+   "forced": true,
+   "sex": "f",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_390",
+  "name": "Marcus Calloway",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 4,
+  "hair": "long",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#e8402a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490112,
+   "skin": "dark",
+   "forced": true,
+   "sex": "m",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_391",
+  "name": "Jess Easley",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "bald",
+  "hair_colour": "#d8b860",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#f4c430",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490119,
+   "skin": "tan",
+   "forced": true,
+   "sex": "f",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_392",
+  "name": "Matt Haney",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "bald",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#a85a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490126,
+   "skin": "deep",
+   "forced": true,
+   "sex": "m",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_393",
+  "name": "Dana Lund",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "bike"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "long",
+  "hair_colour": "#1a1414",
+  "hat": "cowboy",
+  "top": "coverall",
+  "top_colour": "#7a5aa6",
+  "legs_colour": "#7a5aa6",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "hat_colour": "#9a6a3c",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490133,
+   "skin": "pale",
+   "forced": true,
+   "sex": "f",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_394",
+  "name": "Dave Dawson",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "bald",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "coverall",
+  "top_colour": "#4d6b3a",
+  "legs_colour": "#4d6b3a",
+  "glasses": "none",
+  "beard": "goatee",
+  "earrings": "none",
+  "beard_colour": "#140c06",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490140,
+   "skin": "olive",
+   "forced": true,
+   "sex": "m",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_395",
+  "name": "Gloria Miller",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#7a5230",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3756a8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490147,
+   "skin": "brown",
+   "forced": true,
+   "sex": "f",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_396",
+  "name": "Roy Fontaine",
+  "sex": "m",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "slick",
+  "hair_colour": "#cfcac0",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#a85a7a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#d8a030",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490154,
+   "skin": "light",
+   "forced": true,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_397",
+  "name": "Mabel Miller",
+  "sex": "f",
+  "age": "senior",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "bald",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#d86a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490161,
+   "skin": "dark",
+   "forced": true,
+   "sex": "f",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "oneoff_398",
+  "name": "Luis Castillo",
+  "sex": "m",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 3,
+  "hair": "bald",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#1d1d26",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490168,
+   "skin": "brown",
+   "forced": true,
+   "sex": "m",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_399",
+  "name": "Lindsay Underwood",
+  "sex": "f",
+  "age": "teen",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "curly",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#2ab8e8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490175,
+   "skin": "light",
+   "forced": true,
+   "sex": "f",
+   "age": "teen"
+  }
+ },
+ {
+  "id": "oneoff_400",
+  "name": "Tony Fenton",
+  "sex": "m",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#6a8a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#b8bcc6",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490182,
+   "skin": "dark",
+   "forced": true,
+   "sex": "m",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_401",
+  "name": "Lisa Barnes",
+  "sex": "f",
+  "age": "young",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "long",
+  "hair_colour": "#2e1e14",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#d86a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490189,
+   "skin": "tan",
+   "forced": true,
+   "sex": "f",
+   "age": "young"
+  }
+ },
+ {
+  "id": "oneoff_402",
+  "name": "Gary Novak",
+  "sex": "m",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "heavy",
+  "skin": 5,
+  "hair": "bald",
+  "hair_colour": "#4a2e1c",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#2a3048",
+  "legs_colour": "#2a3048",
+  "glasses": "round",
+  "beard": "full",
+  "earrings": "none",
+  "beard_colour": "#4a2e1c",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490196,
+   "skin": "deep",
+   "forced": true,
+   "sex": "m",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "oneoff_403",
+  "name": "Donna Hargrove",
+  "sex": "f",
+  "age": "adult",
+  "kind": "oneoff",
+  "roles": [],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "slim",
+  "skin": 0,
+  "hair": "bald",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#f2f0ea",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "role": "everyday",
+   "seed": 490203,
+   "skin": "pale",
+   "forced": true,
+   "sex": "f",
+   "age": "adult"
+  }
+ },
+ {
   "id": "count_vladimir",
   "name": "Count Vladimir",
   "sex": "m",
@@ -16793,13 +21018,13 @@
   }
  },
  {
-  "id": "band_kid",
+  "id": "tammy_brooks",
   "name": "Tammy Brooks",
   "sex": "f",
   "age": "teen",
   "kind": "story",
   "roles": [
-   "band_kid",
+   "drum_major",
    "july4"
   ],
   "vehicles": [

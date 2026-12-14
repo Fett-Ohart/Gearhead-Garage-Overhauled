@@ -204,7 +204,26 @@ def snapshot(pack, hashes=False):
 
 # ---------------------------------------------------------------- store
 def entries(stage, version=None):
-    d = os.path.join(STORE, version or f'v{VERSION}', stage)
+    """Entries of a stage, newest first: the branch store v<N>/ and main's own store main-v<N>/ (see publish)."""
+    if version:
+        return _entries_in(os.path.join(STORE, version, stage))
+    return sorted(_entries_in(os.path.join(STORE, f'v{VERSION}', stage)) +
+                  _entries_in(os.path.join(STORE, f'main-v{VERSION}', stage)), key=lambda e: -e.get('time', 0))
+
+
+def is_main_checkout():
+    """HEAD is on the shared main and nothing is changed or added: what this builds is main's own pack."""
+    try:
+        _git('fetch', '-q', SHARED_REPO, '+main:refs/sharedpack/main')
+        if subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', 'HEAD', 'refs/sharedpack/main']).returncode:
+            return False
+        dirty = [l for l in _git('status', '--porcelain', '--untracked-files=normal').splitlines() if not IGNORE.search(l)]
+        return not dirty
+    except subprocess.CalledProcessError:
+        return False
+
+
+def _entries_in(d):
     if not os.path.isdir(d):
         return []
     out = []
@@ -257,7 +276,10 @@ def fetch(e, dest_dir):
 def publish(stage, pack, files, deps, extra_meta):
     """Uploads files (relative to pack) as a new entry. Never overwrites a finished entry's deps.json."""
     key = entry_key(stage, deps)
-    d = os.path.join(STORE, f'v{VERSION}', stage)
+    # main's own builds go to main-v<N>/: only the newest stays there, and the size cap and older sharedpack
+    # versions (which only prune v<N>/ folders) never remove it, so branch builds can't push main's entry out
+    on_main = is_main_checkout()
+    d = os.path.join(STORE, f'main-v{VERSION}' if on_main else f'v{VERSION}', stage)
     os.makedirs(d, exist_ok=True)
     if os.path.exists(os.path.join(d, key + '.deps.json')):
         log(f'{stage} entry {key} already published')
@@ -299,7 +321,12 @@ def publish(stage, pack, files, deps, extra_meta):
                 except OSError:
                     pass
             raise
-        log(f'published {stage} entry {key} ({meta["tar_size"] / 1e6:.0f} MB, {time.time() - t0:.0f} s upload)')
+        log(f'published {stage} entry {key} ({meta["tar_size"] / 1e6:.0f} MB, {time.time() - t0:.0f} s upload)'
+            + (' as main\'s' if on_main else ''))
+        if on_main:
+            for e in _entries_in(d)[1:]:
+                _drop(e)
+                log(f'pruned older main {stage} {e["key"]}')
     except (OSError, subprocess.CalledProcessError) as ex:
         log(f'publish failed (the pack here is still fine): {ex}')
     finally:
@@ -575,9 +602,16 @@ def _drop(e):
         _unlink(p)
 
 
-def main_entry(stage):
+def main_version():
+    """VERSION of tools/sharedpack.py on the shared main (a branch may run a newer one before it merges)."""
+    r = subprocess.run(['git', '-C', SHARED_REPO, 'show', 'main:tools/sharedpack.py'], capture_output=True, text=True)
+    m = re.search(r'^VERSION = (\d+)', r.stdout, re.M)
+    return int(m.group(1)) if m else VERSION
+
+
+def main_entry(stage, version=None):
     """The newest entry built from a commit that is on the shared main (what --nearest and most threads use)."""
-    for e in entries(stage):
+    for e in entries(stage, version):
         c = e.get('commit', '')
         if c and subprocess.run(['git', '-C', SHARED_REPO, 'merge-base', '--is-ancestor', c, 'main'],
                                 capture_output=True).returncode == 0:
@@ -588,9 +622,12 @@ def main_entry(stage):
 def prune(stage, keep, cap=CAP):
     """Keeps the store small, whatever other threads did:
     - this version's stage keeps its newest `keep` entries, plus the newest one built from main (main_entry);
-    - every entry of an older VERSION (v1 < v2 ...) goes (newer code superseded it);
+    - every entry of a VERSION older than both this code's and main's goes (a branch with a newer VERSION
+      doesn't wipe main's entries before it merges);
+    - main's newest entry of each stage is never pruned for size;
     - leftover pieces with no deps.json and .part files older than 30 min go (an upload that died);
     - then the oldest entries of any version go until the whole store is under `cap` bytes."""
+    mv = main_version()
     protect = main_entry(stage)
     for e in entries(stage)[keep:]:
         if protect and e['key'] == protect['key']:
@@ -604,7 +641,7 @@ def prune(stage, keep, cap=CAP):
         if n.startswith('.') and now - os.path.getmtime(os.path.join(STORE, n)) > 1800 and _unlink(os.path.join(STORE, n)):
             log(f'pruned leftover {n}')
     for v in os.listdir(STORE):
-        m = re.fullmatch(r'v(\d+)', v)
+        m = re.fullmatch(r'(?:main-)?v(\d+)', v)
         if not m:
             continue
         for st in os.listdir(os.path.join(STORE, v)):
@@ -616,7 +653,7 @@ def prune(stage, keep, cap=CAP):
             for n in names:
                 p = os.path.join(d, n)
                 old = now - os.path.getmtime(p) > 1800
-                if int(m.group(1)) < VERSION and not n.startswith('.'):
+                if int(m.group(1)) < min(VERSION, mv) and not n.startswith('.'):   # main moved past it
                     if _unlink(p):
                         log(f'pruned old-version file {v}/{st}/{n}')
                 elif old and (n.startswith('.') or n.split('.')[0] not in keys):
@@ -629,6 +666,10 @@ def prune(stage, keep, cap=CAP):
                 allents += entries(st, v)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
     keep_keys = {e['key'] for e in (protect, entries(stage)[:1][0] if entries(stage) else None) if e}
+    for st in ('step-skins', 'vehicles'):   # main's own entries stay, whoever is pruning
+        me = main_entry(st, f'v{mv}')
+        if me:
+            keep_keys.add(me['key'])
     for e in sorted(allents, key=lambda e: e.get('time', 0)):
         if total <= cap:
             break
