@@ -56,6 +56,7 @@
 #include "test_sellpile.inc"
 #include "test_logbook.inc"
 #include "test_hitch.inc"
+#include "test_haul.inc"
 #include "test_storeroom.inc"
 #include "test_wishlist.inc"
 #include "test_trades.inc"
