@@ -1936,11 +1936,11 @@
    "section": "Junkyard",
    "title": "The Junkyard",
    "basics": [
-    "Used parts for less, off the wrecks in the yard. Walk the shelves with the arrows, pick Engine, Body or Running Gear, and click a part to put it in the Purchase Bin."
+    "Used parts off the wrecks in the yard. The arrows walk your model's wrecks and the part for sale lights up gold. Engine, Body and Running Gear pick the area."
    ],
    "depth": [
     "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
-    "The yard holds wrecks of every make and type. Some days none is your model, and parts other buyers pulled are gone. New wrecks roll in every few jobs."
+    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
