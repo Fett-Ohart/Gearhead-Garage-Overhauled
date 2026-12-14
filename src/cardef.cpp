@@ -286,6 +286,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
                 if (v.is_number_integer()) d.stands_for.push_back(v.get<int>());
         if (auto ab = p.find("about"); ab != p.end() && ab->is_string()) d.about = ab->get<std::string>().substr(0, 200);
         if (auto ul = p.find("unlock"); ul != p.end() && ul->is_string()) d.unlock = ul->get<std::string>().substr(0, 64);
+        if (auto ss = p.find("store_size"); ss != p.end() && ss->is_number_integer()) d.store_size = std::clamp(ss->get<int>(), 0, 3);
         if (auto bt = p.find("bin_turn"); bt != p.end() && bt->is_array() && bt->size() == 2 && (*bt)[0].is_number() && (*bt)[1].is_number()) {
             d.has_bin_turn = true;
             d.bin_turn[0] = std::remainder((*bt)[0].get<float>(), 6.2831853f);

@@ -305,14 +305,14 @@ std::string results_text(const Plan& p, const std::vector<Entrant>& all, const R
         t += std::string(class_name(c)) + ": ";
         if (mine && mine->place == 1) t += "your " + mine->vehicle + " took 1st with " + std::to_string(mine->score.total) + ".";
         else {
-            t += top->who + "'s " + top->vehicle + " won with " + std::to_string(top->score.total) + ".";
+            t += top->who + (top->who.back() == 's' ? "' " : "'s ") + top->vehicle + " won with " + std::to_string(top->score.total) + ".";
             if (mine) t += std::string(" Yours came ") + place_word(mine->place) + " with " + std::to_string(mine->score.total) + ".";
         }
         t += "\n";
     }
     if (bis >= 0) {
         const Entrant& b = all[size_t(bis)];
-        t += b.player() ? "Best in Show: your " + b.vehicle + "!\n" : "Best in Show: " + b.who + "'s " + b.vehicle + ".\n";
+        t += b.player() ? "Best in Show: your " + b.vehicle + "!\n" : "Best in Show: " + b.who + (b.who.back() == 's' ? "' " : "'s ") + b.vehicle + ".\n";
     }
     if (r.prize > 0) t += "Prize money: " + money(r.prize) + ".";
     else if (r.entries > 0) t += "No prize this time. There is always next month.";

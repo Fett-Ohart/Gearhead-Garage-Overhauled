@@ -29,10 +29,10 @@ TEST(records_counts_dates_and_save) {
     bad["dates"] = {{"since", 5}};
     auto b2 = gh::Mechanic::from_json(bad);
     CHECK(b2 && b2->stats.size() == 1 && gh::stat(*b2, "cars_sold") == 3 && b2->dates.empty());
-    // the Stats page: 20 lines, numbers with commas, the start date last
+    // the Stats page: 22 lines, numbers with commas, the start date last
     gh::add_stat(m, "spent", 1234567);
     auto lines = gh::stat_lines(m, 7);
-    CHECK(lines.size() == 20 && lines.front().first == "Skill" && lines.front().second == "Learning");
+    CHECK(lines.size() == 22 && lines.front().first == "Skill" && lines.front().second == "Learning");
     bool spent = false, photos = false;
     for (const auto& [k, v] : lines) {
         if (k == "Money Spent") spent = v == "$1,234,567";
