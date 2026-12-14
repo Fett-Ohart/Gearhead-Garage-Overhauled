@@ -1757,7 +1757,8 @@
     "Click Get A Job in the Workshop. Read the request, then OK takes the job. Fix what the customer asked for and the job ends."
    ],
    "depth": [
-    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
+    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
+    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -2247,6 +2248,7 @@
   "Off-road": "offroad",
   "Car interiors": "interior",
   "New 3D engine": "look_3d",
+  "Drive-out": "jobs_basics",
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
   "Deadlines grow with the work": "job_extras",

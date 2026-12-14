@@ -891,7 +891,7 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
         }
         for (size_t i = 0; i < items.size(); ++i) {
             if (!items[i].model || items[i].model->vehicle) continue;
-            if (items[i].model->radius > kSceneRadius) { scene[i] = 1; continue; }
+            if (items[i].scene || items[i].model->radius > kSceneRadius) { scene[i] = 1; continue; }
             const auto& [a, b] = bb[i];
             for (size_t j = 0; j < items.size() && !scene[i]; ++j) {
                 if (j == i || !items[j].model || !items[j].model->vehicle) continue;

@@ -2688,6 +2688,63 @@ int main(int argc, char** argv) {
     bool view_was_on = false;           // remember-the-view: the workshop car was showing last frame
     const gh::OwnedCar* view_car = nullptr;
     bool job_car_leaving = false;
+    // Enhanced (N10): once the Job Complete boxes are closed the bay door rolls up, the finished car starts and
+    // drives out into the daylight. A click or a key skips it.
+    constexpr Uint64 kDoorMs = 1100, kRollFrom = 1500, kDriveOutMs = 4300;
+    Uint64 drive_out_at = 0;
+    bool drive_out_skip = false;
+    std::map<std::string, gh::Mat4> bay_xf;  // the rolling door
+    std::map<std::string, gh::Mat4> drive_xf;  // the wheels turning as it rolls out
+    // Each running-gear part of a wheel (tire, rim, hubcap, lugs) and the center of the tire it belongs to.
+    auto drive_wheels = [&](float& radius) {
+        std::vector<std::pair<std::string, gh::Vec3>> out;
+        struct Tire { gh::Vec3 c; float r; };
+        std::vector<Tire> tires;
+        auto lower = [](std::string n) { for (auto& ch : n) ch = char(std::tolower((unsigned char)ch)); return n; };
+        auto bounds = [&](const gh::DrawPart& p, gh::Vec3& lo, gh::Vec3& hi) {
+            lo = {1e30f, 1e30f, 1e30f}; hi = {-1e30f, -1e30f, -1e30f};
+            for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
+                const float* v = car.vertices[i].pos;
+                lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+                hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+            }
+            return lo.x <= hi.x;
+        };
+        for (const auto& p : car.parts) {
+            const std::string n = lower(p.node);
+            gh::Vec3 lo, hi;
+            if (!n.empty() && n[0] == '^' && (n.find("tyre") != std::string::npos || n.find("tire") != std::string::npos) && bounds(p, lo, hi))
+                tires.push_back({(lo + hi) * 0.5f, (hi.y - lo.y) * 0.5f});
+        }
+        radius = 0;
+        for (const auto& t : tires) radius = std::max(radius, t.r);
+        if (tires.empty()) return out;
+        for (const auto& p : car.parts) {
+            const std::string n = lower(p.node);
+            if (n.empty() || n[0] != '^') continue;
+            if (n.find("tyre") == std::string::npos && n.find("tire") == std::string::npos && n.find("rim") == std::string::npos &&
+                n.find("wheel") == std::string::npos && n.find("hubcap") == std::string::npos && n.find("lug") == std::string::npos &&
+                n.find("spinner") == std::string::npos && n.find("whitewall") == std::string::npos)
+                continue;
+            gh::Vec3 lo, hi;
+            if (!bounds(p, lo, hi)) continue;
+            const gh::Vec3 c = (lo + hi) * 0.5f;
+            const Tire* best = nullptr;
+            float bd = 1e30f;
+            for (const auto& t : tires) {
+                const float d = (t.c.x - c.x) * (t.c.x - c.x) + (t.c.z - c.z) * (t.c.z - c.z) + (t.c.y - c.y) * (t.c.y - c.y);
+                if (d < bd) { bd = d; best = &t; }
+            }
+            if (best && bd < best->r * best->r * 1.5f) out.push_back({p.node, best->c});
+        }
+        return out;
+    };
+    std::vector<std::pair<std::string, gh::Vec3>> drive_wheel_parts;
+    float drive_wheel_r = 0;
+    const char* drive_out_test = std::getenv("GH_TEST_DRIVE_OUT");  // test switch: hold the drive-out at this many ms
+    auto drive_elapsed = [&]() -> Uint64 {
+        return drive_out_test ? Uint64(std::max(0, std::atoi(drive_out_test))) : SDL_GetTicks() - drive_out_at;
+    };
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
@@ -8271,7 +8328,32 @@ int main(int argc, char** argv) {
             view_was_on = wc != nullptr;
             view_car = wc;
         }
-        if (job_car_leaving && !dlg.open() && later.empty()) { job_car_leaving = false; show_mech_car(); }
+        if (drive_out_test && !drive_out_at && !job_car_leaving && ui.current_name() == "workshop" && car_gpu)
+            job_car_leaving = true;
+        if (job_car_leaving && !dlg.open() && later.empty()) {
+            const Uint64 now = SDL_GetTicks();
+            if (!drive_out_at && settings.updated() && settings.workshop_bay() && ui.current_name() == "workshop" &&
+                car_gpu && ((car_state && car_is_workshop) || drive_out_test) && !dyno_bay_on && !in_practice && r3d.ok()) {
+                drive_out_at = now;
+                drive_out_skip = false;
+                drive_wheel_parts = drive_wheels(drive_wheel_r);
+                if (car_state && gh::kind_profile(car_def).engine) {  // it starts up first (campers and trailers are towed out quietly)
+                    const std::string own = gh::engine_start_sound(pack, gh::engine_type(car_state->def()), gh::EngineStart::runs,
+                                                                   gh::engine_condition(*car_state), unsigned(SDL_rand(1 << 20)));
+                    if (!engine_sound_now.empty()) sounds.stop(engine_sound_now);
+                    engine_sound_now = own;
+                    sounds.play(!own.empty() ? own : "sound/Sound16/misc/carstart.wav");
+                    engine_until = now + kRollFrom;
+                }
+                later_sounds.push_back({now + kRollFrom - 200, "sound/Sound16/ambient/cardepart.wav"});
+            } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveOutMs) || ui.current_name() != "workshop") {
+                if (drive_out_at && !engine_sound_now.empty()) { sounds.stop(engine_sound_now); engine_sound_now.clear(); }
+                drive_out_at = 0;
+                bay_xf.clear();
+                job_car_leaving = false;
+                show_mech_car();
+            }
+        }
         if (!dlg.open() && !menu.open() && ui.current_name() == "workshop" && !job_car_leaving) { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
             const gh::Mechanic* m = mech();
@@ -8513,6 +8595,11 @@ int main(int argc, char** argv) {
         last_tick = now;
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
+            if (drive_out_at && (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_KEY_DOWN ||
+                                 ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)) {
+                drive_out_skip = true;  // N10: skip the drive-out
+                continue;
+            }
             switch (ev.type) {
                 case SDL_EVENT_QUIT: running = false; break;
                 case SDL_EVENT_MOUSE_MOTION:
@@ -8952,7 +9039,15 @@ int main(int argc, char** argv) {
             const float* bg = in_yard || ui.current_name() == "auction" ? black : gray;
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
-            items[0].transform = car_place;
+            gh::Mat4 car_at = car_place;  // N10: the finished car rolling out of the bay (toward -x, its front)
+            if (drive_out_at) {
+                const float t = std::clamp(float(drive_elapsed() - std::min<Uint64>(drive_elapsed(), kRollFrom)) /
+                                           float(kDriveOutMs - kRollFrom), 0.0f, 1.0f);
+                const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
+                const float far = (car.max.x - door.x) + (car.max.x - car.min.x) + 80.0f;
+                car_at = gh::translate({-far * t * t, 0, 0}) * car_place;
+            }
+            items[0].transform = car_at;
             items[0].show_photo_model = show_photo_model;
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
             items[0].paint_tex = paint_gpu.get();
@@ -8976,6 +9071,20 @@ int main(int argc, char** argv) {
             if (car_stance.any && !in_yard) {
                 items[0].node_xf = &car_stance.node_xf;
                 items[0].deform = &car_stance.deform;
+            }
+            if (drive_out_at && drive_wheel_r > 1) {  // N10: the wheels roll with the car
+                drive_xf = car_stance.any ? car_stance.node_xf : std::map<std::string, gh::Mat4>{};
+                const float t = std::clamp(float(drive_elapsed() - std::min<Uint64>(drive_elapsed(), kRollFrom)) /
+                                           float(kDriveOutMs - kRollFrom), 0.0f, 1.0f);
+                const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
+                const float far = (car.max.x - door.x) + (car.max.x - car.min.x) + 80.0f;
+                const float turn = far * t * t / drive_wheel_r;
+                for (const auto& [node, c] : drive_wheel_parts) {
+                    const gh::Mat4 spin = gh::translate(c) * gh::rotate({0, 0, 1}, turn) * gh::translate(c * -1.0f);
+                    auto f = drive_xf.find(node);
+                    drive_xf[node] = f != drive_xf.end() ? f->second * spin : spin;
+                }
+                items[0].node_xf = &drive_xf;
             }
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];
@@ -9030,7 +9139,7 @@ int main(int argc, char** argv) {
                 gh::Renderer3D::Item shake = items[0];
                 items[0].hidden_nodes = &others_hidden;
                 float a = car.radius() * 0.006f;
-                shake.transform = car_place * gh::translate({(SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a});
+                shake.transform = car_at * gh::translate({(SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a});
                 for (const auto& s : spinners) engine_hidden.push_back(s);
                 shake.hidden_nodes = &engine_hidden;
                 items.push_back(shake);
@@ -9185,6 +9294,16 @@ int main(int argc, char** argv) {
                     items.emplace_back();
                     items.back().model = bay_gpu;
                     items.back().hidden_nodes = &bay_hide;
+                    if (drive_out_at) {  // N10: the door rolls up into its housing
+                        const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
+                        const float p = std::clamp(float(drive_elapsed()) / float(kDoorMs), 0.0f, 1.0f);
+                        const float e = p * p * (3 - 2 * p);
+                        gh::Mat4 sc;
+                        sc.m[5] = std::max(0.04f, 1 - e);
+                        bay_xf["bay:front:door"] = gh::translate({0, door.top, 0}) * sc * gh::translate({0, -door.top, 0});
+                        items.back().node_xf = &bay_xf;
+                        items.back().scene = true;
+                    }
                     if (settings.updated()) {  // D2: the player's props in the bay, left out with a wall the camera is past
                         const gh::Mat4 bay_at = items.back().transform;
                         props_refresh();

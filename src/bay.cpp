@@ -481,6 +481,21 @@ Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& faci
 
 void set_bay_painted_shadow(float depth) { g_painted_shadow = depth; }
 
+BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y) {  // the same sizes as make_bay
+    const float M = kUnitsPerMetre;
+    const float cx = (car_min.x + car_max.x) * 0.5f;
+    const float len = car_max.x - car_min.x, wid = car_max.z - car_min.z;
+    const float hx = std::max(4.0f * M, len * 0.5f + 1.6f * M);
+    const float hz = std::max(3.0f * M, wid * 0.5f + 1.8f * M);
+    const float hy = std::max(3.6f * M, (car_max.y - floor_y) + 1.2f * M);
+    BayDoor d;
+    d.x = cx - hx;
+    d.bottom = floor_y;
+    d.top = floor_y + std::min(2.7f * M, hy - 0.6f * M);
+    d.width = std::min(3.2f * M, hz * 2 - 1.2f * M);
+    return d;
+}
+
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos, const DynoBay* dyno) {
     const float M = kUnitsPerMetre;
     const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;
@@ -540,6 +555,11 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     b.quad({x0, band, z1}, {x0, band, dz1}, {x0, y1, dz1}, {x0, y1, z1}, 0, (y1 - band) / tile, (z1 - dz1) / tile, 0);
     b.quad({x0, band, dz0}, {x0, band, z0}, {x0, y1, z0}, {x0, y1, dz0}, 0, (y1 - band) / tile, (dz0 - z0) / tile, 0);
     b.quad({x0, y0 + dh, dz1}, {x0, y0 + dh, dz0}, {x0, y1, dz0}, {x0, y1, dz1}, 0, (y1 - y0 - dh) / tile, dw / tile, 0);
+    // Daylight outside the door: seen only while the door is rolled up (a finished car drives out, N10)
+    b.begin("bay:front:sky", 0.93f, 0.95f, 0.98f);
+    b.cur->part.glow = true;
+    b.quad({x0 - 2.5f * M, y0 - 2, dz1 + 1.2f * M}, {x0 - 2.5f * M, y0 - 2, dz0 - 1.2f * M},
+           {x0 - 2.5f * M, y0 + dh + 1.0f * M, dz0 - 1.2f * M}, {x0 - 2.5f * M, y0 + dh + 1.0f * M, dz1 + 1.2f * M});
     b.begin("bay:front:door", 0.80f, 0.81f, 0.82f, 2);
     b.quad({x0 + 1.5f, y0, dz1}, {x0 + 1.5f, y0, dz0}, {x0 + 1.5f, y0 + dh, dz0}, {x0 + 1.5f, y0 + dh, dz1}, 0, 1, 1, 0);
     b.begin("bay:front:doorframe", 0.32f, 0.33f, 0.35f);
@@ -674,7 +694,7 @@ void bay_hidden(const Model& bay, Vec3 eye, std::vector<std::string>& out) {
     // The room's own box: everything but the floor, which reaches past the walls.
     Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
     for (const auto& p : bay.parts) {
-        if (p.node.rfind("bay:floor:", 0) == 0) continue;
+        if (p.node.rfind("bay:floor:", 0) == 0 || p.node == "bay:front:sky") continue;
         for (uint32_t i = p.first; i < p.first + p.count && i < bay.vertices.size(); ++i) {
             const float* v = bay.vertices[i].pos;
             lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};

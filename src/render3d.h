@@ -69,6 +69,7 @@ public:
         const std::map<std::string, std::array<float, 8>>* deform = nullptr;
         bool soft_glow = false;  // glow parts drawn as a soft, see-through pad (texture alpha = strength; the underglow)
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
+        bool scene = false;   // look 3: always part of the surroundings (the bay while a car drives out of it)
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light color
     // over everything (time of day) and pools of lamp light. Off (on = false) everywhere else.
