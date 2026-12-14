@@ -18,6 +18,7 @@
 #include "test_scene.inc"
 #include "test_audio.inc"
 #include "test_engine_sound.inc"
+#include "test_place_sound.inc"
 #include "test_tags.inc"
 #include "test_paint.inc"
 #include "test_autocar.inc"

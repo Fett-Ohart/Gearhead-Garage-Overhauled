@@ -75,6 +75,7 @@
 #include "achievements.h"
 #include "dyno.h"
 #include "engine_sound.h"
+#include "place_sound.h"
 #include "paint.h"
 #include "paintlayers.h"
 #include "paintlayers.h"
@@ -7513,6 +7514,9 @@ int main(int argc, char** argv) {
     bool text_on = false;
     std::string scripted_text = opt.type;
     std::string ambient_screen;
+    std::string place_screen;
+    gh::PlaceSounds place_now;        // N6: the place's beds and one-shots playing now (Enhanced)
+    Uint64 place_shot_at = 0, place_checked = 0;
     Uint64 crow_at = 0, depart_at = 0, shop_life_at = 0;
     std::string modeler_seen_name = "\x01";
     size_t modeler_seen_pieces = 0;
@@ -7975,8 +7979,32 @@ int main(int argc, char** argv) {
             } else {
                 modeler_seen_name = "\x01";  // re-synced on the next modeler frame
             }
+            if (SDL_GetTicks() >= splash_until && (now_screen != place_screen || SDL_GetTicks() >= place_checked)) {
+                // N6 (Enhanced): each place's quiet beds (rain on a wet day, crickets at night...) and now and then a
+                // short far-off sound. Looked at again every 30 s so the rain or the night comes in while you stay.
+                if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
+                const bool wet = weather_today && gh::season_snow(clock_month) < 0.5f;
+                const bool night = gh::outdoor_light(clock_hour).lamps > 0.3f;
+                const std::string holiday = gh::talk::holiday_mode() == gh::talk::HolidayMode::off ? std::string() : gh::talk::When::now().holiday();
+                gh::PlaceSounds want = gh::place_sounds(pack, now_screen, settings.updated(), wet, night, holiday);
+                if (!(want == place_now) || now_screen != place_screen) {
+                    for (const auto& b : place_now.beds)
+                        if (std::find(want.beds.begin(), want.beds.end(), b) == want.beds.end()) sounds.stop(b);
+                    for (const auto& b : want.beds) sounds.loop(b);
+                    if (!want.shots.empty())
+                        place_shot_at = SDL_GetTicks() + Uint64((want.gap_min + SDL_randf() * (want.gap_max - want.gap_min)) * 1000.0f);
+                    place_now = want;
+                }
+                place_screen = now_screen;
+                place_checked = SDL_GetTicks() + 30000;
+            }
+            if (!place_now.shots.empty() && SDL_GetTicks() >= place_shot_at) {
+                sounds.play(place_now.shots[size_t(SDL_rand(Sint32(place_now.shots.size())))]);
+                place_shot_at = SDL_GetTicks() + Uint64((place_now.gap_min + SDL_randf() * (place_now.gap_max - place_now.gap_min)) * 1000.0f);
+            }
             if (now_screen == "carlot") {
                 Uint64 t = SDL_GetTicks();
+                if (place_now.quiet_crows) crow_at = t + 30000;  // crows sleep at night; owls take over (N6)
                 if (t >= crow_at) {
                     sounds.play((++crow_count & 1) ? "sound/Sound16/ambient/crow1.wav" : "sound/Sound16/ambient/crow2.wav");
                     crow_at = t + Uint64(SDL_randf() * 30000.0f);
