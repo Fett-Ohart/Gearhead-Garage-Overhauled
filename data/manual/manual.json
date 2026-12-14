@@ -317,12 +317,11 @@
    "section": "Settings",
    "title": "The 3D Look",
    "basics": [
-    "Enhanced draws every 3D scene with real light: paint has a clear coat that reflects the room or the lot, chrome is a mirror, tires stay matte, and windows are tinted glass you can see the seats through."
+    "Enhanced draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
    ],
    "depth": [
-    "Cars, bikes, rigs and people cast real shadows on the floor and on each other, softer at night when the lamps take over.",
-    "Each scene has its own reflections, so the paint finishes show the real surroundings: candy and chrome sharp, satin and brushed metal soft.",
-    "Darker window tints let less through. Original keeps the 1999 3D."
+    "Cars, bikes, rigs and people cast real shadows, softer at night when the lamps take over.",
+    "Paint finishes reflect the real surroundings: candy and chrome sharp, satin soft. Original keeps the 1999 3D."
    ],
    "pic": {
     "file": "manual/pics/workshop.png",
