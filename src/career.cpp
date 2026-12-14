@@ -1,4 +1,5 @@
 #include "career.h"
+#include "carlook.h"
 #include "styleunlock.h"
 
 #include <algorithm>
@@ -48,6 +49,18 @@ std::array<bool, 5> enhanced_levels(const Mechanic& m, const std::vector<Job>& j
 
 std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<Job>& jobs) {
     return m.advance_skill(enhanced_levels(m, jobs));
+}
+
+float work_time_scale(const CarDef& def) {
+    int bolts = 0;
+    for (const auto& p : def.parts)
+        if (!p.custom) bolts += int(p.bolts.size());
+    return std::clamp(float(bolts) / 73.0f, 1.0f, 4.0f);
+}
+
+int job_minutes(int minutes, const CarDef* def) {
+    if (!def) return minutes;
+    return std::max(5, int(std::lround(float(minutes) * work_time_scale(*def) / 5.0f)) * 5);
 }
 
 float story_fee(const Job& j, bool enhanced) {
@@ -290,6 +303,7 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
             std::snprintf(b, sizeof b, "Back within %d minutes for a $%.0f tip", e.minutes, double(e.pay));
             return b;
         case Job::Extra::rusty: return "Rusty paint for the rat rod look";
+        case Job::Extra::inside: return std::string("Interior in ") + paint_name(e.a);
         case Job::Extra::wheels: return wheels_label(e, def);
         case Job::Extra::perf:
             if (e.a == 1) std::snprintf(b, sizeof b, "Handling %s stars or better", stars_text(e.b).c_str());
@@ -436,9 +450,11 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (x.kind == Job::Extra::perf && (x.a == 0 ? g.hp > 0 : g.handling > 0)) return true;
         return false;
     };
-    bool kinds[8] = {};
-    // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest.
-    float weight[8] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f};
+    bool kinds[9] = {};
+    // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest. An interior
+    // color (L3) only on a vehicle whose carpet, door panels, headliner or seats take one.
+    const bool dyes = std::any_of(def.interior.begin(), def.interior.end(), [&](const std::string& n) { return interior_dyed(n, &def); });
+    float weight[9] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f, dyes ? 0.6f : 0.0f};
     // Campers and RVs (Enhanced): road trips, so a back-by-then ask comes up twice as often
     const bool road_trip = def.kind_id == "camper" || def.kind_id == "rv";
     if (road_trip) weight[Job::Extra::deadline] = 2.0f;
@@ -447,7 +463,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     for (int tries = 0; tries < 30 && n > 0; ++tries) {
         float r = rnd() * total;
         int kind = 0;
-        while (kind < 7 && r >= weight[kind]) r -= weight[kind++];
+        while (kind < 8 && r >= weight[kind]) r -= weight[kind++];
         if (kinds[kind]) continue;
         if (upgrades_only && kind != Job::Extra::upgrade) continue;
         if (bike && (kind == Job::Extra::wheels || kind == Job::Extra::perf)) continue;
@@ -578,8 +594,14 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             else std::snprintf(b, sizeof b, "And it corners like a boat. Handling %d or better. Maybe the %s?", e.b, p->name.c_str());
             line = b;
             job.allow_custom = true;
+        } else if (e.kind == Job::Extra::inside) {
+            // interior colors people really pick: black, gray, blues, reds, green, cream and white (chart indexes)
+            static const int kInside[8] = {0, 1, 3, 6, 13, 15, 25, 26};
+            e.a = kInside[pick(8)];
+            e.pay = 90;
+            line = std::string("And I'd love the inside done over in ") + paint_name(e.a) + ". Carpet, seats, the lot.";
         } else {
-            e.minutes = 15 + 5 * int(rnd() * 4.999f);
+            e.minutes = job_minutes(15 + 5 * int(rnd() * 4.999f), &def);
             e.pay = std::round(job.fee * 0.25f);
             if (e.pay < 25) e.pay = 25;
             char b[160];
@@ -593,13 +615,13 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             line = b;
         }
         if (say) {  // the customer's own words (Enhanced talk)
-            static const char* kinds[8] = {"decal", "paint", "upgrade", "remove", "deadline", "rusty", "wheels", "perf"};
+            static const char* kinds[9] = {"decal", "paint", "upgrade", "remove", "deadline", "rusty", "wheels", "perf", "inside"};
             std::string k = kinds[kind];
             std::map<std::string, std::string> sl;
             if (e.kind == Job::Extra::decal) {
                 for (const auto& d : decals) if (d.id == e.a) sl["decal"] = d.name;
                 sl["where"] = e.b >= 0 ? "on the " + part_name(def, e.b) : std::string("somewhere on it");
-            } else if (e.kind == Job::Extra::paint) {
+            } else if (e.kind == Job::Extra::paint || e.kind == Job::Extra::inside) {
                 sl["color"] = paint_name(e.a);
             } else if (e.kind == Job::Extra::upgrade) {
                 const std::string nm = part_name(def, e.a);
@@ -669,6 +691,10 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
             const Perf p = perf_scores(car);
             return (e.a == 1 ? p.handling : p.hp) >= e.b;
         }
+        case Job::Extra::inside:  // the job car's interior color (CarLook.inside, the Body Paint Extras list)
+            for (const auto& c : m.cars)
+                if (c.in_workshop) return c.look.inside == e.a;
+            return false;
     }
     return true;
 }

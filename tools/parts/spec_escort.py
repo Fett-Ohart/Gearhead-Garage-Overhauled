@@ -1,12 +1,16 @@
 """Parts kit of the 1987 Ford Escort hatchback (folder escort), approved list (owner, 2026-12-12), batch 3.
 The Escort already has Front/Back Seats, a Spoiler, Sport wheels and a Sports Exhaust, so the kit leaves those out.
-Skipped as making no sense on it: fuel pump and 4-barrel carb (fuel injected: no carb, the pump sits in the tank), side pipes (front-drive economy hatch),
+Skipped as making no sense on it: 4-barrel carb (fuel injected: no carb), side pipes (front-drive economy hatch),
 chrome bumpers (plastic bumpers), nitrous (owner: muscle cars only), truck parts. The bumpers are the car's own unused
 meshes ($03 front, $04 rear), now stock parts. Transverse 4-cylinder: intake and exhaust on the firewall side,
 distributor at the gearbox end, plugs along the front of the head.
+Full-range pass (owner, 2026-12-13): the electric fuel pump on the tank (it is fuel injected, so the pump lives at
+the tank; the tank has to come down past it), a cold air intake (cone filter) as the intake upgrade, and body-color
+sport bumpers over its plastic ones as the bumper upgrade.
 Car space of the Enhanced remodel (x front negative, y up, z sideways; the driver sits on +z)."""
 import numpy as np
 import kitparts as kp
+from kitlib import cyl, tube, lathe
 
 SHOTS = {
     60: {'look': (-120, -6, -2, 75), 'camera': '300,40,0', 'tab': 1},
@@ -36,6 +40,7 @@ HOOD, TRUNK, ROOF, FWIN, BWIN, FSEATS = 104, 105, 108, 109, 110, 116
 FLW, FRW, BLW, BRW = 1004, 1005, 1006, 1007
 
 (MX_RAD, MX_BLB, MX_BRB, MX_SEAT, MX_FBUMP, MX_RBUMP, MX_FWIN, MX_BWIN) = (1 << b for b in range(10, 18))
+MAN_ID = 4
 
 
 def build(k, c):
@@ -98,6 +103,9 @@ def build(k, c):
     k.mesh('$taillights', tl); c.mount('$taillights', '$02')
     fbump_bolts = [(c.hit_x(-10.0, z, -220, names=['$03']) + 0.2, -10.0, z) for z in (zc - 30.0, zc + 30.0)]
     rbump_bolts = [(c.hit_x(-9.0, z, 260, names=['$04']) - 0.2, -9.0, z) for z in (zc - 34.0, zc + 34.0)]
+    # sport bumpers: body-color shells over the plastic ones (the bumper upgrade)
+    k.mesh('$sbumperf', kp.shell_over(m, c, '$03', m.paint, 0.6)); c.mount('$sbumperf', '$03')
+    k.mesh('$sbumperr', kp.shell_over(m, c, '$04', m.paint, 0.6)); c.mount('$sbumperr', '$04')
 
     # ---- Steering wheel in front of the driver (+z), column down to the floor at the firewall
     floor_y = floor_top(0.0, zc + 20.0)
@@ -138,6 +146,22 @@ def build(k, c):
     ty1 = min(c.bottom_y(x, z, names=FLOOR) for x in (tx0 + 2, tx1 - 2) for z in (tz0 + 2, tz1 - 2)) + 0.1
     P, tank_bolts = kp.fuel_tank(m, tx0, tx1, tz0, tz1, ty1, 7.5, nbolts=2)
     k.mesh('^fueltank', P); c.mount('^fueltank', '$01')
+    # electric pump module on the tank's left end, feed line forward along the floor
+    pmx, pmy = (tx0 + tx1) / 2, ty1 - 3.8
+    fp_P = [(cyl((pmx, pmy, tz0 + 0.2), (0, 0, -1), 3.0, 2.4, fillet=0.4), m.black, None),
+            (cyl((pmx, pmy, tz0 - 2.2), (0, 0, -1), 1.6, 1.2, fillet=0.2), m.steel, None),
+            (tube([(pmx + 1.0, pmy + 1.0, tz0 - 2.8), (pmx - 4.0, ty1 - 1.0, tz0 - 4.0), (tx0 - 40.0, ty1 - 1.0, tz0 - 4.0)], 0.5), m.rubber, None)]
+    k.mesh('^fuelpump', fp_P); c.mount('^fuelpump', '^fueltank')
+    fp_bolts = [(pmx + 2.2 * a, pmy + 2.2 * b, tz0 - 0.3) for a, b in ((1, 0), (-1, 0))]
+
+    # ---- Cold air intake: a tube off the manifold's left end to a cone filter in the left front corner
+    mlo, mhi = cm.box('#man')
+    s0 = (mlo[0] + 5.0, c.top_y(mlo[0] + 5.0, 0.0, names=['#man'], start=40.0) - 0.4, 0.0)   # the throttle body on top
+    tip = (mlo[0] - 26.0, mhi[1] - 2.0, mlo[2] - 10.0)
+    ci_P = [(tube([s0, (s0[0], s0[1] + 3.0, s0[2]), (mlo[0] - 6.0, s0[1] + 3.0, mlo[2] - 2.0), tip], 2.0), m.alu, None),
+            (lathe([(0, 0), (3.2, 0), (4.6, 1.0), (4.6, 7.0), (3.0, 8.0), (0, 8.2)], tip, (-1, 0, 0), 22), m.red, None)]
+    k.mesh('#coldair', ci_P); c.mount('#coldair', '#man')
+    ci_bolts = [(s0[0], s0[1] + 0.4, s0[2])]
 
     # ================================================================ E: extras
     hdr_y = c.bottom_y(-6.0, zc, names=['$roof'], start=0.0)
@@ -161,6 +185,12 @@ def build(k, c):
            mutex=MX_RAD, bolts=rad_bolts, stands_for=[60])
     k.part(72, 'Headers', 1, '#headers', Pr('Headers', 'Hemi Exhaust', 'Sports Exhaust', 'Dual Muffler', scale=0.8), custom=True,
            attach=[BLOCK], bolts=hdr_bolts)
+    k.part(62, 'Fuel Pump', 3, '^fuelpump', Pr('Oil Pump', 'Distributor'), attach=[1064], bolts=fp_bolts)
+    k.part(71, 'Cold Air Intake', 1, '#coldair', Pr('Twin Carbs', 'HotRod Dual Carbs', scale=0.6), custom=True, attach=[MAN_ID],
+           bolts=ci_bolts)
+    sportb = Pr('Grille Bar', 'Front Panel', 'Back Panel', 'Front Lights', scale=1.4)
+    k.part(173, 'Sport Front Bumper', 2, '$sbumperf', sportb, custom=True, mutex=MX_FBUMP, bolts=fbump_bolts, stands_for=[162])
+    k.part(174, 'Sport Rear Bumper', 2, '$sbumperr', sportb, custom=True, mutex=MX_RBUMP, bolts=rbump_bolts, stands_for=[163])
     k.part(160, 'Headlights', 2, '$headlights', Pr('Front Lights', 'Spotlights', 'Front Spots', 'Roof Spots'))
     k.part(161, 'Tail Lights', 2, '$taillights', Pr('Tail Lights', 'Left Tail'))
     bump = Pr('Grille Bar', 'Front Panel', 'Back Panel', 'Front Lights')
@@ -180,13 +210,14 @@ def build(k, c):
     k.part(1061, 'Front Right Brake', 3, '^frbrake', brake, remove=[FRW], bolts=brk['fr'][1])
     k.part(1062, 'Back Left Brake', 3, '^blbrake', Pr('Back Left Shock', 'Left Shock'), mutex=MX_BLB, remove=[BLW])
     k.part(1063, 'Back Right Brake', 3, '^brbrake', Pr('Back Left Shock', 'Left Shock'), mutex=MX_BRB, remove=[BRW])
-    k.part(1064, 'Fuel Tank', 3, '^fueltank', Pr('Fuel Tank', 'Oil Pan', 'Oilpan'), bolts=tank_bolts)
+    k.part(1064, 'Fuel Tank', 3, '^fueltank', Pr('Fuel Tank', 'Oil Pan', 'Oilpan'), remove=[62], bolts=tank_bolts)
     disc = Pr('Left Dual Shock', 'Back Left Shock', 'Front Left Shock', scale=2.0)
     k.part(1070, 'Back Left Disc Brake', 3, '^bldisc', disc, custom=True, mutex=MX_BLB, remove=[BLW], bolts=brk['bld'][1], stands_for=[1062])
     k.part(1071, 'Back Right Disc Brake', 3, '^brdisc', disc, custom=True, mutex=MX_BRB, remove=[BRW], bolts=brk['brd'][1], stands_for=[1063])
     k.part(1080, 'Tow Hitch', 3, '^towhitch', Pr('Spare Wheel', 'Grille Bar', 'Roll Bar Support'), custom=True, bolts=hitch_bolts)
 
     k.patch(DIST, remove_dep=[64])
+    k.patch(MAN_ID, remove_dep=[71])
     k.patch(FSEATS, mutex=MX_SEAT)
     k.patch(FWIN, mutex=MX_FWIN); k.patch(BWIN, mutex=MX_BWIN)
     k.patch(HOOD, remove_dep=[170])

@@ -6,7 +6,8 @@ cockpit has neither). Upgrades: the turbo (the car's own unused #turbo mesh, on 
 radiator. Left out as making no sense on a single-seat racer: headlights, tail lights, bumpers and chrome bumpers,
 tint, roof rack, fuzzy dice, CB antenna, tow hitch, hood scoop (it has intakes), rear spoiler (it has wings),
 side pipes and headers (its own racing exhausts), 4-barrel carb, disc brake kit (discs already), sport wheels,
-bucket seats. Car space of the Enhanced remodel (x front negative, y up, z sideways)."""
+bucket seats. Full-range pass (owner, 2026-12-13): carbon brakes (black carbon rotors, red calipers) swap each disc
+brake as the brake upgrade. Car space of the Enhanced remodel (x front negative, y up, z sideways)."""
 import numpy as np
 import kitparts as kp
 from kitlib import rbox, tube
@@ -31,7 +32,12 @@ BLOCK, INTAKE = 3, 2
 BFUSE, LINTAKE, RINTAKE, EHOUSE = 104, 105, 106, 107
 FLW, FRW, BLW, BRW = 1005, 1006, 1007, 1008
 
+# Racing tires and rims only from the wheels library (no whitewalls or raised letters on a single-seat racer):
+# drag slicks and low-profile tires, slotted mag and alloy rims (wheels.py library folders)
+LIBRARY = [f'{pos}_{kind}' for pos in ('front_left', 'front_right', 'back_left', 'back_right')
+           for kind in ('rim_steel', 'rim_mag', 'rim_alloy', 'tyre_slick', 'tyre_lowpro')]   # the tires sit on the steel rim spot
 MX_RAD = 1 << 20   # the Indycar uses bits 0-10
+MX_CB = {'fl': 1 << 21, 'fr': 1 << 22, 'bl': 1 << 23, 'br': 1 << 24}   # each disc brake and its carbon brake
 
 
 def build(k, c):
@@ -109,6 +115,10 @@ def build(k, c):
         brk[name] = (P + kp.hub_link(m, cm, (cx, cy, cz - s * 7.0), '^' + name + 'susp', inboard=s), b)
         node = '^' + name + 'brake'
         k.mesh(node, brk[name][0]); c.mount(node, '^' + name + 'wheel', '^' + name + 'susp')
+        P, b = kp.disc_brake(m, cx, cy, cz, s, disc_kit=True, R=10.5)
+        P[1] = (P[1][0], m.black, P[1][2])   # carbon-ceramic rotor
+        brk[name + 'c'] = (P + kp.hub_link(m, cm, (cx, cy, cz - s * 7.0), '^' + name + 'susp', inboard=s), b)
+        k.mesh(node + 'c', brk[name + 'c'][0]); c.mount(node + 'c', '^' + name + 'wheel', '^' + name + 'susp')
 
     # ================================================================ part records
     Pr = c.price
@@ -127,7 +137,12 @@ def build(k, c):
     brake = Pr('Front Left Shock', 'Back Left Shock', 'Left Shock', 'Left Dual Shock', scale=2.5)
     for pid, nm, name, w in ((1060, 'Front Left Brake', 'fl', FLW), (1061, 'Front Right Brake', 'fr', FRW),
                              (1062, 'Back Left Brake', 'bl', BLW), (1063, 'Back Right Brake', 'br', BRW)):
-        k.part(pid, nm, 3, '^' + name + 'brake', brake, remove=[w], bolts=brk[name][1])
+        k.part(pid, nm, 3, '^' + name + 'brake', brake, mutex=MX_CB[name], remove=[w], bolts=brk[name][1])
+    carbon = Pr('Left Dual Shock', 'Back Left Shock', 'Front Left Shock', scale=4.0)
+    for pid, nm, name, w, stock in ((1070, 'Front Left Carbon Brake', 'fl', FLW, 1060), (1071, 'Front Right Carbon Brake', 'fr', FRW, 1061),
+                                    (1072, 'Back Left Carbon Brake', 'bl', BLW, 1062), (1073, 'Back Right Carbon Brake', 'br', BRW, 1063)):
+        k.part(pid, nm, 3, '^' + name + 'brakec', carbon, custom=True, mutex=MX_CB[name], remove=[w], bolts=brk[name + 'c'][1],
+               stands_for=[stock])
     k.part(1064, 'Fuel Tank', 3, '^fueltank', Pr('Fuel Tank', 'Oil Pan', 'Oilpan', scale=2.0), remove=[BFUSE], bolts=tank_bolts)
 
     k.patch(INTAKE, remove_dep=[73])

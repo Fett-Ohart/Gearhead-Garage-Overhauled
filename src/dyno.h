@@ -36,6 +36,12 @@ void dyno_rpm(const CarDef& def, int& peak_rpm, int& redline);
 DynoSheet dyno_run(const Auto& car, const PerfPaint& paint, unsigned seed, int work_time);
 // The power at a point of the pull (0..1 from 1000 rpm to redline), for drawing the live curve: curve sampled.
 float dyno_curve_at(const DynoSheet& s, float x);
+// The rpm at a point of the pull, and the torque there (lb-ft): hp x 5252 / rpm, softened at the bottom so it rises to
+// its peak well before peak power and falls away after, as on a real sheet.
+float dyno_rpm_at(const DynoSheet& s, float x);
+float dyno_torque_at(const DynoSheet& s, float x);
+// Peak torque and where (sampled along the pull); 0 with no sheet.
+int dyno_peak_torque(const DynoSheet& s, int* at_rpm = nullptr);
 // The sheet still tells the truth: the car scores what the sheet says (nothing changed since the run).
 bool dyno_current(const DynoSheet& s, const Perf& now);
 // Buyers trust a current sheet: x1.03 on top of the performance markup (1 with no current sheet).

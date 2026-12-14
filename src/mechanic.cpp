@@ -218,6 +218,8 @@ json Mechanic::to_json() const {
         if (c.kit) j["cars"].back()["kit"] = true;
         if (c.parked_bay >= 0) j["cars"].back()["parked_bay"] = c.parked_bay;
         if (c.dyno.ran()) j["cars"].back()["dyno"] = dyno_to_json(c.dyno);
+        if (c.dyno_runs > 0) j["cars"].back()["dyno_runs"] = c.dyno_runs;
+        if (c.dyno_best > 0) j["cars"].back()["dyno_best"] = c.dyno_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -234,6 +236,7 @@ json Mechanic::to_json() const {
             if (l.bay_chrome) lj["bay_chrome"] = true;
             if (l.glow >= 0) lj["glow"] = l.glow;
             if (l.stripe >= 0) lj["stripe"] = l.stripe;
+            if (l.inside >= 0) lj["inside"] = l.inside;
             j["cars"].back()["look"] = lj;
         }
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
@@ -387,6 +390,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.parked_bay = std::clamp(c.value("parked_bay", -1), -1, 3);
                 o.kit = c.value("kit", false);
                 if (c.contains("dyno")) o.dyno = dyno_from_json(c["dyno"]);
+                o.dyno_runs = std::max(0, c.value("dyno_runs", 0));
+                o.dyno_best = std::clamp(c.value("dyno_best", 0), 0, 5000);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
@@ -403,6 +408,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     o.look.bay_chrome = lj.value("bay_chrome", false);
                     o.look.glow = std::max(-1, lj.value("glow", -1));
                     o.look.stripe = std::max(-1, lj.value("stripe", -1));
+                    o.look.inside = std::max(-1, lj.value("inside", -1));
                 }
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);

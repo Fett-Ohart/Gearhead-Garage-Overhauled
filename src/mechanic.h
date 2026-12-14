@@ -73,6 +73,8 @@ struct OwnedCar {
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
     DynoSheet dyno;               // Enhanced: its last dyno sheet (dyno.h); hp -1 = never on the dyno
+    int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
+    int dyno_best = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
     int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
 };
