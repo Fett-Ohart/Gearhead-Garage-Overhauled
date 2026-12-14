@@ -47,6 +47,7 @@
 #include "shopbays.h"
 #include "calendar.h"
 #include "bills.h"
+#include "economy.h"
 #include "crew.h"
 #include "shopplans.h"
 #include "sellpile.h"
@@ -1198,6 +1199,22 @@ int main(int argc, char** argv) {
     auto check_skill = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
+        // Economy W2: the Mekada test asks for its fee once everything else is done; asked again every 5 jobs if not paid.
+        if (settings.updated() && !m->sandbox && gh::mekada_test_ready(*m, jobs) && !gh::econ::mekada_fee_paid(*m)) {
+            const int done = m->completed_job_count() + m->random_done;
+            const auto asked = m->stats.find("mekada_asked");
+            if (asked == m->stats.end() || done >= int(asked->second) + 5) {
+                m->stats["mekada_asked"] = done;
+                const std::string fee = gh::econ::dollars(gh::econ::tuning().mekada_fee);
+                if (m->cash >= gh::econ::tuning().mekada_fee)
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Mekada Test",
+                                             "Mekada will test you for their top rank. The test and certificate cost " + fee + ". Take it now?",
+                                             "mekadafee"));
+                else
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "The Mekada Test",
+                                             "Mekada will test you for their top rank once you can pay " + fee + " for the test and certificate."));
+            }
+        }
         if (auto msg = settings.updated() ? gh::check_skill_enhanced(*m, jobs) : m->check_skill_advance()) {
             // Two boxes like the original (0x461536): Skill Advance, then Available Cars.
             const std::string more = "\nYou'll have access to more cars";
@@ -2441,6 +2458,7 @@ int main(int argc, char** argv) {
         }
         m->cash -= float(price);
         gh::add_stat(*m, "spent", price);
+        gh::econ::book(*m, gh::econ::line::parts, -float(price));
         if (gh::OwnedCar* c = m->workshop_car()) c->repair_cost += float(price);
         return true;
     };
@@ -2461,11 +2479,12 @@ int main(int argc, char** argv) {
                     if (f.condition >= 3 || f.condition <= 0) continue;
                     if (!spend(gh::repair_cost(*d, f.condition, f.wiggle))) break;
                     f.condition = 3;
-                    if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_repaired");
+                    if (gh::Mechanic* m = mech()) { gh::add_stat(*m, "parts_repaired"); gh::econ::note_repair(*m, f.id); }
                 } else {
                     if (gh::Mechanic* m = mech()) {
                         m->cash += gh::junk_value(*d, f.condition, f.wiggle);
                         gh::add_stat(*m, "earned", gh::junk_value(*d, f.condition, f.wiggle));
+                        gh::econ::book(*m, gh::econ::line::sales, gh::junk_value(*d, f.condition, f.wiggle));
                         gh::add_stat(*m, "parts_scrapped");
                     }
                     shop.bin.erase(shop.bin.begin() + i);
@@ -2489,13 +2508,14 @@ int main(int argc, char** argv) {
         if (repair) {
             if (!spend(gh::repair_cost(*d, f->condition, f->wiggle))) return;
             f->condition = 3;
-            if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_repaired");
+            if (gh::Mechanic* m = mech()) { gh::add_stat(*m, "parts_repaired"); gh::econ::note_repair(*m, f->id); }
             sounds.play("sound/Sound16/misc/repair.wav");
             shop.status = "Repaired " + d->name;
         } else {
             if (gh::Mechanic* m = mech()) {
                 m->cash += gh::junk_value(*d, f->condition, f->wiggle);
                 gh::add_stat(*m, "earned", gh::junk_value(*d, f->condition, f->wiggle));
+                gh::econ::book(*m, gh::econ::line::sales, gh::junk_value(*d, f->condition, f->wiggle));
                 gh::add_stat(*m, "parts_scrapped");
             }
             shop.take_from_bin(row);
@@ -2784,6 +2804,7 @@ int main(int argc, char** argv) {
         }
         m->cash -= float(int(d->price));
         gh::add_stat(*m, "spent", int(d->price));
+        gh::econ::book(*m, gh::econ::line::parts, -float(int(d->price)));
         gh::add_decals(m->decals, d->id, d->copies);
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
@@ -2914,7 +2935,7 @@ int main(int argc, char** argv) {
         for (const auto& p : j.phases) if (p.type == 0) return job_image(j, p.image);
         return std::string();
     };
-    auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
+    auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated(), settings.updated() && mech() && mech()->owner); };
     auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
     auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
         if (!talk_on()) return std::string();
@@ -3229,6 +3250,7 @@ int main(int argc, char** argv) {
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j) return;
         float fee = job_fee(*j);
+        float job_supplies = 0;  // economy X2, taken from the fee below
         const bool random = j->id == gh::kRandomJobId;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
         gh::count_job(*m, random, SDL_randf(), j->special);
@@ -3239,7 +3261,7 @@ int main(int argc, char** argv) {
         }
         // Enhanced customer talk: what they say and the face they make as the car leaves, a tip or a short payment.
         std::string talk_thanks, talk_image, talk_note, reward_note, talk_mood;
-        if (talk_on() && random && j->talk.is_object()) {
+        if (talk_on() && random && j->talk.is_object() && !gh::econ::is_comeback(*j)) {
             auto st = gh::talk::State::from_json(m->talk);
             const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
             const bool here = car_state && car_def.id == j->car_id;
@@ -3416,6 +3438,7 @@ int main(int argc, char** argv) {
             if ((car.empty() || !j->reward_vehicle.empty()) && j->reward_bonus > 0) {
                 m->cash += j->reward_bonus;
                 gh::add_stat(*m, "earned", j->reward_bonus);
+                gh::econ::book(*m, gh::econ::line::tips, j->reward_bonus);
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
             }
         }
@@ -3424,7 +3447,7 @@ int main(int argc, char** argv) {
         // Enhanced trades (T1): now and then, cash or a used part (and some cash). Random jobs only (R1), Enhanced (R2).
         trade_offer.reset();
         chassis_offer.reset();
-        if (talk_on() && random && !santa_took_it && offer_car < 0 && j->talk.is_object() &&
+        if (talk_on() && random && !santa_took_it && offer_car < 0 && j->talk.is_object() && !gh::econ::is_comeback(*j) &&
             m->own_car_count() < m->lot_size(true)) {  // C1/C2: a regular's rare chassis, earned, needs a lot space
             auto st = gh::talk::State::from_json(m->talk);
             const bool force = std::getenv("GH_CHASSIS") != nullptr;  // tests and screenshots
@@ -3466,7 +3489,7 @@ int main(int argc, char** argv) {
                 m->talk = st.to_json();
             }
         }
-        if (!chassis_offer && talk_on() && random && !santa_took_it && offer_car < 0 && j->talk.is_object() &&
+        if (!chassis_offer && talk_on() && random && !santa_took_it && offer_car < 0 && j->talk.is_object() && !gh::econ::is_comeback(*j) &&
             (std::getenv("GH_TRADE") || gh::trades::due(SDL_randf()))) {
             const gh::trades::Goods goods = trade_goods(*m);
             auto st = gh::talk::State::from_json(m->talk);
@@ -3487,6 +3510,7 @@ int main(int argc, char** argv) {
             if (tip > 0) {
                 m->cash += tip;
                 gh::add_stat(*m, "earned", tip);
+                gh::econ::book(*m, gh::econ::line::tips, tip);
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for getting it done so fast.";
             }
         }
@@ -3497,11 +3521,22 @@ int main(int argc, char** argv) {
                     if (tip > 0) {
                         m->cash += tip;
                         gh::add_stat(*m, "earned", tip);
+                        gh::econ::book(*m, gh::econ::line::tips, tip);
                         reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for the dyno sheet.";
                     }
                 }
         }
         m->job_decals.clear();
+        if (settings.updated() && !m->sandbox && random && !santa_took_it && !gh::econ::is_comeback(*j) && car_def.id == j->car_id &&
+            gh::econ::after_job(*m, *j, car_def, SDL_randf(), SDL_randf()))  // economy R1: a rebuilt part may come back
+            SDL_Log("comeback set up");
+        if (settings.updated() && !m->sandbox && gh::econ::is_comeback(*j)) gh::add_stat(*m, "comebacks");
+        if (settings.updated() && !m->sandbox && !santa_took_it) {  // economy X2: the job used a little of the shop's supplies
+            const float sup = gh::econ::supplies(fee);
+            fee -= sup;
+            gh::add_stat(*m, "supplies", sup);
+            job_supplies = sup;
+        }
         if (settings.updated() && !m->sandbox)  // shop growth: a share of each fee pays back the bank's last-chance loan (G29)
             if (const float cut = gh::bills::on_fee(*m, fee); cut > 0)
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Loan payment: $" + money(cut) +
@@ -3511,6 +3546,11 @@ int main(int argc, char** argv) {
             m->cash += fee;
             gh::add_stat(*m, "earned", fee);
             gh::best_stat(*m, "best_job", fee);
+            gh::econ::book(*m, gh::econ::line::jobs, fee);  // the cash that came in (starts a new week's sheet right)
+            if (job_supplies > 0) {  // shown as the full fee less supplies
+                gh::econ::book(*m, gh::econ::line::jobs, job_supplies);
+                gh::econ::book(*m, gh::econ::line::supplies, -job_supplies);
+            }
         }
         m->job = -1;
         gh::crew::clear_work(*m, m->bay);  // a hire's job you finished yourself: the whole fee is yours
@@ -3821,6 +3861,7 @@ int main(int argc, char** argv) {
             if (auto a = gh::talk::before_next(talk_lib, st, in, talk_rnd)) {
                 m->cash += a->cash;
                 gh::add_stat(*m, "earned", a->cash);
+                gh::econ::book(*m, gh::econ::line::tips, a->cash);
                 show(gh::Dialog::message(gh::Dialog::Style::game, a->title, a->text + (a->cash > 0 ? "\n\n$" + money(a->cash) : std::string())));
             }
             if (st.wanted.active() && st.counter > st.wanted.until) {
@@ -3891,6 +3932,16 @@ int main(int argc, char** argv) {
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
                     return !gh::vehicle_open(*ci, *m) || !gh::vehicle_in_season(*ci, current_month()); }), pool.end());
             if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
+            if (settings.updated() && rumor.empty() && !force_car && !m->sandbox)  // economy R1: a rebuilt part gave out
+                if (auto cb = gh::econ::take_due(*m))
+                    if (const gh::CarInfo* ci = gh::find_car(car_infos, cb->car_id)) {
+                        gh::CarDef def;
+                        std::string err;
+                        if (gh::vehicle_open(*ci, *m) && gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) && def.part(cb->part)) {
+                            job_offer = gh::econ::comeback_job(*cb, def, SDL_randf());
+                            j = &*job_offer;
+                        }
+                    }
             if (talk_on() && rumor.empty() && !force_car) {  // Groundhog Day: the job just done comes in again, word for word
                 auto st = gh::talk::State::from_json(m->talk);
                 if (auto again = gh::talk::groundhog_again(st)) {
@@ -3927,7 +3978,7 @@ int main(int argc, char** argv) {
                 std::string err;
                 if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
                 gh::JobTuning tune;
-                if (settings.updated()) tune = {m->skill, true, true, true, true};
+                if (settings.updated()) tune = {m->skill, true, true, true, true, m->owner};
                 job_offer.reset();
                 if (talk_on() && visitor.empty() && rumor.empty()) {  // N4: now and then just an oil change or new brake pads
                     const char* sv = std::getenv("GH_SERVICE");  // tests/pictures: always a service ("1" any, or a key)
@@ -4025,6 +4076,7 @@ int main(int argc, char** argv) {
             if (button == "yes" && gh::trades::take(*m, o)) {
                 gh::add_stat(*m, "trades");
                 gh::add_stat(*m, "earned", o.cash);
+                gh::econ::book(*m, gh::econ::line::jobs, o.cash);
                 note = trade_said.took;
                 if (o.cond < o.told_cond)  // X4: a closer look in the shop
                     note += std::string(note.empty() ? "" : "\n\n") + "Back in the shop you take a closer look: the " + o.part + " is " +
@@ -4035,6 +4087,7 @@ int main(int argc, char** argv) {
             } else {
                 m->cash += pending_fee;
                 gh::add_stat(*m, "earned", pending_fee);
+                gh::econ::book(*m, gh::econ::line::jobs, pending_fee);
                 gh::best_stat(*m, "best_job", pending_fee);
                 gh::add_stat(*m, "trades_declined");
                 note = trade_said.cash;
@@ -4074,6 +4127,7 @@ int main(int argc, char** argv) {
             } else {
                 m->cash += pending_fee;
                 gh::add_stat(*m, "earned", pending_fee);
+                gh::econ::book(*m, gh::econ::line::jobs, pending_fee);
                 gh::best_stat(*m, "best_job", pending_fee);
                 if (button != "yes") gh::add_stat(*m, "trades_declined");
                 note = button == "yes" ? "There's no room in your Car Lot. Cash it is." : "";
@@ -4092,6 +4146,7 @@ int main(int argc, char** argv) {
             if (car.empty()) {
                 m->cash += pending_fee;
                 gh::add_stat(*m, "earned", pending_fee);
+                gh::econ::book(*m, gh::econ::line::jobs, pending_fee);
                 gh::best_stat(*m, "best_job", pending_fee);
             }
             else show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", "The " + car + " is yours. It's parked in your Car Lot."));
@@ -4114,6 +4169,7 @@ int main(int argc, char** argv) {
                     const float price = st.wanted.max_price + st.wanted.fee;
                     m->cash += price;
                     gh::add_stat(*m, "earned", price);
+                    gh::econ::book(*m, gh::econ::line::sales, price);
                     gh::note_car_sold(*m, oc, price);
                     gh::add_stat(*m, "found_cars");
                     const int gone_id = m->cars[i].car_id;
@@ -5036,6 +5092,7 @@ int main(int argc, char** argv) {
         if (what == "take") {
             const int n = gh::sellpile::sell_all(*m, pile_def, yard_pile.price, false);
             gh::add_stat(*m, "earned", int(yard_pile.price));
+            gh::econ::book(*m, gh::econ::line::sales, float(yard_pile.price));
             gh::add_stat(*m, "yard_pile_sales");
             sounds.play("sound/Sound16/misc/cashreg.wav");
             save_mech();
@@ -5459,6 +5516,7 @@ int main(int argc, char** argv) {
             const float price = float(auction.price());
             const int n = gh::sellpile::sell_all(*m, pile_def, price, false);
             gh::add_stat(*m, "earned", price);
+            gh::econ::book(*m, gh::econ::line::sales, price);
             gh::best_stat(*m, "pile_best", n);  // gap check L3: Clean Sweep
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -5478,6 +5536,7 @@ int main(int argc, char** argv) {
             const int price = auction.price();
             m->cash -= float(price);
             gh::add_stat(*m, "spent", price);
+            gh::econ::book(*m, gh::econ::line::cars, -float(price));
             gh::OwnedCar c;
             c.car_id = car_def.id;
             c.purchase_cost = float(price);
@@ -5521,6 +5580,7 @@ int main(int argc, char** argv) {
         const float profit = price - c->repair_cost - c->purchase_cost;
         m->cash += price;
         gh::add_stat(*m, "earned", price);
+        gh::econ::book(*m, gh::econ::line::sales, price);
         gh::note_car_sold(*m, *c, price);
         const int gone_id = c->car_id;
         m->cars.erase(m->cars.begin() + (c - m->cars.data()));
@@ -5566,6 +5626,7 @@ int main(int argc, char** argv) {
         int fee = auction.has_bids() ? auction.override_fee() : 0;
         m->cash -= float(fee);
         gh::add_stat(*m, "spent", fee);
+        gh::econ::book(*m, gh::econ::line::sales, -float(fee));
         save_mech_raw();
         if (fee > 0)
             show(gh::Dialog::message(gh::Dialog::Style::game, "Sale Canceled",
@@ -5641,6 +5702,7 @@ int main(int argc, char** argv) {
         const float profit = price - c->repair_cost - c->purchase_cost;
         m->cash += price;
         gh::add_stat(*m, "earned", price);
+        gh::econ::book(*m, gh::econ::line::sales, price);
         gh::note_car_sold(*m, *c, price);
         gh::add_stat(*m, "private_sales", 1);
         const int gone_id = c->car_id;
@@ -7957,6 +8019,12 @@ int main(int argc, char** argv) {
                 stock_build();
             }
         }
+        if (purpose == "mekadafee" && button == "yes" && mech()) {  // economy W2
+            if (gh::econ::pay_mekada_fee(*mech())) {
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                check_skill();
+            } else show(gh::Dialog::message(gh::Dialog::Style::game, "The Mekada Test", "You're short of the fee."));
+        }
         if (purpose == "gameover") act("goto:signin");  // Owner mode went under (G24): back to the sign-in screen
         if (purpose.rfind("crew", 0) == 0 && mech()) {  // shop growth Phase 2: hiring, raises, letting go, the magazine ad
             gh::Mechanic* m = mech();
@@ -8007,6 +8075,7 @@ int main(int argc, char** argv) {
             const std::string name = st ? st->name : id;
             if (gh::plans::buy(*m, id)) {
                 gh::add_stat(*m, "spent", price);
+                gh::econ::book(*m, gh::econ::line::shop, -price);
                 gh::first_date(*m, "plan_" + id, gh::date_today());
                 save_mech();
                 sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -8095,6 +8164,7 @@ int main(int argc, char** argv) {
             const int price = gh::bays::build_price(m->bays);
             if (gh::bays::build(*m)) {
                 gh::add_stat(*m, "spent", float(price));
+                gh::econ::book(*m, gh::econ::line::shop, -float(price));
                 gh::first_date(*m, "bay" + std::to_string(m->bays), gh::date_today());
                 save_mech();
                 sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -8111,6 +8181,7 @@ int main(int argc, char** argv) {
                 gh::trades::take(*mech(), *swap);  // X8: their part (and maybe some cash) for yours
                 gh::add_stat(*mech(), "trades");
                 gh::add_stat(*mech(), "earned", swap->cash);
+                gh::econ::book(*mech(), gh::econ::line::sales, swap->cash);
                 sounds.play("sound/Sound16/misc/cashreg.wav");
                 save_mech_raw();
                 std::string note = pile_swap_took;
@@ -8768,6 +8839,16 @@ int main(int argc, char** argv) {
             row.date = gh::badge_date(*m, b.id);
             row.image = std::string("gfx/badges/") + (hidden ? "secret" : std::string(b.id) + (row.earned ? "" : "_off")) + ".png";
             r.badges.push_back(std::move(row));
+        }
+        const auto sheets = gh::econ::sheets(*m);  // economy B3: the weekly In and Out
+        for (size_t i = 0; i < sheets.size(); ++i) {
+            const auto& sh = sheets[i];
+            gh::GameMenu::Records::MoneyWeek w;
+            w.title = "Week " + std::to_string(sh.week) + (i == 0 ? " (this week)" : "");
+            for (const auto& [k, v] : sh.in) w.in.push_back({k, gh::econ::dollars(v)});
+            for (const auto& [k, v] : sh.out) w.out.push_back({k, gh::econ::dollars(-v)});
+            w.net = (sh.net >= 0 ? "+" : "") + gh::econ::dollars(sh.net);
+            r.money.push_back(std::move(w));
         }
         if (const auto sc = gh::secret_count(*m); sc.total > 0) r.secrets = std::to_string(sc.found) + " of " + std::to_string(sc.total) + " secrets";
         const std::string worn = gh::title_on_show(*m);
@@ -10166,7 +10247,7 @@ int main(int argc, char** argv) {
             gh::CarDef def;
             std::string err;
             if (!ci || !gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
-            gh::JobTuning tune{std::min(who.rank, 4), true, true, true, false};
+            gh::JobTuning tune{std::min(who.rank, 4), true, true, true, false, m.owner};
             auto job = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
             if (!job) continue;
             gh::Auto a(def);
@@ -10189,7 +10270,7 @@ int main(int argc, char** argv) {
             m.bay_jobs[size_t(bay)] = std::move(bj);
             const gh::crew::JobSize size = gh::crew::job_size(*job, def);  // the parts the job needs are bought now, as on yours
             gh::crew::start_work(m, bay, job->fee, size);
-            if (size.cost > 0) gh::add_stat(m, "spent", size.cost);
+            if (size.cost > 0) { gh::add_stat(m, "spent", size.cost); gh::econ::book(m, gh::econ::line::crew_parts, -size.cost); }
             return true;
         }
         return false;
@@ -10202,16 +10283,22 @@ int main(int argc, char** argv) {
         float fee = job ? job->fee : gh::crew::work(m, bay).fee;
         const gh::crew::Paid p = gh::crew::job_paid(m, bay, fee);
         float yours = p.yours;
+        const float sup = std::min(yours, gh::econ::supplies(fee));  // economy X2: their job used the shop's supplies too
+        yours -= sup;
+        gh::add_stat(m, "supplies", sup);
         gh::bills::on_fee(m, yours);
         m.cash += yours;
         gh::add_stat(m, "earned", yours);
+        gh::econ::book(m, gh::econ::line::crew, yours);
+        if (sup > 0) { gh::econ::book(m, gh::econ::line::crew, sup); gh::econ::book(m, gh::econ::line::supplies, -sup); }
         gh::add_stat(m, "crew_jobs");
         if (job) m.bank(job->car_id).bin = bj.start_bin;
         m.cars.erase(std::remove_if(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return c.job_car && c.parked_bay == bay; }), m.cars.end());
         bj = {};
         const gh::CarInfo* ci = job ? gh::find_car(car_infos, job->car_id) : nullptr;
         crew_news.push_back(p.name + " finished the " + std::string(ci ? ci->name : "job") + " in Bay " + std::to_string(bay + 1) +
-                            ": $" + money(fee) + ", $" + money(p.theirs) + " to them, $" + money(yours) + " to you.");
+                            ": $" + money(fee) + ", $" + money(p.theirs) + " to them, $" + money(yours) + " to you" +
+                            (sup > 0 ? " after $" + money(sup) + " of supplies." : "."));
         if (p.ranked_up)
             if (const gh::Staff* s = gh::crew::in_bay(m, bay))
                 crew_news.push_back(s->name + " is " + std::string(std::string(gh::crew::rank_name(s->rank)).front() == 'E' ? "an " : "a ") +
@@ -10242,6 +10329,7 @@ int main(int argc, char** argv) {
             if (st.botched) {
                 m.cash -= st.botch_cost;
                 gh::add_stat(m, "spent", st.botch_cost);
+                gh::econ::book(m, gh::econ::line::crew_parts, -st.botch_cost);
                 crew_news.push_back((s ? s->name : std::string("Your hire")) + " slipped up in Bay " + std::to_string(st.bay + 1) +
                                     " and had to redo part of the job. A new part cost $" + money(st.botch_cost) + ".");
             } else {

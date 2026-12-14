@@ -1,6 +1,6 @@
 {
  "id": "atv", "label": "ATV", "noun": "machine", "base": "car",
- "lean": 0, "labor": [1.7, 1.7, 1.7, 1.8, 2.5], "share": 0.15,
+ "lean": 0, "labor": [1, 1, 1, 1, 1], "share": 0.15,
  "id_first": 650, "id_last": 699,
  "parts": [45, 75], "bolts": [100, 170],
  "tires": "atv", "prices": "bike", "size": "small", "length": 150,

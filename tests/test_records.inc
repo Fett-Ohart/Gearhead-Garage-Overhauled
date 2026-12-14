@@ -105,6 +105,7 @@ TEST(records_page_in_esc_menu) {
     m.open_records(gh::GameMenu::Look::game);
     CHECK(m.records_tab() == 2);  // the tab last looked at
     CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 3);  // Titles
+    CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 4);  // Money (economy B3)
     CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 0 && m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 1);
     CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 2);
     m.key(SDLK_RIGHT, s);  // page 2 of 2

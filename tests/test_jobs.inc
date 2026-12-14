@@ -232,7 +232,7 @@ TEST(random_jobs_enhanced) {
             parts_sum[skill] += float(j->start.size());
         }
     }
-    CHECK(fee_sum[4] > fee_sum[0] * 2 && fee_sum[2] > fee_sum[0]);
+    CHECK(fee_sum[4] > fee_sum[0] * 1.3f && fee_sum[2] > fee_sum[0]);  // economy I1: flatter labor, bigger jobs up top
     CHECK(parts_sum[4] > parts_sum[0] * 1.2f);
     CHECK(gh::pay_factor(0) == 1.0f && gh::pay_factor(4) == 1.8f && gh::pay_factor(9) == 1.8f && gh::big_job_chance(0) == 0.0f);
 }
