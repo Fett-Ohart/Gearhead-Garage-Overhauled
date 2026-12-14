@@ -164,6 +164,7 @@ TEST(upgrades_perf_scores_and_routes) {
         for (int pass = 0; pass < 3; ++pass)
             for (const auto& pd : d.parts) {
                 if (!pd.custom || !pd.kit || all.is_fitted(pd.id)) continue;
+                if (!gh::talk::holiday_part_theme(pd.name).empty()) continue;   // seasonal fun, not an upgrade that pays
                 auto r = gh::upgrade_route(d, [&] { auto w = fitted; w.push_back(pd.id); return w; }());
                 if (!r) continue;
                 auto car = gh::upgraded_car(d, [&] { auto w = fitted; w.push_back(pd.id); return w; }());
