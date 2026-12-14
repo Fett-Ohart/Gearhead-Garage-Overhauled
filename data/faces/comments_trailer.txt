@@ -1,0 +1,22 @@
+; Semi trailer lines (Enhanced only), mixed in with comments.txt on trailer jobs. Same format as comments.txt;
+; the other customers' words get trailer words too ("car" -> "trailer"). Engine = the UTILITY tab (air, lights, plug).
+
+Symptom: Engine: "the trailer brakes drag every time I hook it up."
+Symptom: Engine: "the air tanks bleed down overnight and I can hear it hissing."
+Symptom: Engine: "half the marker lights go dark the minute I plug it in."
+Symptom: Engine: "the gladhands leak so bad the brakes won't release."
+Symptom: Body: "the side panels are %Somewhat1 %Damaged and the roof leaks on the load."
+Symptom: Body: "the rear doors won't seal. My last load showed up soaked."
+Symptom: Body: "somebody backed it into a dock post. It's %Somewhat1 %Damaged."
+Symptom: RGear: "the tires are %Somewhat2 worn and it pulls to one side."
+Symptom: RGear: "the landing gear won't crank down. I had to borrow a jack stand."
+Symptom: RGear: "it bounces like a wagon. I think the air ride is shot."
+Symptom: Complete: "this trailer sat in a field for ten years. Make it road legal."
+Symptom: Complete: "I bought it at a fleet sale and it needs everything."
+
+Cause: Engine: "a mouse made a nest in the light plug."
+Cause: Engine: "I dragged the air lines across the yard."
+Cause: Body: "a forklift came through the side wall."
+Cause: Body: "hail on the interstate, and then more hail."
+Cause: RGear: "I dropped it off the fifth wheel without the legs down."
+Cause: Complete: "the last fleet ran it until the wheels fell off."

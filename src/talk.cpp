@@ -754,7 +754,7 @@ std::string short_car_name(const std::string& name, int car_id) {
 std::string vehicle_group(const std::string& kind_id) {
     if (kind_id == "bike") return "bike";
     if (kind_id == "atv" || kind_id == "kart" || kind_id == "offroad" || kind_id == "minibike") return "offroad";
-    if (kind_id == "rig") return "rig";
+    if (kind_id == "rig" || kind_id == "semi_trailer") return "rig";
     if (kind_id == "camper" || kind_id == "rv" || kind_id == "trailer") return "camper";
     return "car";
 }
