@@ -5,7 +5,7 @@
    "car": "bronco",
    "face": "foxy",
    "difficulty": "Easy",
-   "fee": 350,
+   "fee": 230,
    "tabs": [
     "body"
    ],
@@ -26,7 +26,7 @@
    "car": "torino",
    "face": "pickett",
    "difficulty": "Easy",
-   "fee": 300,
+   "fee": 195,
    "tabs": [
     "engine"
    ],
@@ -52,7 +52,7 @@
    "car": "bronco",
    "face": "foxy",
    "difficulty": "Medium",
-   "fee": 600,
+   "fee": 325,
    "budget": 400,
    "request": "A bear sat on my hood. Don't laugh. The county only gives me $400 for repairs.",
    "hints": [
@@ -84,7 +84,7 @@
    "car": "torino",
    "face": "pickett",
    "difficulty": "Easy",
-   "fee": 300,
+   "fee": 95,
    "paint": 23,
    "request": "Walter always kept Fuzzy Dice on the mirror, and he painted her Ice Blue for our anniversary. He called it Baby Blue.",
    "hints": [
@@ -101,7 +101,7 @@
    "car": "bronco",
    "face": "foxy",
    "difficulty": "Medium",
-   "fee": 300,
+   "fee": 140,
    "tabs": [
     "rgear"
    ],
@@ -139,7 +139,7 @@
    "car": "torino",
    "face": "pickett",
    "difficulty": "Easy",
-   "fee": 450,
+   "fee": 240,
    "budget": 250,
    "request": "The cat got into the car. Both Front Seats and the Back Seats are shredded. I'm on a pension, sweetie.",
    "hints": [
@@ -163,7 +163,7 @@
    "car": "bronco",
    "face": "foxy",
    "difficulty": "Medium",
-   "fee": 400,
+   "fee": 205,
    "paint": 15,
    "request": "The park's painting everything Forest Green this year. Rules are rules. And both doors got dinged on the gate.",
    "hints": [
@@ -187,7 +187,7 @@
    "car": "torino",
    "face": "pickett",
    "difficulty": "Hard",
-   "fee": 2400,
+   "fee": 1475,
    "tabs": [
     "engine",
     "body"
@@ -211,7 +211,7 @@
    "car": "bronco",
    "face": "foxy",
    "difficulty": "Expert",
-   "fee": 8500,
+   "fee": 5550,
    "request": "The rangers' charity monster truck show is Saturday. Make her a monster!",
    "hints": [
     "Monster parts need the Monster Struts and the Raised Axles underneath, in place of the Standard Axles.",
@@ -246,7 +246,7 @@
    "car": "torino",
    "face": "pickett",
    "difficulty": "Hard",
-   "fee": 2800,
+   "fee": 1725,
    "request": "I'm turning 80! Walter promised me a Convertible someday. And those shiny Sport Wheels, please.",
    "hints": [
     "The Cab Roof comes off for the Convertible.",
@@ -272,7 +272,7 @@
    "car": "cammod",
    "face": "raul",
    "difficulty": "Medium",
-   "fee": 500,
+   "fee": 300,
    "tabs": [
     "rgear"
    ],
@@ -305,7 +305,7 @@
     "jobs/cab/img001.png"
    ],
    "difficulty": "Medium",
-   "fee": 650,
+   "fee": 325,
    "budget": 350,
    "tabs": [
     "rgear"
@@ -339,7 +339,7 @@
     "jobs/escort/img001.png"
    ],
    "difficulty": "Medium",
-   "fee": 800,
+   "fee": 410,
    "paint": 20,
    "request": "Dude! Some guy at Vinnie's fixed my Convertible and now it leaks like a sieve. Plus my SurfBoard's gone. And paint her Aqua, like the waves. Bummer, man.",
    "hints": [
@@ -369,7 +369,7 @@
     "jobs/fairmont/img001.png"
    ],
    "difficulty": "Hard",
-   "fee": 6500,
+   "fee": 4275,
    "request": "Houston, we have a problem. Vinnie said he could service my Boosters. He used duct tape. And now the Crankshaft knocks.",
    "hints": [
     "REPAIR both Boosters and the Booster Support.",
@@ -408,7 +408,7 @@
     "jobs/ecoline/img007.png"
    ],
    "difficulty": "Medium",
-   "fee": 900,
+   "fee": 455,
    "tabs": [
     "body"
    ],
@@ -444,7 +444,7 @@
     "jobs/cab/img003.png"
    ],
    "difficulty": "Expert",
-   "fee": 2800,
+   "fee": 1675,
    "tabs": [
     "engine"
    ],
@@ -496,7 +496,7 @@
    "car": "cammod",
    "face": "fonz",
    "difficulty": "Expert",
-   "fee": 1200,
+   "fee": 680,
    "tabs": [
     "engine"
    ],
@@ -543,7 +543,7 @@
    "face": "hank",
    "difficulty": "Medium",
    "worn": "worn",
-   "fee": 1900,
+   "fee": 1200,
    "tabs": [
     "body"
    ],
@@ -564,7 +564,7 @@
    "face": "hank",
    "difficulty": "Medium",
    "worn": "weathered",
-   "fee": 900,
+   "fee": 420,
    "budget": 500,
    "tabs": [
     "engine"
@@ -596,7 +596,7 @@
    "face": "hank",
    "difficulty": "Medium",
    "worn": "rusty",
-   "fee": 700,
+   "fee": 360,
    "paint": 6,
    "request": "Brick Red. Same as the barn. Payload's rusted out too. And the Top.",
    "hints": [
@@ -621,7 +621,7 @@
    "face": "hank",
    "difficulty": "Expert",
    "worn": "weathered",
-   "fee": 8000,
+   "fee": 5125,
    "request": "County fair truck pull. My grandson says monster. Fine. Monster.",
    "hints": [
     "The Monster Struts go on in place of the Axles, then the Monster Axles on top.",
@@ -660,7 +660,7 @@
    ],
    "difficulty": "Hard",
    "worn": "rusty",
-   "fee": 2000,
+   "fee": 1125,
    "tabs": [
     "engine"
    ],
@@ -694,7 +694,7 @@
    ],
    "difficulty": "Hard",
    "worn": "rusty",
-   "fee": 2500,
+   "fee": 1750,
    "budget": 1500,
    "tabs": [
     "body"
@@ -729,7 +729,7 @@
    ],
    "difficulty": "Hard",
    "worn": "weathered",
-   "fee": 2200,
+   "fee": 1200,
    "tabs": [
     "rgear"
    ],
@@ -763,7 +763,7 @@
    ],
    "difficulty": "Expert",
    "worn": "weathered",
-   "fee": 3500,
+   "fee": 2425,
    "paint": 6,
    "request": "The finish. Brick Red, a Convertible Top, Fender Skirts and those Classic Wheels. Like the day I bought her.",
    "hints": [
@@ -801,7 +801,7 @@
    "car": "Indycar",
    "face": "cigar",
    "difficulty": "Hard",
-   "fee": 5000,
+   "fee": 3325,
    "tabs": [
     "body",
     "rgear"
@@ -844,7 +844,7 @@
    "car": "dbuggy",
    "face": "damage",
    "difficulty": "Hard",
-   "fee": 3800,
+   "fee": 2600,
    "request": "Crash Corrigan here. I jumped a canyon. Mostly. Need the Dune Wheels, Dual Shocks and a new Undercarraige for the desert leg.",
    "hints": [
     "The Dune Wheels, Dual Shocks and Undercarraige are in the RUNNING GEAR pages of the catalog.",
@@ -864,7 +864,7 @@
    "car": "Indycar",
    "face": "cigar",
    "difficulty": "Expert",
-   "fee": 11000,
+   "fee": 7650,
    "budget": 6500,
    "request": "Aero package for the big oval. Four Aero Arms, the Rear Wing 2000 and the Cockpit 2000. Budget's tight, the sponsors are watching. $6,500, not a cent more.",
    "hints": [
@@ -886,7 +886,7 @@
    "car": "dbuggy",
    "face": "damage",
    "difficulty": "Hard",
-   "fee": 1200,
+   "fee": 675,
    "tabs": [
     "body"
    ],
@@ -909,7 +909,7 @@
    "car": "Indycar",
    "face": "cigar",
    "difficulty": "Expert",
-   "fee": 18000,
+   "fee": 12350,
    "request": "Race day. The engine blew in practice, and the Tire Covers and Pit Network are missing. Everything has to be perfect. Everything.",
    "hints": [
     "The Block, Crankshaft and Flywheel are gone, and everything that sat on them came off too.",
@@ -954,7 +954,7 @@
    "person_mood": "panicked",
    "face": "pat",
    "difficulty": "Medium",
-   "fee": 400,
+   "fee": 210,
    "tabs": [
     "engine"
    ],
@@ -986,7 +986,7 @@
    "person_mood": "neutral",
    "face": "granny",
    "difficulty": "Hard",
-   "fee": 8000,
+   "fee": 6000,
    "budget": 5500,
    "request": "Mrs. Claus here. Santa insists on doing the whole world in one night again, at his age. Give him the Super Sled 2000 and both Boosters, would you, dear? Not over $5,500.",
    "hints": [
@@ -1007,7 +1007,7 @@
    "person_mood": "excited",
    "face": "joe",
    "difficulty": "Medium",
-   "fee": 2500,
+   "fee": 1475,
    "paint": 6,
    "request": "Ho ho ho! The Sleigh needs to look its best. Brick Red, a fresh Bag O Toys, my Hat and Goggles, and a Helper Elf for the long night.",
    "hints": [
@@ -1040,7 +1040,7 @@
    "car": "torino",
    "face": "pickett",
    "difficulty": "Medium",
-   "fee": 1250,
+   "fee": 970,
    "tabs": [
     "rgear"
    ],
@@ -1069,7 +1069,7 @@
    "car": "cammod",
    "face": "raul",
    "difficulty": "Medium",
-   "fee": 950,
+   "fee": 745,
    "tabs": [
     "engine",
     "rgear"
@@ -1101,7 +1101,7 @@
     "jobs/tbird/img001.png"
    ],
    "difficulty": "Medium",
-   "fee": 950,
+   "fee": 585,
    "tabs": [
     "rgear"
    ],
@@ -1129,7 +1129,7 @@
    "car": "f150",
    "face": "cigar",
    "difficulty": "Hard",
-   "fee": 2800,
+   "fee": 1975,
    "tabs": [
     "body",
     "rgear"
@@ -1162,7 +1162,7 @@
   "car": "Mustang",
   "face": "fonz",
   "difficulty": "Medium",
-  "fee": 1100,
+  "fee": 775,
   "tabs": [
    "body"
   ],
@@ -1187,7 +1187,7 @@
   "car": "f150",
   "face": "sneed",
   "difficulty": "Medium",
-  "fee": 1350,
+  "fee": 820,
   "tabs": [
    "body"
   ],
@@ -1226,7 +1226,7 @@
   "car": "ecoline",
   "face": "annie",
   "difficulty": "Hard",
-  "fee": 1600,
+  "fee": 960,
   "tabs": [
    "body"
   ],
@@ -1263,7 +1263,7 @@
    "car": "Mustang",
    "face": "cap",
    "difficulty": "Medium",
-   "fee": 1500,
+   "fee": 670,
    "tabs": [
     "rgear"
    ],
@@ -1298,7 +1298,7 @@
    "car": "F350",
    "face": "frizz",
    "difficulty": "Medium",
-   "fee": 1100,
+   "fee": 385,
    "tabs": [
     "engine",
     "body"
@@ -1334,7 +1334,7 @@
    "car": "cammod",
    "face": "shaft",
    "difficulty": "Medium",
-   "fee": 1300,
+   "fee": 530,
    "tabs": [
     "engine",
     "body"
@@ -1370,7 +1370,7 @@
    "car": "tbird",
    "face": "annie",
    "difficulty": "Medium",
-   "fee": 1200,
+   "fee": 490,
    "tabs": [
     "body"
    ],
@@ -1405,7 +1405,7 @@
    "car": "escort",
    "face": "julie",
    "difficulty": "Hard",
-   "fee": 1600,
+   "fee": 575,
    "paint": 26,
    "tabs": [
     "body"

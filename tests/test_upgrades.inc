@@ -412,7 +412,7 @@ TEST(story_kit_jobs) {
         const StorySolve s = solve_story_job(j, def);
         if (!s.ok) std::printf("  job %d: %s\n", j.id, s.why.c_str());
         CHECK(s.ok);
-        CHECK(j.fee >= 1.4f * s.cost);
+        CHECK(j.fee >= 1.15f * s.cost);
         if (std::getenv("GH_PERF_REPORT"))
             std::printf("  story job %d (after %d) %s: fee %.0f parts %.0f (x%.1f) %s\n", j.id, j.after, info->folder.c_str(), double(j.fee),
                         double(s.cost), double(j.fee / s.cost), j.request().c_str());

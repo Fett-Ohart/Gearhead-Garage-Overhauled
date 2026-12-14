@@ -10,7 +10,7 @@ without this folder plays the same. A car.json `"kind"` names a type; one the ga
 | label, noun | shown in lists; customers' words ("the whole bike") |
 | base | `car` or `bike`: the built-in behavior it borrows (bike stand, frame tints, bike badges, bike ready parts) |
 | lean | radians a parked one leans (bikes: kickstand); 0 stands level |
-| labor | job fee multiplier by skill level 0-4 |
+| labor | multiplier on the labor part of a job's fee, by skill level 0-4 (1 = normal: labor already pays for every part and bolt) |
 | share | part of random jobs and auctions when any are installed (cars get what is left) |
 | id_first, id_last | ids shipped vehicles of this type use (player-made ones are 1000+) |
 | parts, bolts | a typical one, for MAKE CAR's job-length report |

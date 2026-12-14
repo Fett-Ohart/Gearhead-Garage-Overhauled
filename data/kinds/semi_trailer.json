@@ -1,6 +1,6 @@
 {
  "id": "semi_trailer", "label": "Semi Trailer", "noun": "trailer", "base": "car",
- "lean": 0, "labor": [1.4, 1.4, 1.5, 1.6, 1.9], "share": 0,
+ "lean": 0, "labor": [1, 1, 1, 1, 1], "share": 0,
  "id_first": 900, "id_last": 949,
  "parts": [30, 60], "bolts": [150, 260],
  "tires": "rig", "prices": "car", "size": "xlarge", "length": 1000,

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "calendar.h"
+#include "economy.h"
 #include "shopbays.h"
 
 namespace gh::bills {
@@ -27,8 +28,15 @@ void reset_late(ShopBills& b) {
 }  // namespace
 
 Costs costs(const Mechanic& m) {
-    const int extra = std::max(0, m.bays - 1);
-    return {75 + 60 * extra, 400 + 350 * extra};
+    // Economy X1: both weekly, growing with your rank (a better street), your bays and the equipment on the power.
+    const econ::Tuning& t = econ::tuning();
+    const int extra = std::max(0, m.bays - 1), rank = std::clamp(m.skill, 0, 4);
+    Costs c{t.power[rank] + t.power_bay * extra + t.power_equip * econ::equipment_count(m), t.rent[rank] + t.rent_bay * extra};
+    if (m.owner) {
+        c.power = int(std::lround(float(c.power) * t.owner_bills));
+        c.rent = int(std::lround(float(c.rent) * t.owner_bills));
+    }
+    return c;
 }
 
 bool power_on(const Mechanic& m) { return !m.bills.power_cut; }
@@ -40,6 +48,7 @@ std::vector<Event> settle(Mechanic& m) {
     if (b.owed <= 0 || m.cash < b.owed) return out;
     m.cash -= b.owed;
     m.stats["bills_paid"] += b.owed;
+    econ::book(m, econ::line::bills, -b.owed);
     const bool was_cut = b.power_cut;
     out.push_back({Kind::paid_up, "Bills Paid", "You're all paid up. " + dollars(b.owed) + " went to the power company and the landlord.", b.owed});
     reset_late(b);
@@ -58,6 +67,7 @@ std::vector<Event> day(Mechanic& m, int d, bool chapter1_done, bool mid_job) {
         if (m.cash >= float(amount) && b.owed <= 0) {
             m.cash -= float(amount);
             m.stats["bills_paid"] += float(amount);
+            econ::book(m, std::string(what) == "Equipment Service" ? econ::line::upkeep : econ::line::bills, -float(amount));
             out.push_back({Kind::paid, what, std::string(what) + ": " + dollars(float(amount)) + " paid.", float(amount)});
             return;
         }
@@ -65,13 +75,14 @@ std::vector<Event> day(Mechanic& m, int d, bool chapter1_done, bool mid_job) {
         if (b.late_since == 0) {
             b.late_since = d;
             out.push_back({Kind::late_notice, "Late Notice",
-                           std::string("The ") + (std::string(what) == "Rent" ? "rent" : "power bill") + " is due and you're short. You owe " +
+                           std::string("The ") + (std::string(what) == "Rent" ? "rent" : std::string(what) == "Power" ? "power bill" : "equipment service") + " is due and you're short. You owe " +
                                dollars(b.owed) + ". It gets paid by itself once the cash is there. After a week there's a late fee.",
                            b.owed});
         }
     };
     if (d > 1 && cal::weekday(d) == 1) due(c.power, "Power");
-    if (d > 1 && (d - 1) % cal::kMonthDays == 0) due(c.rent, "Rent");
+    if (d > 1 && cal::weekday(d) == 4) due(c.rent, "Rent");
+    if (const int up = econ::upkeep_total(m); up > 0 && d > 1 && (d - 1) % cal::kMonthDays == 0) due(up, "Equipment Service");
     if (b.owed <= 0) return out;
     const int late = d - b.late_since;
     if (late >= kGraceDays && !b.fee_charged) {
@@ -166,7 +177,7 @@ void last_chance(Mechanic& m) {
     ShopBills& b = m.bills;
     const Costs c = costs(m);
     sell_newest_bay(m);
-    const float loan = float(2 * (4 * c.power + c.rent) + 1000);
+    const float loan = float(2 * 4 * (c.power + c.rent) + 1000)  /* about two months of bills */;
     m.cash += loan;
     b.loan += loan;
     b.last_chance_used = true;

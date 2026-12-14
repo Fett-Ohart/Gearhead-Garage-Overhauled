@@ -5,7 +5,7 @@
       "car": "honda_rancher_420",
       "face": "cowboy",
       "difficulty": "Easy",
-      "fee": 750,
+      "fee": 540,
       "tabs": [
         "engine"
       ],
@@ -35,7 +35,7 @@
       "car": "john_deere_gator_6x4",
       "face": "cowboy",
       "difficulty": "Medium",
-      "fee": 1100,
+      "fee": 670,
       "tabs": [
         "body",
         "rgear"
@@ -70,7 +70,7 @@
       "car": "yamaha_grizzly_660",
       "face": "jack",
       "difficulty": "Medium",
-      "fee": 2600,
+      "fee": 2075,
       "request": "Opening day is next week and the deer camp's at the end of a swamp road. I want a Winch, a Gun Boot and Mud Tires on all four corners.",
       "hints": [
         "The Winch and the Gun Boot are in the BODY pages of the catalog, the Mud Tires in RUNNING GEAR.",
@@ -96,7 +96,7 @@
       "car": "backyard_fun_kart",
       "face": "teen",
       "difficulty": "Easy",
-      "fee": 500,
+      "fee": 190,
       "budget": 250,
       "tabs": [
         "engine",
@@ -129,7 +129,7 @@
       "face": "pat",
       "difficulty": "Medium",
       "worn": "weathered",
-      "fee": 900,
+      "fee": 455,
       "tabs": [
         "engine",
         "body"
@@ -164,7 +164,7 @@
       "car": "sprint_kart_100",
       "face": "biff",
       "difficulty": "Hard",
-      "fee": 1500,
+      "fee": 715,
       "request": "My kid's racing the regional kart final Saturday and the forecast says rain. Rain Tires all round, a Data Display and a Chain Guard. And a Kart License Plate on the nose.",
       "hints": [
         "The Rain Tires, the Data Display and the Chain Guard are in the catalog. The Data Display goes on the Steering Wheel.",
@@ -197,7 +197,7 @@
       "car": "meyers_manx",
       "face": "leia",
       "difficulty": "Medium",
-      "fee": 1300,
+      "fee": 465,
       "tabs": [
         "engine"
       ],
@@ -231,7 +231,7 @@
       "car": "vw_baja_bug",
       "face": "sailor",
       "difficulty": "Hard",
-      "fee": 1900,
+      "fee": 1375,
       "request": "Taking the Baja Bug out to the big dunes. It needs a Full Roll Cage, Paddle Tires on the back and a Light Bar for the night runs.",
       "hints": [
         "The Full Roll Cage and the Light Bar are in the BODY pages, the Paddle Tires in RUNNING GEAR.",
@@ -250,7 +250,7 @@
       "car": "empi_imp",
       "face": "julie",
       "difficulty": "Medium",
-      "fee": 1600,
+      "fee": 1050,
       "tabs": [
         "body"
       ],
@@ -290,7 +290,7 @@
       "car": "kawasaki_mule_3010",
       "face": "cowboy",
       "difficulty": "Medium",
-      "fee": 1500,
+      "fee": 555,
       "tabs": [
         "engine"
       ],
@@ -328,7 +328,7 @@
       "car": "polaris_rzr_800",
       "face": "meat",
       "difficulty": "Hard",
-      "fee": 2900,
+      "fee": 2350,
       "request": "The county Mud Bog is Saturday. My RZR needs a Roof, a Windshield and a Light Bar, Mud Tires on all four corners and a Winch for when I get stuck.",
       "hints": [
         "The Roof, the Windshield, the Light Bar and the Winch are in the BODY pages. The Roof and the Light Bar go on the Roll Cage.",
@@ -357,7 +357,7 @@
       "face": "fonz",
       "difficulty": "Expert",
       "worn": "rusty",
-      "fee": 5500,
+      "fee": 3200,
       "request": "The Mud Season Bash closes out the spring, and every shop in town brings a machine. Ours is a Banshee that's been in a swamp since '92: a bare frame. Build it from nothing. The whole quad, green.",
       "hints": [
         "The engine, the swingarm, the tank, the seat and the steering are all gone, and everything that sat on them too.",
@@ -404,7 +404,7 @@
       "car": "manco_dingo",
       "face": "teen",
       "difficulty": "Easy",
-      "fee": 600,
+      "fee": 195,
       "tabs": [
         "engine"
       ],
@@ -435,7 +435,7 @@
       "car": "honda_z50_monkey",
       "face": "granny2",
       "difficulty": "Medium",
-      "fee": 900,
+      "fee": 355,
       "tabs": [
         "engine",
         "rgear"
@@ -474,7 +474,7 @@
       "car": "coleman_ct200u",
       "face": "jack",
       "difficulty": "Medium",
-      "fee": 800,
+      "fee": 370,
       "request": "I ride this little Coleman out to my tree stand before sunrise. It needs a Headlight Kit, and Knobby Tires for the mud.",
       "hints": [
         "The Headlight Kit is in the BODY pages. It goes on the Triple Clamp.",
@@ -496,7 +496,7 @@
       "car": "carter_talon",
       "face": "frizz",
       "difficulty": "Medium",
-      "fee": 1100,
+      "fee": 410,
       "tabs": [
         "body"
       ],
@@ -526,7 +526,7 @@
       "car": "honda_recon_250",
       "face": "pat",
       "difficulty": "Easy",
-      "fee": 800,
+      "fee": 645,
       "tabs": [
         "body",
         "rgear"
