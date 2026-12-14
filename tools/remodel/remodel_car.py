@@ -547,8 +547,15 @@ for gname, names in SPARE_GROUPS.items():
 # crisp at real creases, per node (smooth_parts.py)
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import smooth_parts
+# plain engine and running-gear nodes become parts-library parts (library_parts.py); they skip the smoothing
+LIBNODES = set()
+if CFG.get('parts_library', True) and _os.environ.get('GH_PARTS_LIBRARY', '1') != '0':
+    import library_parts
+    LIBNODES = library_parts.apply(doc, CAR)   # spare nodes (and so their copies) are never replaced
+    print('library parts:', ' '.join(sorted(LIBNODES)))
 rest = {}
 for p in pieces:
+    if p.get('_lib'): continue
     if p['name'] in remodelled or p['name'] in rebuilt or p.get('hidden') or not p.get('mesh'): continue
     if p.get('node') in COPY_OF: continue
     rest.setdefault(p.get('node', ''), []).append(p)
