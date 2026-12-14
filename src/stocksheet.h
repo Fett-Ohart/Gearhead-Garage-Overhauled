@@ -21,11 +21,12 @@ struct StockRow {
     bool here = false;     // fits the vehicle on the workshop floor
     bool keep = false;     // keep-safe (pin or keep?)
     bool big = false;      // needs a low shelf
+    std::string note;      // Wishlist tab: where a starred part turned up ("" not found yet)
 };
 
-// Tabs along the top of the sheet: All, Engine, Body, Running Gear, Fits My Cars, Notes.
-enum class StockTab { all, engine, body, running, mine, notes };
-constexpr int kStockTabs = 6;
+// Tabs along the top of the sheet: All, Engine, Body, Running Gear, Fits My Cars, Wishlist, Notes.
+enum class StockTab { all, engine, body, running, mine, wish, notes };
+constexpr int kStockTabs = 7;
 const char* stock_tab_name(int i);
 
 constexpr int kStockRows = 9;       // rows shown at once; the wheel scrolls the rest

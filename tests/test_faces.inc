@@ -34,7 +34,7 @@ TEST(painted_faces_in_pack) {
     static const char* moods[] = {"neutral", "happy", "angry", "worried", "embarrassed", "excited", "sad", "crying", "smug",
                                   "panicked", "shocked", "shifty", "tears", "starstruck", "exhausted", "unimpressed"};
     std::set<std::string> names, ids;
-    int n = 0, oneoffs = 0;
+    int n = 0, oneoffs = 0, crew = 0;
     for (const auto& e : *j) {
         if (!e.contains("portrait")) continue;
         ++n;
@@ -42,13 +42,15 @@ TEST(painted_faces_in_pack) {
         CHECK(!id.empty() && ids.insert(id).second);
         CHECK(names.insert(e.value("name", std::string())).second);  // every name once
         oneoffs += e.value("kind", std::string()) == "oneoff";
+        crew += e.value("kind", std::string()) == "crew";
         for (const char* m : moods) {
             CHECK(p.exists("faces/people/" + id + "/" + m + ".jpg"));
             CHECK(p.exists("hd/faces/people/" + id + "/" + m + ".jpg"));
         }
     }
     CHECK(n >= 400);
-    CHECK(oneoffs == 300);
+    CHECK(oneoffs == 345);
+    CHECK(crew >= 51);
     // every old customer picture of the story has its painted person
     for (const char* face : {"cop", "granny", "granny2", "cigar", "raul", "hank", "pickett", "teen", "worker", "fonz", "sneed"})
         CHECK(!gh::painted_for_old(std::string("jobs/random/") + face + "-s.jpg", [&](const std::string& s) { return p.exists(s); }).empty());
@@ -63,4 +65,19 @@ TEST(painted_faces_in_pack) {
     const gh::PersonLook* b = gh::customer_for_face(people, "faces/people/nurse/happy.jpg");
     CHECK(b && b->id == "nurse");
     CHECK(gh::customer_for_face(people, "faces/people/nobody/happy.jpg") == nullptr);
+}
+
+#include "talk.h"
+TEST(painted_faces_staff_never_walk_in) {
+    // shop staff (crew), one-of-a-kind visitors (unique) and story people are never random customers or buyers
+    gh::talk::Person p;
+    for (const char* k : {"crew", "unique", "story"}) { p.kind = k; CHECK(!p.walks_in()); }
+    for (const char* k : {"regular", "variant", "oneoff"}) { p.kind = k; CHECK(p.walks_in()); }
+    gh::AssetPack pack;
+    gh::CommentBook book;
+    gh::talk::Library lib;
+    std::string err;
+    if (!pack.open(assets_dir()) || !gh::load_comments(pack, book) || !gh::talk::load_library(pack, book, lib, err)) return;
+    for (const char* id : {"crew_001", "hire_stray_teen", "mgr_001", "drv_001", "dsp_001", "insp_001", "rival", "yardman"})
+        if (const gh::talk::Person* q = lib.person(id)) CHECK(!q->walks_in());
 }

@@ -8,6 +8,7 @@
 #include "autocar.h"
 #include "career.h"
 #include "mechanic.h"
+#include "logbook.h"
 
 namespace gh {
 
@@ -70,7 +71,7 @@ BuyerOffer make_buyer_offer_with(const Auto& car, const OwnedCar& c, float r_kin
     o.kind = roll_buyer_kind(r_kind);
     o.car_num = c.career_num;
     o.words = int(std::clamp(r_words, 0.0f, 0.999f) * 3);
-    const float factor = buyer_factor(o.kind, r_amount);
+    const float factor = buyer_factor(o.kind, r_amount) * logbook::resale_factor(c);  // a full logbook adds a little
     const float now = auction_estimate(car, c.worn);
     float after = now;
     if (r_change < 1.0f / 3) {

@@ -29,10 +29,10 @@ TEST(records_counts_dates_and_save) {
     bad["dates"] = {{"since", 5}};
     auto b2 = gh::Mechanic::from_json(bad);
     CHECK(b2 && b2->stats.size() == 1 && gh::stat(*b2, "cars_sold") == 3 && b2->dates.empty());
-    // the Stats page: 20 lines, numbers with commas, the start date last
+    // the Stats page: 30 lines (10 more from the gap check L3), numbers with commas, the start date last
     gh::add_stat(m, "spent", 1234567);
     auto lines = gh::stat_lines(m, 7);
-    CHECK(lines.size() == 20 && lines.front().first == "Skill" && lines.front().second == "Learning");
+    CHECK(lines.size() == 30 && lines.front().first == "Skill" && lines.front().second == "Learning");
     bool spent = false, photos = false;
     for (const auto& [k, v] : lines) {
         if (k == "Money Spent") spent = v == "$1,234,567";
@@ -81,7 +81,7 @@ TEST(records_page_in_esc_menu) {
     for (int i = 0; i < 8; ++i) r.photos.push_back("/nowhere/" + std::to_string(i) + ".png");
     m.set_records(r, true);
     m.open_menu(gh::GameMenu::Look::game);
-    CHECK(has("records") && m.spots().size() == 4);
+    CHECK(has("records") && m.spots().size() == 5);
     const SDL_FRect f = m.frame();
     for (const auto& sp : m.spots())  // the menu grew to fit the extra button
         CHECK(sp.rect.y + sp.rect.h <= f.y + f.h);

@@ -69,7 +69,7 @@ TEST(stance_auto_parts_on_kit_cars) {
     const gh::PartDef* rake = m.part(gh::kStanceKitId0 + 2);
     CHECK(rake && rake->name == "Muscle Car Rake Kit" && rake->custom && rake->stance_step == "rake");
     CHECK(!m.part(gh::kStanceKitId0 + 4));  // no Big Lift on a muscle car
-    uint32_t others = 0, bit = 0;
+    uint64_t others = 0, bit = 0;
     for (const auto& p : m.parts) {
         if (!p.stance_step.empty()) { CHECK(bit == 0 || p.mutex == bit); bit = p.mutex; }
         else others |= p.mutex;

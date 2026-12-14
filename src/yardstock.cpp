@@ -1,10 +1,54 @@
 #include "yardstock.h"
 
+#include <cmath>
+
 #include <algorithm>
 
 namespace gh::yardstock {
 
-YardWreck make_wreck(const CarDef& def, const Rnd& rnd) {
+YardDay roll_day(float roll, float theme) {
+    if (roll >= kDayOdds) return YardDay::none;
+    return YardDay(1 + std::clamp(int(theme * 4.0f), 0, 3));
+}
+
+const char* day_name(YardDay d) {
+    switch (d) {
+        case YardDay::half_price: return "Half-Price Day";
+        case YardDay::body: return "Body Parts Day";
+        case YardDay::engine: return "Engine Day";
+        case YardDay::barn: return "Barn Find Day";
+        default: return "";
+    }
+}
+
+float day_rate(YardDay d, int region) {
+    switch (d) {
+        case YardDay::half_price: return 0.5f;
+        case YardDay::body: return region == 2 ? 0.7f : 1.0f;
+        case YardDay::engine: return region == 1 ? 0.7f : 1.0f;
+        default: return 1.0f;
+    }
+}
+
+bool add_rare_part(YardWreck& w, const CarDef& def, const Rnd& rnd) {
+    std::vector<const PartDef*> pricey;
+    for (const auto& p : def.parts)
+        if (p.custom && p.cost_max >= kRareMinCost &&
+            std::none_of(w.parts.begin(), w.parts.end(), [&](const OwnedPart& o) { return o.id == p.id; }))
+            pricey.push_back(&p);
+    if (pricey.empty()) return false;
+    const PartDef* p = pricey[std::min(pricey.size() - 1, size_t(rnd() * float(pricey.size())))];
+    OwnedPart o;
+    o.id = p->id;
+    o.car_id = def.id;
+    o.condition = 1 + std::clamp(int(rnd() * 2.0f), 0, 1);
+    o.wiggle = rnd() * 0.2f - 0.1f;
+    w.parts.push_back(o);
+    w.rare = true;
+    return true;
+}
+
+YardWreck make_wreck(const CarDef& def, const Rnd& rnd, bool barn) {
     YardWreck w;
     w.car_id = def.id;
     for (const auto& p : def.parts) {
@@ -12,7 +56,7 @@ YardWreck make_wreck(const CarDef& def, const Rnd& rnd) {
         OwnedPart o;
         o.id = p.id;
         o.car_id = def.id;
-        o.condition = std::clamp(int(rnd() * 3.0f), 0, 2);
+        o.condition = std::clamp(int(rnd() * (barn ? 2.0f : 3.0f)), 0, 2);
         o.wiggle = rnd() * 0.2f - 0.1f;
         w.parts.push_back(o);
     }
@@ -39,7 +83,9 @@ int bring_in(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor&
             d = c ? def(c->id) : nullptr;
         }
         if (!d) continue;
-        YardWreck w = make_wreck(*d, rnd);
+        const bool barn = YardDay(m.yard_day) == YardDay::barn;
+        YardWreck w = make_wreck(*d, rnd, barn);
+        if (rnd() < (barn ? kBarnRareOdds : kRareOdds)) add_rare_part(w, *d, rnd);
         w.slot = slot;
         w.arrived = m.yard_stamp;
         m.wrecks.push_back(std::move(w));
@@ -57,6 +103,7 @@ int restock(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& 
     if (m.yard_jobs < kRestockJobs) return 0;
     m.yard_jobs = 0;
     ++m.yard_stamp;
+    { const float a = rnd(), b = rnd(); m.yard_day = int(roll_day(a, b)); }
     // The most picked-over go first (fewest parts left; older first on a tie).
     const int out = 2 + int(rnd() * 2.0f);
     for (int i = 0; i < out && !m.wrecks.empty(); ++i) {
@@ -66,6 +113,43 @@ int restock(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& 
         m.wrecks.erase(it);
     }
     return bring_in(m, pool, def, 2 + int(rnd() * 3.0f), rnd, wanted);
+}
+
+bool restock_day(int day) {
+    const int wd = (day - 1) % 7 + 1;  // as cal::weekday
+    return day > 1 && (wd == 1 || wd == 4);
+}
+
+float pull_price(float yard_price) { return std::max(1.0f, std::round(yard_price * kPullRate)); }
+
+Pull start_pull(const YardWreck& w, size_t part, int bolts, float price, const Rnd& rnd) {
+    Pull p;
+    if (part >= w.parts.size() || bolts <= 0) return p;
+    p.wreck = 0;
+    p.part = part;
+    p.id = w.parts[part].id;
+    p.bolts = std::min(bolts, 32);
+    p.price = price;
+    const float odds = w.rare ? kSeizeRustyOdds : kSeizeOdds;
+    for (int b = 0; b < p.bolts; ++b)
+        if (rnd() < odds) p.seized |= 1u << b;
+    return p;
+}
+
+Turn turn_bolt(Pull& p, int b, const Rnd& rnd) {
+    if (!p.on() || b < 0 || b >= p.bolts || ((p.out >> b) & 1u)) return Turn::none;
+    const uint32_t bit = 1u << b;
+    if (p.seized & bit) {
+        p.tried |= bit;
+        if (!p.snapped && rnd() < kSnapOdds) {
+            p.snapped = true;
+            p.out |= bit;
+            return Turn::snapped;
+        }
+        if (++p.turns[b] < kSeizedTurns) return Turn::stuck;
+    }
+    p.out |= bit;
+    return Turn::out;
 }
 
 bool is_new(const Mechanic& m, const YardWreck& w) { return m.yard_stamp > 0 && w.arrived == m.yard_stamp && m.yard_seen < m.yard_stamp; }

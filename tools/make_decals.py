@@ -1613,6 +1613,75 @@ def _(p):  # a necktie under #1 DAD
 
 
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
+# ---- Semi trailer decals (rigs, H2 trailers): placards, banners, safety tape and hauler badges. All made up: no real
+# carrier names. They fit every vehicle type ("Rigs" bookmark); this list goes after every other one (ids = place).
+TRAILER = []
+def trx(name, title, w=96, h=96, price=10, copies=5, unlock=''):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); TRAILER.append((name, title, price, copies, unlock)); return fn
+    return wrap
+@trx('trl_flammable', 'Flammable Placard', 96, 96, 10, 5)
+def _(p, W):
+    p.poly([(50, 2), (98, 50), (50, 98), (2, 50)]); p.poly([(50, 9), (91, 50), (50, 91), (9, 50)], fill=0)
+    p.blob([(50, 18), (60, 30), (66, 40), (62, 52), (58, 46), (56, 44), (54, 50), (50, 58), (42, 54), (40, 46),
+            (42, 40), (40, 44), (36, 48), (36, 40), (42, 28), (50, 18)])
+    fit_at(p, 50, 66, 'FLAMMABLE', DJ, 10, 54); fit_at(p, 50, 80, '3', DJ, 12)
+@trx('trl_oversize_load', 'Oversize Load', 192, 48, 10, 5)
+def _(p, W):
+    p.rect(2, 4, W - 2, 96, r=6); p.rect(8, 12, W - 8, 88, fill=0, r=4); fit_at(p, W / 2, 50, 'OVERSIZE LOAD', DJ, 54, W - 30)
+@trx('trl_wide_load', 'Wide Load', 192, 48, 10, 5)
+def _(p, W):
+    p.rect(2, 4, W - 2, 96); fit_at(p, W / 2, 50, 'WIDE LOAD', DJ, 62, W - 30, fill=0)
+@trx('trl_stay_back', 'Stay Back', 192, 64, 10, 5)
+def _(p, W):
+    fit_at(p, W / 2, 32, 'STAY BACK', DJ, 40, W - 20); fit_at(p, W / 2, 74, '300 FEET', DJ, 30, W - 60)
+@trx('trl_reefer', 'Reefer Unit', 96, 96, 10, 5)
+def _(p, W):
+    for a in range(6):
+        import math
+        t = math.pi * a / 3; dx, dy = math.cos(t), math.sin(t)
+        p.line([(50 - 30 * dx, 40 - 30 * dy), (50 + 30 * dx, 40 + 30 * dy)], 5)
+        for sg in (-1, 1):
+            q = (50 + 20 * dx, 40 + 20 * dy); r = (q[0] + 9 * math.cos(t + sg * 0.8), q[1] + 9 * math.sin(t + sg * 0.8))
+            p.line([q, r], 4); q2 = (50 - 20 * dx, 40 - 20 * dy)
+            p.line([q2, (q2[0] - 9 * math.cos(t - sg * 0.8), q2[1] - 9 * math.sin(t - sg * 0.8))], 4)
+    fit_at(p, 50, 86, 'REEFER', DJ, 20, 90)
+@trx('trl_grain', 'Grain Hauler', 96, 96, 10, 5)
+def _(p, W):
+    p.line([(50, 70), (50, 8)], 4)
+    for k in range(5):
+        y = 14 + k * 10
+        for sg in (-1, 1): p.blob([(50, y + 8), (50 + sg * 4, y), (50 + sg * 12, y - 4), (50 + sg * 12, y + 2),
+                                   (50 + sg * 12, y + 8), (50 + sg * 6, y + 10), (50, y + 8)])
+    fit_at(p, 50, 86, 'GRAIN', DJ, 22, 90)
+@trx('trl_livestock', 'Livestock', 96, 96, 10, 5)
+def _(p, W):
+    p.ell(50, 42, 18, 22)
+    for sg in (-1, 1):
+        p.curve((50 + sg * 14, 26), (50 + sg * 30, 26), (50 + sg * 40, 18), (50 + sg * 42, 6), 5)
+        p.ell(50 + sg * 21, 34, 7, 4)
+    p.ell(43, 52, 3, fill=0); p.ell(57, 52, 3, fill=0)
+    fit_at(p, 50, 84, 'LIVESTOCK', DJ, 16, 92)
+@trx('trl_conspicuity', 'Safety Tape', 192, 32, 5, 10)
+def _(p, W):
+    n = 8
+    for k in range(n):
+        x0 = 2 + k * (W - 4) / n
+        p.rect(x0, 10, x0 + (W - 4) / n - 2, 90, fill=255 if k % 2 == 0 else 0)
+        if k % 2: p.rect(x0, 10, x0 + (W - 4) / n - 2, 90, fill=110)
+@trx('trl_53_foot', '53 Foot', 96, 64, 10, 5)
+def _(p, W):
+    fit_at(p, W / 2, 42, "53'", DJ, 70, W - 10); p.rect(10, 86, W - 10, 92)
+@trx('trl_max_gross', 'Max Gross', 192, 48, 10, 5)
+def _(p, W):
+    fit_at(p, W / 2, 30, 'MAX GROSS', DJ, 34, W - 20); fit_at(p, W / 2, 74, '80,000 LBS', DJ, 34, W - 20)
+@trx('trl_hows_my_driving', 'How Is My Driving', 192, 64, 10, 5)
+def _(p, W):
+    fit_at(p, W / 2, 28, "HOW'S MY DRIVING?", DJ, 26, W - 16); fit_at(p, W / 2, 70, 'CALL 1-800-555-0199', DJ, 22, W - 16)
+
 # Farm decals (tractor thread, Dec 14 2026, pick P1): barn, rooster, wheat, corn, horseshoe, sunflower, a tractor
 # silhouette, fair ribbon, made-up makes' and seed companies' logos, pulling sponsors. Shared with every vehicle type.
 FARM = []  # (image, name, price, copies, unlock)
@@ -1709,7 +1778,7 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD + FARM  # new lists go last: ids are 6000 + place
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD + TRAILER + FARM  # new lists go last: ids are 6000 + place
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
@@ -1717,6 +1786,7 @@ SECTION.update({img: 'bikes' for img, *_ in BIKE})
 SECTION.update({img: 'offroad' for img, *_ in OFFROAD})
 SECTION.update({img: 'farm' for img, *_ in FARM})
 SECTION.update({img: 'rigs' for img, *_ in RIG})
+SECTION.update({img: 'rigs' for img, *_ in TRAILER})
 SECTION.update({img: 'holiday' for img, *_ in HOLIDAY2})
 def section_of(img, unlock):
     if unlock: return 'unlocked'
