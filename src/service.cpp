@@ -1,5 +1,7 @@
 #include "service.h"
 
+#include "economy.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -108,21 +110,20 @@ std::optional<Job> make(const CommentBook& book, const CarDef& def, const JobRan
     job.id = kRandomJobId;
     job.car_id = def.id;
     float cost = 0;
+    int bolts = 0;
     std::vector<std::string> names;
     for (const auto& k : chosen)
         for (int id : parts[k]) {
             const PartDef* d = def.part(id);
             job.start.push_back({0, id, 0});  // worn out: it all comes off and new goes on
             cost += d->cost_max;
+            bolts += int(d->bolts.size());
             names.push_back(d->name);
         }
     // the parts plus a little labor; it never pays like a repair job
     float fee = cost * 1.25f + 15.0f + 5.0f * float(names.size());
-    if (t.pay) fee *= pay_factor(t.skill);
-    if (t.pay) {
-        const float labor = kind_profile(def).labor[size_t(std::clamp(t.skill, 0, 4))];
-        if (labor > 1.0f) fee *= std::sqrt(labor);  // a few bolts more on a bike or a rig, not a whole job's worth
-    }
+    // Enhanced pay (economy I2): the parts plus the labor for their bolts at your rank's rate; Owner mode pays less.
+    if (t.pay) fee = econ::owner_pay(t.owner, cost + econ::labor(int(job.start.size()), bolts, t.skill) * kind_profile(def).labor[size_t(std::clamp(t.skill, 0, 4))]);
     job.fee = std::max(kMinFee, std::round(fee / 5.0f) * 5.0f);
     job.complete.push_back({1, 0, 3});
     job.anxiety = 0;

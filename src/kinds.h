@@ -46,7 +46,7 @@ struct KindProfile {
     std::string noun = "car";      // customer text: "the whole car"
     VehicleKind base = VehicleKind::car;  // the built-in behavior it borrows (bike: stand, frame tints, badges)
     float lean = 0;                // radians a parked one leans (bikes on the kickstand); 0 = stands level
-    std::array<float, 5> labor{1, 1, 1, 1, 1};  // job fee times this, by skill level
+    std::array<float, 5> labor{1, 1, 1, 1, 1};  // the labor part of a job's fee times this, by skill level (economy I2)
     float share = 0;               // part of random jobs and auctions when installed (cars: what is left)
     // Seasons (tractors: busy at planting and harvest, quiet in winter): the share for each month 1-12 by the PC's
     // clock, in place of share (empty: share all year). json "share_by_month": [12 numbers].

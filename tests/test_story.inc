@@ -108,7 +108,7 @@ TEST(story_jobs_can_be_finished) {
         if (!s.ok) std::printf("  job %d: %s\n", j.id, s.why.c_str());
         CHECK(s.ok);
         CHECK(j.budget <= 0 || s.cost <= j.budget);       // budget jobs can be done for the money
-        CHECK(ratio >= 1.4f);                              // and every job pays well over the parts
+        CHECK(ratio >= 1.15f);                             // and every job pays over the parts (economy I3: about a third less than before)
         CHECK(!j.request().empty() && j.thanks() && !j.hints().empty());
         for (const auto& p : j.phases) CHECK(p.text.find("  ") == std::string::npos);
         if (gh::is_december_job(j.id)) CHECK(j.car_id == gh::kSantaCarId);
