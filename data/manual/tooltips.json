@@ -20,6 +20,10 @@
   "car_editor": {
    "name": "Editors",
    "line": "Open, change and make vehicles and parts."
+  },
+  "continue": {
+   "name": "Continue",
+   "line": "Sign in the mechanic who played last."
   }
  },
  "credits": {

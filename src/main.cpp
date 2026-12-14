@@ -1221,6 +1221,7 @@ int main(int argc, char** argv) {
                  m->name + "'s shop went under in Owner mode. The doors are shut for good."));
             return;
         }
+        if (!m->sandbox && settings.updated() && settings.last_mechanic != slot) { settings.last_mechanic = slot; save_settings(); }
         gh::first_date(*m, "since", gh::date_today());  // Garage Records start counting today
         if (m->sandbox) {  // every car, color, finish and sticker; a million dollars that tops itself up
             m->skill = 4;
@@ -1516,6 +1517,11 @@ int main(int argc, char** argv) {
             ui.add_button("signin", text_button("car_editor", "EDITORS", "goto:editor", {296, 428, 140, 26}));
         if (std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
             ui.add_button("signin", text_button("manual", "MANUAL", "manual", {176, 428, 110, 26}));  // the Shop Manual (Enhanced)
+        if (std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end()) {
+            gh::Button cb = text_button("continue", "CONTINUE", "continue", {18, 428, 140, 26});  // the last mechanic (Enhanced)
+            cb.hidden = true;
+            ui.add_button("signin", cb);
+        }
         for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {  // Sandbox, on the rows of mechanics with the Legend badge
             const std::string id = "sandbox_" + std::to_string(r), action = "sandbox:" + std::to_string(r);
             gh::Button b = text_button("", "SANDBOX", "", {226, int(gh::SignIn::kRowY0) + 24 * r, 74, 19});
@@ -5055,6 +5061,7 @@ int main(int argc, char** argv) {
     };
     const SDL_FRect job_tab{522, 147, 118, 118};  // Job Help (0x44eccf): over Put Car In Lot / Get A Job / Auction Car, grayed in a job
     int drag_row = -1;  // bin row being dragged
+    bool drag_held = false, drag_drop = false;  // Drag Lock: a part picked up by a click; the next click drops it
     SDL_FPoint drag_from{};
     // A bin part going on the car (0x41fc1f): button2, then the Air Ratchet puts its bolts in.
     auto put_on = [&](int row) {
@@ -5640,6 +5647,15 @@ int main(int argc, char** argv) {
             }
             sounds.play(ui.click_sound());
             in_sandbox = true;
+            pending_signin = r;
+            return;
+        }
+        if (action == "continue") {  // CONTINUE: signs in the mechanic who played last
+            const int r = settings.last_mechanic;
+            if (!settings.updated() || r < 0 || r >= gh::Mechanic::kMaxSlots || !roster.at(r)) return;
+            sounds.play(ui.click_sound());
+            in_sandbox = false;
+            in_practice = false;
             pending_signin = r;
             return;
         }
@@ -7380,6 +7396,12 @@ int main(int argc, char** argv) {
         } else if (r == "art" || r == "game") {
             apply_art();
             sounds.set_improved(settings.updated());
+        } else if (r == "reset") {  // a settings tab back to its defaults: put every one of them into effect
+            gh::parse_scale_mode(settings.scale, mode);
+            draw.set_scale_mode(mode);
+            SDL_SetRenderVSync(ren, settings.vsync ? 1 : 0);
+            sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
+            apply_art();
         }
         sounds.play(ui.click_sound());  // after a volume change, at the new volume
         save_settings();
@@ -7391,6 +7413,7 @@ int main(int argc, char** argv) {
         if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
+        if (drag_held && drag_row >= 0) { drag_drop = true; return; }  // Drag Lock: this click puts the part down
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
         if (modeler.picker_open && ui.current_name() == "modeler") return;
         if (lot_list_open && ui.current_name() == "carlot") return;  // the Lot List takes the click on release
@@ -7816,7 +7839,16 @@ int main(int argc, char** argv) {
         std::string a = ui.mouse_up(p.x, p.y);
         int dragged = drag_row;
         drag_row = -1;
-        if (a.empty() && dragged >= 0 && (std::fabs(p.x - drag_from.x) > 4 || std::fabs(p.y - drag_from.y) > 4)) {
+        const bool moved = std::fabs(p.x - drag_from.x) > 4 || std::fabs(p.y - drag_from.y) > 4;
+        const bool lock_drop = drag_drop;
+        drag_drop = drag_held = false;
+        if (a.empty() && dragged >= 0 && !moved && !lock_drop && settings.drag_lock && settings.updated() &&
+            ui.current_name() == "workshop") {  // Drag Lock: the part stays on the pointer until the next click
+            drag_row = dragged;
+            drag_held = true;
+            return;
+        }
+        if (a.empty() && dragged >= 0 && (moved || lock_drop)) {
             const bool many = bin_sel.size() > 1 && shop.bin.size() == bin_sel_size &&
                               std::find(bin_sel.begin(), bin_sel.end(), shop.bin_scroll + dragged) != bin_sel.end();
             if (ui.current_name() == "workshop" && store_shown() && in_rect(store_rect, p)) {  // StoreRoom (B1b)
@@ -8165,6 +8197,7 @@ int main(int argc, char** argv) {
         }
         act(a);
     };
+    bool keys_sheet_on = false;  // the keys sheet shows while its key is held (Enhanced)
     bool text_on = false;
     std::string scripted_text = opt.type;
     std::string ambient_screen;
@@ -8916,6 +8949,11 @@ int main(int argc, char** argv) {
                          manual.typing();
         menu.set_manual(manual_on());  // the Esc menu's Manual button and the sign-in MANUAL plate: Enhanced only
         if (gh::Button* mb = ui.find_in("signin", "manual")) mb->hidden = !manual_on();
+        if (drag_held && (ui.current_name() != "workshop" || !car_state)) { drag_row = -1; drag_held = false; }
+        if (gh::Button* cb = ui.find_in("signin", "continue")) {
+            const int r = settings.last_mechanic;
+            cb->hidden = !settings.updated() || r < 0 || r >= gh::Mechanic::kMaxSlots || !roster.at(r);
+        }
         if (manual.is_open() && !manual_on()) manual.close();
         if (ui.current_name() != "catalog" && (find_typing || !catalog.find.empty())) { find_typing = false; catalog.find.clear(); }
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
@@ -9191,6 +9229,9 @@ int main(int argc, char** argv) {
                         else if (ev.button.button == SDL_BUTTON_RIGHT) turning = true;
                     } else if (ev.button.button == SDL_BUTTON_LEFT) {
                         press(to_view(ev.button.x, ev.button.y));
+                    } else if (ev.button.button == SDL_BUTTON_RIGHT && drag_held) {  // Drag Lock: right-click lets go
+                        drag_row = -1;
+                        drag_held = false;
                     } else if (ev.button.button == SDL_BUTTON_RIGHT && !dlg.open() && !menu.open() && bay_plate_right(to_view(ev.button.x, ev.button.y))) {
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = !menu.open() && !manual.is_open() && mouse_camera() && in_view3d(to_view(ev.button.x, ev.button.y));
@@ -9231,6 +9272,9 @@ int main(int argc, char** argv) {
                     else if (ui.current_name() == "modeler" && modeler.picker_open) modeler.find_type(ev.text.text);
                     else if (ui.current_name() == "editor") editor.type(ev.text.text);
                     else if (ui.current_name() == "modeler") modeler.type(ev.text.text);
+                    break;
+                case SDL_EVENT_KEY_UP:
+                    if (keys_sheet_on && gh::key_action(settings, ev.key.key) == "keysheet") keys_sheet_on = false;
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
@@ -9341,6 +9385,10 @@ int main(int argc, char** argv) {
                         if (k == SDLK_RETURN || k == SDLK_KP_ENTER) { stock_button(gh::StockBtn::take); break; }
                         if (k != SDLK_F11 && k != SDLK_F1 && k != SDLK_F2 && k != SDLK_F3 && k != SDLK_F4) break;
                     }
+                    if (settings.updated() && !(ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) && !dlg.open() &&
+                        !find_typing && !(ui.current_name() == "editor" && (editor.picker_open || editor.typing())) &&
+                        !(ui.current_name() == "modeler" && (modeler.picker_open || modeler.typing())) &&
+                        gh::key_action(settings, ev.key.key) == "keysheet") { keys_sheet_on = true; break; }
                     if (!ev.key.repeat && !(ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) &&
                         ui.current_name() != "editor" && ui.current_name() != "modeler" && ui.current_name() != "signin")
                         if (const std::string ka = gh::key_action(settings, ev.key.key); !ka.empty() && run_shortcut(ka)) break;
@@ -9352,7 +9400,8 @@ int main(int argc, char** argv) {
                     const char* scale = nullptr;
                     switch (ev.key.key) {
                         case SDLK_ESCAPE:  // first leaves photo mode or puts down an Air Ratchet job, else quits
-                            if (photo_mode) photo_mode = false;
+                            if (drag_held) { drag_row = -1; drag_held = false; }  // Drag Lock: lets go of the part
+                            else if (photo_mode) photo_mode = false;
                             else if (lot_list_open && ui.current_name() == "carlot") lot_list_open = false;
                             else if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
                             else if (!settings.updated()) running = false;  // the original: Esc quits
@@ -11731,6 +11780,37 @@ int main(int argc, char** argv) {
                     sf.draw(draw, key, cap.x + 4, cap.y);
                 }
                 if (!tip->line.empty()) sf.draw(draw, tip->line, x + 5, y + 4 + float(sf.height()));
+            }
+        }
+        if (keys_sheet_on && (dlg.open() || menu.open() || manual.is_open() || !settings.updated())) keys_sheet_on = false;
+        if (keys_sheet_on) {  // the keys sheet: every key for this screen, in two columns, while its key is held
+            const gh::BitmapFont& sf = small_font();
+            const auto lines = gh::keys_sheet(settings, ui.current_name());
+            const float lh = float(sf.height()) + 2;
+            const int per = int((lines.size() + 1) / 2);
+            float capw[2] = {0, 0}, colw[2] = {0, 0};  // each column's widest key cap and widest line
+            for (size_t i = 0; i < lines.size(); ++i) {
+                const int c = int(i) >= per;
+                capw[c] = std::max(capw[c], float(sf.width(lines[i].second)) + 8);
+            }
+            for (size_t i = 0; i < lines.size(); ++i) {
+                const int c = int(i) >= per;
+                colw[c] = std::max(colw[c], capw[c] + 6 + float(sf.width(lines[i].first)));
+            }
+            const float gap = 18, w = colw[0] + colw[1] + gap + 20, h = lh * float(per) + 40;
+            const float x0 = std::max(2.0f, (float(draw.layout.width()) - w) / 2), y0 = std::max(4.0f, (480 - h) / 2);
+            draw.fill_rect({x0, y0, w, h}, card_edge);
+            draw.fill_rect({x0 + 2, y0 + 2, w - 4, h - 4}, {0, 0, 0, 235});
+            font_std.draw(draw, "Keys", x0 + 10, y0 + 6);
+            for (size_t i = 0; i < lines.size(); ++i) {
+                const int c = int(i) >= per;
+                const float x = x0 + 10 + (c ? colw[0] + gap : 0), y = y0 + 30 + lh * float(int(i) % per);
+                const std::string& key = lines[i].second;
+                const float kw = float(sf.width(key)) + 8;
+                draw.fill_rect({x, y, kw, float(sf.height())}, {150, 150, 150, 255});
+                draw.fill_rect({x + 1, y + 1, kw - 2, float(sf.height()) - 2}, {60, 60, 60, 255});
+                sf.draw(draw, key, x + 4, y);
+                sf.draw(draw, lines[i].first, x + capw[c] + 6, y);
             }
         }
         if (drag_row >= 0 && car_state) {  // the part being dragged follows the pointer
