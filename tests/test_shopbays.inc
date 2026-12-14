@@ -247,3 +247,126 @@ TEST(staff_saves_hints_loyalty_and_decisions) {
     CHECK(gh::staff::answer(b, "lift", 0).value("cash", 0) == -400);
     CHECK(b.waiting.empty());
 }
+
+#include <memory>
+#include <set>
+
+#include "crew.h"
+
+namespace {
+// A fixed sequence of "random" numbers for the crew tests.
+gh::crew::Rng seq(std::vector<float> v) {
+    auto i = std::make_shared<size_t>(0);
+    return [v, i] { return v[(*i)++ % v.size()]; };
+}
+}  // namespace
+
+TEST(crew_ads_come_weekly_and_go_stale) {
+    gh::Mechanic m;
+    m.bays = 2;
+    // 0.9 -> three replies; the rest of the numbers make people.
+    gh::crew::weekly_ads(m, 8, false, 0, false, seq({0.9f, 0.3f, 0.5f, 0.1f, 0.7f, 0.2f, 0.4f, 0.6f, 0.8f}));
+    auto ads = gh::crew::ads(m);
+    CHECK(ads.size() == 3);
+    std::set<std::string> ids;
+    for (const auto& a : ads) {
+        ids.insert(a.who.id);
+        CHECK(!a.who.name.empty());
+        CHECK(a.who.rank >= 0 && a.who.rank <= 4);
+        CHECK(a.ask > 0.1f && a.ask <= 0.85f);
+        CHECK(a.until == 18);
+    }
+    CHECK(ids.size() == 3);  // every reply its own id
+    // 0.1 -> nobody this week (P1); last week's replies are still there until day 18.
+    gh::crew::weekly_ads(m, 15, false, 0, false, seq({0.1f}));
+    CHECK(gh::crew::ads(m).size() == 3);
+    gh::crew::weekly_ads(m, 22, false, 0, false, seq({0.1f}));
+    CHECK(gh::crew::ads(m).empty());
+    // The player's own made person marked for crew ads turns up under their own name.
+    gh::crew::weekly_ads(m, 29, false, 0, false, seq({0.1f, 0.1f, 0.0f, 0.5f}), {{"bob", "Bob Jones"}});
+    bool own = false;
+    for (const auto& a : gh::crew::ads(m)) own |= a.who.person == "own:bob" && a.who.name == "Bob Jones";
+    CHECK(own);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && gh::crew::ads(*back).size() == gh::crew::ads(m).size());
+}
+
+TEST(crew_hire_needs_a_spare_bay_and_works_while_you_are_away) {
+    gh::Mechanic m;
+    gh::crew::weekly_ads(m, 8, false, 0, false, seq({0.9f, 0.3f, 0.5f, 0.1f, 0.7f, 0.2f, 0.4f, 0.6f, 0.8f}));
+    CHECK(gh::crew::max_crew(m) == 0);
+    CHECK(!gh::crew::hire(m, 0, 8));  // a one-bay shop is just you
+    m.bays = 2;
+    m.bay_jobs.resize(2);
+    CHECK(gh::crew::hire(m, 0, 8));
+    CHECK(!gh::crew::hire(m, 0, 8));  // every spare bay has someone
+    CHECK(gh::crew::ads(m).size() == 2);
+    gh::Staff* s = gh::crew::in_bay(m, 1);
+    CHECK(s != nullptr);
+    if (!s) return;
+    s->skill = 0.9f;
+    s->rank = 3;
+    s->traits = {"careful"};
+    gh::crew::start_work(m, 1, 1000);
+    const float need = gh::crew::work(m, 1).need;
+    CHECK(need >= 300 && need <= 2400 * 1.6f);
+    // You standing in their bay: they wait.
+    CHECK(gh::crew::tick(m, 1, seq({0.99f})).empty() && gh::crew::work(m, 1).done == 0);
+    std::vector<gh::crew::Step> steps;
+    for (int t = 0; t < 5000 && steps.empty(); ++t) steps = gh::crew::tick(m, 0, seq({0.99f}));
+    CHECK(steps.size() == 1 && steps[0].bay == 1 && !steps[0].botched);
+    const float share = s->share;
+    const auto p = gh::crew::job_paid(m, 1, 1000);
+    CHECK(int(p.theirs) == int(std::round(1000 * share)) && int(p.yours + p.theirs) == 1000);
+    CHECK(gh::crew::work(m, 1).bay < 0);  // done: the bay is free for the next job
+    CHECK(s->jobs == 1);
+}
+
+TEST(crew_slip_ups_ranks_raises_and_leaving) {
+    gh::Mechanic m;
+    m.bays = 2;
+    m.bay_jobs.resize(2);
+    gh::Staff s;
+    s.id = "crew_1";
+    s.name = "Kim";
+    s.bay = 1;
+    s.skill = 0.1f;
+    s.share = 0.2f;  // under the market
+    m.staff.push_back(s);
+    CHECK(gh::crew::botch_chance(s) > gh::crew::botch_chance([] { gh::Staff c; c.skill = 0.9f; c.rank = 3; return c; }()));
+    gh::Staff careful = s;
+    careful.traits = {"careful"};
+    CHECK(gh::crew::botch_chance(careful) < gh::crew::botch_chance(s));
+    gh::crew::start_work(m, 1, 600);
+    std::vector<gh::crew::Step> steps;
+    for (int t = 0; t < 5000 && steps.empty(); ++t) steps = gh::crew::tick(m, -1, seq({0.0f}));
+    CHECK(steps.size() == 1 && steps[0].botched && steps[0].botch_cost == 60);  // N7: back to 40%, a part costs 10%
+    CHECK(gh::crew::work(m, 1).redo == 1);
+    // Rank steps: two jobs a step at Learning, three steps a rank.
+    bool ranked = false, asked = false;
+    for (int k = 0; k < 6; ++k) {
+        gh::crew::start_work(m, 1, 500);
+        const auto p = gh::crew::job_paid(m, 1, 500);
+        ranked |= p.ranked_up;
+        asked |= p.asks_raise;
+    }
+    CHECK(ranked && m.staff[0].rank == 1);
+    CHECK(asked && m.staff[0].raise_asked);  // C10: once per rank, only when underpaid
+    // A lifer at the top retires after long service; an ambitious one may move on.
+    m.staff[0].nature = gh::StaffNature::lifer;
+    m.staff[0].rank = 4;
+    CHECK(gh::crew::retiring(m, 100).empty());
+    CHECK(gh::crew::retiring(m, 400).size() == 1);
+    m.staff[0].nature = gh::StaffNature::ambitious;
+    m.staff[0].loyalty = 0;
+    CHECK(gh::crew::weekly(m, 400, seq({0.0f})).size() == 1);
+    gh::crew::leave(m, "crew_1", "moved on", 400);
+    CHECK(gh::crew::crew(m).empty());
+    const auto f = gh::crew::former(m);
+    CHECK(f.size() == 1 && f[0].name == "Kim" && f[0].why == "moved on");
+    // A shop that loses bays lets the hires in them go.
+    m.staff.push_back(s);
+    m.bays = 1;
+    gh::crew::fit_bays(m);
+    CHECK(gh::crew::crew(m).empty() && gh::crew::former(m).size() == 2);
+}

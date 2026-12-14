@@ -47,6 +47,8 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.text_audit)) break;
         } else if (a == "--screenshot") {
             if (!value(o.screenshot)) break;
+        } else if (a == "--part-sheets") {
+            if (!value(o.part_sheets)) break;
         } else if (a == "--record") {
             // tool helper for the Shop Manual clips: DIR:FROM_MS:EVERY_MS:COUNT (from FROM ms after start, a frame every EVERY ms)
             if (!value(v)) break;

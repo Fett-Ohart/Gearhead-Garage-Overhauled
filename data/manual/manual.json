@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "More Vehicles",
     "Parts Glossary"
    ]
   },
@@ -90,11 +89,13 @@
     170,
     200
    ],
-   "title": "Buying and Selling",
+   "title": "Lots, Rooms and Vehicles",
    "sections": [
     "Car Lot",
     "Auction",
-    "Junkyard"
+    "Junkyard",
+    "StoreRoom",
+    "More Vehicles"
    ]
   }
  ],
@@ -272,12 +273,12 @@
    "section": "Settings",
    "title": "Settings",
    "basics": [
-    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu. Its five tabs are Look, Sound, Game, Keys and Access."
+    "Settings sets the window, sound and how the game looks and plays, from the sign-in screen or the Esc menu. Five tabs: Look, Sound, Game, Keys and Access."
    ],
    "depth": [
-    "Look: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync, Frame Cap, Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Sound: Sound Effects and Music. Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and Holiday Events. Keys: the Keys page and Drag Lock. Access: Text Size, Condition Colors and Tooltips.",
-    "Reset puts the tab shown back to how it came; the window size and Enhanced or Original stay. Start typing to find a setting on any tab; Backspace or Esc clears it. Tab steps through the tabs."
+    "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -406,10 +407,9 @@
     "Pause When Away stops the clock and the auction while the game is in the background. Condition Colors has a color blind set."
    ],
    "depth": [
-    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
-    "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
-    "Drag Lock On (Keys tab): click a Parts Bin part to pick it up, then click where it goes. Right-click or Esc lets go."
+    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger.",
+    "Ask Again brings back boxes you checked Dont ask again on. Tooltips On names a button when the pointer rests on it.",
+    "Drag Lock (Keys tab): click a Parts Bin part to pick it up, then click where it goes."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
@@ -1388,9 +1388,9 @@
     "Some cars have more parts than they show: radiator, battery, pumps, brakes, lights, bumpers and seats. Upgrades swap with stock parts, like headers for the exhausts."
    ],
    "depth": [
-    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
+    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
+    "Newer cars have a transmission, oil pan, shocks and big brakes to work on. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1470,8 +1470,8 @@
   },
   {
    "id": "storeroom",
-   "tab": "work",
-   "section": "Parts and the Catalog",
+   "tab": "lot",
+   "section": "StoreRoom",
    "title": "The StoreRoom",
    "basics": [
     "Spare parts of any car wait here for later. Buy it for $400 after a few jobs.",
@@ -1671,7 +1671,7 @@
   },
   {
    "id": "new_cars",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
@@ -1692,7 +1692,7 @@
   },
   {
    "id": "bikes",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Motorcycles",
    "basics": [
@@ -1713,7 +1713,7 @@
   },
   {
    "id": "offroad",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Off-road Machines",
    "basics": [
@@ -1746,7 +1746,7 @@
   },
   {
    "id": "rigs",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Semis, Campers and RVs",
    "basics": [
@@ -1783,7 +1783,7 @@
    "section": "Parts Glossary",
    "title": "Parts Glossary",
    "basics": [
-    "Every part of the official vehicles, A to Z, with its tab, what it costs new and how many vehicles use it."
+    "Every part of the official vehicles, A to Z, turning in its picture, with its tab, what it costs new and how many vehicles use it."
    ],
    "depth": [
     "Rest the pointer on a part in the game for its description where it has one."
@@ -2174,6 +2174,30 @@
    }
   },
   {
+   "id": "crew",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Hired Crew",
+   "basics": [
+    "With two or more bays you can hire help: click CREW over the view."
+   ],
+   "depth": [
+    "Ad replies come weekly. Some weeks nobody answers; some ask far too much. A trade magazine ad finds better people.",
+    "A hire works their bay while you're elsewhere, on regular customers only, for a share of each fee.",
+    "Right-click a hire's bay plate to let them go."
+   ],
+   "see": [
+    "shop_bays",
+    "bills"
+   ],
+   "words": [
+    "crew",
+    "hire",
+    "help wanted",
+    "mechanic"
+   ]
+  },
+  {
    "id": "bills",
    "tab": "jobs",
    "section": "Jobs",
@@ -2307,6 +2331,8 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
+  "Hired crew": "crew",
+  "Trades": "trades",
   "Trades": "trades",
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
