@@ -977,6 +977,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     hood_clear(m)
     add_kit(m, g, d)
     under(m, g, d)  # 12.36: engine bay and running gear detail on the parts they belong to (under.py)
+    open_bay(m)
     modernize(m)
     crisp(m, g)
     add_rules(m, g)
@@ -986,6 +987,59 @@ def finish_car(m, g, d, shell=(), parts=None):
     swap_sides(m)
     scale_model(m, g.get("scale", OFFICIAL_SCALE))
     return m
+
+
+def open_bay(m):
+    """12.37: the body core (and a truck's Engine Bay box) ran solid up to the hood, so with the hood off the engine
+    sat under a painted lid. From the hood's back edge forward the body drops to a floor under the engine block;
+    the step at the hood's back edge is the firewall. A cab-over (no Hood part) keeps its engine under the cab."""
+    hood = [p for p in m.pieces if part_of(p) == "Hood"]
+    block = [p for p in m.pieces if p["name"] == "Engine Block"]
+    if not hood or not block:
+        return
+    hx0 = min(piece_box(p)[0][0] for p in hood)
+    blo = [piece_box(p) for p in block]
+    floor = min(lo[1] for lo, hi in blo) - 1.0
+    ex0, ex1 = min(lo[0] for lo, hi in blo), max(hi[0] for lo, hi in blo)
+    for p in m.pieces:
+        if not p.get("node", "").startswith("$0") or p["shape"] not in ("Shell", "Box") or any(p.get("rot") or [0]):
+            continue
+        lo, hi = piece_box(p)
+        if not (lo[0] < ex1 and hi[0] > ex0 and lo[2] < 0 < hi[2] and hi[1] > floor + 2):
+            continue
+        if hi[0] > hx0 + 30 and lo[0] < hx0 - 30 and p["shape"] == "Box":
+            continue  # a box running past the cowl both ways is not a bay
+        cx, cy = p["pos"][0], p["pos"][1]
+        fy = floor - cy
+        if p["shape"] == "Box":
+            if lo[0] < hx0 - 2:
+                continue
+            y0 = lo[1]
+            p["size"][1] = round(max(1.0, floor - y0), 3)
+            p["pos"][1] = round(y0 + p["size"][1] / 2, 3)
+            continue
+        secs = p["sections"]
+        xs = [s[0] + cx for s in secs]
+        if max(xs) <= hx0 + 1:
+            continue
+        cut = hx0 + 0.5 - cx
+        new = []
+        for i, s in enumerate(secs):
+            if s[0] >= cut:
+                if new and new[-1][0] < cut - 1.0 and new[-1][2] > fy:
+                    a = new[-1]
+                    t = (cut - 1.0 - a[0]) / max(1e-6, s[0] - a[0])
+                    mid = [round(a[k] + (s[k] - a[k]) * t, 3) for k in range(6)] + list(a[6:])
+                    mid[0] = round(cut - 1.0, 3)
+                    new.append(mid)
+                    low = list(mid)
+                    low[0] = round(cut, 3)
+                    low[2] = round(max(low[1] + 1.0, fy), 3)
+                    new.append(low)
+                s = list(s)
+                s[2] = round(max(s[1] + 1.0, min(s[2], fy)), 3)
+            new.append(list(s))
+        p["sections"] = new
 
 
 _SIDE = re.compile(r"\b(Left|Right)\b")
