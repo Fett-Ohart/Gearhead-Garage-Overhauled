@@ -5128,6 +5128,10 @@ int main(int argc, char** argv) {
             else std::snprintf(line, sizeof line, "%s, $%d to $%d, %d vehicle%s", t, lo, hi, s.vehicles, pl);
             gh::ManualEntry e{"", name, {line}};
             if (!s.about.empty()) e.lines.push_back(s.about);
+            if (const std::string pic = "manual/parts/" + gh::glossary_slug(name) + ".png"; pack.exists(pic)) {
+                e.face = pic;  // L2: the part turning (tools/manual_parts.py)
+                e.face_frames = gh::kGlossaryFrames;
+            }
             rows->push_back(std::move(e));
         }
         return *rows;
@@ -8398,6 +8402,93 @@ int main(int argc, char** argv) {
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
 
+    // Tool helper (tools/manual_parts.py, Shop Manual L2): a turning picture of every Parts Glossary part, each a strip
+    // of gh::kGlossaryFrames square frames on the Workshop grey, drawn from the first official vehicle
+    // that has the part (the glossary's own order), saved as <dir>/<slug>.png; then the game quits.
+    if (!opt.part_sheets.empty() && r3d.ok()) {
+        constexpr int S = 96, F = gh::kGlossaryFrames;
+        std::map<std::string, std::vector<gh::PartDef>> by_folder;
+        std::set<std::string> named;
+        for (const auto& folder : car_list) {
+            if (!pack.exists("cars/" + folder + "/" + folder + ".gltf")) continue;
+            gh::CarDef d;
+            std::string err;
+            if (!gh::load_cardef(pack, folder, d, err)) continue;
+            for (const auto& p : d.parts)
+                if (!p.name.empty() && named.insert(p.name).second) by_folder[folder].push_back(p);
+        }
+        std::error_code ec;
+        std::filesystem::create_directories(gh::u8path(opt.part_sheets), ec);
+        int made = 0, missed = 0;
+        for (const auto& [folder, parts] : by_folder) {
+            gh::Model m;
+            std::string err;
+            if (!gh::load_model(pack_for(folder), "cars/" + folder + "/" + folder + ".gltf", m, err, draw.upscaled())) { missed += int(parts.size()); continue; }
+            auto gpu = r3d.upload(m);
+            for (const auto& pd : parts) {
+                gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+                std::vector<std::string> hid;
+                for (const auto& dp : m.parts) {
+                    if (dp.node != pd.mesh) { hid.push_back(dp.node); continue; }
+                    for (uint32_t i = dp.first; i < dp.first + dp.count && i < m.vertices.size(); ++i) {
+                        const float* v = m.vertices[i].pos;
+                        lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+                        hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+                    }
+                }
+                if (lo.x > hi.x) { ++missed; continue; }
+                gh::Camera bc;
+                bc.target = {0, 0, 0};
+                bc.yaw = 0;
+                bc.pitch = 0;
+                bc.fov_y = 0.25f;
+                bc.distance = 3000;
+                const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / float(S);
+                const float radius = std::max(0.5f, gh::length(hi - lo) / 2);
+                gh::Mat4 sc;
+                sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = float(S) * 0.46f * units_per_px / radius;
+                float base_turn = 0.7f, tilt = -0.35f;
+                gh_bin_view(pd, lo, hi, base_turn, tilt);
+                SDL_Surface* strip = SDL_CreateSurface(S * F, S, SDL_PIXELFORMAT_RGBA32);
+                bool ok = strip != nullptr;
+                for (int f = 0; f < F && ok; ++f) {
+                    gh::Renderer3D::Item it;
+                    it.model = gpu;
+                    it.transform = gh::rotate({0, 1, 0}, base_turn + 6.2831853f * float(f) / float(F)) * gh::rotate({0, 0, 1}, tilt) * sc *
+                                   gh::translate((lo + hi) * -0.5f);
+                    const float red[4] = {0.62f, 0.09f, 0.07f, 1};
+                    std::copy(std::begin(red), std::end(red), std::begin(it.paint));
+                    it.show_open = true;
+                    it.hidden_nodes = &hid;
+                    const float grey[4] = {0.30f, 0.29f, 0.30f, 1};  // the Workshop's own grey: dark parts still show
+                    SDL_Texture* shot = r3d.draw(S, S, bc, {it}, grey, nullptr);
+                    SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, S, S) : nullptr;
+                    ok = false;
+                    if (frame) {
+                        SDL_Texture* before = SDL_GetRenderTarget(ren);
+                        SDL_SetRenderTarget(ren, frame);
+                        SDL_RenderTexture(ren, shot, nullptr, nullptr);
+                        if (SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr)) {
+                            if (SDL_Surface* rgba = SDL_ConvertSurface(pix, SDL_PIXELFORMAT_RGBA32)) {
+                                SDL_Rect at{f * S, 0, S, S};
+                                ok = rgba->w == S && rgba->h == S && SDL_BlitSurface(rgba, nullptr, strip, &at);
+                                SDL_DestroySurface(rgba);
+                            }
+                            SDL_DestroySurface(pix);
+                        }
+                        SDL_SetRenderTarget(ren, before);
+                        SDL_DestroyTexture(frame);
+                    }
+                }
+                const std::string file = gh::u8str(gh::u8path(opt.part_sheets) / gh::u8path(gh::glossary_slug(pd.name) + ".png"));
+                if (ok && SDL_SavePNG(strip, file.c_str())) ++made; else ++missed;
+                if (strip) SDL_DestroySurface(strip);
+            }
+        }
+        std::printf("part sheets: %d made, %d missed\n", made, missed);
+        draw.release();
+        return missed == 0 ? 0 : 1;
+    }
     Uint64 next_frame_ns = 0, loop_start_ns = SDL_GetTicksNS();  // frame cap timing
     int frames_drawn = 0;
     // Keyboard shortcuts (keys.h, changed on Settings > Keys): a shortcut for a button clicks that button, so it

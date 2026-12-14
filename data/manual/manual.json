@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "More Vehicles",
     "Parts Glossary"
    ]
   },
@@ -90,11 +89,13 @@
     170,
     200
    ],
-   "title": "Buying and Selling",
+   "title": "Lots, Rooms and Vehicles",
    "sections": [
     "Car Lot",
     "Auction",
-    "Junkyard"
+    "Junkyard",
+    "StoreRoom",
+    "More Vehicles"
    ]
   }
  ],
@@ -1388,9 +1389,9 @@
     "Some cars have more parts than they show: radiator, battery, pumps, brakes, lights, bumpers and seats. Upgrades swap with stock parts, like headers for the exhausts."
    ],
    "depth": [
-    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
+    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
+    "Newer cars have a transmission, oil pan, shocks and big brakes to work on. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1470,8 +1471,8 @@
   },
   {
    "id": "storeroom",
-   "tab": "work",
-   "section": "Parts and the Catalog",
+   "tab": "lot",
+   "section": "StoreRoom",
    "title": "The StoreRoom",
    "basics": [
     "Spare parts of any car wait here for later. Buy it for $400 after a few jobs.",
@@ -1647,7 +1648,7 @@
   },
   {
    "id": "new_cars",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
@@ -1668,7 +1669,7 @@
   },
   {
    "id": "bikes",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Motorcycles",
    "basics": [
@@ -1689,7 +1690,7 @@
   },
   {
    "id": "offroad",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Off-road Machines",
    "basics": [
@@ -1722,7 +1723,7 @@
   },
   {
    "id": "rigs",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Semis, Campers and RVs",
    "basics": [
@@ -1759,7 +1760,7 @@
    "section": "Parts Glossary",
    "title": "Parts Glossary",
    "basics": [
-    "Every part of the official vehicles, A to Z, with its tab, what it costs new and how many vehicles use it."
+    "Every part of the official vehicles, A to Z, turning in its picture, with its tab, what it costs new and how many vehicles use it."
    ],
    "depth": [
     "Rest the pointer on a part in the game for its description where it has one."
