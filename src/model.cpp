@@ -1,4 +1,5 @@
 #include "model.h"
+#include "material.h"
 
 #include "cardef.h"
 #include "autoparts.h"
@@ -230,6 +231,15 @@ bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Mod
                     }
                     part.paint = mat.value("name", "") == "MultiMatPaint";
                     part.rubber = mat.value("name", "") == "Rubber";  // parts kit: matte, no highlight
+                    part.material = mat.value("name", "");
+                    if (mat.contains("extras") && mat["extras"].is_object() && mat["extras"].contains("gh_material") &&
+                        mat["extras"]["gh_material"].is_string()) {  // look 3 material tag (Model Creator finish picker)
+                        Material t;
+                        if (material_from_name(mat["extras"]["gh_material"].get<std::string>(), t)) part.material_tag = int(t);
+                    }
+                    if (mat.contains("extras") && mat["extras"].is_object() && mat["extras"].contains("gh_lamp") &&
+                        mat["extras"]["gh_lamp"].is_string() && !mat["extras"]["gh_lamp"].get<std::string>().empty())
+                        part.glow = true;  // Model Creator lamp (head, tail, brake, marker, reverse): lit at night
                 }
                 for (size_t i = 0; i < n; ++i) {
                     Vec3 p = m.point({pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]});
