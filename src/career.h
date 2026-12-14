@@ -111,6 +111,7 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
 bool is_december_job(int id);
 // What a random customer says when an act's gate is closed ("Heard Old Hank is looking for a mechanic...").
 const char* gate_rumour(int act);
+inline constexpr int kHeavyBayGate = 10;  // gate_act when Chapter 5 waits for the shop's Heavy Bay (Shop Plans)
 // The note before the first Chapter 2 job.
 extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;

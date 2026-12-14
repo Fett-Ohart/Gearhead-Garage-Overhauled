@@ -12,6 +12,7 @@
 #include "economy.h"
 #include "mechanic.h"
 #include "shopbays.h"
+#include "shopplans.h"
 #include "upgrades.h"
 
 namespace gh::sim {
@@ -295,6 +296,14 @@ Career run(const World& w, const Options& o, unsigned seed) {
                 ++c.bays_built;
                 L.bays += price;
             }
+        }
+        // --- Shop Plans: the Heavy Bay (Chapter 5 and RVs wait for it) and Air Tools, when the cash is there
+        for (const char* id : {"heavy_bay", "air_tools"}) {
+            const auto all = plans::steps(m);
+            const plans::Step* st = plans::find(all, id);
+            if (st && m.chapter2_opened && m.cash >= (std::string(id) == "heavy_bay" ? 1.2f : who.build_at) * float(st->cost) && plans::can_buy(m, id) == plans::Can::yes &&
+                plans::buy(m, id))
+                L.bays += st->cost;
         }
         // --- a car flip now and then: a lot car bought, fixed and sold (a rough stand-in for the lot and auctions)
         if (who.flip_every > 0 && ++since_flip >= int(who.flip_every) && m.chapter2_opened) {

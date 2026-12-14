@@ -28,7 +28,7 @@ std::string of(const PartDef& d) {
     if (d.custom) return "";  // an upgrade is not a service part
     const std::string& n = d.name;
     if (has(n, "Oil Filter") || n == "Engine Oil") return "oil";
-    if (has(n, "Brake Pads")) return "brakes";
+    if (has(n, "Brake Pads") || has(n, "Brake Shoes")) return "brakes";  // semis run air drums: shoes
     if (n == "Battery") return "battery";
     if (has(n, "Wiper Blade")) return "wipers";
     if (n == "Coolant") return "coolant";
@@ -51,7 +51,7 @@ float chance(int skill) {
 
 std::string words(const std::string& k) {
     if (k == "oil") return "an oil change";
-    if (k == "brakes") return "new brake pads";
+    if (k == "brakes") return "new brakes";
     if (k == "battery") return "a new battery";
     if (k == "wipers") return "new wiper blades";
     if (k == "coolant") return "a coolant flush";

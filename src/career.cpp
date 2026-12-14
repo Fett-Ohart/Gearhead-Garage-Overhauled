@@ -812,6 +812,7 @@ const char* gate_rumour(int act) {
         case 0: case 1: return "Word around town is that folks want a Handy mechanic for the bigger jobs. Keep at it.";
         case 2: case 3: return "Heard Old Hank is looking for a mechanic. Says he only trusts the experts.";
         case 4: return "Some race team was asking around for the best mechanic in town. Only a Mekada will do, they said.";
+        case kHeavyBayGate: return "A trucker stopped by asking who in town can take a semi. A shop would need a Heavy Bay for that.";
         default: return "";
     }
 }
@@ -845,6 +846,10 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
         if (chapter3_job(j.id) && !range_done(m, jobs, kChapter2First, kActs.back().last)) return nullptr;
         if (chapter4_job(j.id) && !range_done(m, jobs, kChapter3First, kChapter3Last)) return nullptr;
         if (chapter5_job(j.id) && !range_done(m, jobs, kChapter4First, kChapter4Last)) return nullptr;
+        if (chapter5_job(j.id) && std::find(m.unlocks.begin(), m.unlocks.end(), "equip:heavy_bay") == m.unlocks.end()) {
+            if (gate_act) *gate_act = kHeavyBayGate;  // big rigs wait for a Heavy Bay (shop growth G4)
+            return nullptr;
+        }
         if (slot >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
@@ -1094,6 +1099,8 @@ bool vehicle_in_season(const CarInfo& c, int month) {
     return c.months.empty() || month <= 0 || std::find(c.months.begin(), c.months.end(), month) != c.months.end();
 }
 bool vehicle_open(const CarInfo& c, const Mechanic& m) {
+    // shop growth G4: RVs (and semis, through Chapter 5) need the shop's Heavy Bay
+    if (c.kind_id == "rv" && !m.sandbox && std::find(m.unlocks.begin(), m.unlocks.end(), "equip:heavy_bay") == m.unlocks.end()) return false;
     if (c.unlock.empty()) return true;
     if (c.unlock == "secret") return false;
     if (std::find(m.unlocks.begin(), m.unlocks.end(), c.unlock) != m.unlocks.end()) return true;
