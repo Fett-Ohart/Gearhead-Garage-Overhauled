@@ -67,3 +67,12 @@ TEST(sellpile_save_cap_take_back_and_price) {
     CHECK(sp::sell_all(m, def, 50, false) == 0 && std::fabs(m.cash - (1000 + without)) < 0.01f);  // nothing went
     CHECK(sp::sell_all(m, def, 50, true) == 1 && m.sell_pile.empty());
 }
+
+TEST(sellpile_parts_crate_fits_the_turntable) {
+    // the Parts Lot's crate stands on y = 0 inside the box main.cpp uses for its shadow (-90..90, 0..100, -60..60)
+    for (int n : {1, 6, 12, 40}) {
+        const gh::Model m = gh::make_parts_crate(nullptr, n);
+        CHECK(!m.vertices.empty() && !m.textures.empty());
+        CHECK(m.min.y >= -0.01f && m.max.y < 100 && m.min.x > -95 && m.max.x < 95 && m.min.z > -65 && m.max.z < 65);
+    }
+}
