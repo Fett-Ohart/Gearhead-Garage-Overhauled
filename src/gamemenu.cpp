@@ -169,6 +169,7 @@ std::vector<std::string> GameMenu::menu_ids() const {
     if (!saves_.empty()) v.push_back("saves");
     if (records_on_) v.push_back("records");
     if (manual_on_) v.push_back("manual");
+    v.push_back("keys");  // the keyboard and mouse picture
     v.push_back("quit");
     return v;
 }
@@ -275,8 +276,9 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         out.push_back({"up", {f.x + f.w - 36, f.y + 40, 18, 18}});
         out.push_back({"down", {f.x + f.w - 36, f.y + 40 + kKeyRows * kLine - 18, 18, 18}});
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
-        out.push_back({"reset", {std::round(f.x + f.w / 2 - b.x - 8), f.y + f.h - b.y - 10, b.x, b.y}});
-        out.push_back({"ok", {std::round(f.x + f.w / 2 + 8), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"picture", {std::round(f.x + f.w / 2 - b.x * 1.5f - 10), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"reset", {std::round(f.x + f.w / 2 - b.x / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"ok", {std::round(f.x + f.w / 2 + b.x / 2 + 10), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::settings) {
         float y = f.y + 40;
         if (!style_page_) {  // the tabs along the top
@@ -515,6 +517,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id == "saves" && !saves_.empty()) { page_ = Page::saves; confirm_.clear(); return "changes"; }
         if (id == "quit") { close(); return "quit"; }
         if (id == "manual" && manual_on_) { close(); return "manual"; }
+        if (id == "keys") { close(); return "keypicture"; }
         if (id == "records" && records_on_) {
             page_ = Page::records;
             from_menu_ = true;
@@ -541,6 +544,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         const int n = int(key_actions().size());
         if (id == "ok") { page_ = Page::settings; waiting_key_ = false; return "back"; }
         if (id == "reset") { reset_keys(s); waiting_key_ = false; return "keys"; }
+        if (id == "picture") { waiting_key_ = false; return "keypicture"; }  // the menu stays under the picture
         if (id == "up") { scroll_ = std::max(0, scroll_ - 1); return "scroll"; }
         if (id == "down") { scroll_ = std::clamp(scroll_ + 1, 0, std::max(0, n - kKeyRows)); return "scroll"; }
         if (id.rfind("line", 0) == 0) { pick_ = std::atoi(id.c_str() + 4); waiting_key_ = true; return "scroll"; }
@@ -998,6 +1002,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             d.fill_rect({bx + 5, ty, 9, th}, ink);
         }
         auto sp = spots();
+        button(sp[sp.size() - 3], "Picture");
         button(sp[sp.size() - 2], "Reset");
         const Spot ok = sp.back();
         d.draw(ok_art, ok.rect.x, ok.rect.y);

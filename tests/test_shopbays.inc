@@ -381,3 +381,19 @@ TEST(crew_letting_go_needs_a_click_on_yes) {
     e.careful();
     CHECK(e.key(SDLK_ESCAPE) == "no");
 }
+
+TEST(crew_replies_get_painted_faces_never_twice) {
+    gh::Mechanic m;
+    m.bays = 2;
+    const std::vector<gh::crew::Face> faces = {{"crew_001", "Ann Rook", false}, {"crew_002", "Bo Rook", false}, {"crew_019", "Cy Old", true}};
+    gh::crew::weekly_ads(m, 8, false, 0, false, seq({0.9f, 0.1f, 0.2f, 0.3f, 0.4f, 0.6f, 0.7f, 0.05f}), {}, faces);
+    std::set<std::string> seen;
+    for (const auto& a : gh::crew::ads(m)) {
+        CHECK(a.who.person.rfind("crew_0", 0) == 0);
+        CHECK(seen.insert(a.who.person).second);  // no face twice
+        if (a.who.person == "crew_001") CHECK(a.who.name == "Ann Rook");
+    }
+    CHECK(seen.size() == 3);
+    gh::crew::weekly_ads(m, 15, false, 0, false, seq({0.9f, 0.1f, 0.2f, 0.3f}), {}, faces);
+    for (const auto& a : gh::crew::ads(m)) CHECK(a.who.person.rfind("seed:", 0) == 0 || a.until == 18);  // out of faces: made-up people
+}
