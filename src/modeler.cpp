@@ -3312,6 +3312,8 @@ ImportedModel to_imported(const ModelDoc& doc) {
                 mat.color[0] = p.color[0]; mat.color[1] = p.color[1]; mat.color[2] = p.color[2];
                 mat.image = *pic;
                 mat.image_key = "picture " + p.picture;
+                mat.tag = p.material;
+                mat.lamp = p.lamp;
                 ImportMesh mesh;
                 mesh.name = piece_node(p);
                 mesh.verts = std::move(tris[k]);
@@ -3326,6 +3328,7 @@ ImportedModel to_imported(const ModelDoc& doc) {
             mat.paint = p.paint && !tire;
             const int f = tire ? 3 : p.finish;
             if (f > 0 && !mat.paint) { mat.image = finish_image(f); mat.name += std::string(" ") + finish_name(f); }
+            if (!tire) { mat.tag = p.material; mat.lamp = p.lamp; }  // F1, F2 (a tire stays rubber)
             ImportMesh mesh;
             mesh.name = piece_node(p);
             mesh.verts = std::move(tris[k]);
@@ -3380,6 +3383,8 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.rake > 0) e["rake"] = p.rake;
         if (p.roof) e["roof"] = true;
         if (!p.zone.empty()) e["zone"] = p.zone;
+        if (!p.material.empty()) e["material"] = p.material;
+        if (!p.lamp.empty()) e["lamp"] = p.lamp;
         if (p.with_wheel) e["with_wheel"] = true;
         if (p.decal) e["decal"] = true;
         if (p.interior) e["interior"] = true;
@@ -3560,6 +3565,12 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
                 if (*z && e["zone"].get<std::string>() == z) p.zone = z;
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
         p.rake = std::clamp(e.value("rake", 0.0f), 0.0f, 1.0f);
+        if (e.contains("material") && e["material"].is_string())
+            for (const char* m : kMaterials)
+                if (*m && e["material"].get<std::string>() == m) p.material = m;
+        if (e.contains("lamp") && e["lamp"].is_string())
+            for (const char* l : kLamps)
+                if (*l && e["lamp"].get<std::string>() == l) p.lamp = l;
         p.hitch = e.value("hitch", false);
         p.steers = e.value("steers", false);
         p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
@@ -4299,6 +4310,76 @@ StandardResult model_standard(const ModelDoc& doc) {
     return r;
 }
 
+// F5: what the new light shows up: faces turned inside out, two faces in the same place (they flicker under
+// shadows), and paper-thin slivers.
+std::vector<ModelIssue> light_issues(const ModelDoc& doc) {
+    std::vector<ModelIssue> out;
+    auto closed = [](Shape s) { return s == Shape::box || s == Shape::round || s == Shape::ball || s == Shape::wedge || s == Shape::spin; };
+    for (size_t i = 0; i < doc.pieces.size(); ++i) {
+        const MPiece& p = doc.pieces[i];
+        if (p.hidden || p.spare || p.shape == Shape::mesh) continue;
+        double vol = 0, absvol = 0;
+        int tris = 0, thin = 0;
+        for (const auto& list : piece_triangles(p))
+            for (size_t k = 0; k + 2 < list.size(); k += 3) {
+                const Vec3 a{list[k].pos[0], list[k].pos[1], list[k].pos[2]}, b{list[k + 1].pos[0], list[k + 1].pos[1], list[k + 1].pos[2]},
+                    c{list[k + 2].pos[0], list[k + 2].pos[1], list[k + 2].pos[2]};
+                const Vec3 ctr = p.pos;
+                const double v = dot(a - ctr, cross(b - ctr, c - ctr)) / 6.0;
+                vol += v;
+                absvol += std::abs(v);
+                const float area = length(cross(b - a, c - a)) * 0.5f;
+                const float e = std::max({length(b - a), length(c - b), length(a - c)});
+                ++tris;
+                if (e > 3 && area > 1e-4f && area < 0.0002f * e * e) ++thin;  // zero-area ones draw nothing
+            }
+        if (closed(p.shape) && absvol > 1 && vol < -0.5 * absvol)
+            out.push_back({int(i), p.name + " is inside out (its faces look in): flip its size back."});
+        if (tris > 0 && thin * 50 > tris && thin >= 4)
+            out.push_back({int(i), p.name + " has paper-thin slivers that flicker in the new light (fewer Steps or Slices)."});
+    }
+    // two square boxes with a face in the same place, looking the same way
+    struct Face { int axis; float at; int dir; float lo[2], hi[2]; };
+    auto faces = [](const MPiece& p) {
+        std::vector<Face> f;
+        const float h[3] = {p.size.x / 2, p.size.y / 2, p.size.z / 2}, c[3] = {p.pos.x, p.pos.y, p.pos.z};
+        for (int a = 0; a < 3; ++a)
+            for (int d : {-1, 1}) {
+                Face q{a, c[a] + float(d) * h[a], d, {}, {}};
+                int k = 0;
+                for (int o = 0; o < 3; ++o)
+                    if (o != a) { q.lo[k] = c[o] - h[o]; q.hi[k] = c[o] + h[o]; ++k; }
+                f.push_back(q);
+            }
+        return f;
+    };
+    auto square = [](const MPiece& p) {
+        return p.shape == Shape::box && !p.hidden && !p.spare && p.rot.x == 0 && p.rot.y == 0 && p.rot.z == 0 && p.edge <= 0 &&
+               p.taper[0] == 1 && p.taper[1] == 1 && p.bend == 0 && p.rake == 0 && p.fastback == 0;
+    };
+    int found = 0;
+    for (size_t i = 0; i < doc.pieces.size() && found < 6; ++i) {
+        if (!square(doc.pieces[i])) continue;
+        const auto fi = faces(doc.pieces[i]);
+        for (size_t j = i + 1; j < doc.pieces.size() && found < 6; ++j) {
+            if (!square(doc.pieces[j])) continue;
+            bool hit = false;
+            for (const auto& a : faces(doc.pieces[j]))
+                for (const auto& b : fi)
+                    if (!hit && a.axis == b.axis && a.dir == b.dir && std::abs(a.at - b.at) < 0.05f) {
+                        const float w = std::min(a.hi[0], b.hi[0]) - std::max(a.lo[0], b.lo[0]);
+                        const float h = std::min(a.hi[1], b.hi[1]) - std::max(a.lo[1], b.lo[1]);
+                        if (w > 1 && h > 1 && w * h > 4) hit = true;
+                    }
+            if (hit) {
+                out.push_back({int(j), doc.pieces[j].name + " and " + doc.pieces[i].name + " share a face: it flickers (move one a little)."});
+                ++found;
+            }
+        }
+    }
+    return out;
+}
+
 std::vector<ModelIssue> check_model(const ModelDoc& doc) {
     std::vector<ModelIssue> out;
     if (!doc.prop && doc.source_car.empty()) {  // A3: within its type's triangle budget
@@ -4421,6 +4502,17 @@ std::vector<ModelIssue> check_model(const ModelDoc& doc) {
                 }
             }
     }
+    {  // F3: clear glass over a cabin with nothing in it
+        bool clear = false, inside = false;
+        for (const auto& p : doc.pieces) {
+            if (p.hidden || p.spare) continue;
+            if (is_glass_piece(p) && p.color[1] > 0.45f) clear = true;
+            if (p.interior) inside = true;
+        }
+        if (kp.interior && clear && !inside)
+            out.push_back({-1, "Clear glass shows an empty cabin (TOOLS, Parts: Standard interior, or darker glass)."});
+    }
+    for (const auto& is : light_issues(doc)) out.push_back(is);
     if (kp.hitch && !hitch) out.push_back({-1, "No hitch: mark the coupler (TOOLS: This is the hitch)."});
     if (kp.engine && !block) out.push_back({-1, "No engine block (set Special: Engine block on one piece)."});
     if (kp.engine && !starter) out.push_back({-1, "No starter (set Special: Starter on one piece): it can't start."});
@@ -4892,6 +4984,20 @@ void ModelCreator::set_engine(const std::string& type) {
     done();
 }
 
+const char* material_label(const std::string& m) {
+    static const char* n[kMaterialCount] = {"Auto", "Plain", "Paint", "Chrome", "Bare Metal", "Glass", "Rubber", "Plastic", "Lamp Lens"};
+    for (int i = 0; i < kMaterialCount; ++i) if (m == kMaterials[i]) return n[i];
+    return n[0];
+}
+
+const char* lamp_label(const std::string& l) {
+    static const char* n[kLampCount] = {"None", "Headlight", "Tail light", "Brake light", "Marker", "Reverse light"};
+    for (int i = 0; i < kLampCount; ++i) if (l == kLamps[i]) return n[i];
+    return n[0];
+}
+
+bool is_glass_piece(const MPiece& p) { return p.finish == 4 || p.zone == "glass" || p.material == "glass"; }
+
 const char* paint_zone_name(const std::string& zone) {
     if (zone == "roof") return "roof";
     if (zone == "upper") return "upper body";
@@ -4912,6 +5018,43 @@ void ModelCreator::set_zone(const std::string& zone) {
     sync_partner(selected);
     status = zone.empty() ? std::string("No paint zone.") : std::string("Paint zone: ") + paint_zone_name(zone) + ".";
     done();
+}
+
+void ModelCreator::set_material(const std::string& m) {
+    if (group_run([&] { set_material(m); })) return;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].material = m;
+    sync_partner(selected);
+    status = std::string("Material: ") + material_label(m) + (m.empty() ? " (the renderer goes by its finish and color)." : ".");
+    done();
+}
+
+void ModelCreator::set_lamp(const std::string& l) {
+    if (group_run([&] { set_lamp(l); })) return;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.lamp = l;
+    if (!l.empty() && (p.material.empty() || p.material == "plain")) p.material = "glow";
+    if (l.empty() && p.material == "glow") p.material.clear();
+    sync_partner(selected);
+    status = l.empty() ? std::string("Not a lamp.") : std::string(lamp_label(l)) + ": lights up at night.";
+    done();
+}
+
+bool ModelCreator::set_glass_clear(float clear) {
+    if (selected < 0 || !is_glass_piece(doc.pieces[size_t(selected)])) { status = "Pick a glass piece first."; return false; }
+    clear = std::clamp(clear, 0.1f, 1.0f);
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    const float k = 0.12f + 0.88f * clear;  // darker = less see-through (the renderer's glass pass)
+    p.color[0] = 0.55f * k; p.color[1] = 0.75f * k; p.color[2] = 0.85f * k;
+    if (p.material.empty()) p.material = "glass";
+    sync_partner(selected);
+    status = "Glass: " + std::to_string(int(std::lround(clear * 100))) + "% see-through.";
+    done();
+    return true;
 }
 
 void ModelCreator::stripe_guide(int what) {
@@ -5877,6 +6020,11 @@ std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
     if (sel && !doc.prop && doc.pieces[size_t(selected)].paint)
         v.push_back({"roof", doc.pieces[size_t(selected)].roof ? "Roof color: on (Body Paint's Roof repaints just these)" : "Roof color: off"});
     if (sel && !doc.prop)
+        v.push_back({"material", std::string("Material: ") + material_label(doc.pieces[size_t(selected)].material) + " (click for the next)"});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::wheel)
+        v.push_back({"lamp", std::string("Lamp: ") + lamp_label(doc.pieces[size_t(selected)].lamp) + " (click for the next)"});
+    if (sel && is_glass_piece(doc.pieces[size_t(selected)])) v.push_back({"glass_clear", "Glass: how see-through..."});
+    if (sel && !doc.prop)
         v.push_back({"zone", std::string("Paint zone: ") + paint_zone_name(doc.pieces[size_t(selected)].zone) + " (click for the next)"});
     if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::wheel)
         v.push_back({"with_wheel", doc.pieces[size_t(selected)].with_wheel ? "Stays with the wheels when the body is lifted or lowered: on"
@@ -5948,7 +6096,7 @@ int ModelCreator::tool_group_of(const std::string& id) {
     };
     if (is({"view:", "measure", "ghost", "photo", "show_open"})) return 0;
     if (is({"repeat_row", "repeat_ring", "shape", "edges", "rake", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
-    if (is({"roof", "zone", "glass_band", "seam", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
+    if (is({"roof", "zone", "glass_band", "seam", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview", "material", "lamp", "glass_clear"})) return 2;
     if (is({"decal", "interior", "with_wheel", "hitch", "brakes", "standard_parts", "std_interior"})) return 3;
     if (is({"engine", "prop_place", "prop_spot", "prop_turn", "prop_unlock", "remake_fresh"})) return 4;
     if (is({"check", "backups"})) return 5;
@@ -6082,6 +6230,18 @@ std::string ModelCreator::run_tool(const std::string& id) {
     }
     if (id == "axle_add") { add_axle(); return {}; }
     if (id == "roof" && p) { set_roof(!p->roof); return {}; }
+    if (id == "material" && p) {
+        int k = 0;
+        for (int i = 0; i < kMaterialCount; ++i) if (p->material == kMaterials[i]) k = i;
+        set_material(kMaterials[(k + 1) % kMaterialCount]);
+        return {};
+    }
+    if (id == "lamp" && p) {
+        int k = 0;
+        for (int i = 0; i < kLampCount; ++i) if (p->lamp == kLamps[i]) k = i;
+        set_lamp(kLamps[(k + 1) % kLampCount]);
+        return {};
+    }
     if (id == "zone" && p) {
         int k = 0;
         for (int i = 0; i < kPaintZoneCount; ++i) if (p->zone == kPaintZones[i]) k = i;
@@ -6211,6 +6371,13 @@ std::string ModelCreator::run_tool(const std::string& id) {
         status = "A thin dark gap round the panel, so doors, hood and trunk read as separate panels.";
         return {};
     }
+    if (id == "glass_clear" && p) {  // F3: the glass's tint, as how much shows through
+        active_tool = id;
+        const float k = std::clamp(p->color[1] / 0.75f, 0.12f, 1.0f);
+        tool_opts = {{"See-through %", std::round((k - 0.12f) / 0.88f * 100), 10, 100}};
+        status = "Darker glass shows less of the inside.";
+        return {};
+    }
     if (id == "glass_band" && p) {
         active_tool = id;
         tool_opts = {{"Band width", 2, 1, 8}};
@@ -6244,6 +6411,7 @@ bool ModelCreator::apply_tool() {
     else if (active_tool == "edges") ok = set_edges(val(0), val(1), val(2), val(3) / 100);
     else if (active_tool == "corners") ok = set_corners(val(0) / 100, val(1) / 100, val(2) / 100);
     else if (active_tool == "glass_band") ok = add_glass_band(val(0));
+    else if (active_tool == "glass_clear") ok = set_glass_clear(val(0) / 100);
     else if (active_tool == "seam") ok = add_seam_line(val(0));
     else if (active_tool == "rake") ok = set_rake(val(0) / 100);
     else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
@@ -7635,7 +7803,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
                                   : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER"
                                   : active_tool == "edges" ? "CREASE AND SHOULDER" : active_tool == "corners" ? "CORNERS"
-                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "seam" ? "SEAM LINE" : active_tool == "rake" ? "RAKED NOSE" : active_tool;
+                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "glass_clear" ? "GLASS" : active_tool == "seam" ? "SEAM LINE" : active_tool == "rake" ? "RAKED NOSE" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {

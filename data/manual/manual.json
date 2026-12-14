@@ -713,8 +713,7 @@
    ],
    "see": [
     "model_creator",
-    "props"
-   ],
+    "props", "remodel"],
    "words": [
     "taper",
     "mirror",
@@ -766,7 +765,8 @@
     "Open an official car in the Model Creator to remodel it. Each piece keeps its pictures, part and bolts."
    ],
    "depth": [
-    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced."
+    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced.",
+        "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
    ],
    "see": [
     "model_creator"

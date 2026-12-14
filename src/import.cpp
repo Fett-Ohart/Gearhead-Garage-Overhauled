@@ -873,7 +873,10 @@ bool write_car_model(const ImportedModel& m, const std::string& dir_s, const std
                 images.push_back({{"uri", fn}});
             }
         }
-        materials.push_back({{"name", im.paint ? std::string("MultiMatPaint") : im.name}, {"pbrMetallicRoughness", pbr}, {"doubleSided", true}});
+        json mat = {{"name", im.paint ? std::string("MultiMatPaint") : im.name}, {"pbrMetallicRoughness", pbr}, {"doubleSided", true}};
+        if (!im.tag.empty()) mat["extras"]["gh_material"] = im.tag;
+        if (!im.lamp.empty()) mat["extras"]["gh_lamp"] = im.lamp;
+        materials.push_back(std::move(mat));
     }
     // Geometry: one node per piece name, stored around the piece's center (so engine parts spin about it).
     std::vector<std::string> names;

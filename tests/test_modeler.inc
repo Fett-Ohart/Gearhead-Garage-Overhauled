@@ -2112,3 +2112,72 @@ TEST(modeler_person_maker) {
     mc.reset(gh::starter_model());
     CHECK(!mc.person_mode);
 }
+
+TEST(modeler_materials_lamps_glass_and_light_check) {
+    // F1-F3: a piece's material, lamp and glass tint go into the made car's glTF (extras); F5 finds what the new light shows
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.select(0);
+    mc.run_tool("material");
+    CHECK(mc.doc.pieces[0].material == "plain");
+    for (int k = 0; k < 2; ++k) mc.run_tool("material");
+    CHECK(mc.doc.pieces[0].material == "chrome" && std::string(gh::material_label("chrome")) == "Chrome");
+    mc.select(1);
+    mc.run_tool("lamp");
+    CHECK(mc.doc.pieces[1].lamp == "head" && mc.doc.pieces[1].material == "glow");
+    for (int k = 0; k < 5; ++k) mc.run_tool("lamp");
+    CHECK(mc.doc.pieces[1].lamp.empty() && mc.doc.pieces[1].material.empty());
+    mc.run_tool("lamp");
+    // saved and read back
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces[0].material == "chrome" && back.pieces[1].lamp == "head");
+    // into the glTF as material extras
+    const gh::ImportedModel im = gh::to_imported(mc.doc);
+    bool chrome = false, head = false;
+    for (const auto& m : im.materials) { chrome |= m.tag == "chrome"; head |= m.lamp == "head" && m.tag == "glow"; }
+    CHECK(chrome && head);
+    // F3: glass see-through, and the empty cabin row
+    gh::MPiece g = gh::new_piece(gh::Shape::box, mc.doc);
+    g.name = "Windshield";
+    g.finish = 4;
+    g.pos = {48, gh::kGroundY + 82, 0};
+    g.size = {3, 30, 112};
+    mc.doc.pieces.push_back(g);
+    mc.select(int(mc.doc.pieces.size()) - 1);
+    bool row = false;
+    for (const auto& r : mc.all_tool_rows()) row |= r.id == "glass_clear";
+    CHECK(row);
+    CHECK(mc.set_glass_clear(1.0f));
+    auto has = [&](const char* w) {
+        for (const auto& is : gh::check_model(mc.doc)) if (is.text.find(w) != std::string::npos) return true;
+        return false;
+    };
+    CHECK(has("empty cabin"));
+    CHECK(mc.set_glass_clear(0.2f) && mc.doc.pieces.back().material == "glass");
+    CHECK(!has("empty cabin"));
+    // F5: none on the starters and ready parts the game ships
+    auto light = [](const gh::ModelDoc& d) {
+        std::string s;
+        for (const auto& is : gh::light_issues(d)) s += is.text + "\n";
+        return s;
+    };
+    gh::ModelCreator all;
+    all.reset(gh::starter_model());
+    for (int i : gh::ready_parts_for("car")) all.add_ready(i);
+    const std::string car_issues = light(all.doc);
+    if (!car_issues.empty()) std::printf("  light issues on ready parts:\n%s", car_issues.c_str());
+    CHECK(car_issues.empty());
+    for (int t = 0; t < int(gh::bike_starter_names().size()); ++t) CHECK(light(gh::starter_bike(t)).empty());
+    // a box turned inside out, two boxes sharing a face
+    gh::ModelDoc bad = gh::starter_model();
+    gh::MPiece a = gh::new_piece(gh::Shape::box, bad), b = a;
+    a.name = "Plate A"; a.pos = {0, 50, 0}; a.size = {20, 10, 20};
+    b.name = "Plate B"; b.pos = {5, 50, 0}; b.size = {10, 10, 20};  // same top, bottom and sides on z
+    bad.pieces.push_back(a);
+    bad.pieces.push_back(b);
+    const std::string li = light(bad);
+    CHECK(li.find("inside out") == std::string::npos);  // box builders keep faces outward even for a flipped size
+    CHECK(li.find("share a face") != std::string::npos);
+}
