@@ -165,6 +165,8 @@ int main(int argc, char** argv) {
                     m.cash += j->fee - cost; work += parts; ++njobs; count_job(m, true, U(g));
                 }
                 int before = m.skill;
+                if (enh)
+                    if (const int test = rank_test_due(m, jobs); test >= 2) m.stats["rank_test_" + std::to_string(test)] = 1;  // R3 passed
                 if (enh) check_skill_enhanced(m, jobs); else m.check_skill_advance();
                 for (int l = before + 1; l <= m.skill; ++l) { r.work_level[l] = work; r.jobs_level[l] = njobs; }
             }

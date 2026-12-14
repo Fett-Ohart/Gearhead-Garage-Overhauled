@@ -66,7 +66,12 @@ bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act);
 // Novice 9 story jobs; Handy 20 story jobs, $10,000 and 5 random jobs; Expert Chapter 1 and Acts 1-2,
 // $25,000 and 15 random jobs; Mekada Acts 3-4, 30 random jobs and the Mekada test's fee paid (economy W2). Owned cars
 // don't count.
+// What each Enhanced level needs apart from its rank test (shop growth R3).
+std::array<bool, 5> base_levels(const Mechanic& m, const std::vector<Job>& jobs);
 std::array<bool, 5> enhanced_levels(const Mechanic& m, const std::vector<Job>& jobs);
+// R3: Handy, Expert and Mekada each need the trade school's test car passed (ranks.h); the Sandbox skips it.
+// The rank whose test is due now (everything else for it done, not passed, not waiting after a fail), or -1.
+int rank_test_due(const Mechanic& m, const std::vector<Job>& jobs);
 // Everything for the Mekada test but its fee (econ::pay_mekada_fee), as an Expert.
 bool mekada_test_ready(const Mechanic& m, const std::vector<Job>& jobs);
 std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<Job>& jobs);

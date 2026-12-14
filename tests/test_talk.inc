@@ -492,7 +492,7 @@ TEST(talk_people_json_adds_roles_and_variants_inherit) {
 
 TEST(talk_rigs_and_campers_have_their_own_lines) {
     CHECK(gh::talk::vehicle_group("rig") == "rig" && gh::talk::vehicle_group("rv") == "camper" && gh::talk::vehicle_group("trailer") == "camper");
-    CHECK(gh::talk::vehicle_group("camper") == "camper" && gh::talk::vehicle_group("car") == "car");
+    CHECK(gh::talk::vehicle_group("camper") == "camper" && gh::talk::vehicle_group("car") == "car" && gh::talk::vehicle_group("semi_trailer") == "rig");
     auto& w = talk_world();
     if (!w.ok) { CHECK(false); return; }
     for (const char* g : {"rig", "camper"}) {

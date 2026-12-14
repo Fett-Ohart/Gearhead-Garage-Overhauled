@@ -25,8 +25,8 @@ def part_name(p):
 SHIPPED = [(stem, 750 + k, 2, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
 SHIPPED += [(stem, 800 + k, 0, "camper", fn, rigs_campers.INSIDE) for k, (stem, fn) in enumerate(rigs_campers.CAMPERS)]
 SHIPPED += [(stem, 850 + k, 1, "rv", fn, rigs_rvs.INSIDE) for k, (stem, fn) in enumerate(rigs_rvs.RVS)]
-# semi trailers (900-949) ship once the Truck Yard exists (they'd land in the car lot before that): GH_SHIP_TRAILERS=1
-if os.environ.get("GH_SHIP_TRAILERS") == "1":
+# semi trailers (900-949) park in the Truck Yard; GH_SHIP_TRAILERS=0 leaves them out
+if os.environ.get("GH_SHIP_TRAILERS", "1") != "0":
     SHIPPED += [(stem, 900 + k, 2, "semi_trailer", fn, ()) for k, (stem, fn) in enumerate(rigs_trailers.TRAILERS)]
 RANGE = (750, 949)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"

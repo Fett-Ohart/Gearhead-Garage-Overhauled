@@ -442,6 +442,79 @@ TEST(shopplans_steps_need_rank_and_cash_and_open_things) {
     CHECK(back && gh::plans::heavy_bay(*back) && gh::plans::air_tools(*back));
 }
 
+TEST(shopplans_bike_bay_is_a_small_extra_bay) {
+    gh::Mechanic m;
+    m.cash = 100000;
+    m.skill = 0;
+    CHECK(gh::plans::can_buy(m, "bike_bay") == gh::plans::Can::rank);
+    m.skill = gh::bays::kBikeBayRank;
+    CHECK(gh::plans::buy(m, "bike_bay"));
+    CHECK(m.bays == 2 && m.bike_bay == 1 && gh::bays::full(m) == 1 && gh::bays::is_bike_bay(m, 1));
+    CHECK(int(m.cash) == 100000 - gh::bays::kBikeBayPrice);
+    CHECK(gh::plans::can_buy(m, "bike_bay") == gh::plans::Can::owned);
+    CHECK(gh::bays::info(m, 1).label == "Bike Bay" && gh::bays::info(m, 0).label == "Bay 1");
+    // bikes, ATVs and karts fit; cars and rigs don't; the big bays take anything
+    CHECK(gh::bays::fits(m, 1, "bike") && gh::bays::fits(m, 1, "atv") && gh::bays::fits(m, 1, "kart"));
+    CHECK(!gh::bays::fits(m, 1, "car") && !gh::bays::fits(m, 1, "rig") && gh::bays::fits(m, 0, "car"));
+    // the next full bay is still priced as the second one, and all four full bays still come
+    CHECK(gh::plans::find(gh::plans::steps(m), "bay")->cost == gh::bays::build_price(1));
+    m.skill = 4;
+    m.cash = 1e7f;
+    while (gh::bays::build(m)) {}
+    CHECK(gh::bays::full(m) == gh::bays::kMaxBays && m.bays == gh::bays::kMaxBays + 1);
+    CHECK(gh::bays::count(m, true) == gh::bays::kMaxBays + 1);
+    // half bills, and it saves
+    gh::Mechanic one;
+    const auto base = gh::bills::costs(one);
+    gh::Mechanic bike;
+    bike.bays = 2;
+    bike.bike_bay = 1;
+    gh::Mechanic two;
+    two.bays = 2;
+    CHECK(gh::bills::costs(bike).rent - base.rent == (gh::bills::costs(two).rent - base.rent) / 2);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->bike_bay == 1 && back->bays == 5);
+    // sold back for half; selling the bike bay clears it
+    gh::Mechanic s;
+    s.bays = 2;
+    s.bike_bay = 1;
+    s.cash = 0;
+    CHECK(gh::bills::sell_newest_bay(s) == float(gh::bays::kBikeBayPrice) / 2 && s.bays == 1 && s.bike_bay == -1);
+}
+
+#include "bikestand.h"
+#include "camera.h"
+
+TEST(shopplans_car_lift_stands_clear_and_lets_the_camera_under) {
+    gh::Mechanic m;
+    m.cash = 10000;
+    m.skill = 1;
+    CHECK(!gh::plans::lift(m) && gh::plans::buy(m, "lift") && gh::plans::lift(m));
+    const gh::Vec3 lo{-220, 0, -90}, hi{220, 130, 90};
+    const gh::Model lift = gh::make_car_lift(lo, hi, 0);
+    bool posts = false, arms = false, pads = false;
+    for (const auto& p : lift.parts) {
+        posts |= p.node == "lift:posts";
+        arms |= p.node == "lift:arms";
+        pads |= p.node == "lift:pads";
+        if (p.node != "lift:posts") continue;
+        for (uint32_t i = p.first; i < p.first + p.count; ++i) {  // the posts stand outside the car's sides
+            const float z = lift.vertices[i].pos[2];
+            CHECK(z < lo.z || z > hi.z);
+        }
+    }
+    CHECK(posts && arms && pads);
+    CHECK(lift.max.y > hi.y + gh::kLiftRaise);  // tall enough to clear the roof with the car up
+    CHECK(lift.min.y >= -0.01f);
+    gh::Camera cam;
+    cam.pitch = 0;
+    cam.drag(0, -1000);
+    CHECK(cam.pitch == gh::Camera::kMinPitch);
+    cam.min_pitch = -0.8f;  // up on the lift
+    cam.drag(0, -1000);
+    CHECK(cam.pitch < -0.79f && cam.pitch > -0.81f);
+}
+
 #include "bay.h"
 
 TEST(shopplans_looks_dress_the_bay) {
@@ -460,4 +533,76 @@ TEST(shopplans_looks_dress_the_bay) {
         CHECK(!plain.count(n));
         CHECK(dressed.count(n));
     }
+}
+
+#include "ranks.h"
+
+TEST(ranks_steps_inside_ranks_and_past_mekada) {
+    gh::Mechanic m;
+    CHECK(gh::ranks::name(m) == "Learning I" && gh::ranks::tier(m) == 0 && gh::ranks::step(m) == 0);
+    CHECK(!gh::ranks::check_with(m, false, false));  // first look: the count starts here
+    m.random_done = gh::ranks::per_step(0);
+    auto line = gh::ranks::check_with(m, false, false);
+    CHECK(line && *line == "You're Learning II now." && gh::ranks::step(m) == 1);
+    m.random_done = 100;  // steps stop at III
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::step(m) == 2 && gh::ranks::name(m) == "Learning III");
+    m.skill = 2;  // a new rank starts at step I
+    CHECK(gh::ranks::step(m) == 0);
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::name(m) == "Handy I");
+    m.random_done += gh::ranks::per_step(2);
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::name(m) == "Handy II");
+    // Master Mekada needs Mekada III and Chapters 3 and 4; Grand Mekada, Master III and Chapter 5
+    m.skill = 4;
+    gh::ranks::check_with(m, true, true);
+    m.random_done += 3 * gh::ranks::per_step(4);
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::name(m) == "Mekada III");
+    CHECK(!gh::ranks::check_with(m, false, false) && gh::ranks::tier(m) == 4);
+    line = gh::ranks::check_with(m, true, false);
+    CHECK(line && *line == "You've made Master Mekada." && gh::ranks::name(m) == "Master Mekada I");
+    m.random_done += 3 * gh::ranks::per_step(5);
+    gh::ranks::check_with(m, true, false);
+    gh::ranks::check_with(m, true, true);
+    CHECK(gh::ranks::name(m) == "Grand Mekada I" && gh::ranks::total_steps(m) == 18);
+    CHECK(gh::ranks::catalog_discount(m) > 0.07f && gh::ranks::catalog_discount(m) <= 0.08f);
+    auto back = gh::Mechanic::from_json(m.to_json());  // it all lives in the save's stats
+    CHECK(back && gh::ranks::name(*back) == "Grand Mekada I");
+    CHECK(gh::ranks::shop_rank(m) == "Corner Shop");
+    m.bays = 3;
+    CHECK(gh::ranks::shop_rank(m) == "Auto Center");
+}
+
+TEST(ranks_specialties_come_from_the_work) {
+    gh::Mechanic m;
+    CHECK(gh::ranks::specialties(m).empty());
+    m.stats["bike_jobs"] = 6;
+    m.stats["rig_jobs"] = 25;
+    m.stats["repaints"] = 60;
+    const auto sp = gh::ranks::specialties(m);
+    CHECK(sp.size() == 3 && sp[0] == "Bike Hand" && sp[1] == "Big Rig Pro" && sp[2] == "Paint Master");
+}
+
+TEST(ranks_test_car_gates_handy_expert_and_mekada) {
+    gh::Mechanic m;
+    m.random_done = 10;
+    gh::Job j;
+    j.id = gh::kRandomJobId;
+    j.start.resize(4);
+    gh::ranks::make_test(j, 2);
+    CHECK(gh::ranks::is_test(j) && gh::ranks::test_level(j) == 2 && j.extras.size() == 1 && j.extras[0].minutes >= 15);
+    CHECK(j.request().find("Handy") != std::string::npos);
+    const int mins = j.extras[0].minutes;
+    auto line = gh::ranks::test_result(m, j, mins * 60 + 5, true);  // late: fail, another in three jobs
+    CHECK(!gh::ranks::test_passed(m, 2) && line.find("Out of time") == 0 && !gh::ranks::test_ready(m));
+    m.random_done += 3;
+    CHECK(gh::ranks::test_ready(m));
+    line = gh::ranks::test_result(m, j, mins * 60 - 5, true);
+    CHECK(gh::ranks::test_passed(m, 2) && line == "You passed the Handy test.");
+    gh::Staff s;
+    s.rank = 1;
+    s.steps = 2;
+    CHECK(gh::crew::rank_label(s) == "Novice III");
 }

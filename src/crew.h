@@ -87,6 +87,8 @@ std::vector<Former> former(const Mechanic& m);
 void fit_bays(Mechanic& m);
 // Rank names for crew (same ladder as the player's).
 const char* rank_name(int rank);
+// R9: a hire's rank with its step, like yours ("Novice II").
+std::string rank_label(const Staff& s);
 
 // The chance a hire botches a repair (N7): drops with rank, halved for "careful".
 float botch_chance(const Staff& s);

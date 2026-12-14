@@ -428,11 +428,12 @@ TEST(rig_and_camper_customer_words) {
     CHECK(gh::kind_words("Car trouble.", "camper", hi) == "Trailer trouble.");
     CHECK(gh::kind_words("the car", "rv", lo) == "the RV" && gh::kind_words("the car", "car", lo) == "the car");
     CHECK(gh::kind_words("Fix my car.", "tractor", lo) == "Fix my tractor." && gh::kind_words("Car trouble.", "tractor", hi) == "Machine trouble.");
+    CHECK(gh::kind_words("Fix my car.", "semi_trailer", hi) == "Fix my trailer.");
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     gh::CommentBook book;
     CHECK(gh::load_comments(p, book));
-    for (const char* g : {"rig", "camper"}) {
+    for (const char* g : {"rig", "camper", "trailer"}) {
         CHECK(book.kind_symptom.count(g) && book.kind_symptom[g].count("Engine") && book.kind_symptom[g].count("RGear"));
         CHECK(book.kind_cause.count(g) && !book.kind_cause[g].empty());
     }

@@ -1,5 +1,7 @@
 #include "career.h"
 
+#include "ranks.h"
+
 #include "economy.h"
 #include "carlook.h"
 #include "styleunlock.h"
@@ -42,6 +44,19 @@ bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act) {
 }
 
 std::array<bool, 5> enhanced_levels(const Mechanic& m, const std::vector<Job>& jobs) {
+    auto r = base_levels(m, jobs);
+    for (int n = 2; n <= 4; ++n) r[size_t(n)] = r[size_t(n)] && (m.sandbox || ranks::test_passed(m, n));
+    return r;
+}
+
+int rank_test_due(const Mechanic& m, const std::vector<Job>& jobs) {
+    if (m.sandbox) return -1;
+    const int n = m.skill + 1;
+    if (n < 2 || n > 4 || ranks::test_passed(m, n) || !ranks::test_ready(m)) return -1;
+    return base_levels(m, jobs)[size_t(n)] ? n : -1;
+}
+
+std::array<bool, 5> base_levels(const Mechanic& m, const std::vector<Job>& jobs) {
     const int story = m.completed_job_count();
     std::array<bool, 5> r{};
     r[1] = story >= 9;
