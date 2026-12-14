@@ -1,0 +1,500 @@
+{
+ "format": 1,
+ "name": "Two-Bottom Plow",
+ "pieces": [
+  {
+   "name": "Beam",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    0,
+    -19.15,
+    0
+   ],
+   "rot": [
+    0,
+    25,
+    0
+   ],
+   "size": [
+    90,
+    6,
+    6
+   ],
+   "color": [
+    0.7,
+    0.12,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.5,
+   "steps": 2
+  },
+  {
+   "name": "Shank 1",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -21.0,
+    -26.15,
+    8.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    8.4,
+    16.4,
+    2.4
+   ],
+   "color": [
+    0.7,
+    0.12,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     3.0,
+     7.0,
+     0.0
+    ],
+    [
+     -3.0,
+     -7.0,
+     0.0
+    ]
+   ],
+   "thick": 2.4,
+   "smooth": true
+  },
+  {
+   "name": "Moldboard 1",
+   "shape": "Wedge",
+   "region": 2,
+   "pos": [
+    -28,
+    -35.15,
+    4
+   ],
+   "rot": [
+    0,
+    30,
+    0
+   ],
+   "size": [
+    22,
+    12,
+    10
+   ],
+   "color": [
+    0.62,
+    0.63,
+    0.66
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0
+  },
+  {
+   "name": "Share 1",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -20,
+    -40.15,
+    8
+   ],
+   "rot": [
+    0,
+    30,
+    0
+   ],
+   "size": [
+    12,
+    2,
+    9
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.6,
+   "steps": 1
+  },
+  {
+   "name": "Coulter 1",
+   "shape": "Wheel",
+   "region": 2,
+   "pos": [
+    -8,
+    -32.15,
+    10
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16,
+    16,
+    1.6
+   ],
+   "color": [
+    0.62,
+    0.63,
+    0.66
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0
+  },
+  {
+   "name": "Shank 2",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    15.0,
+    -26.15,
+    -10.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    8.4,
+    16.4,
+    2.4
+   ],
+   "color": [
+    0.7,
+    0.12,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     3.0,
+     7.0,
+     0.0
+    ],
+    [
+     -3.0,
+     -7.0,
+     0.0
+    ]
+   ],
+   "thick": 2.4,
+   "smooth": true
+  },
+  {
+   "name": "Moldboard 2",
+   "shape": "Wedge",
+   "region": 2,
+   "pos": [
+    8,
+    -35.15,
+    -14
+   ],
+   "rot": [
+    0,
+    30,
+    0
+   ],
+   "size": [
+    22,
+    12,
+    10
+   ],
+   "color": [
+    0.62,
+    0.63,
+    0.66
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0
+  },
+  {
+   "name": "Share 2",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    16,
+    -40.15,
+    -10
+   ],
+   "rot": [
+    0,
+    30,
+    0
+   ],
+   "size": [
+    12,
+    2,
+    9
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.6,
+   "steps": 1
+  },
+  {
+   "name": "Coulter 2",
+   "shape": "Wheel",
+   "region": 2,
+   "pos": [
+    28,
+    -32.15,
+    -8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16,
+    16,
+    1.6
+   ],
+   "color": [
+    0.62,
+    0.63,
+    0.66
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0
+  },
+  {
+   "name": "Gauge Wheel",
+   "shape": "Wheel",
+   "region": 2,
+   "pos": [
+    -30,
+    -32.15,
+    -18
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    18,
+    18,
+    5
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0
+  },
+  {
+   "name": "Mast Left",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    42.0,
+    -12.15,
+    5.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.8,
+    31.8,
+    11.8
+   ],
+   "color": [
+    0.7,
+    0.12,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -2.0,
+     -15.0,
+     5.0
+    ],
+    [
+     2.0,
+     15.0,
+     -5.0
+    ]
+   ],
+   "thick": 1.8,
+   "smooth": true
+  },
+  {
+   "name": "Mast Right",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    42.0,
+    -12.15,
+    -5.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.8,
+    31.8,
+    11.8
+   ],
+   "color": [
+    0.7,
+    0.12,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -2.0,
+     -15.0,
+     -5.0
+    ],
+    [
+     2.0,
+     15.0,
+     5.0
+    ]
+   ],
+   "thick": 1.8,
+   "smooth": true
+  },
+  {
+   "name": "Top Pin",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    44,
+    2.85,
+    0
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    2.4,
+    6,
+    2.4
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  },
+  {
+   "name": "Lower Pin L",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    40,
+    -27.15,
+    14
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    2.2,
+    5,
+    2.2
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  },
+  {
+   "name": "Lower Pin R",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    40,
+    -27.15,
+    -14
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    2.2,
+    5,
+    2.2
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true
+  }
+ ],
+ "car": "",
+ "blueprint_side": "",
+ "blueprint_top": "",
+ "engine": "",
+ "prop": {
+  "place": "lot",
+  "spot": 0,
+  "turn": 0
+ }
+}

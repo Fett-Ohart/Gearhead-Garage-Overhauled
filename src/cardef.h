@@ -31,6 +31,10 @@ inline bool buggy_id(int id) { return id >= 470 && id <= 479; }
 constexpr int kFirstNewCarId = 200, kLastNewCarId = 299;  // the shipped 2002-2010 cars (tools/carmodels/ship_cars.py)
 inline bool shipped_new_car_id(int id) { return id >= kFirstNewCarId && id <= kLastNewCarId; }
 constexpr int kFirstRigId = 750, kLastRigId = 899;  // shipped semis 750-799, campers 800-849, RVs 850-899 (ship_rigs.py)
+constexpr int kFirstTractorId = 950, kLastTractorId = 999;  // shipped farm tractors (ship_tractors.py)
+inline bool tractor_id(int id) { return id >= kFirstTractorId && id <= kLastTractorId; }
+// Planting (March-May) and harvest (September-November): the farm busy seasons (month 1-12, PC clock).
+inline bool farm_season(int month) { return (month >= 3 && month <= 5) || (month >= 9 && month <= 11); }
 inline bool shipped_rig_id(int id) { return id >= kFirstRigId && id <= kLastRigId; }
 constexpr float kBikeLean = 0.14f;
 inline constexpr const char* kFrameNode = "$0Body";  // a made vehicle's fixed body (a bike's frame): not a part  // radians (about 8 degrees) a parked bike leans onto its kickstand
@@ -161,13 +165,17 @@ std::vector<CarInfo> list_cars(const AssetPack& pack);
 bool enhanced_only(const CarInfo& c);
 // The off-road line-up: ATVs, side-by-sides, karts, minibikes and dune buggies (they can come in muddy).
 bool offroad_vehicle(const CarInfo& c);
-// Farm tractors (kind "tractor", ids 900-949).
+// Farm tractors (kind "tractor", ids 950-999).
 bool tractor_vehicle(const CarInfo& c);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind
 // Within a type, "often" weighs the pick (never / rarely / as any / often = 0 / 0.5 / 1 / 2; all "never": any).
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll);
+// The month (1-12, PC clock) pick_vehicle uses for types with a share by month (KindProfile::share_by_month);
+// 0 = unknown (their plain share). The game sets it before it picks; tests set it as they need.
+void set_pick_month(int month);
+int pick_month();
 // The settings' allowed values (C5): year 0 or 1900-2030, often 0-3, value 0.5-2 in steps of 0.1, tags known ones.
 int clamp_often(int often);
 float clamp_value(float value);

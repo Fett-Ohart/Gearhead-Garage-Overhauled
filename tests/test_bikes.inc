@@ -275,7 +275,7 @@ TEST(bike_decals_have_their_own_bookmark) {
     }
     if (bike == 0) return;  // an older pack without the bike decals
     CHECK(bike >= 36);
-    CHECK(rewards == 9 + (p.exists("story/chapter4.json") ? 5 : 0));  // Chapter 3 (4), the bike specials (5), Chapter 4 (5)
+    CHECK(rewards == 9 + (p.exists("story/chapter4.json") ? 5 : 0) + (p.exists("story/farm.json") ? 3 : 0));  // Chapter 3 (4), bike specials (5), Chapter 4 (5), farm (3)
     CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 2);  // just before Unlocked
     CHECK(gh::decal_section_index("offroad") == gh::decal_section_index("rigs") - 1);  // (Farm,) Off-road, Rigs, Bike, Unlocked
 }

@@ -122,6 +122,15 @@ const std::vector<Badge>& badges() {
         {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
         {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
         {"phoenix", "Phoenix", "Bring a traded junk chassis back to 100% on every part", false, 2},
+        // farm tractors (Enhanced, story/farm.json): Farmer Earl, the fair, the show, the weather
+        {"plowed_ahead", "Plowed Ahead", "Finish a job on a farm tractor", false, 0},
+        {"field_day", "Field Day", "Finish 10 tractor jobs", false, 1},
+        {"rain_check", "Rain Check", "Get 5 tractors back before the rain", false, 1},
+        {"rusty_gold", "Rusty Gold", "Buy a rusty old tractor that sat in a barn for years", false, 0},
+        {"blue_ribbon", "Blue Ribbon", "Win the antique tractor show", false, 1},
+        {"full_pull", "Full Pull", "Win the county fair pull with Earl's puller", false, 2},
+        {"old_friend", "Old Friend", "See Farmer Earl through all three of his visits", true, 2},
+        {"mower_madness", "Mower Madness", "Turn a riding mower into a racer", true, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -269,6 +278,14 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
     if (id == "phoenix") return stat(m, "phoenix") >= 1;
+    if (id == "plowed_ahead") return stat(m, "tractor_jobs") >= 1;
+    if (id == "field_day") return stat(m, "tractor_jobs") >= 10;
+    if (id == "rain_check") return stat(m, "rain_beaten") >= 5;
+    if (id == "rusty_gold") return stat(m, "barn_finds") >= 1;
+    if (id == "blue_ribbon") return m.job_done(304);
+    if (id == "full_pull") return m.job_done(302);
+    if (id == "old_friend") return m.job_done(300) && m.job_done(301) && m.job_done(302);
+    if (id == "mower_madness") return m.job_done(305);
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -359,6 +376,15 @@ void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_jo
         const bool offroad = d.kind_id == "atv" || d.kind_id == "kart" || (d.kind == VehicleKind::bike && minibike_id(d.id)) ||
                              (d.enhanced && buggy_id(d.id));
         if (d.kind_id == "rig" || d.kind_id == "camper" || d.kind_id == "rv") m.stats["rig_jobs"] += 1;
+        else if (d.kind_id == "tractor") {
+            m.stats["tractor_jobs"] += 1;
+            // J10 harvest rush: a tractor job at harvest sends the next few farmers your way, then a rest
+            if ((pick_month() == 9 || pick_month() == 10) && stat(m, "rush_cool") <= 0) {
+                m.stats["harvest_rush"] = 3;
+                m.stats["rush_cool"] = 8;
+            }
+        }
+        if (m.stats.count("rush_cool") && m.stats["rush_cool"] > 0) m.stats["rush_cool"] -= 1;
         else if (d.kind == VehicleKind::car && !offroad && (d.kind_id.empty() || d.kind_id == "car")) m.stats["car_jobs"] += 1;
     }
     if (car && car->def().kind == VehicleKind::bike) {  // a bike job; louder pipes = any exhaust upgrade on it
@@ -381,6 +407,7 @@ void note_job_extras(Mechanic& m, const Job& j, const Auto* car, int seconds_on_
             const int mins = deadline_minutes(j, e);
             if (mins <= 0) continue;  // Job Timers: Off
             if (seconds_on_job > mins * 60) all = false;
+            else if (car->def().kind_id == "tractor") m.stats["rain_beaten"] += 1;  // Rain Check: a tractor back in time
             else if (seconds_on_job * 2 <= mins * 60 && job_timers() == JobTimers::normal) m.stats["half_time"] += 1;
         }
         if (e.kind == Job::Extra::rusty && extra_done(e, j, *car, m)) rusty = true;
@@ -397,6 +424,7 @@ void note_job_extras(Mechanic& m, const Job& j, const Auto* car, int seconds_on_
 
 void note_car_bought(Mechanic& m, const OwnedCar& c, float price) {
     m.stats["cars_bought"] += 1;
+    if (tractor_id(c.car_id) && c.worn >= 3) m.stats["barn_finds"] += 1;  // Rusty Gold: a rusty old tractor
     if (price < 500) m.stats["cheap_wins"] += 1;
     if (c.worn >= 3) m.stats["rusty:" + num(c.career_num)] = 1;
 }

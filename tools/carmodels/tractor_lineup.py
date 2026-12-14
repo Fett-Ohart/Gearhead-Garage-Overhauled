@@ -1,4 +1,4 @@
-"""The shipped farm tractors (kind "tractor", ids 900-949), Fett's picks Dec 14 2026 (pick page T1-T16, T18, T19; no
+"""The shipped farm tractors (kind "tractor", ids 950-999), Fett's picks Dec 14 2026 (pick page T1-T16, T18, T19; no
 vineyard tractor). Made-up makes and our own factory colors (no real brand's look): Ironwood (gray-green, oldest),
 Prairie (red), Hayfield (green and cream), Granger (gray), Sunrise (orange), Cornbelt (yellow, industrial), Homestead
 (white garden line), Big Valley (blue, modern). Each gets every sensible upgrade (tractorkit.full_kit).
@@ -132,6 +132,35 @@ def puller_reward():  # T18 factory pulling tractor (reward)
     return done(m, stock=("front_weights",))
 
 
+def supermod_puller():  # B2 the moonshot: three engines side by side, three blowers, a wall of flames (rare reward)
+    from tractorkit import G, CHROME, CAST, BLACK, FLAME_O, FLAME_Y, ENGINE, GEAR, LIGHT
+    m = T.tractor("Triple Threat Super-Modified", front="wide", engine_color=DARK, rim_color=DARK, paint=ORANGE, fenders="small",
+                  lugs=12, pull=True, Rr=50, wr=26, rim_r=31, track_r=58, hood_x1=196, axf=196, hood_w=13, nose="square",
+                  side_panels=False, sound="race", chrome=True)
+    for side, sg in (("Left", 1), ("Right", -1)):  # an outrigger engine each side on its own frame rails
+        z = sg * 31
+        m.box(f"{side} Outrigger Rail Front", (150, G + 30, z), (8, 6, 22), CAST, region=GEAR, edge=1, part="Outrigger Frame")
+        m.box(f"{side} Outrigger Rail Rear", (20, G + 30, z), (8, 6, 22), CAST, region=GEAR, edge=1, part="Outrigger Frame")
+        m.box(f"{side} Outrigger Beam", (85, G + 33, z), (138, 5, 6), CAST, region=GEAR, edge=1, part="Outrigger Frame")
+        m.box(f"{side} Engine Block", (85, G + 50, z), (70, 28, 18), DARK, region=ENGINE, edge=3, steps=2, part=f"{side} Engine")
+        m.box(f"{side} Engine Pan", (85, G + 34, z), (60, 6, 15), DARK, region=ENGINE, edge=1.5, part=f"{side} Engine")
+        for k, zz in enumerate((z - 6, z + 6)):
+            m.box(f"{side} Valve Cover {k + 1}", (85, G + 66, zz), (60, 5, 5), CHROME, region=ENGINE, edge=1.5, part=f"{side} Engine")
+        m.box(f"{side} Blower Case", (85, G + 76, z), (32, 12, 15), (0.78, 0.78, 0.80), region=ENGINE, edge=2.5, part=f"{side} Blower")
+        m.box(f"{side} Blower Scoop", (87, G + 88, z), (20, 10, 13), CHROME, region=ENGINE, edge=2, part=f"{side} Blower")
+        m.box(f"{side} Scoop Mouth", (97.2, G + 88, z), (0.6, 7, 10), (0.05, 0.05, 0.05), region=ENGINE, edge=0.3, part=f"{side} Blower")
+        out = z + sg * 11
+        for k in range(4):  # zoomie headers out the side, flames out of each
+            xx = 62 + k * 15
+            m.tube(f"{side} Header {k + 1}", [(xx, G + 50, z + sg * 9), (xx, G + 50, out), (xx - 6, G + 72, out + sg * 3)], 2.6,
+                   CHROME, region=ENGINE, part=f"{side} Headers")
+            m.add(f"{side} Header Flame {k + 1}", "Spin", (xx - 9, G + 86, out + sg * 5), (14, 26, 14), FLAME_O, region=ENGINE,
+                  smooth=True, points=[[0, -8], [4, -6], [5, -2], [3, 3], [0.6, 8], [0, 8]], sides=10, finish=LIGHT,
+                  part=f"{side} Headers")
+        m.rnd(f"{side} Coupler", (8, G + 50, z * 0.5), 5, 34, CHROME, axis="z", region=ENGINE, part=f"{side} Engine")
+    return done(m, loader=False, duals=False, stock=("front_weights",))
+
+
 def mower_racer():  # T19 riding mower turned racer
     m = T.tractor("Mower Racer", front="wide", paint=(0.95, 0.80, 0.10), engine_color=DARK, rim_color=DARK, nose="square", stack=False,
                   side_panels=False, fenders="none", lugs=20, Rr=30, wr=22, rim_r=16, Rf=20, wf=12, rim_f=10, track_r=44, hood_top=64,
@@ -141,13 +170,14 @@ def mower_racer():  # T19 riding mower turned racer
 
 
 VEHICLES = [
-    ("ironwood_1918", 900, 3, ironwood_1918), ("ironwood_1929", 901, 3, ironwood_1929), ("prairie_r_1939", 902, 1, prairie_1939),
-    ("hayfield_twin_1947", 903, 2, hayfield_1947), ("granger_utility_1949", 904, 0, granger_1949), ("sunrise_wd_1952", 905, 1, sunrise_1952),
-    ("prairie_w9_1956", 906, 2, prairie_1956), ("cornbelt_industrial_1958", 907, 1, cornbelt_1958),
-    ("hayfield_orchard_1963", 908, 2, hayfield_1963), ("homestead_garden_1965", 909, 0, homestead_1965),
-    ("homestead_rider_1968", 910, 0, homestead_1968), ("granger_4000_1972", 911, 1, granger_1972), ("bigvalley_4440_1978", 912, 2, bigvalley_1978),
-    ("bigvalley_8650_1986", 913, 3, bigvalley_1986), ("granger_1720_1995", 914, 1, granger_1995), ("bigvalley_7720_2004", 915, 2, bigvalley_2004),
-    ("earls_pulling_tractor", 916, 3, puller_reward), ("mower_racer", 917, 0, mower_racer),
+    ("ironwood_1918", 950, 3, ironwood_1918), ("ironwood_1929", 951, 3, ironwood_1929), ("prairie_r_1939", 952, 1, prairie_1939),
+    ("hayfield_twin_1947", 953, 2, hayfield_1947), ("granger_utility_1949", 954, 0, granger_1949), ("sunrise_wd_1952", 955, 1, sunrise_1952),
+    ("prairie_w9_1956", 956, 2, prairie_1956), ("cornbelt_industrial_1958", 957, 1, cornbelt_1958),
+    ("hayfield_orchard_1963", 958, 2, hayfield_1963), ("homestead_garden_1965", 959, 0, homestead_1965),
+    ("homestead_rider_1968", 960, 0, homestead_1968), ("granger_4000_1972", 961, 1, granger_1972), ("bigvalley_4440_1978", 962, 2, bigvalley_1978),
+    ("bigvalley_8650_1986", 963, 3, bigvalley_1986), ("granger_1720_1995", 964, 1, granger_1995), ("bigvalley_7720_2004", 965, 2, bigvalley_2004),
+    ("earls_pulling_tractor", 966, 3, puller_reward), ("mower_racer", 967, 0, mower_racer),
+    ("supermod_puller", 968, 4, supermod_puller),
 ]
 
 # factory paint (chart numbers: 0 black, 2 blue, 6 red, 9 orange, 13 gray, 15 dark green, 18 green, 24 yellow, 25 cream, 26 white)
@@ -156,7 +186,7 @@ COLORS = {
     "sunrise_wd_1952": [9], "prairie_w9_1956": [6], "cornbelt_industrial_1958": [24], "hayfield_orchard_1963": [15, 18],
     "homestead_garden_1965": [26, 25], "homestead_rider_1968": [6, 26], "granger_4000_1972": [2, 17], "bigvalley_4440_1978": [2],
     "bigvalley_8650_1986": [2], "granger_1720_1995": [9], "bigvalley_7720_2004": [15], "earls_pulling_tractor": [6, 3, 24],
-    "mower_racer": [24, 6, 0],
+    "mower_racer": [24, 6, 0], "supermod_puller": [9, 6, 24],
 }
 
 if __name__ == "__main__":

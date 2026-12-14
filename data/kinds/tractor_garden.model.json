@@ -5691,7 +5691,7 @@
   {
    "name": "Sediment Bowl Valve",
    "shape": "Box",
-   "region": 1,
+   "region": 2,
    "pos": [
     6.24,
     -2.15,
@@ -5722,7 +5722,7 @@
   {
    "name": "Sediment Bowl",
    "shape": "Round",
-   "region": 1,
+   "region": 2,
    "pos": [
     6.24,
     -4.23,
@@ -6655,8 +6655,8 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    48.19,
-    -28.64,
+    48.4,
+    -28.74,
     22.56
    ],
    "rot": [
@@ -6685,8 +6685,8 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    46.93,
-    -29.05,
+    47.28,
+    -28.74,
     22.56
    ],
    "rot": [
@@ -6715,8 +6715,8 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    46.93,
-    -30.37,
+    46.72,
+    -29.71,
     22.56
    ],
    "rot": [
@@ -6745,8 +6745,38 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    48.19,
-    -30.78,
+    47.28,
+    -30.68,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 6",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.4,
+    -30.68,
     22.56
    ],
    "rot": [
@@ -7335,8 +7365,8 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    48.19,
-    -28.64,
+    48.4,
+    -28.74,
     -22.56
    ],
    "rot": [
@@ -7365,8 +7395,8 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    46.93,
-    -29.05,
+    47.28,
+    -28.74,
     -22.56
    ],
    "rot": [
@@ -7395,8 +7425,8 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    46.93,
-    -30.37,
+    46.72,
+    -29.71,
     -22.56
    ],
    "rot": [
@@ -7425,8 +7455,38 @@
    "shape": "Round",
    "region": 3,
    "pos": [
-    48.19,
-    -30.78,
+    47.28,
+    -30.68,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 6",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.4,
+    -30.68,
     -22.56
    ],
    "rot": [
@@ -8574,7 +8634,7 @@
   {
    "name": "Hydraulic Lever",
    "shape": "Tube",
-   "region": 2,
+   "region": 3,
    "pos": [
     -22.88,
     -5.79,
@@ -8617,7 +8677,7 @@
   {
    "name": "Hydraulic Knob",
    "shape": "Ball",
-   "region": 2,
+   "region": 3,
    "pos": [
     -21.84,
     -2.15,

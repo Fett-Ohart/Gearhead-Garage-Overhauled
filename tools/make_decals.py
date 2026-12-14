@@ -1745,7 +1745,7 @@ def _(p, W):
     p.poly([(28, 52), (14, 96), (30, 86), (40, 98), (40, 56)]); p.poly([(52, 52), (66, 96), (50, 86), (40, 98), (40, 56)])
     for i in range(14):
         a = 2 * math.pi * i / 14; p.ell(40 + 22 * math.cos(a), 34 + 22 * math.sin(a), 7)
-    p.ell(40, 34, 18, fill=0); wordlogo(p, 80, '1st', DJ, 22)
+    p.ell(40, 34, 18, fill=0); fit_at(p, 40, 34, '1st', DJ, 20, 30)
 @frm('full_pull', 'Full Pull', 128, 48, 12, 5)
 def _(p, W): wordlogo(p, W, 'FULL PULL', OBL, 64, box=True)
 @frm('county_fair', 'County Fair', 128, 48, 12, 5)
@@ -1763,6 +1763,25 @@ def _(p, W): wordlogo(p, W, 'PTO POWER', DJ, 56, box=True)
 for _mk, _txt, _fnt in (('ironwood', 'IRONWOOD', FS), ('prairie', 'PRAIRIE', DJ), ('hayfield', 'Hayfield', SERIF_BI), ('granger', 'GRANGER', DJ),
                         ('sunrise', 'SUNRISE', DJ), ('cornbelt', 'CORNBELT', DJ), ('homestead', 'Homestead', SERIF_BI), ('big_valley', 'BIG VALLEY', DJ)):
     frm('make_' + _mk, _txt.title() + ' Logo', 128, 48, 12, 5)(lambda p, W, t=_txt, f=_fnt: wordlogo(p, W, t, f, 64))
+# Locked farm rewards (story/farm.json special customers): the county fair, the antique show, the parade.
+@frm('reward_full_pull_champ', 'Full Pull Champion', 96, 96, 15, 4, 'decal:reward_full_pull_champ')
+def _(p, W):
+    p.ell(50, 50, 47); p.ell(50, 50, 40, fill=0); p.ell(50, 50, 36)
+    fit_at(p, 50, 36, 'FULL PULL', DJ, 16, 60, fill=0); fit_at(p, 50, 58, 'CHAMP', DJ, 20, 60, fill=0)
+    p.poly([(30, 70), (50, 78), (70, 70), (66, 80), (50, 86), (34, 80)], fill=0)
+@frm('reward_best_in_show', 'Best in Show', 80, 96, 15, 4, 'decal:reward_best_in_show')
+def _(p, W):
+    p.poly([(28, 52), (14, 96), (30, 86), (40, 98), (40, 56)]); p.poly([(52, 52), (66, 96), (50, 86), (40, 98), (40, 56)])
+    for i in range(16):
+        a = 2 * math.pi * i / 16; p.ell(40 + 23 * math.cos(a), 34 + 23 * math.sin(a), 7)
+    p.ell(40, 34, 19, fill=0); fit_at(p, 40, 29, 'BEST', DJ, 13, 30); fit_at(p, 40, 41, 'IN SHOW', DJ, 9, 32)
+@frm('reward_parade_star', 'Parade Star', 96, 96, 15, 4, 'decal:reward_parade_star')
+def _(p, W):
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + math.pi * i / 5; r = 46 if i % 2 == 0 else 19
+        pts.append((50 + r * math.cos(a), 52 + r * math.sin(a)))
+    p.poly(pts); fit_at(p, 50, 56, 'PARADE', DJ, 11, 34, fill=0)
 
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),

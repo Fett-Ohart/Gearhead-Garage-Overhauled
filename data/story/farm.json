@@ -1,0 +1,413 @@
+{
+ "about": "Farm tractor special customers (Enhanced, tractor thread). No chapter: Farmer Earl drops in through the whole career (300 -> 301 -> 302, each needs the last), and the seasonal farm jobs come in their months by the PC's clock. Like every special customer they come in place of a random job, from Handy up, each once.",
+ "jobs": [
+  {
+   "id": 300,
+   "special": true,
+   "car": "hayfield_twin_1947",
+   "face": "cowboy",
+   "difficulty": "Easy",
+   "fee": 700,
+   "tabs": [
+    "engine",
+    "rgear"
+   ],
+   "request": "Name's Earl, I farm out past the grain elevator. The clutch on my old Hayfield is stuck solid and she creeps every time I stop. And the magneto's been acting up since spring.",
+   "hints": [
+    "The Clutch is broken. REPAIR it, or buy a new one in the RUNNING GEAR pages.",
+    "REPAIR the Magneto in ENGINE mode while you're in there."
+   ],
+   "thanks": "Pops right along now. I'll be back, I've got a whole barn full of trouble.",
+   "start": [
+    {
+     "part": "Clutch",
+     "cond": 0
+    },
+    {
+     "part": "Magneto",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "bonus": 200,
+    "note": "Farmer Earl says he'll be back with more."
+   }
+  },
+  {
+   "id": 301,
+   "special": true,
+   "needs": 300,
+   "min_skill": 2,
+   "car": "ironwood_1929",
+   "face": "cowboy",
+   "difficulty": "Hard",
+   "worn": "rusty",
+   "fee": 3200,
+   "request": "Earl again. This Ironwood was my granddad's. It sat in the back of the barn since '61 and the mice moved in. I want it running and whole for his hundredth birthday party.",
+   "hints": [
+    "The Magneto, the Carburetor, the Radiator and the Seat are gone. Buy them in the ENGINE and BODY pages.",
+    "REPAIR the Clutch and the Brakes, then bring the whole tractor up to GREEN."
+   ],
+   "thanks": "Granddad cried when it fired on the first crank. Now, about that puller of mine...",
+   "start": [
+    {
+     "part": "Magneto",
+     "cond": -1
+    },
+    {
+     "part": "Carburetor",
+     "cond": -1
+    },
+    {
+     "part": "Radiator",
+     "cond": -1
+    },
+    {
+     "part": "Seat",
+     "cond": -1
+    },
+    {
+     "part": "Clutch",
+     "cond": 0
+    },
+    {
+     "part": "Left Brake",
+     "cond": 0
+    },
+    {
+     "part": "Right Brake",
+     "cond": 0
+    },
+    {
+     "part": "Hood",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "bonus": 500,
+    "unlock": "decal:reward_best_in_show",
+    "note": "Earl left you a Best in Show sticker from the antique tent. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 302,
+   "special": true,
+   "needs": 301,
+   "min_skill": 3,
+   "car": "earls_pulling_tractor",
+   "face": "cowboy",
+   "difficulty": "Expert",
+   "fee": 6000,
+   "request": "This is the one, the county fair pull. My puller needs 750 horsepower on your dyno sheet before Saturday, and the twin turbos are cooked. Make her mean.",
+   "hints": [
+    "Fit the Twin Turbos and the Intercooler from the ENGINE pages, and the Big-Cam Kit.",
+    "Run it on the DYNO. The sheet has to show at least 750 horsepower."
+   ],
+   "thanks": "FULL PULL! Hooked to the sled and drug it clean off the end of the track. The whole county was on its feet.",
+   "fit": [
+    "Twin Turbos",
+    "Intercooler",
+    "Big-Cam Kit"
+   ],
+   "extras": [
+    {
+     "horsepower": 750,
+     "pay": 600
+    }
+   ],
+   "reward": {
+    "bonus": 800,
+    "title": "County Fair Champ",
+    "unlock": "decal:reward_full_pull_champ",
+    "note": "Earl hung a Full Pull Champion sticker on your wall. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 303,
+   "special": true,
+   "months": [
+    6,
+    7
+   ],
+   "car": "granger_4000_1972",
+   "face": "cap",
+   "difficulty": "Medium",
+   "fee": 900,
+   "tabs": [
+    "body"
+   ],
+   "request": "The town's Fourth of July parade goes right down Main Street and my Granger leads it. The headlights are dead and I want flags on the fenders.",
+   "hints": [
+    "REPAIR the Headlights and the Tail Light in BODY mode.",
+    "Put a U.S.A. sticker on each Fender from the paint shop."
+   ],
+   "thanks": "Led the whole parade with the flags flying. Best Fourth yet.",
+   "start": [
+    {
+     "part": "Headlights",
+     "cond": 0
+    },
+    {
+     "part": "Tail Light",
+     "cond": 0
+    }
+   ],
+   "extras": [
+    {
+     "decal": "U.S.A.",
+     "part": "Left Fender",
+     "pay": 60
+    },
+    {
+     "decal": "U.S.A.",
+     "part": "Right Fender",
+     "pay": 60
+    }
+   ],
+   "reward": {
+    "bonus": 200,
+    "unlock": "decal:reward_parade_star",
+    "note": "The parade committee sent you a Parade Star sticker. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 304,
+   "special": true,
+   "min_skill": 2,
+   "car": "prairie_r_1939",
+   "face": "granny",
+   "difficulty": "Hard",
+   "worn": "rusty",
+   "fee": 2200,
+   "request": "There's an antique tractor show at the fairgrounds. My late husband's Prairie has to look like it just rolled off the line: factory red, all original.",
+   "hints": [
+    "REPAIR the Grille, the Hood and both Fenders in BODY mode.",
+    "Paint the whole tractor red, the way it left the factory."
+   ],
+   "thanks": "A blue ribbon! He would have been so proud. I put it on the dash.",
+   "start": [
+    {
+     "part": "Grille",
+     "cond": 0
+    },
+    {
+     "part": "Hood",
+     "cond": 0
+    },
+    {
+     "part": "Left Fender",
+     "cond": 0
+    },
+    {
+     "part": "Right Fender",
+     "cond": 0
+    },
+    {
+     "part": "Seat",
+     "cond": 1
+    }
+   ],
+   "paint": 6,
+   "reward": {
+    "bonus": 400
+   }
+  },
+  {
+   "id": 305,
+   "special": true,
+   "car": "homestead_rider_1968",
+   "face": "frizz",
+   "difficulty": "Easy",
+   "fee": 650,
+   "request": "My son wants to race at the mower derby. Can you turn Grandpa's old riding mower into a racer? A real seat and a number on it.",
+   "hints": [
+    "Fit the Racing Seat from the BODY pages.",
+    "Put a number sticker on the Hood."
+   ],
+   "thanks": "Second place in his very first race! He hasn't stopped grinning.",
+   "fit": [
+    "Racing Seat"
+   ],
+   "extras": [
+    {
+     "decal": "Speedway 7",
+     "part": "Hood",
+     "pay": 40
+    }
+   ],
+   "reward": {
+    "bonus": 150
+   }
+  },
+  {
+   "id": 306,
+   "special": true,
+   "months": [
+    12
+   ],
+   "car": "bigvalley_4440_1978",
+   "face": "cowboy",
+   "difficulty": "Medium",
+   "fee": 1000,
+   "request": "The lighted tractor parade is Saturday night. I need the light bar and beacon on the cab and a Christmas tree on the hood. And the headlights are out.",
+   "hints": [
+    "Fit the Light Bar and the Amber Beacon from the BODY pages.",
+    "REPAIR the Headlights, and put a Christmas Tree sticker on the Hood."
+   ],
+   "thanks": "Lit up like the North Pole. The kids loved it.",
+   "start": [
+    {
+     "part": "Headlights",
+     "cond": 0
+    }
+   ],
+   "fit": [
+    "Light Bar",
+    "Amber Beacon"
+   ],
+   "extras": [
+    {
+     "decal": "Christmas Tree",
+     "part": "Hood",
+     "pay": 50
+    }
+   ],
+   "reward": {
+    "bonus": 250
+   }
+  },
+  {
+   "id": 307,
+   "special": true,
+   "months": [
+    12,
+    1,
+    2
+   ],
+   "car": "granger_1720_1995",
+   "face": "jack",
+   "difficulty": "Medium",
+   "fee": 850,
+   "request": "Weatherman says a foot of snow tonight and I plow the whole road. I need the snow blade on, and the hydraulics are weak.",
+   "hints": [
+    "Fit the Snow Blade from the RUNNING GEAR pages.",
+    "REPAIR the Hydraulic Lift."
+   ],
+   "thanks": "Road was clear before the school bus came. Thanks for the rush.",
+   "start": [
+    {
+     "part": "Hydraulic Lift",
+     "cond": 0
+    }
+   ],
+   "fit": [
+    "Snow Blade"
+   ],
+   "extras": [
+    {
+     "minutes": 25,
+     "pay": 150
+    }
+   ],
+   "reward": {
+    "bonus": 200
+   }
+  },
+  {
+   "id": 308,
+   "special": true,
+   "months": [
+    9,
+    10
+   ],
+   "car": "sunrise_wd_1952",
+   "face": "hank",
+   "difficulty": "Medium",
+   "fee": 1500,
+   "request": "We run hay rides at the pumpkin patch every October. I want a canopy over the seat, work lights for the night rides, and a safe hitch.",
+   "hints": [
+    "Fit the ROPS Frame, then the Canopy and the Work Lights, from the BODY pages.",
+    "REPAIR the Drawbar in RUNNING GEAR."
+   ],
+   "thanks": "Forty wagons of happy kids and not a single hitch. Well, one hitch. The good kind.",
+   "start": [
+    {
+     "part": "Drawbar",
+     "cond": 0
+    }
+   ],
+   "fit": [
+    "ROPS Frame",
+    "Canopy",
+    "Work Lights"
+   ],
+   "reward": {
+    "bonus": 200
+   }
+  },
+  {
+   "id": 309,
+   "special": true,
+   "min_skill": 2,
+   "car": "prairie_w9_1956",
+   "face": "teen",
+   "difficulty": "Hard",
+   "fee": 8800,
+   "request": "Grandpa gave me his old Prairie diesel. Make it MEAN: flames out the stacks, a blower on top, and at least 60 horsepower on the dyno.",
+   "hints": [
+    "Fit the Blower, the Chrome Stacks and the Stack Flames from the ENGINE pages.",
+    "Run it on the DYNO. The sheet has to show at least 60 horsepower."
+   ],
+   "thanks": "Grandpa took one ride and asked if I'd build him one too.",
+   "fit": [
+    "Blower",
+    "Chrome Stacks",
+    "Stack Flames"
+   ],
+   "extras": [
+    {
+     "horsepower": 60,
+     "pay": 300
+    }
+   ],
+   "reward": {
+    "bonus": 400
+   }
+  },
+  {
+   "id": 310,
+   "special": true,
+   "needs": 302,
+   "min_skill": 4,
+   "car": "supermod_puller",
+   "face": "cowboy",
+   "difficulty": "Expert",
+   "fee": 6500,
+   "request": "Earl here, with my old pulling partner's Triple Threat. Three engines, three blowers, and he finally hung up his helmet. One blower's shot, a header's gone and the magneto's tired. Get her roaring one last time?",
+   "hints": [
+    "REPAIR the Left Blower and the Magneto in ENGINE mode.",
+    "The Right Headers are missing. Buy them in the ENGINE pages."
+   ],
+   "thanks": "She shook the whole fairground. My partner watched from the stands and said he wants her to go to the one shop that could keep her alive. That's you.",
+   "start": [
+    {
+     "part": "Left Blower",
+     "cond": 0
+    },
+    {
+     "part": "Magneto",
+     "cond": 0
+    },
+    {
+     "part": "Right Headers",
+     "cond": -1
+    }
+   ],
+   "reward": {
+    "bonus": 1000,
+    "vehicle": "supermod_puller",
+    "note": "Earl's partner signed the Triple Threat over to you. She's parked on your lot."
+   }
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-"""Farm tractors (kind "tractor", ids 900-949): shared pieces, the stock tractor, upgrades, prices, bolts and the order
+"""Farm tractors (kind "tractor", ids 950-999): shared pieces, the stock tractor, upgrades, prices, bolts and the order
 of work. Built like the off-road machines (offroadkit.KindModel): 64 units a meter, +x front, +z left, ground G.
 
 tractor(name, **spec) builds a stock tractor (TRACTOR defaults, see the keys); up_*() add upgrades (custom parts);
@@ -262,8 +262,8 @@ def tractor(name, **kw):
                       region=BODY, edge=0.2, steps=1, part="Side Panels")
     m.rnd("Fuel Cap", (hx0 + 22, ht + 1.2, 0), 6, 2.4, CHROME, region=BODY, part="Fuel Tank")
     m.box("Fuel Tank Body", (hx0 + 30, ht - 9, 0), (50, 12, 2 * hw - 4), P, paint=True, region=BODY, edge=3, part="Fuel Tank")
-    m.box("Sediment Bowl Valve", (hx0 + 14, ht - 17, 6), (3, 3, 3), (0.7, 0.62, 0.3), region=ENGINE, part="Fuel Tank")
-    m.rnd("Sediment Bowl", (hx0 + 14, ht - 21, 6), 3.6, 4, GLASS, region=ENGINE, finish=GLASSF, part="Fuel Tank")
+    m.box("Sediment Bowl Valve", (hx0 + 14, ht - 17, 6), (3, 3, 3), (0.7, 0.62, 0.3), region=BODY, part="Fuel Tank")
+    m.rnd("Sediment Bowl", (hx0 + 14, ht - 21, 6), 3.6, 4, GLASS, region=BODY, finish=GLASSF, part="Fuel Tank")
     if s["lights"]:
         for side, sg in (("Left", 1), ("Right", -1)):
             m.tube(f"{side} Light Bracket", [(hx1 - 14, ht - 14, sg * hw), (hx1 - 12, ht - 10, sg * (hw + 6))], 1.4, CAST, region=BODY,
@@ -373,8 +373,8 @@ def tractor(name, **kw):
         m.rnd(f"Gauge {j + 1}", (hx0 + 0.6, ht - 7, zz), 4.4, 1, WHITE, axis="x", region=BODY, finish=LIGHT, part="Gauges")
     m.tube("Gear Shift Lever", [(hx0 - 6, G + 64, 4), (hx0 - 12, G + 86, 6)], 1.3, CAST, region=BODY, part="Gear Shift")
     m.add("Shift Knob", "Ball", (hx0 - 12, G + 87, 6), (3, 3, 3), BLACK, region=BODY, smooth=True, part="Gear Shift")
-    m.tube("Hydraulic Lever", [(xr + 6, yr + 24, -10), (xr + 10, yr + 36, -14)], 1.2, CAST, region=BODY, part="Hydraulic Lift")
-    m.add("Hydraulic Knob", "Ball", (xr + 10, yr + 37, -14), (2.6, 2.6, 2.6), RED, region=BODY, smooth=True, part="Hydraulic Lift")
+    m.tube("Hydraulic Lever", [(xr + 6, yr + 24, -10), (xr + 10, yr + 36, -14)], 1.2, CAST, region=GEAR, part="Hydraulic Lift")
+    m.add("Hydraulic Knob", "Ball", (xr + 10, yr + 37, -14), (2.6, 2.6, 2.6), RED, region=GEAR, smooth=True, part="Hydraulic Lift")
     m.box("Toolbox Body", (hx0 - 4, G + 54, -16), (12, 8, 6), P, paint=True, region=BODY, edge=1, part="Toolbox")
 
     # --- era pieces -------------------------------------------------------------------------------------------------
@@ -656,6 +656,9 @@ def scale_model(m, k):
 # Rules: prices (factory range, dollars), bolts, swaps, remove/attach order
 
 PRICES = {
+    # the super-modified puller's outrigger engines (B2)
+    "Left Engine": (900, 4800), "Right Engine": (900, 4800), "Left Blower": (500, 2600), "Right Blower": (500, 2600),
+    "Left Headers": (120, 700), "Right Headers": (120, 700), "Outrigger Frame": (200, 1200),
     "Engine Block": (300, 1600), "Oil Pan": (30, 180), "Cylinder Head": (120, 700), "Valve Cover": (15, 90), "Intake Manifold": (30, 160),
     "Carburetor": (40, 260), "Injection Pump": (200, 1200), "Magneto": (60, 380), "Distributor": (30, 160), "Spark Plug Wires": (8, 45),
     "Spark Plugs": (4, 24), "Exhaust Manifold": (40, 220), "Generator": (40, 240), "Alternator": (40, 240), "Starter": (40, 260),
@@ -681,6 +684,8 @@ PRICES = {
 }
 
 BOLTS = {
+    "Left Engine": 6, "Right Engine": 6, "Left Blower": 4, "Right Blower": 4, "Left Headers": 4, "Right Headers": 4,
+    "Outrigger Frame": 6,
     "Engine Block": 6, "Oil Pan": ("ring", 8), "Cylinder Head": 8, "Valve Cover": 4, "Intake Manifold": 4, "Carburetor": 2,
     "Injection Pump": 4, "Magneto": 2, "Distributor": 2, "Spark Plug Wires": 0, "Spark Plugs": 0, "Exhaust Manifold": 4, "Generator": 2,
     "Alternator": 2, "Starter": 2, "Oil Filter": 0, "Fan": 4, "Water Pump": 4, "Radiator": 4, "Radiator Hoses": 2, "Battery": 2,
@@ -751,6 +756,11 @@ SWAPS = [("Exhaust Stack", ["Chrome Stacks"]), ("Seat", ["Racing Seat"]), ("Cano
 def tractor_rules(m, extra_swaps=(), extra_deps=(), prices=None, bolts=None):
     """MAKE CAR's part setup for a tractor: every upgrade (m.custom_parts) is custom."""
     from offroadkit import add_rules
+    regions = {}
+    for pc in m.pieces:  # a part with pieces in two regions would become two parts with one name
+        if pc.get("part"): regions.setdefault(pc["part"], set()).add(pc.get("region"))
+    split = sorted(k for k, v in regions.items() if len(v) > 1)
+    assert not split, f"{m.name}: parts in more than one region: {split}"
     p = dict(PRICES)
     p.update(prices or {})
     b = dict(BOLTS)

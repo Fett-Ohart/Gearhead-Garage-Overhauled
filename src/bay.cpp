@@ -52,7 +52,7 @@ Image blank(int w, int h) {
     return im;
 }
 
-namespace { float g_painted_shadow = 0.45f; }  // how dark the shadow painted into the floor is under the car
+namespace { float g_painted_shadow = 0.45f; unsigned g_trophies = 0; }  // how dark the shadow painted into the floor is under the car
 
 // Concrete covering the whole floor (u along x, v along z), with saw-cut joints, faint stains, a soft
 // shadow under the car and darker corners along the walls.
@@ -215,6 +215,19 @@ struct Builder {
             vert({x, y, z0}, {0, 0, -1}, 0, 0); vert(p0, {0, 0, -1}, 0, 0); vert(p1, {0, 0, -1}, 0, 0);
         }
     }
+    // Cylinder lying along x from x0 to x1 with closed ends (a driveshaft, the PTO dyno's drum).
+    void cylx(float y, float z, float r, float x0, float x1, int segs) {
+        for (int i = 0; i < segs; ++i) {
+            const float a0 = 6.2831853f * float(i) / float(segs), a1 = 6.2831853f * float(i + 1) / float(segs);
+            const Vec3 d0{0, std::cos(a0), std::sin(a0)}, d1{0, std::cos(a1), std::sin(a1)};
+            const Vec3 p0{x0, y + d0.y * r, z + d0.z * r}, p1{x0, y + d1.y * r, z + d1.z * r};
+            const Vec3 q0{x1, p0.y, p0.z}, q1{x1, p1.y, p1.z};
+            vert(p0, d0, 0, 0); vert(q1, d1, 1, 1); vert(q0, d0, 1, 0);
+            vert(p0, d0, 0, 0); vert(p1, d1, 0, 1); vert(q1, d1, 1, 1);
+            vert({x1, y, z}, {1, 0, 0}, 0, 0); vert(q0, {1, 0, 0}, 0, 0); vert(q1, {1, 0, 0}, 0, 0);
+            vert({x0, y, z}, {-1, 0, 0}, 0, 0); vert(p1, {-1, 0, 0}, 0, 0); vert(p0, {-1, 0, 0}, 0, 0);
+        }
+    }
     // Ring standing upright facing x (the fan's shroud): outer r, inner ri, depth along x.
     void ringx(Vec3 c, float r, float ri, float depth, int segs) {
         for (int i = 0; i < segs; ++i) {
@@ -258,6 +271,24 @@ void add_dyno_cell(Builder& b, std::vector<Image>& textures, const DynoBay& d, V
                    float z0, float z1, float y0, float y1, float band) {
     const float M = kUnitsPerMetre;
     const float cz = (car_min.z + car_max.z) * 0.5f, len = car_max.x - car_min.x, ht = car_max.y - y0;
+    if (d.pto) {  // farm tractors (D1): the absorber stands behind the tractor, its shaft on the PTO stub
+        const float py = y0 + d.wheel_r * 0.62f, ux0 = car_max.x + 0.45f * M, ux1 = ux0 + 0.7f * M, uw = 0.28f * M, uh = 0.32f * M;
+        b.begin("bay:floor:ptoframe", 0.16f, 0.16f, 0.18f);  // frame and casters
+        b.box({ux0 - 4, y0 + 6, cz - uw - 4}, {ux1 + 4, y0 + 10, cz + uw + 4});
+        for (float x : {ux0, ux1 - 6})
+            for (float z : {cz - uw - 2, cz + uw - 4}) b.cylz(x + 3, y0 + 3, 3, z, z + 6, 12);
+        for (float x : {ux0 + 6, ux1 - 12}) b.box({x, y0 + 10, cz - 4}, {x + 6, py - uh, cz + 4});
+        b.begin("bay:floor:ptounit", 0.20f, 0.36f, 0.62f);  // the absorber: a drum in a housing
+        b.box({ux0 + 0.2f * M, py - uh, cz - uw}, {ux1, py + uh, cz + uw});
+        b.cylx(py, cz, uh * 0.95f, ux0, ux0 + 0.2f * M, 28);
+        b.begin("bay:floor:ptogauge", 0.85f, 0.85f, 0.80f);  // the load gauge on top
+        b.box({ux0 + 0.35f * M, py + uh, cz - 7}, {ux0 + 0.55f * M, py + uh + 12, cz + 7});
+        b.begin("bay:floor:ptoshaft", 0.62f, 0.63f, 0.66f);  // the driveshaft, its guard and the coupler
+        b.rubber_off();
+        b.cylx(py, cz, 2.2f, car_max.x - 0.12f * M, ux0, 16);
+        b.begin("bay:floor:ptoguard", 0.93f, 0.70f, 0.08f);
+        b.cylx(py, cz, 4.5f, car_max.x + 0.05f * M, ux0 - 0.08f * M, 16);
+    } else {
     // Rollers: a pair under the driven wheels, just touching the tire, mostly below the floor
     const float R = d.wheel_r, rr = std::max(4.0f, R * 0.45f), poke = rr * 0.28f;
     const float vy = R + rr - poke, dx = std::sqrt(std::max(0.0f, (R + rr) * (R + rr) - vy * vy));
@@ -286,6 +317,7 @@ void add_dyno_cell(Builder& b, std::vector<Image>& textures, const DynoBay& d, V
             b.box({ex0, y0, za}, {ex1, y0 + 0.4f, zb});
         }
     }
+    }  // rollers and pit (not on the PTO dyno)
     // Straps: from each corner of the car down and out to an anchor in the floor
     const float zin0 = car_min.z + (car_max.z - car_min.z) * 0.18f, zin1 = car_max.z - (car_max.z - car_min.z) * 0.18f;
     for (int end = 0; end < 2; ++end)
@@ -480,6 +512,7 @@ Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& faci
 }
 
 void set_bay_painted_shadow(float depth) { g_painted_shadow = depth; }
+void set_bay_trophies(unsigned flags) { g_trophies = flags; }
 
 BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y) {  // the same sizes as make_bay
     const float M = kUnitsPerMetre;
@@ -616,6 +649,21 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         }
         b.begin("bay:right:vise", 0.28f, 0.32f, 0.36f);
         b.box({bx1 - 22, top, bz0 + 6}, {bx1 - 8, top + 8, bz0 + 18});
+        if (g_trophies & kTrophyPedalTractor) {  // L4: a kid's pedal tractor at the bench's front end, red with cream wheels
+            const float px = bx0 + 18, pz = (bz0 + bz1) * 0.5f, py = top;
+            b.begin("bay:right:pedaltractor", 0.72f, 0.10f, 0.08f);
+            b.box({px - 4, py + 5, pz - 3}, {px + 12, py + 11, pz + 3});      // hood
+            b.box({px - 12, py + 5, pz - 4}, {px - 3, py + 8, pz + 4});       // seat deck
+            b.box({px - 13, py + 8, pz - 3}, {px - 10, py + 14, pz + 3});     // seat back
+            b.begin("bay:right:pedalwheels", 0.92f, 0.88f, 0.78f);
+            for (float s : {-1.0f, 1.0f}) {
+                b.cylz(px - 9, py + 6, 6, pz + s * 5 - (s < 0 ? 2.5f : 0), pz + s * 5 + (s > 0 ? 2.5f : 0), 18);  // rear wheels
+                b.cylz(px + 9, py + 3, 3, pz + s * 3.5f - (s < 0 ? 1.5f : 0), pz + s * 3.5f + (s > 0 ? 1.5f : 0), 14);  // fronts
+            }
+            b.begin("bay:right:pedalwheel", 0.12f, 0.12f, 0.13f);
+            b.box({px - 1, py + 11, pz - 0.6f}, {px, py + 15, pz + 0.6f});    // steering post
+            b.box({px - 1.5f, py + 15, pz - 2.5f}, {px + 0.5f, py + 15.6f, pz + 2.5f});  // wheel
+        }
     }
 
     // Rolling tool chest on the left wall (-z), muted red with drawer lines and chrome handles

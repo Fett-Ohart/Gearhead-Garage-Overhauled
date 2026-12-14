@@ -1,4 +1,4 @@
-"""Builds the shipped farm tractors (tractor_lineup.py, kind "tractor", ids 900-949) into an asset pack: the bikes'
+"""Builds the shipped farm tractors (tractor_lineup.py, kind "tractor", ids 950-999) into an asset pack: the bikes'
 style pass, the makers' wordmarks on the hood sides, MAKE CAR (gh_remodel car), then <assets>/cars/<folder>/ with its
 fixed save id, factory colors and a row in cars/index.json. Enhanced only (Original hides every type but car).
 Run: python3 -I ship_tractors.py <assets out> <gh_remodel> [folder ...]
@@ -55,7 +55,7 @@ def tractor_art(m):
 
 
 SHIPPED = list(tractor_lineup.VEHICLES)
-RANGE = (900, 949)
+RANGE = (950, 999)
 
 
 def main(out, gh_remodel, only=()):

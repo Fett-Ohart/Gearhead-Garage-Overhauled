@@ -1,7 +1,7 @@
 {
  "id": "tractor", "label": "Tractor", "noun": "tractor", "base": "car",
- "lean": 0, "labor": [1.6, 1.6, 1.7, 1.8, 2.2], "share": 0,
- "id_first": 900, "id_last": 949,
+ "lean": 0, "labor": [1.6, 1.6, 1.7, 1.8, 2.2], "share": 0.05, "share_by_month": [0.02, 0.02, 0.12, 0.125, 0.12, 0.06, 0.05, 0.06, 0.12, 0.125, 0.08, 0.03],
+ "id_first": 950, "id_last": 999,
  "parts": [55, 90], "bolts": [130, 280],
  "tires": "tractor", "prices": "car", "size": "normal", "length": 240,
  "engines": ["tractor_twin", "tractor_crank", "tractor_pony", "four_small", "six_oldcar", "diesel", "diesel_modern", "v8_classic", "race", "scooter", "twostroke"],

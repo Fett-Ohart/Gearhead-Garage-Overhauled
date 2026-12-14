@@ -1524,6 +1524,13 @@
    "looks": 60,
    "comfort": -1
   },
+  "supermod_puller": {
+   "class": "puller",
+   "hp": 1650,
+   "handling": 22,
+   "looks": 92,
+   "comfort": -1
+  },
   "suzuki_drz400sm": {
    "class": "bike_small",
    "hp": 39,
