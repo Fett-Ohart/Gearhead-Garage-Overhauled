@@ -42,6 +42,13 @@ struct PartsBank {
     bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
+// Enhanced sell pile (sellpile.h): a spare part set aside to sell in one go. keep_ok: the player said "sell it
+// anyway" to a part the keep? check flags (rare).
+struct SellItem {
+    OwnedPart part;
+    bool keep_ok = false;
+};
+
 // A car the mechanic owns (CAR_).
 struct OwnedCar {
     int car_id = -1;              // CAR_ID: CD_ID of the model
@@ -100,6 +107,7 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
     int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
+    std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
