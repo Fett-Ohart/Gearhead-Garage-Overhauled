@@ -1,4 +1,5 @@
 {
+ "Hauling": "8762c13c",
  "Pay grows with skill": "4b5e3c62",
  "Bigger jobs at higher skill": "c4aad8db",
  "Tidier customer requests": "4acb64eb",
@@ -25,7 +26,7 @@
  "Remember the view": "f0558edb",
  "More photos": "eb5b52cc",
  "New faces": "5f07e978",
- "Titles": "6a2a8ba2",
+ "Titles": "dd6a980a",
  "Job extras": "7f9fda88",
  "Chapter 2": "8a0ece75",
  "Clearer sound": "078699ed",
@@ -77,8 +78,8 @@
  "Camera views": "8575affe",
  "Photo mode": "7d09fec5",
  "Sandbox": "95bad7b2",
- "Achievements": "8928c0fa",
- "Garage Records": "079a59b0",
+ "Achievements": "98b64804",
+ "Garage Records": "a9329e79",
  "Parts Bin sorting": "56eb456c",
  "Catalog helpers": "3a48ef0b",
  "Comfort settings": "395837df",
@@ -89,7 +90,7 @@
  "Import cars": "04dc316c",
  "Model Creator": "0bbebc96",
  "Windows version": "bcb22a44",
- "Semis, campers and RVs": "1dcca3a8",
+ "Semis, campers and RVs": "9549407b",
  "Big pop-up boxes": "5119bdcc",
  "Tire sizes and stance": "93ccf52b",
  "Holidays": "96b79287",
@@ -119,7 +120,6 @@
  "Yard badges": "e2d03e6a",
  "Truck Yard": "a7bb4bd2",
  "StoreRoom": "7722c757",
- "Trades": "b908f791",
  "Keys sheet": "131e2ad8",
  "Continue plate": "e6104639",
  "Drag Lock": "905fafac",
@@ -127,5 +127,8 @@
  "Vehicle logbook": "a69681f6",
  "Attach Glow": "931e7504",
  "Job Timers": "25a605ca",
- "Keyboard picture": "d7f8f6fc"
+ "Keyboard picture": "d7f8f6fc",
+ "Shop Plans": "9b306bb8",
+ "Car shows": "7cf16083",
+ "Diagnose jobs": "d1c749f1"
 }

@@ -92,8 +92,9 @@ bool Workshop::click_part(Auto& car, int part_id) {
     }
     FittedPart taken = *f;
     car.remove(part_id);
+    const std::string said = on_take ? on_take(taken) : std::string();
     bin.push_back(taken);
-    status = "Removed " + d->name;
+    status = said.empty() ? "Removed " + d->name : said;
     return true;
 }
 
@@ -240,8 +241,9 @@ Workshop::Start Workshop::start_remove(Auto& car, int part_id) {
         FittedPart taken = *f;
         taken.bolts_out = 0;
         car.remove(part_id);
+        const std::string said = on_take ? on_take(taken) : std::string();
         bin.push_back(taken);
-        status = "Removed " + d->name;
+        status = said.empty() ? "Removed " + d->name : said;
         return Start::done;
     }
     ratchet = Ratchet{};
@@ -285,8 +287,9 @@ int Workshop::ratchet_bolt(Auto& car, int bolt) {
         FittedPart taken = *f;
         taken.bolts_out = 0;
         car.remove(ratchet.part);
+        const std::string said = on_take ? on_take(taken) : std::string();
         bin.push_back(taken);
-        status = "Removed " + d->name;
+        status = said.empty() ? "Removed " + d->name : said;
     } else {
         f->bolts_out = 0;
         f->bolted = true;

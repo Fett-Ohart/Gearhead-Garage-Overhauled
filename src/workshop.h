@@ -2,6 +2,7 @@
 // them back, one workshop tab (engine, body, running gear) at a time.
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -24,6 +25,9 @@ public:
     int tab = 0;
     bool interior = false;         // Enhanced: the Body tab showing only the inside (the INTERIOR tab)
     std::vector<FittedPart> bin;   // parts taken off, newest last
+    // Enhanced diagnose jobs (diagnose.h): told about every part as it comes off the car, before it goes in the bin
+    // (a hidden fault shows its true condition); a status line it returns replaces "Removed ...".
+    std::function<std::string(FittedPart&)> on_take;
     int bin_scroll = 0;            // first bin slot shown (a multiple of bin_cols)
     std::string status;            // one line of feedback under the 3D view
     std::string error;             // set by a refused click: the original's "Assembly Error!" box text (0x460b74)

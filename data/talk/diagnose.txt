@@ -1,0 +1,463 @@
+; Diagnose jobs (Enhanced, gap check N5): the customer only knows the symptom; one part looks fine but isn't.
+; event = the fault's system: starter charging ignition fuel cooling engine exhaust brakes suspension steering wheels
+; driveline body glass lights. {where}: where it seems to come from ("the front left", "under the hood").
+; {part}: the part's name (third hint only).
+
+; ---------------- what the customer says it does ----------------
+@diag_symptom event=starter
+Every morning it's a coin flip. Today the coin said click.
+I hear a click from under the hood and then nothing happens.
+Turn the key, the lights come on, and it just clicks.
+It won't crank. It clicks like it's thinking about it, then gives up.
+It went click in the parking lot and I had to call a ride.
+No cranking at all. Just a little tick.
+I turn the key and it just goes click. One click. Then it sulks.
+It won't turn over. Click, click, nothing.
+Some mornings it starts. Today it just clicked at me.
+Key in, turn, click. That's the whole show.
+It makes a clicking noise and refuses to do anything else.
+I get one sad little click and then silence.
+It clicks like a pen when I try to start it. Doesn't start, though.
+It started fine for years. Now it just clicks.
+@diag_symptom event=charging
+I've been jump-starting it every morning like a ritual.
+The battery light is on and the wipers slow down at night.
+It died on the highway. Everything just faded out.
+My jumper cables have seen more action than my gym bag.
+Every gauge flickers and then the radio dies.
+It runs for a while, then everything electric gets tired.
+The battery keeps dying. I've bought two new ones this month.
+The lights go dim at stoplights and the radio cuts out.
+The battery light keeps coming on. I've been ignoring it. Politely.
+It starts if I jump it, then dies again by the next morning.
+The headlights get dimmer the longer I drive. Spooky.
+The battery's always flat. The guy at the parts store says the battery's fine.
+@diag_symptom event=ignition
+It cranks like crazy, but it never actually catches.
+Some days it fires, some days it doesn't. Today it didn't.
+It stumbles and pops and finally dies.
+It turns over strong, then nothing. Not a peep.
+It runs like it's missing a cylinder or two.
+It backfired twice and then wouldn't start.
+It cranks and cranks but won't catch.
+It sputters and stumbles, then won't start at all.
+It turns over fine but never fires up. Very dramatic.
+It misfires like it's hiccuping, and some days it won't start.
+It cranks forever. I've aged waiting for it.
+It coughs once, then gives up.
+@diag_symptom event=fuel
+It runs out of breath going up hills.
+It sputters when I take off from a light.
+It cranks a long time before it catches, if it catches.
+It surges and drops like it can't make up its mind.
+I keep filling it up, but it acts like it's starving.
+It dies at idle unless I keep my foot on it.
+It cranks but won't start, and I smell gas.
+It bogs down when I step on it, like it's out of breath.
+It stalls at every stop sign. Every one.
+It runs rough and drinks fuel like it's going out of style.
+It hesitates when I hit the gas. Then it thinks about it. Then it goes.
+It smells like gas inside and it barely runs.
+@diag_symptom event=cooling
+The fan never seems to come on.
+There's a sweet smell after I drive it.
+The temperature gauge is in the red more than the green.
+In summer traffic it boils over. I've had to pull over twice.
+The heater blows cold and the engine runs hot. Backward.
+I top up the coolant every week. It vanishes.
+The temperature needle creeps into the red after ten minutes.
+It overheats in traffic. Steam and everything.
+It runs hot. Like, really hot. I could fry an egg on the hood.
+Stuck at a light, the needle climbs and climbs.
+It's fine on the highway but cooks itself around town.
+I see steam when I park. That's new.
+@diag_symptom event=engine
+It sounds like marbles in a coffee can when it idles.
+There's a ticking that turns into a clatter when I rev it.
+It smokes on startup and knocks when it's warm.
+It shudders and something inside goes bang now and then.
+The oil light flickers and there's a knock.
+It sounds like someone's hammering inside the engine.
+There's a deep knock in the engine. Knock, knock. Nobody's there.
+It rattles from deep inside the engine when it warms up.
+It shakes at idle and something inside goes thunk.
+It's lost all its get-up-and-go. And there's a knocking sound.
+It burns oil and knocks. My driveway looks like a crime scene.
+Something deep in the engine is grinding. It sounds expensive.
+@diag_symptom event=exhaust
+It sounds like a lawn tractor with a cold.
+It rumbles like a tractor now. It used to be quiet.
+There's a hiss and a putter from underneath.
+Something drags underneath on speed bumps.
+It pops and crackles when I let off the gas.
+The whole {vehicle} drones on the highway.
+It's suddenly really loud. The neighbors have opinions.
+It sounds like a race {vehicle} now, and not in a good way.
+There's a rattle underneath when it idles, and it got much louder.
+I can smell exhaust when I'm stopped.
+It roars like a lawnmower that's mad at me.
+Something underneath buzzes and rattles over forty.
+@diag_symptom event=brakes
+The pedal goes almost to the floor before it stops.
+It squeals the first few stops of the morning.
+There's a grinding noise like metal on metal.
+It shudders when I brake from highway speed.
+One wheel smells hot after a drive.
+The brakes feel grabby, then mushy.
+It squeals when I brake. Loud enough to scare birds.
+The brakes grind. I feel it in my teeth.
+It pulls to one side when I stop.
+The brake pedal feels soft, like stepping on a sponge.
+It takes forever to stop. I've started planning my stops a block ahead.
+There's a scraping sound every time I brake.
+@diag_symptom event=suspension
+It leans way over in the turns.
+It bottoms out over every dip.
+One corner sits lower than the others.
+It feels floaty on the highway, like a boat.
+There's a creak over every bump, like an old rocking chair.
+The ride got really harsh all of a sudden.
+It bounces like a pogo stick over every bump.
+It clunks over potholes. Big clunk. Every time.
+One corner sags. It looks like it's tired.
+It wallows in the turns like a boat.
+Every speed bump feels like a small earthquake.
+It squeaks over bumps. It's a squeaky {vehicle} now.
+@diag_symptom event=steering
+The wheel shakes in my hands when I turn.
+It takes a lot of effort to steer now.
+It doesn't come back to center after a turn.
+There's a knock up front when I turn the wheel.
+I have to keep correcting it to stay straight.
+It feels like there's a lot of slop in the steering.
+It pulls to one side. I have to fight it to go straight.
+The steering feels loose, like it's thinking about it.
+There's a clunk when I turn the wheel.
+It wanders all over the lane. I'm not doing it, honest.
+The steering's got a lot of play. Too much play.
+It shimmies when I turn. Not a fun dance.
+@diag_symptom event=wheels
+There's a hum from one corner that gets louder with speed.
+It wobbles when I pull out of the driveway.
+There's a rhythmic thump from one side.
+The steering wheel shimmies at fifty.
+It sounds like a helicopter over sixty.
+One tire looks fine but it wobbles anyway.
+It shakes at highway speed. The whole {vehicle} buzzes.
+There's a wobble that gets worse the faster I go.
+It vibrates above forty, and there's a thumping from one corner.
+It thumps. Thump thump thump. Faster when I go faster.
+There's a hum from one of the wheels that wasn't there before.
+It wobbles like a shopping cart with a bad wheel.
+@diag_symptom event=driveline
+There's a whine that rises and falls with my speed.
+It lurches when I shift from park.
+It clunks when I go from forward to reverse.
+It shudders when I start from a stop.
+The engine revs but the {vehicle} doesn't want to go.
+It makes a grinding noise when I turn sharp.
+It grinds when it shifts. Or when it tries to.
+There's a clunk when I put it in gear.
+It whines on the highway and the whine changes with speed.
+It slips. I step on the gas, the engine revs, and nothing much happens.
+It shudders when I pull away from a stop.
+There's a clunk underneath every time I let off the gas.
+@diag_symptom event=driveline vehicle=bike
+The chain slaps and clatters, and it jumps when I twist the throttle.
+It grinds between gears and sometimes pops out of gear.
+@diag_symptom event=body
+Something buzzes behind the dash at certain speeds.
+A panel rattles over every pothole.
+The wind noise is awful over fifty.
+Something squeaks every time I go over a bump.
+It rattles like a shopping cart on gravel.
+There's a clunk from the back when I go over bumps.
+Something rattles every time I hit a bump. It's driving me nuts.
+A panel buzzes on the highway. It sounds like a kazoo.
+Something's loose. It clatters over every pothole.
+There's a rattle I can't find. I've looked. Believe me.
+Something flaps in the wind over forty-five.
+It creaks and rattles like an old house.
+@diag_symptom event=glass
+The glass whistles above forty-five.
+There's a drip on the dash after it rains.
+Water runs down the inside of the glass.
+My seat is wet every time it rains.
+There's a crack that seems to be growing.
+Air whooshes in around the glass on the highway.
+It leaks when it rains. I've got a puddle by my feet.
+There's a whistle from the glass on the highway.
+Water gets in. I found a snail in there. A snail!
+The glass fogs up and it drips on me.
+@diag_symptom event=lights
+The lights cut out over bumps.
+The lights dim when I hit the brakes.
+One light flickers like a candle.
+The lights only work if I wiggle something.
+The dash lights flicker when I turn the lights on.
+The lights blink like a disco.
+The lights flicker. Sometimes they just quit.
+One of the lights keeps going out.
+The lights work when they feel like it.
+The lights blink on and off when I hit bumps.
+
+; ---------------- where it seems to come from (a second sentence) ----------------
+@diag_where
+It seems to come from {where}.
+I think it's somewhere around {where}.
+If I had to guess, {where}.
+It sounds like {where}, but don't quote me.
+My best guess is {where}.
+It's coming from {where}. I think.
+I'd swear it's {where}.
+It's worst around {where}.
+
+; ---------------- Job Help: clearer as you go ----------------
+@diag_hint1 event=starter
+It's just a click, every time. The lights stay bright, so it's not the battery.
+@diag_hint1 event=charging
+The battery's new. It just never gets charged back up.
+@diag_hint1 event=ignition
+It never fires. Not even a cough. Like there's no spark.
+@diag_hint1 event=fuel
+It smells like gas when it won't start. Too much, or not enough. I'm not sure which.
+@diag_hint1 event=cooling
+It only overheats when it's sitting still. Moving, it's fine.
+@diag_hint1 event=engine
+The knock gets faster when I rev it. It's inside the engine somewhere.
+@diag_hint1 event=exhaust
+The noise is from underneath, toward the back. It's worse when I step on it.
+@diag_hint1 event=brakes
+It's only when I brake. The rest of the time it's fine.
+@diag_hint1 event=suspension
+It's only on bumps. On a smooth road you'd never know.
+@diag_hint1 event=steering
+It's only when I turn the wheel, or try to keep it straight.
+@diag_hint1 event=wheels
+It gets worse with speed, like something round isn't so round.
+@diag_hint1 event=driveline
+It's when the power goes to the wheels. Idling, it's quiet.
+@diag_hint1 event=body
+It's not the engine. It does it even when I coast.
+@diag_hint1 event=glass
+It's only when it rains, and only on one side.
+@diag_hint1 event=lights
+It's the lights only. Everything else works fine.
+@diag_hint1
+I called my {sibling} about it. They said it does it all the time now.
+It's gotten worse since I brought it in. If that helps.
+
+@diag_hint2
+I listened again on the way over. It's definitely {where}.
+Now that I think about it, it's worse {where}.
+I had my {sibling} stand outside while I drove. They pointed at {where}.
+It's {where}. I'm almost sure now.
+I'd look {where} if I were you.
+
+@diag_hint3
+My {sibling} says it's the {part}. They're usually wrong, but still.
+I looked it up online. Everyone says the {part}.
+A guy at the gas station said "that's your {part}" and walked off.
+Could it be the {part}? It's the only thing I haven't had replaced.
+The last mechanic said to keep an eye on the {part}.
+I'm no expert, but I'd check the {part}.
+
+; ---------------- what you hear at Start Engine (the shop's status line) ----------------
+@diag_listen event=starter
+Just a click. Nothing turns.
+Click. The starter isn't turning it over.
+@diag_listen event=charging
+It starts, but the battery light stays on.
+Runs, but the lights dim as it idles.
+@diag_listen event=ignition
+It cranks and cranks. Not one spark of life.
+Cranks fine, never fires.
+@diag_listen event=fuel
+It cranks, coughs, and smells of gas. It won't catch.
+Cranks and sputters. Fuel trouble, maybe.
+@diag_listen event=cooling
+It runs. After a minute the needle starts to climb.
+Runs fine at first, then the fan never kicks on.
+@diag_listen event=engine
+It runs, but there's a deep knock inside.
+It runs rough with a heavy knock from the bottom end.
+@diag_listen event=exhaust
+It starts with a roar and a rattle from underneath.
+Loud. Something underneath is letting the noise out.
+@diag_listen event=brakes,suspension,steering,wheels,driveline,body,glass,lights
+It starts and runs fine. Whatever it is, it isn't the engine.
+Runs smooth. The trouble is somewhere else.
+It purrs. The engine's not the problem.
+
+; ---------------- pickup: how the hunt went ----------------
+@diag_spot_on
+You found it first try? The last shop just guessed and charged me for it.
+That's it? You went straight to it. You're good.
+Spot on. I'm telling everyone about you.
+You knew exactly what it was. I'm impressed.
+Right on the money. Here, take a little extra.
+You didn't even have to guess. Amazing.
+Found it like you knew it was there. Thank you.
+Fixed, and you didn't take it apart to do it. Bless you.
+@diag_spot_on age=senior
+In my day mechanics knew their stuff. Seems some still do.
+@diag_spot_on age=teen
+Whoa. You just knew. That's kind of awesome.
+@diag_ok
+It took a little looking, but it's fixed. That's what counts.
+You had to dig a bit. I get it. These things hide.
+It's fixed. Took a few tries, but it's fixed.
+A bit of a hunt, huh? Thanks for sticking with it.
+@diag_fumble
+I hear you took half the {vehicle} apart to find it.
+Took you a while, huh? I'm knocking a little off.
+My {sibling} could've found it faster. Probably not, but still.
+You found it eventually. Eventually is a long time.
+I'm glad it's fixed. I'm less glad about how long it took.
+
+; ---------------- misleading symptoms: what they feel points somewhere else ----------------
+@diag_symptom event=mis_pull
+It pulls to one side. I have to hold the wheel crooked to go straight.
+It drifts to one side like it's got somewhere better to be.
+It pulls hard to one side. My arms are tired.
+It won't go straight. It keeps tugging to one side.
+@diag_symptom event=mis_click
+I turn the key and it just clicks. Nothing else.
+Click. That's all it does. Click.
+It clicks when I try to start it, and that's the whole show.
+One click and silence. Every time.
+@diag_symptom event=mis_shake
+At highway speed the whole {vehicle} hums and shakes.
+Over fifty it vibrates like a washing machine.
+There's a shudder that gets worse the faster I go.
+It shimmies on the highway. My coffee does a little dance.
+@diag_symptom event=mis_clunk
+It clunks over every bump.
+There's a bang underneath when I hit a pothole.
+Every speed bump, clunk. Every railroad track, CLUNK.
+Something knocks underneath over rough roads.
+@diag_symptom event=mis_hot
+It runs hot and feels like it's dragging an anchor.
+The needle climbs and it's got no power up hills.
+It overheats and it's gutless. Both at once.
+It gets hot and slow, like me in August.
+@diag_symptom event=mis_bog
+It bogs down when I step on it, then stalls.
+It stumbles and dies at stoplights.
+It hesitates, coughs and quits. Then starts again. Then quits.
+It runs like it's out of gas, but the tank's full.
+@diag_symptom event=mis_squeal
+It squeals when I brake. Loud.
+There's a screech when I slow down. People stare.
+It squeals and squeaks coming to a stop.
+It howls when I brake into a turn.
+
+@diag_hint1 event=mis_pull
+It's worse at some times than others. I haven't figured out when.
+@diag_hint1 event=mis_click
+The headlights looked a little dim this morning. Is that related?
+@diag_hint1 event=mis_shake
+It's worst when I step on the gas. Coasting, it settles down a bit.
+@diag_hint1 event=mis_clunk
+It's loudest when I pull away from a stop.
+@diag_hint1 event=mis_hot
+It sounds kind of muffled lately. Quieter than it used to be.
+@diag_hint1 event=mis_bog
+It misses a beat now and then, even at idle.
+@diag_hint1 event=mis_squeal
+It hums a little on the highway too, now that I listen.
+
+; the tell, with hint 2: what it really is, if you listen
+@diag_tell event=mis_pull
+Funny thing, it only pulls when I brake.
+It goes straight until I touch the brakes. Then it pulls.
+And that wheel gets hot. Like, really hot.
+@diag_tell event=mis_click
+The dash lights fade out when I turn the key. Is that normal?
+It starts fine if somebody gives it a jump.
+@diag_tell event=mis_shake
+It shakes most when I'm on the gas, not when I coast.
+It clunks when I shift into drive too.
+@diag_tell event=mis_clunk
+It rattles at idle too, from underneath, toward the back.
+It's not the bumps exactly. It's more of a rattle with a bang.
+@diag_tell event=mis_hot
+It sounds choked. Like something's plugged up at the back.
+@diag_tell event=mis_bog
+It cranks fine and smells fine. It just misses.
+@diag_tell event=mis_squeal
+It hums on the highway even when I'm not braking.
+
+; Start Engine for a flat battery, and an engine that only acts up cold
+@diag_listen event=mis_click
+Click, and the dash lights fade to nothing. Not much juice.
+Just a click. The dome light dims when you turn the key.
+@diag_listen event=warm
+Warm now, it starts right up.
+Second try, it fires right up. It only hates the cold.
+It starts fine now that it's warm.
+
+; ---------------- twists ----------------
+@diag_cold
+It's worst first thing in the morning.
+It only does it when it's cold. Warm, it's fine.
+Mornings are the worst. By lunch it behaves.
+@diag_last_shop
+The last shop put in a new {part}. Didn't help.
+I already paid somebody to replace the {part}. Still does it.
+Another shop changed the {part} last week. Nothing changed.
+The {part} is brand new, so it's not that.
+@diag_guess
+It's the {part}. I just know it.
+I bet it's the {part}.
+My {sibling} says it's the {part}, and they're never wrong. Almost never.
+I looked it up. It's the {part}, for sure.
+I'm telling you, it's the {part}.
+I'd start with the {part}, if I were you.
+
+; ---------------- chain reactions: what the wrecked part tells you when it comes off ----------------
+@diag_listen event=chain_hot
+Cooked. Something let it run hot.
+Baked brown. Whatever cools this engine wasn't doing its job.
+@diag_listen event=chain_drain
+Drained flat and ruined. Something isn't charging it.
+Dead as a doornail. Nothing's been putting juice back in.
+@diag_listen event=chain_corner
+Worn in scallops all the way around. Something let that corner bounce.
+Cupped and choppy. That corner hasn't been holding the road.
+@diag_listen event=chain_heat
+Scorched. Something on that corner has been dragging.
+Burned and glazed. Something's been holding that wheel back.
+@diag_listen event=chain_rich
+Clogged with soot. Something isn't burning right up front.
+Black inside and choked up. The engine's been dumping unburned fuel.
+@diag_listen event=chain_lean
+Hammered from the inside. It's been running lean.
+Pinging damage. It's been starved of fuel for a while.
+@diag_listen event=chain_align
+Worn down on one edge. Something up front is loose.
+Feathered on the edge. The front end has been wandering.
+
+@diag_comeback
+It's doing it again. You fixed it two weeks ago.
+Remember me? It's back. The same problem.
+I'm back. It lasted a week, then the same thing.
+Same {vehicle}, same problem. I'm not paying twice.
+You said it was fixed. It was, for about ten days.
+It's broken again, the exact same way. What gives?
+@diag_comeback age=senior
+I don't like coming back for the same thing twice, young one.
+@diag_comeback age=teen
+Uh, it broke again. Same thing. My {parent} is not happy.
+
+@diag_comeback_done
+Okay. It better stay fixed this time.
+Fine. If I'm back a third time, we're going to have words.
+That's more like it. Let's hope that's the end of it.
+I'll give you this one. You found the real problem this time.
+All right. Thanks for not charging me twice.
+
+@diag_root
+And you found what caused it? Most places just swap the broken part.
+You got to the bottom of it. That's worth something.
+So it wasn't just the one part. Good catch.

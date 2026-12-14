@@ -1,5 +1,7 @@
 #include "mechanic.h"
 
+#include "haul.h"
+
 #include <SDL3/SDL_log.h>
 
 #include "saves.h"
@@ -45,7 +47,7 @@ int Mechanic::own_car_count() const {
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
     for (auto& c : cars) {
-        if (c.job_car || c.in_workshop || c.parked_bay >= 0) continue;
+        if (c.job_car || c.in_workshop || c.parked_bay >= 0 || haul::on_road(*this, c.career_num)) continue;  // out hauling (haul.h)
         bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
         if (c.towed_by > 0)
             for (const auto& t : cars)
@@ -161,6 +163,8 @@ json Mechanic::to_json() const {
     j["chapter5_opened"] = chapter5_opened;
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
+    j["jobs_since_diag"] = jobs_since_diag;
+    if (diag_comeback.is_object()) j["diag_comeback"] = diag_comeback;
     if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
     if (!wrecks.empty()) {
         j["wrecks"] = json::array();
@@ -216,6 +220,7 @@ json Mechanic::to_json() const {
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
     j["titles"] = titles;
+    if (!shown_title.empty()) j["shown_title"] = shown_title;
     if (!dyno_wall.empty()) j["dyno_wall"] = dyno_wall_to_json(dyno_wall);
     if (!stats.empty()) j["stats"] = stats;
     if (!dates.empty()) j["dates"] = dates;
@@ -285,6 +290,8 @@ json Mechanic::to_json() const {
             j["cars"].back()["log_snap"] = {{"parts", s.parts}, {"paint", s.paint}, {"paint2", s.paint2}, {"finish", s.finish},
                                             {"worn", s.worn}, {"frame", s.frame}, {"dyno_best", s.dyno_best}, {"style", s.style}};
         }
+        if (c.show_trophies > 0) j["cars"].back()["show_trophies"] = c.show_trophies;
+        if (c.show_best > 0) j["cars"].back()["show_best"] = c.show_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -407,6 +414,9 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 w.told = e.value("told", std::string());
                 if (w.car_id >= 0 && w.part_id >= 0) m.wishlist.push_back(w);
             }
+        if (j.contains("diag_comeback") && j["diag_comeback"].is_object()) m.diag_comeback = j["diag_comeback"];
+        if (j.contains("jobs_since_diag") && j["jobs_since_diag"].is_number_integer())
+            m.jobs_since_diag = std::clamp(j["jobs_since_diag"].get<int>(), 0, 99);
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
@@ -494,6 +504,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("dyno_wall")) m.dyno_wall = dyno_wall_from_json(j["dyno_wall"]);
         if (j.contains("titles") && j["titles"].is_array())
             for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
+        if (j.contains("shown_title") && j["shown_title"].is_string()) m.shown_title = j["shown_title"].get<std::string>();
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])
@@ -543,6 +554,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     t.dyno_best = s.value("dyno_best", 0);
                     t.style = s.contains("style") && s["style"].is_string() ? s["style"].get<std::string>() : std::string();
                 }
+                o.show_trophies = std::clamp(c.value("show_trophies", 0), 0, 9999);
+                o.show_best = std::clamp(c.value("show_best", 0), 0, 100);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
@@ -810,6 +823,19 @@ void Roster::remove(int slot) {
     }
     std::filesystem::remove_all(dir_ / "saves" / std::to_string(slot), ec);  // its autosaves and save slots (saves.h)
     slots_[size_t(slot)].reset();
+}
+
+int title_rank(const std::string& title) {
+    return title == "The Car Whisperer" ? 3 : 2;  // rare drops above the story's titles
+}
+
+std::string title_on_show(const Mechanic& m) {
+    if (!m.shown_title.empty() && std::find(m.titles.begin(), m.titles.end(), m.shown_title) != m.titles.end()) return m.shown_title;
+    std::string best;
+    int rank = -1;
+    for (const auto& t : m.titles)  // newest last: an equal one later takes over, a lesser one never does
+        if (title_rank(t) >= rank) { rank = title_rank(t); best = t; }
+    return best;
 }
 
 }  // namespace gh

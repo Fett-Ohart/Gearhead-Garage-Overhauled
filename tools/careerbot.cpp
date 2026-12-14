@@ -30,6 +30,7 @@
 #include "jobs.h"
 #include "mechanic.h"
 #include "shopbays.h"
+#include "shopplans.h"
 #include "upgrades.h"
 
 using namespace gh;
@@ -265,6 +266,8 @@ int main(int argc, char** argv) {
                 const int price = bays::build_price(m.bays);
                 if (m.cash >= 3.0f * float(price) && m.skill >= bays::build_rank(m.bays) && bays::build(m)) ++c.bays_built;
             }
+            if (!plans::heavy_bay(m) && m.cash >= 2.0f * 40000.0f && plans::can_buy(m, "heavy_bay") == plans::Can::yes && plans::buy(m, "heavy_bay"))
+                mark("Heavy bay");
             c.low_cash = std::min(c.low_cash, double(m.cash));
             c.peak_cash = std::max(c.peak_cash, double(m.cash));
             const int h5 = int(hours(m));
@@ -301,7 +304,7 @@ int main(int argc, char** argv) {
 
     // --- report: each milestone's median hours, jobs and cash; problems; money over time
     std::vector<std::string> order = {"Novice", "Handy", "Second bay", "Expert", "Chapter 1 done", "Chapter 2 done", "Mekada",
-                                      "Chapter 3 done", "Chapter 4 done", "Chapter 5 done", "Four bays", "Everything"};
+                                      "Chapter 3 done", "Chapter 4 done", "Heavy bay", "Chapter 5 done", "Four bays", "Everything"};
     auto median = [](std::vector<double> v) {
         if (v.empty()) return -1.0;
         std::sort(v.begin(), v.end());

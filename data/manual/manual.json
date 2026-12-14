@@ -138,7 +138,7 @@
    ],
    "depth": [
     "Skill climbs from Learning to Novice, Handy, Expert and Mekada as you finish story jobs, earn money and do random jobs. Higher skill brings tougher jobs, better pay and rarer cars.",
-    "Story payoffs give titles, shown in place of the skill on the sign-in screen."
+    "Story payoffs and rare rewards give titles, shown in place of the skill on the sign-in screen. Titles are never taken away; pick which one shows in Garage Records."
    ],
    "pic": {
     "file": "manual/pics/signin.png",
@@ -471,9 +471,9 @@
     "Press R or pick Records in the Esc menu. Stats shows your time, jobs, cars, money and parts."
    ],
    "depth": [
-    "Stats also counts bike, off-road, big rig and holiday jobs, your best dyno pull, your bays and the bills you have paid.",
-    "Photos is an album of every Camera shot, six a page. Click one to see it big, arrow keys step through them.",
-    "Achievements lists every badge, its goal and the day you earned it."
+    "Stats also counts bike, off-road, big rig, holiday and diagnose jobs, your best dyno pull, bays and bills.",
+    "Photos is an album of every Camera shot. Achievements lists every badge and when you earned it.",
+    "Titles shows how and when you earned each one. Click one to wear it on the sign-in screen."
    ],
    "pic": {
     "file": "manual/pics/records.png",
@@ -486,7 +486,8 @@
    "words": [
     "stats",
     "album",
-    "photos"
+    "photos",
+    "titles"
    ]
   },
   {
@@ -498,7 +499,7 @@
     "Badges come for things you do, from your first job on. A box shows when you earn one."
    ],
    "depth": [
-    "Secret badges stay hidden until earned. The last badge, Legend, asks for a lot: the whole story, Mekada skill, a car bought as Junk taken to 100% on every part, and badges 1 to 50."
+    "Secret badges stay hidden until earned; the box and Records count how many secrets you have found. The last badge, Legend, asks for a lot: the whole story, Mekada skill, a car bought as Junk taken to 100% on every part, and badges 1 to 50."
    ],
    "see": [
     "records",
@@ -1041,7 +1042,8 @@
    "see": [
     "c_freeplay",
     "c_auction"
-   ]
+   ],
+   "depth": []
   },
   {
    "id": "c_auction",
@@ -1791,7 +1793,7 @@
    ],
    "depth": [
     "Semis have the most parts and bolts. Campers have no engine, so their ENGINE tab reads UTILITY. Fix their insides on the INTERIOR tab.",
-    "Campers come up in jobs from the start, RVs after 25 jobs, semis with Chapter 5.",
+    "Campers come from the start. RVs need 25 jobs and a Heavy Bay, semis Chapter 5.",
     "The Catalog sells upgrades for them, and its decals have a Rigs page.",
     "In the Model Creator, mark living area pieces Inside for the INTERIOR tab."
    ],
@@ -1813,6 +1815,31 @@
     "file": "manual/pics/rigs.png",
     "caption": "A semi, a camper, an RV and a camper inside."
    }
+  },
+  {
+   "id": "hauling",
+   "tab": "lot",
+   "section": "More Vehicles",
+   "title": "Hauling",
+   "basics": [
+    "Once Chapter 5 opens, hired drivers run your semis on loads. Click Haul Board in the Car Lot with a semi on show."
+   ],
+   "depth": [
+    "Hire a driver from the replies, then put them in a rig. A rig hauls once every stock part is on and in fair shape.",
+    "Drivers take the best load for their rig and trailer. The longest runs need a sleeper cab. Without a trailer of yours they borrow one, for less pay.",
+    "Worn rigs run late or break down and come back with worn parts. A report comes once a week."
+   ],
+   "see": [
+    "rigs",
+    "ch5"
+   ],
+   "words": [
+    "haul",
+    "hauling",
+    "driver",
+    "load",
+    "freight"
+   ]
   },
   {
    "id": "glossary",
@@ -1945,7 +1972,8 @@
     "ch2",
     "bikes"
    ],
-   "unlock": "chapter3"
+   "unlock": "chapter3",
+   "depth": []
   },
   {
    "id": "ch4",
@@ -1959,7 +1987,8 @@
     "ch3",
     "offroad"
    ],
-   "unlock": "chapter4"
+   "unlock": "chapter4",
+   "depth": []
   },
   {
    "id": "ch5",
@@ -1967,13 +1996,14 @@
    "section": "Story",
    "title": "Chapter 5: Big Rigs",
    "basics": [
-    "Chapter 5 opens after Chapter 4, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+    "Chapter 5 opens after Chapter 4 once your shop has a Heavy Bay (Shop Plans), with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
    ],
    "see": [
     "ch4",
     "rigs"
    ],
-   "unlock": "chapter5"
+   "unlock": "chapter5",
+   "depth": []
   },
   {
    "id": "finale",
@@ -2161,6 +2191,38 @@
    ]
   },
   {
+   "id": "diagnose",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Diagnose Jobs",
+   "basics": [
+    "Some customers only know the symptom: it clicks, it squeals, it pulls left. One part is bad but shows Good. Find it and fix it."
+   ],
+   "depth": [
+    "Pull what you suspect: a bad part shows Worn Out or Poor in the Parts Bin. Start Engine and the dyno give clues too.",
+    "Customers can be wrong: a pull can be a sticking brake.",
+    "Chains: one bad part can wreck another. Find the cause too or they come back.",
+    "Higher skill, fewer clues. The first wrong part is free; more cost pay."
+   ],
+   "pic": {
+    "file": "manual/pics/diagnose.png",
+    "caption": "A diagnose job: only the symptom."
+   },
+   "see": [
+    "job_help",
+    "start_engine"
+   ],
+   "words": [
+    "diagnose",
+    "symptom",
+    "fault",
+    "clicks",
+    "squeal",
+    "knock",
+    "hunt"
+   ]
+  },
+  {
    "id": "customer_book",
    "tab": "jobs",
    "section": "Jobs",
@@ -2172,7 +2234,8 @@
     "customers"
    ],
    "live": "customers",
-   "live_empty": "Nobody yet."
+   "live_empty": "Nobody yet.",
+   "depth": []
   },
   {
    "id": "service_jobs",
@@ -2253,14 +2316,14 @@
    "id": "shop_bays",
    "tab": "work",
    "section": "The Workshop",
-   "title": "More Bays",
+   "title": "Bays and Shop Plans",
    "basics": [
-    "Build more bays with the ADD BAY plate over the Workshop view. Each bay holds its own car and its own job."
+    "Click PLANS over the Workshop view for the Shop Plans sheet: more bays, tools and a Heavy Bay."
    ],
    "depth": [
-    "Click a BAY plate, or press [ and ], to move between bays. A job waits in its bay while you work another.",
-    "The dot on a plate shows the bay: gray empty, yellow working, green done.",
-    "Bay 2 needs a Handy mechanic, bay 3 Expert and bay 4 Mekada. Each costs more than the last.",
+    "Each step needs cash and a rank. Air Tools turn two bolts a click; the Paint Booth makes finishes cheaper.",
+    "Click a BAY plate, or press [ and ], to move between bays. The dot shows gray empty, yellow working, green done.",
+    "The Heavy Bay brings RVs, and Chapter 5's semis wait for it.",
     "RESTART in a bay gives back only what that job cost."
    ],
    "see": [
@@ -2271,7 +2334,11 @@
     "bay",
     "bays",
     "shop plans",
-    "build"
+    "build",
+    "plans",
+    "heavy bay",
+    "air tools",
+    "paint booth"
    ],
    "pic": {
     "file": "manual/pics/shop_bays.png",
@@ -2327,6 +2394,36 @@
     "bank",
     "loan"
    ]
+  },
+  {
+   "id": "car_shows",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Car Shows",
+   "basics": [
+    "Once a month the Expo Hall holds a car show. A flyer comes a week ahead; on show day, enter one of your own vehicles in each class."
+   ],
+   "depth": [
+    "Four judges score condition, paint, parts and performance, out of 25 each. The theme says which counts most.",
+    "Run the dyno first: with no sheet the performance judge guesses low.",
+    "Top three in each class win trophies and prize money. Regulars get better every month."
+   ],
+   "see": [
+    "performance",
+    "bills"
+   ],
+   "words": [
+    "show",
+    "shows",
+    "trophy",
+    "judges",
+    "best in show",
+    "expo hall"
+   ],
+   "pic": {
+    "file": "manual/pics/car_show.png",
+    "caption": "Show day: the judges' card and the show board."
+   }
   },
   {
    "id": "credits",
@@ -2560,6 +2657,10 @@
   "Parts wishlist": "wishlist",
   "Vehicle logbook": "logbook",
   "Attach Glow": "parts_bin",
-  "Job Timers": "job_extras"
+  "Job Timers": "job_extras",
+  "Shop Plans": "shop_bays",
+  "Hauling": "hauling",
+  "Car shows": "car_shows",
+  "Diagnose jobs": "diagnose"
  }
 }

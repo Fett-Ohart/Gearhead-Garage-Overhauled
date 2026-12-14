@@ -127,6 +127,8 @@ struct OwnedCar {
     int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
     int dyno_best = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+    int show_trophies = 0;        // Enhanced car shows (carshow.h): trophies won (1st-3rd in class) and its best score
+    int show_best = 0;
     int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
     std::vector<LogEntry> log;    // Enhanced vehicle logbook (logbook.h), oldest first
     LogSnap log_snap;
@@ -201,6 +203,8 @@ struct Mechanic {
     int yard_day = 0;    // yardstock::YardDay rolled at the last restock
     std::vector<WishPart> wishlist;  // Enhanced parts wishlist (wishlist.h), shared by the JunkYard, Auction, sell pile asks and StoreRoom
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
+    int jobs_since_diag = 3;
+    nlohmann::json diag_comeback;  // Enhanced: a diagnose customer coming back ({"wait": jobs, "job": job json}), null none      // Enhanced: random jobs since the last diagnose job (diagnose.h)
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
@@ -233,6 +237,7 @@ struct Mechanic {
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
     std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
+    std::string shown_title;          // Enhanced: the title the player picked to wear ("" = the best earned, see title_on_show)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor; a car hitched
                                         // behind another in the lot rides with it and is left out, hitch.h)
@@ -297,5 +302,10 @@ private:
 
 // Keeps a typed name to what the sign-in font can draw (letters, digits, a few symbols), at most 20 long.
 std::string clean_mechanic_name(const std::string& s);
+
+// Titles (Fett: never take one away): every title earned stays. The one on the sign-in screen is the player's pick,
+// else the most special earned (rare drops like "The Car Whisperer" first), the newest among equals.
+int title_rank(const std::string& title);
+std::string title_on_show(const Mechanic& m);
 
 }  // namespace gh
