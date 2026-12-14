@@ -18,7 +18,10 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
     const int segs = 40;
     // cross-section (radius share, z share of half width): inner bead -> inner wall -> tread -> outer wall -> bead
     struct P { float rr, zz; };
-    const float tr = spec.tread == TireTread::mud ? 0.95f : 1.0f;  // the mud tire's lugs stand on a lower carcass
+    // lugged treads stand on a lower carcass: mud 0.95, farm bar 0.9, pulling 0.88, steel spade 0.84 (the steel band)
+    const TireTread td = spec.tread;
+    const float tr = td == TireTread::mud ? 0.95f : td == TireTread::bar ? 0.9f : td == TireTread::pull ? 0.88f
+                   : td == TireTread::spade ? 0.84f : td == TireTread::turf ? 0.97f : 1.0f;
     const P prof[] = {{0.6f, -0.86f}, {0.78f, -0.98f}, {0.9f, -1.0f}, {0.96f * tr, -0.92f}, {tr, -0.72f},
                       {tr, 0.72f}, {0.96f * tr, 0.92f}, {0.9f, 1.0f}, {0.78f, 0.98f}, {0.6f, 0.86f}};
     const int np = int(sizeof(prof) / sizeof(prof[0]));
@@ -47,27 +50,57 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
     // keep the winding facing out whichever side the wheel is on
     if (side < 0)
         for (size_t i = 0; i + 2 < rubber.verts.size(); i += 3) std::swap(rubber.verts[i + 1], rubber.verts[i + 2]);
-    if (spec.tread == TireTread::mud) {  // two staggered rows of lugs across the tread, plus shoulder lugs
+    // one lug: a box across the tread from z0 to z1 (half-width shares), da half its angular width, skew turns its
+    // far end round the tire (chevrons), standing from radius r0 to r1
+    auto lug = [&](float a, float da, float z0, float z1, float r0, float r1, float skew) {
+        Vec3 q[8];
+        int n = 0;
+        for (float rr : {r0, r1})
+            for (float sa : {-1.0f, 1.0f})
+                for (float zz : {z0, z1}) {
+                    const float aa = a + sa * da + skew * (zz - z0) / std::max(1e-3f, z1 - z0);
+                    q[n++] = {c.x + std::cos(aa) * rr, c.y + std::sin(aa) * rr, c.z + side * zz * w * 0.5f};
+                }
+        // q index: (rr)(aa)(zz) bits 4 2 1
+        TirePiece& m = rubber;
+        m.quad(q[4], q[6], q[7], q[5]);  // top
+        m.quad(q[0], q[4], q[5], q[1]);  // leading face
+        m.quad(q[2], q[3], q[7], q[6]);  // trailing face
+        m.quad(q[0], q[2], q[6], q[4]);  // z0 side
+        m.quad(q[1], q[5], q[7], q[3]);  // z1 side
+    };
+    const float two_pi = 6.2831853f;
+    if (td == TireTread::mud) {  // two staggered rows of lugs across the tread
         const int lugs = 22;
-        for (int s = 0; s < lugs; ++s) {
+        for (int s = 0; s < lugs; ++s)
+            for (int row = 0; row < 2; ++row)
+                lug(two_pi * (float(s) + (row ? 0.5f : 0.0f)) / lugs, two_pi * 0.32f / lugs, row ? -0.72f : -0.05f, row ? 0.05f : 0.72f,
+                    tr * r - 0.2f, r, 0);
+    } else if (td == TireTread::bar || td == TireTread::pull) {  // chevron half-bars from the middle out to each shoulder
+        const bool pull = td == TireTread::pull;
+        const int lugs = pull ? 14 : 20;
+        const float skew = pull ? 0.03f : 0.11f;
+        for (int s = 0; s < lugs; ++s)
             for (int row = 0; row < 2; ++row) {
-                const float a = 6.2831853f * (float(s) + (row ? 0.5f : 0.0f)) / lugs, da = 6.2831853f * 0.32f / lugs;
-                const float z0 = row ? -0.72f : -0.05f, z1 = row ? 0.05f : 0.72f;
-                const float r0 = tr * r - 0.2f, r1 = r + 0.0f;
-                Vec3 q[8];
-                int n = 0;
-                for (float rr : {r0, r1})
-                    for (float aa : {a - da, a + da})
-                        for (float zz : {z0, z1}) q[n++] = {c.x + std::cos(aa) * rr, c.y + std::sin(aa) * rr, c.z + side * zz * w * 0.5f};
-                // q index: (rr)(aa)(zz) bits 4 2 1
-                TirePiece& m = rubber;
-                m.quad(q[4], q[6], q[7], q[5]);  // top
-                m.quad(q[0], q[4], q[5], q[1]);  // leading face
-                m.quad(q[2], q[3], q[7], q[6]);  // trailing face
-                m.quad(q[0], q[2], q[6], q[4]);  // z0 side
-                m.quad(q[1], q[5], q[7], q[3]);  // z1 side
+                const float a = two_pi * (float(s) + (row ? 0.5f : 0.0f)) / lugs;
+                const float da = two_pi * (pull ? 0.16f : 0.12f) / lugs;
+                if (row) lug(a, da, -0.92f, 0.04f, tr * r - 0.2f, r, skew * -1);  // mirrored: z runs the other way
+                else lug(a, da, -0.04f, 0.92f, tr * r - 0.2f, r, skew);
             }
-        }
+    } else if (td == TireTread::spade) {  // steel spade lugs straight across, a few angled cleats between them
+        const int lugs = 18;
+        for (int s = 0; s < lugs; ++s) lug(two_pi * float(s) / lugs, two_pi * 0.07f / lugs, -0.8f, 0.8f, tr * r - 0.2f, r, 0);
+    } else if (td == TireTread::rib) {  // three raised ribs round the crown
+        const int segs2 = 36;
+        for (float zc : {-0.45f, 0.0f, 0.45f})
+            for (int s = 0; s < segs2; ++s)
+                lug(two_pi * (float(s) + 0.5f) / segs2, two_pi * 0.5f / segs2, zc - 0.09f, zc + 0.09f, r - 0.3f, r * 1.035f, 0);
+    } else if (td == TireTread::turf) {  // shallow little blocks, three rows
+        const int lugs = 34;
+        for (int s = 0; s < lugs; ++s)
+            for (int row = 0; row < 3; ++row)
+                lug(two_pi * (float(s) + (row == 1 ? 0.5f : 0.0f)) / lugs, two_pi * 0.3f / lugs, -0.75f + row * 0.52f, -0.29f + row * 0.52f,
+                    tr * r - 0.2f, r, 0);
     }
     out.push_back(std::move(rubber));
     // the stripe rings, just proud of the outer wall
@@ -97,6 +130,12 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
         out.push_back(std::move(pc));
     }
     return out;
+}
+
+const char* tire_tread_name(TireTread t) {
+    static const char* n[kTireTreads] = {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade"};
+    const int i = int(t);
+    return i >= 0 && i < kTireTreads ? n[i] : "Street";
 }
 
 const std::vector<std::string>& stripe_styles() {
@@ -139,6 +178,11 @@ bool tire_spec_from_json(const nlohmann::json& j, TireSpec& out, std::string& er
     if (tread == "smooth") t.tread = TireTread::smooth;
     else if (tread == "street") t.tread = TireTread::street;
     else if (tread == "mud") t.tread = TireTread::mud;
+    else if (tread == "bar") t.tread = TireTread::bar;
+    else if (tread == "rib") t.tread = TireTread::rib;
+    else if (tread == "turf") t.tread = TireTread::turf;
+    else if (tread == "pull") t.tread = TireTread::pull;
+    else if (tread == "spade") t.tread = TireTread::spade;
     else { error = "tire: unknown tread '" + tread + "'"; return false; }
     if (j.contains("rubber") && !rgb_from(j["rubber"], t.rubber)) { error = "tire: rubber is [r, g, b]"; return false; }
     if (j.contains("rings")) {
@@ -161,7 +205,8 @@ bool tire_spec_from_json(const nlohmann::json& j, TireSpec& out, std::string& er
 
 nlohmann::json tire_spec_to_json(const TireSpec& t) {
     nlohmann::json j;
-    j["tread"] = t.tread == TireTread::smooth ? "smooth" : t.tread == TireTread::mud ? "mud" : "street";
+    static const char* ids[kTireTreads] = {"smooth", "street", "mud", "bar", "rib", "turf", "pull", "spade"};
+    j["tread"] = ids[std::clamp(int(t.tread), 0, kTireTreads - 1)];
     j["rubber"] = {t.rubber[0], t.rubber[1], t.rubber[2]};
     j["rings"] = nlohmann::json::array();
     for (const auto& r : t.rings) j["rings"].push_back({{"from", r.from}, {"to", r.to}, {"color", {r.color[0], r.color[1], r.color[2]}}});
