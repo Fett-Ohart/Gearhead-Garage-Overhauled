@@ -293,7 +293,9 @@ def ice_cream_truck():
           steps=2, smooth=True)
     g.update(classic=True, custom={"Jingle Chimes"},
              extra_bolts={**g.get("extra_bolts", {}),
-                          "Jingle Chimes": _bolts_on(["Chime Box"], axis=1, fracs=((0.25, 0.5), (0.75, 0.5)))})
+                          "Jingle Chimes": _bolts_on(["Chime Box"], axis=1, fracs=((0.25, 0.5), (0.75, 0.5))),
+                          # the bolt standard counts "Roof" parts as panels (4 or more): the base plate's four corners
+                          "Roof Cone": _bolts_on(["Roof Cone Base"], axis=1, fracs=((0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9)))})
     parts.update({"Left Headlight Ring": "Headlights", "Right Headlight Ring": "Headlights"})
     return finish_car(m, g, d, shell=shl, parts=parts)
 
