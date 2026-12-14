@@ -84,6 +84,21 @@ struct YardWreck {
     std::vector<OwnedPart> parts;
 };
 
+// Enhanced vehicle logbook (logbook.h, gap check C4): one line of a vehicle's history. day: the game day
+// (calendar.h) it happened, 0 = before you owned it (past owners). kind: owner, bought, reward, work, paint,
+// dyno, auction.
+struct LogEntry {
+    int day = 0;
+    std::string kind, text;
+};
+// What the vehicle looked like when its logbook was last written (logbook::sync compares against it).
+struct LogSnap {
+    bool set = false;
+    std::vector<std::array<int, 4>> parts;  // part id, condition, tire size, wide
+    int paint = 0, paint2 = -1, finish = 0, worn = 0, frame = -1, dyno_best = 0;
+    std::string style;
+};
+
 // A car the mechanic owns (CAR_).
 struct OwnedCar {
     int car_id = -1;              // CAR_ID: CD_ID of the model
@@ -115,6 +130,8 @@ struct OwnedCar {
     int show_trophies = 0;        // Enhanced car shows (carshow.h): trophies won (1st-3rd in class) and its best score
     int show_best = 0;
     int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
+    std::vector<LogEntry> log;    // Enhanced vehicle logbook (logbook.h), oldest first
+    LogSnap log_snap;
 };
 
 // Enhanced shop growth (bills.h): what the shop owes and how late it is.
@@ -264,9 +281,16 @@ public:
     void remove(int slot);                         // deletes the save
     std::filesystem::path file(int slot) const { return dir_ / (std::to_string(slot) + ".json"); }
     const std::string& error() const { return error_; }
+    // Save safety (gap check P4): a save that won't read is set aside as <slot>.json.damaged and the newest good
+    // copy is loaded instead (<slot>.json.prev, the save before the last one, then autosaves and save slots).
+    // One line per slot that was rescued this load, for a message at sign-in.
+    const std::vector<std::string>& recovered() const { return recovered_; }
+    void clear_recovered() { recovered_.clear(); }
 
 private:
+    bool rescue(int slot);
     std::filesystem::path dir_;
+    std::vector<std::string> recovered_;
     std::array<std::optional<Mechanic>, Mechanic::kMaxSlots> slots_;
     mutable std::string error_;
 };

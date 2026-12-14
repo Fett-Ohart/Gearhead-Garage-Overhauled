@@ -149,6 +149,12 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
             const long n = std::strtol(v.c_str(), &end, 10);
             if (v.empty() || *end || n < -1 || n > 99) { bad("bad last_mechanic"); continue; }
             s.last_mechanic = int(n);
+        } else if (k == "attach_glow") {
+            if (!to_bool(v, b)) { bad("bad attach_glow"); continue; }
+            s.attach_glow = b;
+        } else if (k == "job_timers") {
+            if (v != "normal" && v != "relaxed" && v != "off") { bad("bad job_timers"); continue; }
+            s.job_timers = v;
         } else if (k == "secrets") {
             s.secrets.clear();
             std::string item;
@@ -231,6 +237,10 @@ std::string Settings::to_text() const {
       << "parts_bin = " << parts_bin << "\n"
       << "# tooltips on buttons and tools\n"
       << "tooltips = " << (tooltips ? "true" : "false") << "\n"
+      << "# the spot a dragged part goes on glows (true)\n"
+      << "attach_glow = " << (attach_glow ? "true" : "false") << "\n"
+      << "# job deadlines and auction pace: normal, relaxed (deadlines x1.5, slower bidding) or off (no deadlines)\n"
+      << "job_timers = " << job_timers << "\n"
       << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
       << "ui_style = " << ui_style << "\n"
       << "# styles open only once a mechanic meets their goal (true), or all open (false)\n"

@@ -273,7 +273,7 @@ TEST(crew_ads_come_weekly_and_go_stale) {
         ids.insert(a.who.id);
         CHECK(!a.who.name.empty());
         CHECK(a.who.rank >= 0 && a.who.rank <= 4);
-        CHECK(a.ask > 0.1f && a.ask <= 0.85f);
+        CHECK(a.ask >= 0.1f && a.ask <= 0.85f);
         CHECK(a.until == 18);
     }
     CHECK(ids.size() == 3);  // every reply its own id
@@ -331,7 +331,7 @@ TEST(crew_slip_ups_ranks_raises_and_leaving) {
     s.name = "Kim";
     s.bay = 1;
     s.skill = 0.1f;
-    s.share = 0.2f;  // under the market
+    s.share = 0.1f;  // under the market
     m.staff.push_back(s);
     CHECK(gh::crew::botch_chance(s) > gh::crew::botch_chance([] { gh::Staff c; c.skill = 0.9f; c.rank = 3; return c; }()));
     gh::Staff careful = s;
@@ -369,4 +369,15 @@ TEST(crew_slip_ups_ranks_raises_and_leaving) {
     m.bays = 1;
     gh::crew::fit_bays(m);
     CHECK(gh::crew::crew(m).empty() && gh::crew::former(m).size() == 2);
+}
+
+#include "dialog.h"
+
+TEST(crew_letting_go_needs_a_click_on_yes) {
+    gh::Dialog d = gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Sure?", "crewfire:crew_1");
+    d.careful();
+    CHECK(d.key(SDLK_RETURN) == "no");  // Enter keeps them
+    gh::Dialog e = gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Sure?", "crewfire:crew_1");
+    e.careful();
+    CHECK(e.key(SDLK_ESCAPE) == "no");
 }

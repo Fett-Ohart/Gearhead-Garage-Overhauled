@@ -61,7 +61,7 @@ TEST(kit_overlay_merge_rules) {
     std::string err;
     CHECK(gh::load_cardef(p, "Mustang", shipped, err));
     CHECK(shipped.part(170) && shipped.part(60) && shipped.part(109));
-    const uint32_t carb_mutex = shipped.part(6)->mutex;
+    const uint64_t carb_mutex = shipped.part(6)->mutex;
     CHECK(std::find(shipped.part(109)->remove_dep.begin(), shipped.part(109)->remove_dep.end(), 170) != shipped.part(109)->remove_dep.end());
 
     nlohmann::json parts = nlohmann::json::array();
@@ -228,7 +228,7 @@ TEST(kit_overlay_editor_round_trip) {
     const auto b0 = ed.def().parts[size_t(radiator)].bolts[0];
     CHECK(b0[0] == -128 && b0[1] == 0);
     ed.toggle(radiator, gh::CarEditor::Relation::swaps_with, official);  // the official carb takes a swap group
-    const uint32_t carb_mutex = ed.def().parts[size_t(official)].mutex;
+    const uint64_t carb_mutex = ed.def().parts[size_t(official)].mutex;
     CHECK(ed.related(radiator, gh::CarEditor::Relation::swaps_with, official));
     // move it 10 along x and size it: its bolts follow
     gh::Model before;

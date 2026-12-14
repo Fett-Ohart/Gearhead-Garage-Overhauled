@@ -201,10 +201,10 @@ void add_stance_kits(const AssetPack& pack, CarDef& def) {
     const auto spots = wheel_spots(pack, def);
     if (spots.size() < 2) return;
     const std::string label = stance_class_label(def, &pack);
-    uint32_t used = 0;
+    uint64_t used = 0;
     for (const auto& p : def.parts) used |= p.mutex;
-    uint32_t bit = 0;
-    for (int b = 31; b >= 0 && !bit; --b) if (!(used & (1u << b))) bit = 1u << b;  // from the top: kits fill from 0
+    uint64_t bit = 0;
+    for (int b = 63; b >= 0 && !bit; --b) if (!(used & (uint64_t(1) << b))) bit = uint64_t(1) << b;  // from the top: kits fill from 0
     // price range (worn .. perfect), like the kit lift shocks (15-160)
     const float lo[5] = {45, 30, 40, 50, 90}, hi[5] = {260, 180, 220, 300, 520};
     for (const auto& step : steps) {

@@ -5,7 +5,7 @@
 
 TEST(achievements_list_and_awards) {
     const auto& list = gh::badges();
-    CHECK(list.size() == 101 && std::string(list.back().id) == "legend" && list.back().secret);
+    CHECK(list.size() == 108 && std::string(list.back().id) == "legend" && list.back().secret);
     int secret = 0;
     std::set<std::string> ids;
     for (const auto& b : list) {
@@ -13,7 +13,7 @@ TEST(achievements_list_and_awards) {
         ids.insert(b.id);
         CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
     }
-    CHECK(secret == 15 && ids.size() == 101);  // 13 secret badges plus Legend (8 bike + 5 Chapter 5 + 10 customer + Shafted by Santa + Every Holiday + 2 paint + 8 off-road after the first 57)
+    CHECK(secret == 15 && ids.size() == 108);  // 13 secret badges plus Legend (8 bike + 5 Chapter 5 + 10 customer + Shafted by Santa + Every Holiday + 2 paint + 8 off-road after the first 57)
     gh::Mechanic m;
     gh::BadgeFacts f;
     CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing
@@ -139,4 +139,28 @@ TEST(achievements_customer_badges) {
     m.stats["people_met"] = 25;
     gh::award_badges(m, f, "Dec 14 2026");
     CHECK(gh::badge_earned(m, "familiar_faces") && gh::badge_date(m, "familiar_faces") == "Dec 14 2026");
+}
+
+TEST(achievements_gap_check_badges) {  // L3: dyno, big rigs, every kind of vehicle, bays, sell pile
+    gh::Mechanic m;
+    gh::BadgeFacts f;
+    auto got = [&](const char* id) { return gh::badge_earned(m, id); };
+    gh::award_badges(m, f, "Dec 13 2026");
+    CHECK(!got("first_pull") && !got("room_to_grow") && !got("every_wheel"));
+    gh::add_stat(m, "dyno_runs");
+    gh::best_stat(m, "dyno_best", 312);
+    m.bays = 2;
+    for (const char* k : {"car_jobs", "bike_jobs", "offroad_jobs"}) gh::add_stat(m, k);
+    gh::add_stat(m, "rig_jobs", 10);
+    gh::best_stat(m, "pile_best", 12);
+    gh::award_badges(m, f, "Dec 13 2026");
+    CHECK(got("first_pull") && got("three_hundred_club") && got("big_rig_regular") && got("every_wheel"));
+    CHECK(got("room_to_grow") && !got("four_bay_garage") && got("clean_sweep"));
+    auto lines = gh::stat_lines(m, 0);
+    bool dyno = false, bays = false;
+    for (const auto& [k, v] : lines) {
+        if (k == "Best Dyno Pull") dyno = v == "312 hp";
+        if (k == "Shop Bays") bays = v == "2";
+    }
+    CHECK(dyno && bays);
 }
