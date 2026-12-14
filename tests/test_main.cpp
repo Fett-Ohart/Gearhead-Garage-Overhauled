@@ -52,6 +52,7 @@
 #include "test_dyno.inc"
 #include "test_sellpile.inc"
 #include "test_storeroom.inc"
+#include "test_trades.inc"
 #include "test_yardstock.inc"
 #include "test_spelling.inc"
 
