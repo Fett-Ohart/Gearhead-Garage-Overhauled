@@ -27,9 +27,9 @@ TEST(kinds_builtin_match_old_values) {
     const auto& bike = gh::kind_profile("bike");
     CHECK(car.id == "car" && car.lean == 0 && car.share == 0 && car.labor[4] == 1.0f);
     CHECK(bike.base == gh::VehicleKind::bike && bike.lean == 0.14f && bike.share == 0.25f);
-    CHECK(bike.labor[0] == 1.9f && bike.labor[3] == 2.0f && bike.labor[4] == 2.8f);
+    CHECK(bike.labor[0] == 1.0f && bike.labor[4] == 1.0f);  // economy I2: labor pays by part and bolt for every type
     CHECK(bike.parts[0] == gh::kBikeParts[0] && bike.bolts[1] == gh::kBikeBolts[1]);
-    CHECK(gh::bike_labour(4) == 2.8f);
+    CHECK(gh::bike_labour(4) == 1.0f);
     CHECK(gh::kind_profile("nonsense").id == "car");
     CHECK(gh::kind_profile("").id == "car");
     CHECK(gh::vehicle_kind_from("bike") == gh::VehicleKind::bike);

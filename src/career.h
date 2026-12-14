@@ -55,13 +55,16 @@ bool story_range_done(const Mechanic& m, const std::vector<Job>& jobs, int first
 bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act);
 
 // Which levels the Enhanced rules have reached (index 1..4; 0 unused). Each level needs all of its goals:
-// Novice 9 story jobs; Handy 20 story jobs, $15,000 and 5 random jobs; Expert Chapter 1 and Acts 1-2,
-// $35,000 and 15 random jobs; Mekada Acts 3-4, $100,000 and 30 random jobs. Owned cars don't count.
+// Novice 9 story jobs; Handy 20 story jobs, $10,000 and 5 random jobs; Expert Chapter 1 and Acts 1-2,
+// $25,000 and 15 random jobs; Mekada Acts 3-4, 30 random jobs and the Mekada test's fee paid (economy W2). Owned cars
+// don't count.
 std::array<bool, 5> enhanced_levels(const Mechanic& m, const std::vector<Job>& jobs);
+// Everything for the Mekada test but its fee (econ::pay_mekada_fee), as an Expert.
+bool mekada_test_ready(const Mechanic& m, const std::vector<Job>& jobs);
 std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<Job>& jobs);
 
 // A story job's fee: Enhanced trims the one job that paid a third of the whole story.
-float story_fee(const Job& j, bool enhanced);
+float story_fee(const Job& j, bool enhanced, bool owner = false);  // owner: Owner mode pays less (economy T4)
 // Customer time limits grow with the work a vehicle takes (Fett, 2026-12-13): its stock bolts against the longest
 // original car (73), at least 1 and at most 4. Every original car in Original is at 1, so nothing changes there.
 float work_time_scale(const CarDef& def);
