@@ -934,7 +934,7 @@
     },
     {
      "tag": 309,
-     "value": 0
+     "value": 33554432
     },
     {
      "tag": 310,
@@ -7065,9 +7065,15 @@
        2101,
        2110,
        2102,
-       2111
+       2111,
+       2120,
+       2121,
+       2123
       ],
       "floats": [
+       0.0,
+       0.0,
+       0.0,
        0.0,
        0.0,
        0.0,
@@ -7462,9 +7468,13 @@
        164,
        165,
        172,
-       2112
+       2112,
+       2106,
+       2118
       ],
       "floats": [
+       0.0,
+       0.0,
        0.0,
        0.0,
        0.0,
@@ -7979,6 +7989,609 @@
      "value": 0
     }
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2106
+    },
+    {
+     "tag": 301,
+     "value": "Floor Mats"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_mats"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2103
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       2118
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.6512,
+       21.182
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.5958,
+       -22.818
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2118
+    },
+    {
+     "tag": 301,
+     "value": "Custom Floor Mats"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_custom_mats"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2106
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.3212,
+       21.182
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -48.5641,
+       -7.2658,
+       -22.818
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2119
+    },
+    {
+     "tag": 301,
+     "value": "Chain Steering Wheel"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_chain_wheel"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 160.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 33554432
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -39.392,
+       26.8411,
+       23.5411
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -43.1609,
+       27.4934,
+       21.4546
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -43.1442,
+       26.31,
+       25.6478
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    166
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2120
+    },
+    {
+     "tag": 301,
+     "value": "Hula Girl"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_hula"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 35.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -62.5641,
+       40.6359,
+       -8.518
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -60.5641,
+       40.6359,
+       -8.518
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2121
+    },
+    {
+     "tag": 301,
+     "value": "Bobblehead"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_bobble"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 35.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -62.5641,
+       40.6359,
+       -23.918
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -60.5641,
+       40.6359,
+       -23.918
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2123
+    },
+    {
+     "tag": 301,
+     "value": "Woodgrain Dash Trim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_trim"
+    },
+    {
+     "tag": 305,
+     "value": 30.0
+    },
+    {
+     "tag": 306,
+     "value": 180.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.2641,
+       37.3183,
+       -26.5011
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.2641,
+       37.3183,
+       37.265
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2124
+    },
+    {
+     "tag": 301,
+     "value": "Subwoofer Box"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_sub"
+    },
+    {
+     "tag": 305,
+     "value": 45.0
+    },
+    {
+     "tag": 306,
+     "value": 280.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       18.9731,
+       -6.5808,
+       -12.818
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       28.9731,
+       -6.5808,
+       11.182
+      ]
+     }
+    }
+   ]
   }
  ],
  "patch": [
@@ -8096,6 +8709,13 @@
   "$int_sheepskin",
   "$int_tuck_roll",
   "$int_saddle",
+  "$int_mats",
+  "$int_custom_mats",
+  "$int_chain_wheel",
+  "$int_hula",
+  "$int_bobble",
+  "$int_trim",
+  "$int_sub",
   "$fseats",
   "$bseats",
   "$steering",
