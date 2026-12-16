@@ -763,7 +763,7 @@ TEST(owner_mode_goal_rewards_titles_and_collection) {
         if (c.group == "Titles" && c.name == "???") secret_hidden = true;
         if (c.name == "Owner's Gold paint") gold_locked = !c.open;
     }
-    CHECK(groups.count("Shop Plans") && groups.count("Titles") && groups.count("Office Wallpapers") && groups.count("Owner Rewards"));
+    CHECK(groups.count("Plans") && groups.count("Titles") && groups.count("Wallpaper") && groups.count("Owner"));
     CHECK(secret_hidden && gold_locked && col.size() > 40);
     bool listed = false;
     for (const auto& p : gh::extra_paints()) listed = listed || std::string(p.key) == gh::unlocks::kOwnersGold;

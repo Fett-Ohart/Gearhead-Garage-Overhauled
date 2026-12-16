@@ -230,10 +230,10 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         }
     } else if (page_ == Page::records) {
         // Achievements is the long word: its bookmark gets half again the room of the others
-        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / (float(kRecordTabs) + 0.5f));
+        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / (float(kRecordTabs) + 0.7f));
         float tx = f.x + 30;
         for (int t = 0; t < kRecordTabs; ++t) {
-            const float w = t == kBadgesTab ? std::floor(tw * 1.5f) : tw;
+            const float w = t == kBadgesTab ? std::floor(tw * 1.5f) : t == kCollectTab ? std::floor(tw * 1.2f) : tw;
             out.push_back({"tab" + std::to_string(t), {tx, f.y + 36, w, 20}});
             tx += w + 4;
         }
@@ -1058,7 +1058,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             for (const auto& c : cl) got += c.open ? 1 : 0;
             const std::string count = std::to_string(got) + " of " + std::to_string(cl.size()) + " open";
             body.draw(d, count, f.x + 22, f.y + 353);
-            const float gw = 92, nw = 150, x = f.x + 22, w = f.w - 44;
+            const float gw = 74, nw = 176, x = f.x + 22, w = f.w - 44;
             for (int i = 0; i < kCollectPerPage; ++i) {
                 const size_t at = size_t(collect_page_ * kCollectPerPage + i);
                 if (at >= cl.size()) break;

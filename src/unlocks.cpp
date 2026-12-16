@@ -116,28 +116,27 @@ std::vector<std::string> award_titles(Mechanic& m, const std::string& date) {
 
 std::vector<Item> collection(const Mechanic& m, const Machine& mc) {
     std::vector<Item> v;
-    for (const auto& p : paint_collection(m)) v.push_back({p.group, p.name, p.open, p.hint});
+    v.push_back({"Owner", "Owner's Gold paint", mc.owner, "Beat Owner mode once"});
+    v.push_back({"Owner", "Proprietor title", mc.owner, "Beat Owner mode once"});
+    v.push_back({"Owner", "Gold name at sign-in", mc.owner, "Beat Owner mode once"});
+    v.push_back({"Owner", "Gold tool chest", mc.owner, "Beat Owner mode once"});
+    v.push_back({"Owner", "Gold PC wallpaper", mc.owner, "Beat Owner mode once"});
+    v.push_back({"Grand", "Grand Mekada title", mc.grand, "Reach Grand Mekada once"});
+    v.push_back({"Grand", "Better paying jobs", ranks::tier(m) >= 6, "Grand Mekada, this career"});
     for (const auto& st : plans::steps(m)) {
         if (st.id == "bay") continue;
-        v.push_back({st.group == "looks" ? "Shop Looks" : "Shop Plans", st.name, plans::has(m, st.id),
-                     "$" + std::to_string(st.cost) + (st.rank > 0 ? ", rank " + std::to_string(st.rank) : "")});
+        v.push_back({st.group == "looks" ? "Looks" : "Plans", st.name, plans::has(m, st.id),
+                     "$" + std::to_string(st.cost) + (st.rank > 0 ? ", " + ranks::tier_name(st.rank) : "")});
     }
     for (const auto& r : title_rules()) {
         const bool secret = std::string(r.name) == "Secret Keeper";
         const bool open = has_title(m, r.name);
         v.push_back({"Titles", open || !secret ? r.name : "???", open, open || !secret ? r.how : "???"});
     }
-    v.push_back({"Titles", mc.owner || owner_beaten(m) ? "Proprietor" : "???", has_title(m, "Proprietor"), "Beat Owner mode"});
     for (const auto& w : wallpaper::all())
         if (std::string(w.id) != "plain" && std::string(w.id) != "owner")
-            v.push_back({"Office Wallpapers", w.name, office::has_pc(m), "Buy the Office Computer in Shop Plans"});
-    v.push_back({"Owner Rewards", "Owner's Gold paint", mc.owner, "Beat Owner mode once on this computer"});
-    v.push_back({"Owner Rewards", "Proprietor title", mc.owner, "Beat Owner mode once on this computer"});
-    v.push_back({"Owner Rewards", "Gold name frame at sign-in", mc.owner, "Beat Owner mode once on this computer"});
-    v.push_back({"Owner Rewards", "Gold tool chest", mc.owner, "Beat Owner mode once on this computer"});
-    v.push_back({"Owner Rewards", "Gold Owner wallpaper", mc.owner, "Beat Owner mode once on this computer"});
-    v.push_back({"Grand Mekada", "Grand Mekada title", mc.grand, "Reach Grand Mekada once on this computer"});
-    v.push_back({"Grand Mekada", "Better paying customers", ranks::tier(m) >= 6, "Reach Grand Mekada in this career"});
+            v.push_back({"Wallpaper", w.name, office::has_pc(m), "Buy the Office Computer"});
+    for (const auto& p : paint_collection(m)) v.push_back({p.group, p.name, p.open, p.hint});
     return v;
 }
 

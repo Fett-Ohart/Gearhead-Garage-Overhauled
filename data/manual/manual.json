@@ -557,7 +557,11 @@
     "titles",
     "shop owner",
     "garage boss"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/collection.png",
+    "caption": "The Collection tab in Garage Records."
+   }
   },
   {
    "id": "achievements",
