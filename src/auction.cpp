@@ -62,6 +62,26 @@ SaleDay roll_sale_day(float roll, float theme) {
 }
 
 namespace {
+int weekday(int y, int m, int d) {  // 0 Sunday .. 6 Saturday (Sakamoto)
+    static const int t[12] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    if (m < 3) y -= 1;
+    return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7;
+}
+}  // namespace
+
+SaleDay holiday_sale_day(int year, int month, int day, float roll) {
+    if (month == 12 && day == 26) return SaleDay::clearance;
+    if (month == 10 && (day == 31 || (day >= 24 && roll < 0.35f))) return SaleDay::haunted;
+    return SaleDay::none;
+}
+
+bool black_friday(int year, int month, int day) {
+    if (month != 11) return false;
+    const int first_thu = 1 + (4 - weekday(year, 11, 1) + 7) % 7;
+    return day == first_thu + 21 + 1;
+}
+
+namespace {
 bool name_has(const std::string& name, std::initializer_list<const char*> words) {
     std::string n;
     for (char c : name) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
@@ -74,12 +94,19 @@ bool name_has(const std::string& name, std::initializer_list<const char*> words)
 
 bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name, bool bike) {
     if (day == SaleDay::bikes) return bike;
-    if (bike && day != SaleDay::none && day != SaleDay::barn) return false;
+    if (bike && day != SaleDay::none && day != SaleDay::barn && day != SaleDay::clearance) return false;
     switch (day) {
     case SaleDay::none:
     case SaleDay::bikes:
     case SaleDay::barn: return true;
     case SaleDay::farm: return false;  // the caller takes tractors (tractor_vehicle)
+    case SaleDay::clearance: return true;
+    case SaleDay::haunted:  // spooky: hearses, big old land yachts, black-hearted muscle
+        if (folder == "coachman_hearse" || folder == "dbuggy" || folder == "tbird" || folder == "torino" || folder == "cab" ||
+            folder == "chrysler_300" || folder == "plymouth_prowler_2002")
+            return true;
+        return name_has(name, {"hearse", "cadillac", "lincoln", "packard", "imperial", "prowler", "phantom", "ghost", "wraith",
+                               "fury", "demon", "doom", "reaper"});
     case SaleDay::trucks:
         if (folder == "F350" || folder == "bronco" || folder == "ecoline" || folder == "f150") return true;
         return name_has(name, {"truck", "pickup", " van", "f-150", "f150", "f-250", "f-350", "silverado", "sierra", " ram ",
@@ -107,6 +134,8 @@ const char* sale_day_banner(SaleDay day) {
     case SaleDay::barn: return "BARN FINDS";
     case SaleDay::bikes: return "BIKE DAY";
     case SaleDay::farm: return "FARM AUCTION";
+    case SaleDay::haunted: return "HAUNTED AUCTION";
+    case SaleDay::clearance: return "BOXING DAY CLEARANCE";
     default: return "AUCTION";
     }
 }
