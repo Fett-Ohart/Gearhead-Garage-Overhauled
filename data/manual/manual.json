@@ -451,7 +451,7 @@
    ],
    "depth": [
     "Tools are round badges in the view. The gold tab on the right edge slides out the places: jobs, Catalog, Car Lot, JunkYard, Auction, Sign Out.",
-    "Drop a part on REPAIR, SCRAP or SELL PILE in the tray, or right-click it for a menu. Layout in Settings brings back Enhanced Screens."
+    "Drop a part on REPAIR, SCRAP or SELL PILE in the tray, or right-click it for a menu (its letters work as keys). Layout in Settings brings back Enhanced Screens."
    ],
    "pic": {
     "file": "manual/pics/new_design.png",
@@ -2418,7 +2418,7 @@
    "section": "Car Lot",
    "title": "Vehicle Logbook",
    "basics": [
-    "Every vehicle you own keeps a logbook: who owned it before you, how it came to you, and the work you do on it. Press O in the Workshop or the Car Lot to read it."
+    "Every vehicle you own keeps a logbook: who owned it before you, how it came to you, and the work you do on it. Press O in the Workshop or the Car Lot to read it, or LOG on the New Design condition card."
    ],
    "depth": [
     "New parts, parts fixed up or taken off, tires, paint and a new dyno best go in when the vehicle leaves the Workshop, along with trips to the Auction.",

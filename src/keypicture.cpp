@@ -308,8 +308,10 @@ void KeyPicture::draw(Draw2D& d, const Fonts& fonts, const Settings& s, float vi
     const SDL_Color paper = orig ? SDL_Color{246, 246, 253, 255} : SDL_Color{238, 228, 200, 255};
     const SDL_Color line = orig ? blue : SDL_Color{120, 100, 70, 255};
     BitmapFont::audit_cover(f);
-    d.fill_rect({0, 0, view_w, 480}, {0, 0, 0, 110});
-    if (orig) {
+    if (!bare_ || orig) d.fill_rect({0, 0, view_w, 480}, {0, 0, 0, 110});
+    if (bare_ && !orig) {
+        // the New Design steel and paper are already down
+    } else if (orig) {
         d.fill_rect(f, paper);
         for (int i = 0; i < 2; ++i) d.frame_rect({f.x + float(i), f.y + float(i), f.w - 2 * float(i), f.h - 2 * float(i)}, blue);
     } else {
@@ -322,10 +324,10 @@ void KeyPicture::draw(Draw2D& d, const Fonts& fonts, const Settings& s, float vi
         d.frame_rect({f.x + 10, f.y + 58, f.w - 20, f.h - 98}, line);
     }
     const BitmapFont& title = orig ? fonts.signin : fonts.dialog_title;
-    title.draw(d, orig ? "KEYBOARD AND MOUSE" : "Shop Keys", f.x + 14, f.y + 10);
+    if (!bare_ || orig) title.draw(d, orig ? "KEYBOARD AND MOUSE" : "Shop Keys", f.x + 14, f.y + 10);
     const BitmapFont& tiny = orig ? fonts.tiny_black : fonts.tiny_black;
     const BitmapFont& tinyw = fonts.tiny_white;
-    if (!orig) tinyw.draw(d, "every key and mouse button, from your own settings", f.x + 16 + float(title.width("Shop Keys")) + 10, f.y + 16);
+    if (!orig && !bare_) tinyw.draw(d, "every key and mouse button, from your own settings", f.x + 16 + float(title.width("Shop Keys")) + 10, f.y + 16);
 
     // tabs
     const auto sp = spots(view_w);
@@ -333,6 +335,7 @@ void KeyPicture::draw(Draw2D& d, const Fonts& fonts, const Settings& s, float vi
         if (t.id.rfind("tab:", 0) != 0) continue;
         const int i = std::atoi(t.id.c_str() + 4);
         const bool on = i == tab_;
+        if (bare_ && !orig) continue;  // plates, drawn by the caller
         if (orig) {
             d.fill_rect(t.r, on ? SDL_Color{216, 218, 248, 255} : SDL_Color{255, 255, 255, 255});
             d.frame_rect(t.r, on ? blue : SDL_Color{170, 170, 186, 255});
@@ -486,6 +489,7 @@ void KeyPicture::draw(Draw2D& d, const Fonts& fonts, const Settings& s, float vi
     // buttons
     for (const auto& b : sp) {
         if (b.id != "save" && b.id != "done") continue;
+        if (bare_ && !orig) continue;  // drawn as plates by the caller
         if (orig) { d.fill_rect(b.r, {255, 255, 255, 255}); d.frame_rect(b.r, ink); }
         else { d.fill_rect(b.r, gold); d.frame_rect(b.r, {24, 22, 20, 255}); }
         const std::string t = b.id == "save" ? (orig ? "SAVE PICTURE" : "Save Picture") : (orig ? "OK" : "Done");

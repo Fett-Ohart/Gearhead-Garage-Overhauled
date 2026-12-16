@@ -2770,6 +2770,11 @@ int main(int argc, char** argv) {
     std::string stock_msg;  // a line on the sheet's footer after an action
     std::function<void(int)> store_walk_enter;  // the walk-in room (storescene.h), on show from the stock sheet
     std::function<void()> store_plan_open;      // the floor plan (S2), from the stock sheet
+    // New Design job box: its own compact layout (canvas rects); clicks on them go to the box's own buttons
+    bool nd_dlg_custom = false;
+    std::vector<SDL_FRect> nd_dlg_btns;
+    SDL_FRect nd_dlg_skip{};
+    std::function<SDL_FPoint(SDL_FPoint)> nd_dlg_map = [](SDL_FPoint p) { return p; };  // set once draw is ready
     SDL_FRect store_rect{337, 372, 46, 101};  // the STORE square at the Parts Bin's right end (B1b); New Design: its tray slot (ndlayout.h)
     const SDL_FRect clipboard_rect{356, 132, 28, 36};  // the clipboard on the Workshop wall (K1), right side of the view, under the dyno badge
     auto store_shown = [&]() {  // the STORE square and the clipboard: Enhanced, signed in, room bought or for sale
@@ -11655,7 +11660,7 @@ int main(int argc, char** argv) {
         if (keypic.is_open()) return;  // its clicks land on release
         if (manual.is_open()) { manual.mouse_down(p.x, p.y); return; }
         if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
-        if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
+        if (dlg.open()) { const SDL_FPoint q = nd_dlg_map(p); dlg.mouse_down(q.x, q.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         if (drag_held && drag_row >= 0) { drag_drop = true; return; }  // Drag Lock: this click puts the part down
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
@@ -11761,7 +11766,7 @@ int main(int argc, char** argv) {
         }
         if (manual.is_open()) { manual_result(manual.mouse_up(p.x, p.y)); return; }
         if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
-        if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (dlg.open()) { const SDL_FPoint q = nd_dlg_map(p); dialog_answer(dlg.mouse_up(q.x, q.y)); return; }
         if (stock_open) {  // the StoreRoom stock sheet (pop-up coordinates: centered like the boxes)
             ui.mouse_up(-1, -1);
             const gh::StockHit h = gh::stock_at(int(stock_rows.size()), stock_scroll, p.x, p.y, int(stock_projects.size()));
@@ -12976,6 +12981,19 @@ int main(int argc, char** argv) {
         nd_phv.flash = SDL_GetTicks() < flash_until;
     };
     auto nd_any = [&]() { return nd_ws() || nd_lot() || nd_yard() || nd_auc() || nd_cat() || nd_si(); };
+    nd_dlg_map = [&](SDL_FPoint p) -> SDL_FPoint {  // a click on the New Design job box -> the same button on the box's own places
+        if (!nd_dlg_custom || !dlg.open()) return p;
+        const SDL_FPoint c{p.x + draw.layout.centre_dx(), p.y};
+        const SDL_FRect f = dlg.frame();
+        const float z = dlg.zoom(), cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+        auto mid = [&](SDL_FRect r) { return SDL_FPoint{(r.x + r.w / 2 - cx) * z + cx, (r.y + r.h / 2 - cy) * z + cy}; };
+        auto in = [&](SDL_FRect r) { return c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h; };
+        const auto& bs = dlg.buttons();
+        for (size_t i = 0; i < nd_dlg_btns.size() && i < bs.size(); ++i)
+            if (in(nd_dlg_btns[i])) return mid(bs[i].rect);
+        if (nd_dlg_skip.w > 0 && in(nd_dlg_skip) && dlg.can_skip()) return mid(dlg.skip_rect());
+        return {-1000, -1000};
+    };
     int nd_si_sel = -1;
     gh::nd::SignInView nd_siv;
     gh::SkinScreen nd_si_moves;
@@ -13165,6 +13183,7 @@ int main(int argc, char** argv) {
     int nd_w_yard = -1, nd_w_mail = -1;
     std::string nd_w_dlg;
     // New Design: the right-click menu on a Parts Bin part (bin index, the part's id to check it's still there).
+    std::function<bool(const std::string&)> run_shortcut_fn;  // run_shortcut, for clicks handled before it is defined
     int nd_pm_idx = -1;
     int nd_pm_id = -1;
     SDL_FPoint nd_pm_at{};
@@ -13296,6 +13315,8 @@ int main(int argc, char** argv) {
             if (const int hp = dyno_car_best(); hp > 0) v.cond.extra = "Dyno " + std::to_string(hp) + " hp";
             v.cond.show_on = shop.show_condition;
             if (const gh::Button* b = ui.find("show_condition")) v.cond.show_disabled = b->disabled;
+            if (gh::Mechanic* lm = mech(); lm && settings.updated())
+                if (const gh::OwnedCar* wc = lm->workshop_car(); wc && !wc->job_car) v.cond.log = true;
         }
         // today
         if (drag_row >= 0 && !shop.status.empty()) v.hint = shop.status;  // what a dragged part is, over the tray
@@ -13372,6 +13393,7 @@ int main(int argc, char** argv) {
         for (const auto& h : gh::nd::workshop_hits(v)) {
             if (h.action == "getjob" && in_c(h.r)) v.order.button_hot = true;
             if (h.action == "condition" && in_c(h.r)) v.cond.show_hot = true;
+            if (h.action == "logbook" && in_c(h.r)) v.cond.log_hot = true;
         }
     };
     auto nd_px = [&]() {
@@ -14049,11 +14071,11 @@ int main(int argc, char** argv) {
         nd_pmv.title = nd_upper(d->name);
         const bool fixable = f->condition > 0 && f->condition < 3;
         nd_pmv.rows.push_back({"repair", fixable ? "Repair  ($" + money(gh::repair_cost(*d, f->condition, f->wiggle)) + ")" :
-                                                  f->condition >= 3 ? "Repair  (like new)" : "Repair  (too far gone)", {}, false, !fixable});
-        nd_pmv.rows.push_back({"scrap", "Scrap  ($" + money(gh::junk_value(*d, f->condition, f->wiggle)) + ")", {}, false, false});
-        nd_pmv.rows.push_back({"puton", "Put on car", {}, false, shop.ratchet_on()});
-        if (store_shown()) nd_pmv.rows.push_back({"store", "Send to StoreRoom", {}, false, false});
-        nd_pmv.rows.push_back({"pile", "Put on the sell pile", {}, false, false});
+                                                  f->condition >= 3 ? "Repair  (like new)" : "Repair  (too far gone)", "R", {}, false, !fixable});
+        nd_pmv.rows.push_back({"scrap", "Scrap  ($" + money(gh::junk_value(*d, f->condition, f->wiggle)) + ")", "S", {}, false, false});
+        nd_pmv.rows.push_back({"puton", "Put on car", "Enter", {}, false, shop.ratchet_on()});
+        if (store_shown()) nd_pmv.rows.push_back({"store", "Send to StoreRoom", "T", {}, false, false});
+        nd_pmv.rows.push_back({"pile", "Put on the sell pile", "L", {}, false, false});
         gh::nd::layout_part_menu(nd_pmv, nd_pm_at);
         for (auto& r : nd_pmv.rows)
             r.hot = mouse_c.x >= r.r.x && mouse_c.y >= r.r.y && mouse_c.x < r.r.x + r.r.w && mouse_c.y < r.r.y + r.r.h;
@@ -14061,6 +14083,17 @@ int main(int argc, char** argv) {
     };
     auto nd_pm_open = [&]() { return nd_pm_idx >= 0; };
     auto nd_pm_close = [&]() { nd_pm_idx = -1; nd_pm_id = -1; };
+    auto nd_pm_do = [&](const std::string& h) {  // a part menu row, by click or its letter; closes the menu
+        const int idx = nd_pm_idx, row = nd_pm_idx - shop.bin_scroll;
+        nd_pm_close();
+        if (h.empty()) return;
+        sounds.play(ui.click_sound());
+        if (h == "repair" && row >= 0) drop_on_square(row, true);
+        else if (h == "scrap" && row >= 0) drop_on_square(row, false);
+        else if (h == "puton" && row >= 0) put_on(row);
+        else if (h == "store") store_from_bin({idx});
+        else if (h == "pile") pile_from_bin({idx});
+    };
     auto nd_click = [&](SDL_FPoint c) {
         if (nd_paint && nd_paint_zone(c)) return false;  // Body Paint's card: the paint code takes it (to_view)
         if (lot_list_open && nd_lot() && !dlg.open() && !menu.open()) {  // the Lot List clipboard
@@ -14143,15 +14176,7 @@ int main(int argc, char** argv) {
         if (nd_pm_open()) {  // the part menu takes the click: a row does its thing, anywhere else closes it
             const std::string h = nd_pm_build() ? gh::nd::part_menu_hit(nd_pmv, c) : std::string();
             if (h == "-") return true;
-            const int idx = nd_pm_idx, row = nd_pm_idx - shop.bin_scroll;
-            nd_pm_close();
-            if (h.empty()) return true;
-            sounds.play(ui.click_sound());
-            if (h == "repair" && row >= 0) drop_on_square(row, true);
-            else if (h == "scrap" && row >= 0) drop_on_square(row, false);
-            else if (h == "puton" && row >= 0) put_on(row);
-            else if (h == "store") store_from_bin({idx});
-            else if (h == "pile") pile_from_bin({idx});
+            nd_pm_do(h);
             return true;
         }
         if (nd_map_open) {
@@ -14225,6 +14250,7 @@ int main(int argc, char** argv) {
             if (h.action == "rail") nd_rail = !nd_rail;
             else if (h.action == "getjob") get_job();
             else if (h.action == "condition") act("show_condition");
+            else if (h.action == "logbook" && run_shortcut_fn) run_shortcut_fn("logbook");
             return true;
         }
         if (nd_rail && !(c.x >= gh::nd::kRail.x - 4 && c.x < gh::nd::kRail.x + gh::nd::kRail.w + 4 && c.y >= gh::nd::kRail.y - 3 &&
@@ -14841,6 +14867,7 @@ int main(int argc, char** argv) {
             return click_action("goto:" + id);
         return false;
     };
+    run_shortcut_fn = run_shortcut;
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
@@ -14852,8 +14879,24 @@ int main(int argc, char** argv) {
         if (nd_paint && nd_paint_zone(c)) return SDL_FPoint{c.x + kNdOff, c.y};  // the New Design PAINT CAN card
         return draw.layout.to_classic(c);
     };
+    // New Design: the editors' text buttons as plates, their pages in warm paper and brass
+    ui.text_skin = [&](const gh::Button& b, int st) {
+        const std::string& sc = ui.current_name();
+        if ((sc != "editor" && sc != "modeler") || !settings.new_design() || !settings.updated() || !ndkit.ready()) return false;
+        ndkit.begin(nd_px());
+        const SDL_FRect r = draw.place({float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
+        const bool hot = st == 0 && mouse.x >= float(b.rect.x) && mouse.y >= float(b.rect.y) && mouse.x < float(b.rect.x + b.rect.w) &&
+                         mouse.y < float(b.rect.y + b.rect.h);
+        ndkit.plate(r, b.label, st == 1 ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray, hot, false, st == 2, std::min(9.0f, r.h * 0.42f));
+        return true;
+    };
     for (int n = 0; running; ++n) {
         sounds.update();
+        {
+            const bool warm = settings.new_design() && settings.updated();
+            gh::editor_warm_look(warm);
+            gh::modeler_warm_look(warm);
+        }
         nd_paint = nd_ws() && paint_picker && settings.updated() && car_state;
         if (lot_photo_wanted) { lot_photo_wanted = false; run_shortcut("photo"); }
         if (ui.current_name() == "signin")  // Sandbox buttons follow the badge (and the game mode)
@@ -15336,6 +15379,9 @@ int main(int argc, char** argv) {
                 SDL_SetWindowTitle(win, gh::game_title(title_original));
             }
         }
+        // New Design: zoomed boxes stay clear of the top bar and leave the room around them showing
+        if (nd_any()) gh::Dialog::set_fit(560, 400);
+        else gh::Dialog::set_fit(632, 470);
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             if (drive_out_at && (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_KEY_DOWN ||
@@ -15512,7 +15558,17 @@ int main(int argc, char** argv) {
                         if (ev.key.key == SDLK_ESCAPE || gh::key_action(settings, ev.key.key) == "map") nd_map_open = false;
                         break;
                     }
-                    if (nd_pm_open() && ev.key.key == SDLK_ESCAPE && !dlg.open()) { nd_pm_close(); break; }  // the New Design part menu
+                    if (nd_pm_open() && !dlg.open()) {  // the New Design part menu: Esc closes it, a row's letter does that row
+                        if (ev.key.key == SDLK_ESCAPE) { nd_pm_close(); break; }
+                        const SDL_Keycode k = ev.key.key;
+                        const char* id = k == SDLK_R ? "repair" : k == SDLK_S ? "scrap" : k == SDLK_RETURN || k == SDLK_KP_ENTER ? "puton"
+                                       : k == SDLK_T ? "store" : k == SDLK_L ? "pile" : nullptr;
+                        if (id && !ev.key.repeat && nd_pm_build()) {
+                            for (const auto& r : nd_pmv.rows)
+                                if (r.id == id && !r.disabled) { nd_pm_do(id); break; }
+                            break;
+                        }
+                    }
                     if (nd_photo() && ev.key.key == SDLK_TAB && !ev.key.repeat && !dlg.open()) { photo_bar = !photo_bar; break; }  // hide the camera bar
                     if (nd_hist_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { nd_hist_open = false; break; }  // the message history
                     if (plans_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { plans_open = false; break; }  // the Shop Plans sheet
@@ -17077,7 +17133,6 @@ int main(int argc, char** argv) {
             }
             const SDL_FRect v3c = draw.place({float(v3.x), float(v3.y), float(v3.w), float(v3.h)});  // on screen
             int tw = int(std::lround(v3c.w * scale)), th = int(std::lround(v3c.h * scale));
-            if (ty_on && std::getenv("GH_DBG_TY")) SDL_Log("ty view %d x %d (v3 %d %d %d %d, place %.0f %.0f %.0f %.0f, extra %d)", tw, th, v3.x, v3.y, v3.w, v3.h, v3c.x, v3c.y, v3c.w, v3c.h, draw.layout.width());
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
             const std::string& sky_img = ui.current().sky;
             SDL_Texture* sky = ((scene_gpu || ty_on) && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
@@ -19373,9 +19428,26 @@ int main(int argc, char** argv) {
             if (!dlg.image().empty()) dv.face = draw.image(dlg.image());
             if (dlg.can_skip()) { dv.skip = cv(dlg.skip_rect()); dv.skip_on = dlg.skip(); }
             const auto& bs = dlg.buttons();
+            // the job box gets a compact layout of its own: snapshot left, the words beside it, as tall as they need
+            nd_dlg_custom = dv.job;
+            nd_dlg_btns.clear();
+            nd_dlg_skip = {};
+            if (dv.job) {
+                constexpr float W = 540, pw = 150, bw = 130, bh = 26;
+                const float bub_w = W - 12 - pw - 14 - 12;
+                const float hs = dv.text.size() < 300 ? 16.0f : dv.text.size() < 600 ? 14.0f : 12.0f;
+                const float th = ndkit.wrap(gh::nd::Face::hand, hs, -2000, -2000, bub_w - 20, dv.text, {0, 0, 0, 0}, 99, 1.12f);
+                const float bub_h = std::clamp(th + 22, pw + 16 + 44, 300.0f);
+                const float H = 4 + 26 + 10 + bub_h + 12 + bh + 14;
+                const float fx = std::round(float(draw.layout.width()) / 2 - W / 2), fy = std::max(40.0f, std::round(240 - H / 2 + 8));
+                dv.frame = {fx, fy, W, H};
+                const float by = fy + H - 14 - bh, total = float(bs.size()) * bw + float(bs.size() > 0 ? bs.size() - 1 : 0) * 16;
+                for (size_t i = 0; i < bs.size(); ++i) nd_dlg_btns.push_back({std::round(fx + W / 2 - total / 2 + float(i) * (bw + 16)), by, bw, bh});
+                if (dlg.can_skip()) { nd_dlg_skip = {fx + 14, by + 8, 110, 12}; dv.skip = nd_dlg_skip; }
+            }
             for (size_t i = 0; i < bs.size(); ++i) {
                 gh::nd::ButtonView b;
-                b.r = cv(bs[i].rect);
+                b.r = dv.job && i < nd_dlg_btns.size() ? nd_dlg_btns[i] : cv(bs[i].rect);
                 std::string l = bs[i].id;
                 for (auto& ch : l) ch = ch == '_' ? ' ' : char(std::toupper(static_cast<unsigned char>(ch)));
                 b.label = l;
@@ -19385,6 +19457,7 @@ int main(int argc, char** argv) {
             }
             gh::nd::draw_dialog(ndkit, dv);
         } else {
+            nd_dlg_custom = false;
             dlg.draw(draw, fonts);
         }
         if (manual.is_open() && settings.new_design() && ndkit.ready()) {  // New Design: the Shop Manual as a ring binder
@@ -19486,7 +19559,40 @@ int main(int argc, char** argv) {
         } else {
             menu.draw(draw, fonts, settings);
         }
-        { gh::Draw2D::RawScope raw(draw); keypic.draw(draw, fonts, settings, float(draw.layout.width()), SDL_GetTicks()); }
+        {
+            gh::Draw2D::RawScope raw(draw);
+            const float vw = float(draw.layout.width());
+            const bool kp_nd = keypic.is_open() && nd_any() && settings.updated();
+            if (kp_nd) {  // New Design: the steel board, its title bar, paper under the keys; tabs and buttons as plates
+                const SDL_FRect f = keypic.frame(vw);
+                ndkit.fill({0, 0, vw, 480}, {0, 0, 0, 120});
+                ndkit.shadow(f, 6, 8, 150);
+                ndkit.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+                ndkit.steel(f, 5, {120, 118, 114, 255});
+                ndkit.round_fill({f.x + 4, f.y + 4, f.w - 8, 24}, 4, {22, 22, 22, 255});
+                ndkit.text(gh::nd::Face::plate, 13, f.x + 14, f.y + 9, "SHOP KEYS", gh::nd::kGold);
+                ndkit.text_fit(gh::nd::Face::label, 9.5f, f.x + 130, f.y + 11, f.w - 150, "Every key and mouse button, from your own settings",
+                               {200, 196, 186, 255});
+                ndkit.paper(keypic.bare_paper(vw), false);
+                for (float x : {f.x + 6, f.x + f.w - 6}) ndkit.disc(x, f.y + f.h - 6, 1.6f, {150, 150, 150, 255});
+            }
+            keypic.set_bare(kp_nd);
+            keypic.draw(draw, fonts, settings, vw, SDL_GetTicks());
+            keypic.set_bare(false);
+            if (kp_nd) {
+                for (const auto& sp : keypic.spots(vw)) {
+                    const bool hot = mouse_c.x >= sp.r.x && mouse_c.y >= sp.r.y && mouse_c.x < sp.r.x + sp.r.w && mouse_c.y < sp.r.y + sp.r.h;
+                    if (sp.id.rfind("tab:", 0) == 0) {
+                        const int t = std::atoi(sp.id.c_str() + 4);
+                        ndkit.plate(sp.r, nd_upper(gh::keypic_tabs()[size_t(t)]), t == keypic.tab() ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray,
+                                    hot, false, false, 8.5f);
+                    } else if (sp.id == "save" || sp.id == "done") {
+                        ndkit.plate(sp.r, sp.id == "save" ? "SAVE PICTURE" : "DONE", sp.id == "done" ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray,
+                                    hot, false, false, 9.5f);
+                    }
+                }
+            }
+        }
         if (static bool recap_env = false; !recap_env && mech() && std::getenv("GH_RECAP")) {  // screenshots
             recap_env = true;
             start_recap(unsigned(std::max(0, std::atoi(std::getenv("GH_RECAP")))));

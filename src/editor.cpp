@@ -28,7 +28,8 @@ namespace fs = std::filesystem;
 
 namespace {
 // The sign-in screen's colors: white page, blue rules, dark ink.
-constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
+// (New Design: warmer paper and brass, editor_warm_look)
+SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
     kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255}, kAddon{226, 244, 226, 255};
 
 SDL_FRect fr(const SDL_Rect& r) { return {float(r.x), float(r.y), float(r.w), float(r.h)}; }
@@ -45,6 +46,16 @@ std::string lower(std::string s) {
 
 std::string money(float v) { return "$" + std::to_string(int(std::lround(v))); }
 }  // namespace
+
+void editor_warm_look(bool on) {
+    kPage = on ? SDL_Color{222, 210, 182, 255} : SDL_Color{242, 244, 252, 255};
+    kWhite = on ? SDL_Color{250, 244, 228, 255} : SDL_Color{255, 255, 255, 255};
+    kBlue = on ? SDL_Color{150, 112, 48, 255} : SDL_Color{92, 104, 200, 255};
+    kHeader = on ? SDL_Color{236, 214, 160, 255} : SDL_Color{214, 220, 246, 255};
+    kPick = on ? SDL_Color{246, 206, 110, 255} : SDL_Color{196, 206, 246, 255};
+    kInk = on ? SDL_Color{42, 33, 24, 255} : SDL_Color{24, 24, 32, 255};
+    kAddon = on ? SDL_Color{222, 236, 200, 255} : SDL_Color{226, 244, 226, 255};
+}
 
 const char* region_name(Region r) {
     switch (r) {

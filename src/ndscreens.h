@@ -41,6 +41,7 @@ struct ConditionView {
     std::vector<std::pair<std::string, float>> rows;  // Engine 0..1 ...
     std::string worth, extra;  // "Worth $2,554", "Dyno 226 hp"
     bool show_on = false, show_hot = false, show_disabled = false;
+    bool log = false, log_hot = false;  // the LOG plate: the vehicle's logbook (not for job cars)
 };
 
 struct TodayView {
@@ -187,6 +188,8 @@ void draw_settings(Kit& k, const SettingsView& v);
 // The right-click menu on a Parts Bin part (menus mock): a steel card, the part's name, one row per thing to do.
 struct PartMenuRow {
     std::string id, label;
+    std::string key;  // its key letter, shown at the row's right end
+
     SDL_FRect r{};
     bool hot = false, disabled = false;
 };
