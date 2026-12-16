@@ -992,6 +992,34 @@
    "looks": 99,
    "comfort": 64
   },
+  "vincent_black_shadow": {
+   "class": "bike_big",
+   "hp": 56,
+   "handling": 46,
+   "looks": 64,
+   "comfort": -1
+  },
+  "indian_chief_1946": {
+   "class": "bike_big",
+   "hp": 37,
+   "handling": 34,
+   "looks": 62,
+   "comfort": -1
+  },
+  "brough_superior_ss100": {
+   "class": "bike_big",
+   "hp": 47,
+   "handling": 40,
+   "looks": 66,
+   "comfort": -1
+  },
+  "harley_knucklehead_1936": {
+   "class": "bike_big",
+   "hp": 36,
+   "handling": 36,
+   "looks": 60,
+   "comfort": -1
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
