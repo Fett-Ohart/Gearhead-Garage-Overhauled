@@ -682,7 +682,8 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     {
         const float tx0 = cx + hx * 0.30f, tx1 = tx0 + 0.75f * M, tz0 = z0 + 0.5f, tz1 = z0 + 0.48f * M;
         const float th = 1.05f * M;
-        b.begin("bay:left:chest", 0.50f, 0.17f, 0.15f);
+        if (looks.gold_chest) b.begin("bay:left:chest", 0.83f, 0.66f, 0.20f);  // K2: Owner gold
+        else b.begin("bay:left:chest", 0.50f, 0.17f, 0.15f);
         b.box({tx0, y0 + 6, tz0}, {tx1, y0 + th, tz1});
         b.begin("bay:left:chestlines", 0.22f, 0.08f, 0.07f);
         for (int d = 1; d < 7; ++d) {
