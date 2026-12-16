@@ -188,3 +188,19 @@ TEST(dyno_bay_wall_and_cell) {
     const gh::Model shop = gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0);
     for (const auto& p : shop.parts) CHECK(p.node != "bay:floor:rollers");
 }
+
+TEST(dyno_pull_night_row_keeps_the_best_four_tractor_pulls) {
+    std::vector<gh::DynoBest> wall;
+    for (int k = 0; k < 6; ++k) {
+        gh::DynoSheet s;
+        s.hp = 40 + k * 10;
+        s.factory = 40;
+        s.peak_rpm = 1800;
+        if (!s.ran()) { CHECK(false); return; }
+        gh::pull_wall_add(wall, {950 + k, "Tractor", s});
+    }
+    CHECK(wall.size() == gh::kPullWall);
+    CHECK(wall.front().car_id == 955);  // the biggest gain first
+    auto back = gh::Mechanic::from_json([&] { gh::Mechanic m; m.name = "P"; m.pull_wall = wall; return m.to_json(); }());
+    CHECK(back && back->pull_wall.size() == gh::kPullWall && back->pull_wall.front().car_id == 955);
+}

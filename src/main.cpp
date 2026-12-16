@@ -12717,6 +12717,8 @@ int main(int argc, char** argv) {
                             if (const gh::Mechanic* pm = mech())
                                 for (size_t i = 0; i < pm->dyno_wall.size(); ++i)
                                     cell.sheets.push_back(gh::dyno_sheet_picture(pm->dyno_wall[i].sheet, unsigned(pm->dyno_wall[i].car_id)));
+                            if (const gh::Mechanic* pm = mech(); pm && settings.updated())
+                                for (const auto& w : pm->pull_wall) cell.pull_sheets.push_back(gh::dyno_sheet_picture(w.sheet, unsigned(w.car_id) + 7u));
                         }
                         gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
                         gh::set_bay_trophies(settings.updated() && mech() && mech()->job_done(302) ? gh::kTrophyPedalTractor : 0u);  // L4: Earl's line done
@@ -13943,6 +13945,7 @@ int main(int argc, char** argv) {
                     ++c->dyno_runs;
                     c->dyno_best = std::max(c->dyno_best, dyno_live.hp);
                     gh::dyno_wall_add(m->dyno_wall, {car_def.id, car_def.name, dyno_live});  // the bay's wall of best pulls
+                    if (car_def.kind_id == "tractor") gh::pull_wall_add(m->pull_wall, {car_def.id, car_def.name, dyno_live});  // D4 pull night
                     save_mech();
                 }
             if (dyno_bay_on) ++dyno_bay_rev;  // the monitor shows the new curve
