@@ -114,21 +114,31 @@ def attach_floating(m, reach=REACH):
         hi = np.maximum(*pts)
         c = (lo + hi) / 2
         first = ps[0]
-        name = f"{part} Mount"
-        k = 2
-        while any(q["name"] == name for q in m.pieces):
-            name = f"{part} Mount {k}"
-            k += 1
-        piece = {"name": name, "shape": "Tube", "region": first.get("region", 1),
-                 "pos": [round(float(v), 3) for v in c], "rot": [0, 0, 0],
-                 "size": [round(max(0.25, float(hi[t] - lo[t] + thick)), 3) for t in range(3)],
-                 "color": list(DARK), "paint": False, "finish": 0, "special": first.get("special", 0),
-                 "path": [[round(float(q[t] - c[t]), 3) for t in range(3)] for q in pts], "thick": round(thick, 3),
-                 "smooth": True, "part": part, "_dress": True}
-        if first.get("node"):
-            piece["node"] = first["node"]
-        if first.get("interior"):
-            piece["interior"] = True
-        m.pieces.append(piece)
+        # an L bracket of square bars along the axes (a body-tab Tube would be drawn as a shut line, not a bar)
+        corner = [np.array(pts[0], float)]
+        for ax in np.argsort(-np.abs(pts[1] - pts[0])):
+            q = corner[-1].copy()
+            q[ax] = pts[1][ax]
+            corner.append(q)
+        for q0, q1 in zip(corner, corner[1:]):
+            if np.linalg.norm(q1 - q0) < 0.3:
+                continue
+            c = (q0 + q1) / 2
+            size = np.abs(q1 - q0) + thick
+            name = f"{part} Mount"
+            k = 2
+            while any(q["name"] == name for q in m.pieces):
+                name = f"{part} Mount {k}"
+                k += 1
+            piece = {"name": name, "shape": "Box", "region": first.get("region", 1),
+                     "pos": [round(float(v), 3) for v in c], "rot": [0, 0, 0],
+                     "size": [round(max(0.25, float(v)), 3) for v in size],
+                     "color": list(DARK), "paint": False, "finish": 0, "special": first.get("special", 0),
+                     "part": part, "_dress": True}
+            if first.get("node"):
+                piece["node"] = first["node"]
+            if first.get("interior"):
+                piece["interior"] = True
+            m.pieces.append(piece)
         added[part] = round(gap, 1)
     return added
