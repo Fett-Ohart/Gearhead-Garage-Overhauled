@@ -132,6 +132,11 @@ void decline(Mechanic& m, size_t note);
 // for this car is in your StoreRoom."), else how many spares of the job's model are stored; "" when none.
 // def: the job car's definition (nullptr: count only).
 std::string job_note(const Mechanic& m, const Job& j, const CarDef* def);
+// Crew Stock (the office PC's Stock program + crew flips): shelf spares a hire may use on a flip of this model
+// (not pinned Keep Safe or rare, not held for the job on the floor), the cheapest first.
+std::vector<size_t> flip_spares(const DefFor& def, const Mechanic& m, int car_id);
+// Takes those spares off the shelves (highest index first) until their worth reaches max_value; returns the worth used.
+float use_for_flip(const DefFor& def, Mechanic& m, int car_id, float max_value, int* count = nullptr);
 
 // "22 jobs ago" / "this job" for the part card.
 std::string age_text(const Mechanic& m, const StoredPart& s);

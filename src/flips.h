@@ -61,6 +61,11 @@ float progress(const Flip& f);
 
 // F7: big scores this hire has had (restless flippers move on more often).
 int scores(const Mechanic& m, const std::string& staff);
+// StoreRoom: what the plan still has to buy in parts (0 when the parts are all in).
+float parts_left(const Flip& f);
+// StoreRoom: you OK'd the hire using shelf spares worth this much: they count as parts already in, so the hire
+// buys that much less. Capped at parts_left. Returns what was counted.
+float use_spares(Mechanic& m, const std::string& staff, float value);
 // The hire left: their flip is sold as it stands (your money back, less).
 void drop(Mechanic& m, const std::string& staff);
 

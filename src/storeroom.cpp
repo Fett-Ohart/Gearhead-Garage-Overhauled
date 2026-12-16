@@ -487,4 +487,32 @@ void decline(Mechanic& m, size_t note) {
     }
 }
 
+
+std::vector<size_t> flip_spares(const DefFor& def, const Mechanic& m, int car_id) {
+    std::vector<size_t> v;
+    for (size_t i = 0; i < m.store.size(); ++i)
+        if (m.store[i].part.car_id == car_id && m.store[i].job < 0 && !kept(def, m, i) && sellpile::part_worth(def, m.store[i].part) > 0)
+            v.push_back(i);
+    std::stable_sort(v.begin(), v.end(), [&](size_t a, size_t b) {
+        return sellpile::part_worth(def, m.store[a].part) < sellpile::part_worth(def, m.store[b].part);
+    });
+    return v;
+}
+
+float use_for_flip(const DefFor& def, Mechanic& m, int car_id, float max_value, int* count) {
+    float used = 0;
+    std::vector<size_t> take_ix;
+    for (size_t i : flip_spares(def, m, car_id)) {
+        const float w = sellpile::part_worth(def, m.store[i].part);
+        if (used + w > max_value) break;
+        used += w;
+        take_ix.push_back(i);
+    }
+    std::sort(take_ix.rbegin(), take_ix.rend());
+    for (size_t i : take_ix) m.store.erase(m.store.begin() + long(i));
+    if (count) *count = int(take_ix.size());
+    if (!take_ix.empty()) add_stat(m, "flip_spares", float(take_ix.size()));
+    return used;
+}
+
 }  // namespace gh::storeroom
