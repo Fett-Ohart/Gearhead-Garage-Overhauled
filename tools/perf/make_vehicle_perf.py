@@ -31,7 +31,7 @@ V = {
  "ford_thunderbird_2002": ("luxury", 252, 50, 70, 66), "subaru_wrx_2002": ("sports", 227, 76, 60, 44),
  "mazda_mx5_2006": ("sports", 170, 82, 66, 36), "chevrolet_corvette_2005": ("sports", 400, 84, 78, 46),
  "ford_gt_2005": ("sports", 550, 90, 88, 34), "plymouth_prowler_2002": ("sports", 253, 72, 80, 32),
- "pontiac_firebird_2002": ("muscle", 310, 64, 66, 40), "ford_mustang_2005": ("muscle", 300, 62, 70, 44),
+ "pontiac_firebird_2002": ("muscle", 310, 64, 66, 40), "pontiac_firebird_ttop": ("muscle", 310, 64, 69, 42), "ford_mustang_2005": ("muscle", 300, 62, 70, 44),
  "ford_mustang_2003": ("muscle", 260, 58, 62, 42), "dodge_charger_2006": ("muscle", 340, 56, 68, 56),
  "dodge_challenger_2008": ("muscle", 425, 60, 76, 50), "chevrolet_camaro_2010": ("muscle", 426, 66, 74, 46),
  "pontiac_gto_2004": ("muscle", 350, 62, 58, 52), "chevrolet_ssr": ("muscle", 296, 46, 72, 40),

@@ -1502,6 +1502,13 @@
    "looks": 66,
    "comfort": 40
   },
+  "pontiac_firebird_ttop": {
+   "class": "muscle",
+   "hp": 310,
+   "handling": 64,
+   "looks": 69,
+   "comfort": 42
+  },
   "pontiac_gto_2004": {
    "class": "muscle",
    "hp": 350,
@@ -1984,13 +1991,6 @@
    "handling": 60,
    "looks": 56,
    "comfort": -1
-  },
-  "pontiac_firebird_ttop": {
-   "class": "muscle",
-   "hp": 310,
-   "handling": 64,
-   "looks": 69,
-   "comfort": 42
   }
  }
 }
