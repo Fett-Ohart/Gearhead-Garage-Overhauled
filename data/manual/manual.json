@@ -419,8 +419,8 @@
     "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Enhanced look. Classic is the original art."
    ],
    "depth": [
-    "11 styles, from Safety First hazard stripes to Blueprint shop drawings. Comic Book and Toy Box have their own layout.",
-    "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
+    "13 styles, from Safety First hazard stripes to Midnight Shift. Comic Book and Toy Box have their own layout.",
+    "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs, 3 secret badges or beating Owner mode.",
     "Style Options: each style's accent color, click sound and pointer, with a preview. Pop-up Boxes: Big draws job and message boxes larger, Classic keeps the 1999 sizes."
    ],
    "pic": {
@@ -2535,11 +2535,12 @@
    "section": "The Workshop",
    "title": "Tools and Shop Looks",
    "basics": [
-    "The Shop Plans sheet has tools on SHOP and things for the bay on LOOKS."
+    "The Shop Plans sheet has tools on SHOP and things for the bay on LOOKS, where you also pick the shop sign, crew shirts and patch."
    ],
    "depth": [
     "Air Tools turn two bolts a click. The Paint Booth opens Brushed early and makes finishes cheaper. LIFT raises the car on the Car Lift so you can look under it.",
-    "LOOKS: posters, a radio, a coffee maker, a fridge, an epoxy floor, more lights and a trophy cabinet. Looks only."
+    "LOOKS: posters, a radio, a coffee maker, a fridge, an epoxy floor, more lights and a trophy cabinet. Looks only.",
+    "Story rewards show up too: Old Hank's green tool chest, the race team's orange lift, and a keepsake shelf by the bench."
    ],
    "see": [
     "shop_bays"
@@ -2553,7 +2554,17 @@
     "lift",
     "car lift",
     "air tools",
-    "paint booth"
+    "paint booth",
+    "keepsake",
+    "keepsakes",
+    "shelf",
+    "sign",
+    "neon",
+    "patch",
+    "shirts",
+    "uniform",
+    "gas pump",
+    "tow truck"
    ],
    "pic": {
     "file": "manual/pics/shop_looks.png",
@@ -2596,7 +2607,7 @@
    "depth": [
     "Help Wanted holds your ad replies. The Ledger shows each week's money in and out.",
     "Shop news lands in the Inbox. Auctions lists the next sale; watch a lot to see it first.",
-    "Control Panel: wallpaper (your photos too), desktop color and the clock. Esc turns it off."
+    "Control Panel: wallpaper (your photos too), desktop color, clock and screensaver. Esc turns it off."
    ],
    "see": [
     "crew",
@@ -2988,6 +2999,8 @@
   "Office Computer": "office_pc",
   "Crew Flips": "flips",
   "Owner Mode Rewards": "collection",
-  "Collection": "collection"
+  "Collection": "collection",
+  "Keepsakes": "shop_looks",
+  "Shop Sign and Crew Shirts": "shop_looks"
  }
 }

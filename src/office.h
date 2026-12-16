@@ -43,6 +43,10 @@ bool clock24(const Mechanic& m);
 bool trails(const Mechanic& m);             // mouse trails on the desktop
 bool news_popups(const Mechanic& m);        // shop news also pops up (default off: it goes to the Inbox)
 void set_flag(Mechanic& m, const char* key, bool on);   // "clock24", "trails", "popups"
+// U11: the screensaver after a minute with no mouse: "off", "stars" (the default), "wrenches" or "pipes".
+const std::vector<std::string>& screensavers();
+std::string screensaver(const Mechanic& m);
+void set_screensaver(Mechanic& m, const std::string& id);
 
 // Auction listings (O3): the next sale, written up ahead of time. sale is a SaleDay as an int; lots are folders.
 struct Listing {

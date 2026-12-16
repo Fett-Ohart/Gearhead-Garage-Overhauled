@@ -1172,7 +1172,7 @@ bool vehicle_open(const CarInfo& c, const Mechanic& m) {
     return style_goal_met(c.unlock, m);
 }
 const std::vector<std::string>& vehicle_unlock_goals() {
-    static const std::vector<std::string> v = {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"};
+    static const std::vector<std::string> v = {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters", "secrets3", "owner"};
     return v;
 }
 std::string vehicle_unlock_text(const std::string& unlock) {

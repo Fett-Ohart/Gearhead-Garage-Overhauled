@@ -8,6 +8,12 @@
 #include "flips.h"
 #include "wallpaper.h"
 #include "unlocks.h"
+#include "keepsakes.h"
+#include "styleunlock.h"
+#include "achievements.h"
+#include "bay.h"
+#include "bikestand.h"
+#include "outdoor.h"
 #include "paint.h"
 #include <set>
 
@@ -737,7 +743,7 @@ TEST(owner_mode_goal_rewards_titles_and_collection) {
     const auto mc = gh::unlocks::machine({&m, &other});
     CHECK(mc.owner && !mc.grand);
     const auto got = gh::unlocks::carry(other, mc, "d");
-    CHECK(got.size() == 2 && other.cash == 1000 && other.skill == 0);
+    CHECK(got.size() == 3 && other.cash == 1000 && other.skill == 0);
     CHECK(std::find(other.paints.begin(), other.paints.end(), std::string(gh::unlocks::kOwnersGold)) != other.paints.end());
     CHECK(gh::unlocks::carry(other, mc, "d").empty());  // nothing twice
     CHECK(gh::unlocks::grand_fee_factor(other) == 1.0f);
@@ -768,4 +774,91 @@ TEST(owner_mode_goal_rewards_titles_and_collection) {
     bool listed = false;
     for (const auto& p : gh::extra_paints()) listed = listed || std::string(p.key) == gh::unlocks::kOwnersGold;
     CHECK(listed);
+}
+
+TEST(keepsakes_and_reward_equipment_come_from_titles) {
+    gh::Mechanic m;
+    CHECK(gh::keepsakes::shelf(m).empty() && !gh::keepsakes::vintage_chest(m) && !gh::keepsakes::racing_lift(m));
+    m.random_done = 1;
+    auto sh = gh::keepsakes::shelf(m);
+    CHECK(sh.size() == 1 && std::string(sh[0]->id) == "first_dollar");
+    m.titles = {"Hank's Pick", "Pit Crew Legend", "Track Day Tuner", "Two-Wheel Legend", "Mud Season Champion", "County Fair Champ",
+                "Best of Show", "Grand Marshal", "King of the Road", "Legends Mechanic"};
+    CHECK(gh::keepsakes::vintage_chest(m) && gh::keepsakes::racing_lift(m));
+    CHECK(int(gh::keepsakes::shelf(m).size()) == gh::keepsakes::kShelfMax);  // the shelf holds eight
+    for (const auto& k : gh::keepsakes::all()) CHECK(gh::keepsakes::earned(m, k));
+    // the bay draws them: a shelf piece and one piece per keepsake, the chest in machinist green
+    gh::BayLooks looks;
+    looks.vintage_chest = true;
+    for (const auto* k : gh::keepsakes::shelf(m)) looks.keepsakes.push_back({int(k->kind), k->r, k->g, k->b});
+    const gh::Model bay = gh::make_bay({-200, 0, -90}, {200, 130, 90}, 0, {}, nullptr, "", nullptr, looks);
+    int keeps = 0;
+    bool shelf = false, green = false;
+    for (const auto& p : bay.parts) {
+        if (p.node == "bay:right:keepshelf") shelf = true;
+        if (p.node.rfind("bay:right:keep", 0) == 0 && p.node.size() == 15) ++keeps;
+        if (p.node == "bay:left:chest") green = p.color[1] > p.color[0];
+    }
+    CHECK(shelf && keeps == gh::keepsakes::kShelfMax && green);
+    const gh::Model lift = gh::make_car_lift({-200, 0, -90}, {200, 130, 90}, 0, true);
+    bool orange = false;
+    for (const auto& p : lift.parts) if (p.node == "lift:posts") orange = p.color[0] > 0.8f && p.color[2] < 0.2f;
+    CHECK(orange);
+}
+
+TEST(office_screensaver_and_reward_style_goals) {
+    gh::Mechanic m;
+    CHECK(gh::office::screensaver(m) == "stars");
+    gh::office::set_screensaver(m, "pipes");
+    CHECK(gh::office::screensaver(*gh::Mechanic::from_json(m.to_json())) == "pipes");
+    gh::office::set_screensaver(m, "nonsense");
+    CHECK(gh::office::screensaver(m) == "stars");
+    CHECK(!gh::style_goal_met("owner", m) && !gh::style_goal_met("secrets3", m));
+    m.stats["owner_beaten"] = 1;
+    CHECK(gh::style_goal_met("owner", m) && gh::style_goal_text("owner") == "Beat Owner mode");
+    int n = 0;
+    for (const auto& b : gh::badges())
+        if (b.secret && n < 3) { m.dates[std::string("badge:") + b.id] = "d"; ++n; }
+    CHECK(n == 3 && gh::style_goal_met("secrets3", m));
+}
+
+TEST(sign_styles_lot_decor_shirts_and_patches_are_earned) {
+    gh::Mechanic m;
+    CHECK(gh::keepsakes::sign(m, false) == "classic" && gh::keepsakes::next_sign(m, false) == "classic");
+    CHECK(!gh::keepsakes::lot_pump(m) && !gh::keepsakes::lot_clock(m) && !gh::keepsakes::lot_tow(m));
+    m.skill = 3;  // Expert: neon, the newest earned, shows until one is chosen
+    m.dates["badge:chapter_one"] = "d";
+    CHECK(gh::keepsakes::sign(m, false) == "neon" && gh::keepsakes::sign(m, true) == "gold");
+    gh::keepsakes::set_sign(m, gh::keepsakes::next_sign(m, false));  // neon -> classic (gold is shut)
+    CHECK(gh::keepsakes::sign(m, false) == "classic");
+    gh::keepsakes::set_sign(m, gh::keepsakes::next_sign(m, false));
+    CHECK(gh::keepsakes::sign(*gh::Mechanic::from_json(m.to_json()), false) == "gas");
+    m.dates["badge:every_last_job"] = "d";
+    m.dates["badge:king_of_the_road"] = "d";
+    m.random_done = 100;
+    CHECK(gh::keepsakes::lot_pump(m) && gh::keepsakes::lot_clock(m) && gh::keepsakes::lot_tow(m));
+    // shirts and patches open with rank; the newest shows until one is chosen, and a choice is kept
+    gh::Mechanic r;
+    CHECK(std::string(gh::keepsakes::uniform(r, false).id) == "gray" && std::string(gh::keepsakes::patch(r, false).id) == "wrench");
+    r.skill = 3;
+    CHECK(std::string(gh::keepsakes::uniform(r, false).id) == "green" && std::string(gh::keepsakes::patch(r, false).id) == "piston");
+    CHECK(std::string(gh::keepsakes::patch(r, true).id) == "crest" && !gh::keepsakes::patch_open(r, "star", false));
+    gh::keepsakes::next_patch(r, false);  // piston -> wrench (star is shut)
+    gh::keepsakes::next_uniform(r, false);
+    const gh::Mechanic back = *gh::Mechanic::from_json(r.to_json());
+    CHECK(std::string(gh::keepsakes::patch(back, false).id) == "wrench" && std::string(gh::keepsakes::uniform(back, false).id) == "gray");
+    for (const auto& p : gh::keepsakes::patches()) {
+        const auto pic = gh::keepsakes::patch_picture(p.id, 32);
+        CHECK(pic.size() == 32 * 32 * 4 && pic[3] == 0 && pic[(16 * 32 + 16) * 4 + 3] == 255);  // round: clear corners, solid middle
+    }
+    // the lot draws them
+    gh::Scene lot;
+    gh::LotLooks looks;
+    looks.sign = "neon";
+    looks.patch = "star";
+    looks.pump = looks.clock = looks.tow = true;
+    const gh::Model dress = gh::make_lot_dressing(lot, "Test", 6, 0, "", looks);
+    std::set<std::string> nodes;
+    for (const auto& p : dress.parts) nodes.insert(p.node);
+    CHECK(nodes.count("lot:garage:pump") && nodes.count("lot:garage:clockneon") && nodes.count("lot:tow:body") && nodes.count("lot:roadsign:neon"));
 }

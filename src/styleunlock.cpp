@@ -26,6 +26,8 @@ bool style_goal_met(const std::string& goal, const Mechanic& m) {
     if (goal == "badges30") return badges_earned(m) >= 30;
     if (goal == "chapters")
         return badge_earned(m, "chapter_one") && badge_earned(m, "every_last_job") && badge_earned(m, "two_wheel_legend");
+    if (goal == "secrets3") return secret_count(m).found >= 3;  // shop growth U10
+    if (goal == "owner") return stat(m, "owner_beaten") >= 1;   // K2: any career on this computer beat Owner mode
     return false;
 }
 
@@ -39,6 +41,8 @@ std::string style_goal_text(const std::string& goal) {
     if (goal == "fit1000") return "Bolt on 1,000 parts";
     if (goal == "badges30") return "Earn 30 badges";
     if (goal == "chapters") return "Finish every chapter";
+    if (goal == "secrets3") return "Find 3 secret badges";
+    if (goal == "owner") return "Beat Owner mode";
     return "";
 }
 
