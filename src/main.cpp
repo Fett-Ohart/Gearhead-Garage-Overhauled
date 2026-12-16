@@ -2764,6 +2764,11 @@ int main(int argc, char** argv) {
     std::string stock_msg;  // a line on the sheet's footer after an action
     std::function<void(int)> store_walk_enter;  // the walk-in room (storescene.h), on show from the stock sheet
     std::function<void()> store_plan_open;      // the floor plan (S2), from the stock sheet
+    // New Design job box: its own compact layout (canvas rects); clicks on them go to the box's own buttons
+    bool nd_dlg_custom = false;
+    std::vector<SDL_FRect> nd_dlg_btns;
+    SDL_FRect nd_dlg_skip{};
+    std::function<SDL_FPoint(SDL_FPoint)> nd_dlg_map = [](SDL_FPoint p) { return p; };  // set once draw is ready
     SDL_FRect store_rect{337, 372, 46, 101};  // the STORE square at the Parts Bin's right end (B1b); New Design: its tray slot (ndlayout.h)
     const SDL_FRect clipboard_rect{356, 132, 28, 36};  // the clipboard on the Workshop wall (K1), right side of the view, under the dyno badge
     auto store_shown = [&]() {  // the STORE square and the clipboard: Enhanced, signed in, room bought or for sale
@@ -11649,7 +11654,7 @@ int main(int argc, char** argv) {
         if (keypic.is_open()) return;  // its clicks land on release
         if (manual.is_open()) { manual.mouse_down(p.x, p.y); return; }
         if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
-        if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
+        if (dlg.open()) { const SDL_FPoint q = nd_dlg_map(p); dlg.mouse_down(q.x, q.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         if (drag_held && drag_row >= 0) { drag_drop = true; return; }  // Drag Lock: this click puts the part down
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
@@ -11755,7 +11760,7 @@ int main(int argc, char** argv) {
         }
         if (manual.is_open()) { manual_result(manual.mouse_up(p.x, p.y)); return; }
         if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
-        if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (dlg.open()) { const SDL_FPoint q = nd_dlg_map(p); dialog_answer(dlg.mouse_up(q.x, q.y)); return; }
         if (stock_open) {  // the StoreRoom stock sheet (pop-up coordinates: centered like the boxes)
             ui.mouse_up(-1, -1);
             const gh::StockHit h = gh::stock_at(int(stock_rows.size()), stock_scroll, p.x, p.y, int(stock_projects.size()));
@@ -12970,6 +12975,19 @@ int main(int argc, char** argv) {
         nd_phv.flash = SDL_GetTicks() < flash_until;
     };
     auto nd_any = [&]() { return nd_ws() || nd_lot() || nd_yard() || nd_auc() || nd_cat() || nd_si(); };
+    nd_dlg_map = [&](SDL_FPoint p) -> SDL_FPoint {  // a click on the New Design job box -> the same button on the box's own places
+        if (!nd_dlg_custom || !dlg.open()) return p;
+        const SDL_FPoint c{p.x + draw.layout.centre_dx(), p.y};
+        const SDL_FRect f = dlg.frame();
+        const float z = dlg.zoom(), cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+        auto mid = [&](SDL_FRect r) { return SDL_FPoint{(r.x + r.w / 2 - cx) * z + cx, (r.y + r.h / 2 - cy) * z + cy}; };
+        auto in = [&](SDL_FRect r) { return c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h; };
+        const auto& bs = dlg.buttons();
+        for (size_t i = 0; i < nd_dlg_btns.size() && i < bs.size(); ++i)
+            if (in(nd_dlg_btns[i])) return mid(bs[i].rect);
+        if (nd_dlg_skip.w > 0 && in(nd_dlg_skip) && dlg.can_skip()) return mid(dlg.skip_rect());
+        return {-1000, -1000};
+    };
     int nd_si_sel = -1;
     gh::nd::SignInView nd_siv;
     gh::SkinScreen nd_si_moves;
@@ -15355,6 +15373,9 @@ int main(int argc, char** argv) {
                 SDL_SetWindowTitle(win, gh::game_title(title_original));
             }
         }
+        // New Design: zoomed boxes stay clear of the top bar and leave the room around them showing
+        if (nd_any()) gh::Dialog::set_fit(560, 400);
+        else gh::Dialog::set_fit(632, 470);
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             if (drive_out_at && (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_KEY_DOWN ||
@@ -19401,9 +19422,26 @@ int main(int argc, char** argv) {
             if (!dlg.image().empty()) dv.face = draw.image(dlg.image());
             if (dlg.can_skip()) { dv.skip = cv(dlg.skip_rect()); dv.skip_on = dlg.skip(); }
             const auto& bs = dlg.buttons();
+            // the job box gets a compact layout of its own: snapshot left, the words beside it, as tall as they need
+            nd_dlg_custom = dv.job;
+            nd_dlg_btns.clear();
+            nd_dlg_skip = {};
+            if (dv.job) {
+                constexpr float W = 540, pw = 150, bw = 130, bh = 26;
+                const float bub_w = W - 12 - pw - 14 - 12;
+                const float hs = dv.text.size() < 300 ? 16.0f : dv.text.size() < 600 ? 14.0f : 12.0f;
+                const float th = ndkit.wrap(gh::nd::Face::hand, hs, -2000, -2000, bub_w - 20, dv.text, {0, 0, 0, 0}, 99, 1.12f);
+                const float bub_h = std::clamp(th + 22, pw + 16 + 44, 300.0f);
+                const float H = 4 + 26 + 10 + bub_h + 12 + bh + 14;
+                const float fx = std::round(float(draw.layout.width()) / 2 - W / 2), fy = std::max(40.0f, std::round(240 - H / 2 + 8));
+                dv.frame = {fx, fy, W, H};
+                const float by = fy + H - 14 - bh, total = float(bs.size()) * bw + float(bs.size() > 0 ? bs.size() - 1 : 0) * 16;
+                for (size_t i = 0; i < bs.size(); ++i) nd_dlg_btns.push_back({std::round(fx + W / 2 - total / 2 + float(i) * (bw + 16)), by, bw, bh});
+                if (dlg.can_skip()) { nd_dlg_skip = {fx + 14, by + 8, 110, 12}; dv.skip = nd_dlg_skip; }
+            }
             for (size_t i = 0; i < bs.size(); ++i) {
                 gh::nd::ButtonView b;
-                b.r = cv(bs[i].rect);
+                b.r = dv.job && i < nd_dlg_btns.size() ? nd_dlg_btns[i] : cv(bs[i].rect);
                 std::string l = bs[i].id;
                 for (auto& ch : l) ch = ch == '_' ? ' ' : char(std::toupper(static_cast<unsigned char>(ch)));
                 b.label = l;
@@ -19413,6 +19451,7 @@ int main(int argc, char** argv) {
             }
             gh::nd::draw_dialog(ndkit, dv);
         } else {
+            nd_dlg_custom = false;
             dlg.draw(draw, fonts);
         }
         if (manual.is_open() && settings.new_design() && ndkit.ready()) {  // New Design: the Shop Manual as a ring binder
