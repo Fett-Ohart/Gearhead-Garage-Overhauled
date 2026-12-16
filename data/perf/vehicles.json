@@ -859,6 +859,13 @@
    "looks": 74,
    "comfort": 35
   },
+  "willys_mb_1943": {
+   "class": "special",
+   "hp": 59,
+   "handling": 58,
+   "looks": 68,
+   "comfort": 18
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

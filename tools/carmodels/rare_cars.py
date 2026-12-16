@@ -450,9 +450,124 @@ def moonshiner_coupe():
     return old_finish(finish_car(m, g, d, shell=shl, parts=parts))
 
 
+def willys_mb():
+    """1943 Willys MB: the wartime quarter-ton jeep, a veteran's own from the war years. Small and square: a flat
+    hood, a flat stamped grille of nine vertical slots with the headlamps set in it, flat front fenders, a low open
+    tub with a scooped cut-out in each side instead of doors, a split fold-down windshield, the spare and a jerry can
+    on the back, a shovel and axe on the side, a white star on the hood. Olive drab from the factory."""
+    m = Model("1943 Willys MB")
+    m.engine = "four_small"
+    L, W = 213, 100
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 65, -65, 23.5, 11
+    ys, yb = G + 30, G + 62
+    xa = 42
+    hw = W / 2
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 2, nose_drop=0.5, nose_r=2, nose_flat=0.95,
+                   tail_r=3, tail_flat=0.9, lean=0.0)
+    m.prof = prof
+    z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Tub", prof=prof,
+                   lips=False, rocker=False, nose_tuck=0.5, tail_tuck=0.5, end_rnd=0.06, doors=[])
+    s_ = tw + 4
+    m.wheels(axf, axr, z, 2 * R, tw, hub=(0.22, 0.24, 0.16))
+    # the tub: solid only behind the back seat, a floor through the cabin; the sides scooped low between the seats
+    info = dict(hw=hw, s=s_)
+    drop_names(m, ["Tub"])
+    x_back = axr + R + ARCH
+    shell(m, "Tub", [(x, ys, prof.top(x) - 0.6, hw - s_, hw - s_, 0.0) for x in prof.xs(xr + 3, x_back, 20)],
+          paint=True, smooth=False)
+    m.span("Cabin Floor", "Box", x_back, xa, ys, ys + 5, -(hw - s_), hw - s_, color=(0.20, 0.22, 0.15))
+    x0, x1 = x_back, axf - R - ARCH
+    dip = lambda x: yb - 16 * max(0.0, min(1.0, (x - (x0 + 6)) / 10, ((x1 - 14) - x) / 12))
+    side_panel(m, "Tub Side", x0, x1, prof, depth=s_, top=dip, paint=True, c=2.5)
+    lid_shell(m, "Hood", prof, xa, xf + 1, rise=2.4, crown=1.2, inset=2, end_drop=0.3)
+    ry = prof.top(xa + 30) + 4.4
+    star = [(xa + 30 + r * math.cos(math.radians(90 + 36 * k)), r * math.sin(math.radians(90 + 36 * k)))
+            for k, r in zip(range(10), [8, 3.2] * 5)]
+    import depth as _depth
+    _depth._plan(m, "Hood Star", star, ry, ry + 0.4, color=WHITE, part="Hood")
+    m.pair("Hood Latch", "Box", xa + 26, xa + 30, yb - 6, yb - 2, hw - 0.4, hw + 0.8, color=BLACK, part="Hood")
+    # the stamped grille: nine tall slots, the headlamps in it, blackout lamps on the fenders
+    yt = prof.top(xf)
+    for i in range(9):
+        zz = -20 + i * 5
+        front(m, prof, f"Grille Slot {i + 1}", zz - 1.5, zz + 1.5, yt - 26, yt - 4, proud=0.6, depth=2.4, n=1,
+              pair=False, color=(0.05, 0.05, 0.05), part="Grille")
+    m.add("Grille", "Box", (xf + 0.2, yt - 15, 0), (1.0, 26, 50), paint=True)
+    x0f, _ = prof.end_x(30)
+    m.pair_at("Headlight", "Round", (x0f + 1.2, yt - 22, 31), (12, 2.4, 12), color=WHITE, finish=LIGHT, rot=(0, 0, 90))
+    m.pair_at("Headlight Ring", "Round", (x0f + 1.0, yt - 22, 31), (14, 2.0, 14), paint=True, rot=(0, 0, 90),
+              part="Headlights")
+    # flat front fenders: a flat top plate over each wheel from the grille back to the cowl, a lip down at the front
+    yf = G + 2 * R + 6
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Fender Top", "Box", ((xf + xa - 8) / 2, yf, sz * (hw - 6)), (xf - xa + 6, 1.8, 26), paint=True,
+              part=f"{side} Front Fender", edge=0.6, steps=1, smooth=True)
+        m.add(f"{side} Fender Lip", "Box", (xf - 1, yf - 5, sz * (hw - 6)), (1.6, 10, 26), paint=True,
+              part=f"{side} Front Fender")
+        m.add(f"{side} Blackout Lamp", "Box", (xf - 6, yf + 3, sz * (hw + 2)), (5, 4, 4), color=BLACK,
+              part="Turn Signals")
+        m.add(f"{side} Blackout Lens", "Box", (xf - 3.4, yf + 3, sz * (hw + 2)), (0.6, 2.4, 2.4), color=AMBER,
+              finish=LIGHT, part="Turn Signals")
+        m.add(f"{side} Rear Fender Top", "Box", (axr, yf, sz * (hw - 6)), (2 * R + 12, 1.8, 24), paint=True,
+              part=f"{side} Rear Quarter Panel", edge=0.6, steps=1, smooth=True)
+        m.add(f"{side} Grab Handle", "Box", (x_back + 6, yb + 1, sz * (hw - 1)), (10, 2.0, 1.4), paint=True,
+              part=f"{side} Rear Quarter Panel")
+    # the split fold-down windshield in a painted frame, no roof
+    upright_windshield(m, xa - 2, yb + 2, yb + 30, hw - 4, frame=(0.24, 0.27, 0.16), lean=4, split=True, post_w=2.4)
+    for p in m.pieces:
+        if p.get("part") == "Windshield" and "Frame" in p["name"] or "Windshield Post" in p["name"]:
+            p["paint"] = True
+    # bumpers: a channel steel bar in front, two small bumperettes at the back, tow hooks
+    m.span("Front Bumper", "Box", xf + 1, xf + 6, ys - 6, ys + 4, -(hw + 2), hw + 2, color=(0.22, 0.24, 0.16),
+           edge=0.8, steps=1, smooth=True)
+    m.span("Rear Bumper", "Box", xr - 2, xr + 1, ys - 4, ys + 1, -(hw - 4), hw - 4, color=(0.22, 0.24, 0.16))
+    m.pair("Rear Bumperette", "Box", xr - 5, xr, ys - 5, ys + 3, hw - 16, hw - 4, color=(0.22, 0.24, 0.16),
+           part="Rear Bumper")
+    m.pair("Tow Hook", "Box", xf + 5, xf + 9, ys - 3, ys + 1, 24, 27, color=BLACK, part="Front Bumper")
+    back(m, prof, "Tail Light", 36, 42, yb - 20, yb - 14, proud=0.8, n=2, color=RED, finish=LIGHT)
+    # the spare and a jerry can on the back, a shovel and an axe on the driver's side
+    m.add("Spare Tire", "Wheel", (xr - 8, yb - 12, -14), (2 * R, 2 * R, tw), color=(0.22, 0.24, 0.16), rot=(0, 90, 0),
+          region=GEAR)
+    m.add("Spare Hub", "Round", (xr - 13.8, yb - 12, -14), (10, 1.4, 10), color=(0.22, 0.24, 0.16), rot=(0, 0, 90),
+          part="Spare Tire", region=GEAR)
+    m.add("Jerry Can", "Box", (xr - 7, yb - 14, 26), (8, 28, 20), color=(0.24, 0.27, 0.16), edge=1.2, steps=1,
+          smooth=True, part="Jerry Can")
+    m.add("Jerry Can Strap", "Box", (xr - 11.2, yb - 10, 26), (0.6, 2, 21), color=BLACK, part="Jerry Can")
+    for nm, y_, ln, c in (("Shovel", yb - 6, 60, (0.36, 0.26, 0.15)), ("Axe", yb - 12, 46, (0.36, 0.26, 0.15))):
+        m.add(f"Left {nm} Handle", "Box", (x_back - 30 + ln / 2 * 0, y_, -(hw + 1.2)), (ln, 2.2, 1.6), color=c,
+              part="Tools")
+    m.add("Shovel Blade", "Box", (x_back - 30 - 34, yb - 6, -(hw + 1.2)), (12, 9, 0.8), color=(0.22, 0.24, 0.16),
+          part="Tools")
+    m.add("Axe Head", "Box", (x_back - 30 - 26, yb - 12, -(hw + 1.2)), (6, 8, 1.4), color=GRAY, part="Tools")
+    zm = prof.side_z(yb)
+    m.add("Left Mirror", "Round", (xa - 4, yb + 12, zm + 4), (7, 1.2, 7), color=CHROME, rot=(90, 0, 0),
+          part="Left Mirror")
+    m.add("Left Mirror Arm", "Box", (xa - 3, yb + 6, zm + 1.5), (1.2, 12, 1.2), color=BLACK, part="Left Mirror")
+    s = engine_scale(ys, yb)
+    d = m.drivetrain(axf - 14, ys + 2, axr, 26, -24, ys + 14, 20, rwd=True, scale=s * 0.9, x_tail=xr)
+    wipers(m, xa - 2, yb + 29, hw - 12)
+    for p in m.pieces:   # canvas-covered seats in olive drab
+        if p["name"] in ("Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back"):
+            p["color"] = [0.30, 0.32, 0.20]
+    shl = ["Tub", "Front End", "Rear End", "Left Tub Side", "Right Tub Side", "Cabin Floor"]
+    g = dict(kind="suv", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
+             roof=None, own_rack=True, classic=True, spoiler=None, solid_axle=True,
+             light_bar=(xa - 20, xa + 6, yb + 31, hw - 4),
+             dice=(xa - 4, yb + 26), cb=(xr + 8, yb, -(hw - 10)), side_pipes=False,
+             rollbar=(-46, yb, yb + 34, hw - 12), doors=[],
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    m = old_finish(finish_car(m, g, d, shell=shl, parts={"Left Fender*": "Left Front Fender",
+                                                        "Right Fender*": "Right Front Fender"}))
+    for p in m.pieces:   # the stock seats' gray cushions in olive canvas
+        if p["name"] == "Seats 4":
+            p["color"] = [0.34, 0.36, 0.24]
+    return m
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
-        ("moonshiner_coupe_1940", moonshiner_coupe)]
+        ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
