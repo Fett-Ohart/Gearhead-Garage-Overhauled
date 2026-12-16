@@ -538,15 +538,24 @@ HeaterSpot heater_spot(const AssetPack& pack, const CarDef& def, const PartDef& 
             // Points over the surfaces of every engine-tab part near the block (the block too), a few per unit, so
             // big low-poly faces count. A spot on the block's side is good when nothing sits in front of it (the
             // headers, a manifold, the starter): the player sees it on the Engine tab and can click it.
+            // An aftermarket part (headers, a turbo) counts too, so the heater stays in view once it is fitted; on a
+            // small block where no spot is clear of those, a spot clear of the stock parts will do (the add-on comes
+            // off first, like any part in front of another).
             std::vector<std::string> engine_nodes;
+            std::vector<bool> engine_addon;
             for (const auto& p : def.parts)
-                if (p.region == Region::engine && p.mesh != block.mesh) engine_nodes.push_back(p.mesh);
-            struct Sample { Vec3 at; float nz; bool block; };
+                if (p.region == Region::engine && p.mesh != block.mesh) {
+                    engine_nodes.push_back(p.mesh);
+                    engine_addon.push_back(p.custom);
+                }
+            struct Sample { Vec3 at; float nz; bool block; bool addon = false; };
             std::vector<Sample> pts;
             const float reach = 12.0f;
             for (const auto& d : m.parts) {
                 const bool is_block = d.node == block.mesh;
-                if (!is_block && std::find(engine_nodes.begin(), engine_nodes.end(), d.node) == engine_nodes.end()) continue;
+                const auto en = std::find(engine_nodes.begin(), engine_nodes.end(), d.node);
+                if (!is_block && en == engine_nodes.end()) continue;
+                const bool addon = !is_block && engine_addon[size_t(en - engine_nodes.begin())];
                 for (uint32_t k = d.first; k + 2 < d.first + d.count && k + 2 < m.vertices.size(); k += 3) {
                     const float* a = m.vertices[k].pos;
                     const float* b = m.vertices[k + 1].pos;
@@ -562,21 +571,23 @@ HeaterSpot heater_spot(const AssetPack& pack, const CarDef& def, const PartDef& 
                     for (int i = 0; i <= n; ++i)
                         for (int j = 0; i + j <= n; ++j) {
                             const float u = float(i) / n, w = float(j) / n;
-                            pts.push_back({A * (1 - u - w) + B * u + C * w, nrm.z, is_block});
+                            pts.push_back({A * (1 - u - w) + B * u + C * w, nrm.z, is_block, addon});
                         }
                 }
             }
             // blockers by 2-unit cells in x, y
             constexpr float kCell = 2.0f;
-            std::map<std::pair<int, int>, std::vector<float>> cells;  // z of every sample in the cell
-            for (const auto& q : pts) cells[{int(std::floor(q.at.x / kCell)), int(std::floor(q.at.y / kCell))}].push_back(q.at.z);
+            std::map<std::pair<int, int>, std::vector<std::pair<float, bool>>> cells;  // z of every sample in the cell, add-on
+            for (const auto& q : pts) cells[{int(std::floor(q.at.x / kCell)), int(std::floor(q.at.y / kCell))}].push_back({q.at.z, q.addon});
+            bool stock_only = false;
             auto clear = [&](const Vec3& at, float side) {  // nothing in front of it within the heater's width
                 const int cx = int(std::floor(at.x / kCell)), cy = int(std::floor(at.y / kCell));
                 for (int ix = cx - 1; ix <= cx + 1; ++ix)
                     for (int iy = cy - 1; iy <= cy + 1; ++iy) {
                         auto it = cells.find({ix, iy});
                         if (it == cells.end()) continue;
-                        for (float z : it->second) {
+                        for (const auto& [z, addon] : it->second) {
+                            if (addon && stock_only) continue;
                             const float ahead = (z - at.z) * side;
                             if (ahead > 0.3f && ahead < reach) return false;
                         }
@@ -584,7 +595,9 @@ HeaterSpot heater_spot(const AssetPack& pack, const CarDef& def, const PartDef& 
                 return true;
             };
             float best = 1e30f;
-            for (const auto& q : pts) {
+            for (int pass = 0; pass < 2 && !h.ok; ++pass) {
+              stock_only = pass == 1;
+              for (const auto& q : pts) {
                 if (!q.block || std::fabs(q.nz) < 0.5f) continue;  // the block's sides (facing out in z)
                 const float side = q.nz < 0 ? -1.0f : 1.0f;
                 const float fx = (q.at.x - lo.x) / lx, fy = (q.at.y - lo.y) / hy;
@@ -594,6 +607,7 @@ HeaterSpot heater_spot(const AssetPack& pack, const CarDef& def, const PartDef& 
                 // in the middle of the block's length, a third of the way up, the driver's side (-z) a little first
                 const float score = std::fabs(fx - 0.5f) + std::fabs(fy - 0.35f) + (side < 0 ? 0 : 0.05f);
                 if (score < best) { best = score; h.at = q.at; h.side = side; h.ok = h.clear = true; }
+              }
             }
             if (!h.ok) {  // nothing clear: the lowest outer point of the -z side (as before)
                 float lz = 1e30f;

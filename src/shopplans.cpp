@@ -4,6 +4,9 @@
 
 #include "shopbays.h"
 #include "sites.h"
+#include "achievements.h"
+#include "locations.h"
+#include "office.h"
 #include "calendar.h"
 #include "storeroom.h"
 
@@ -47,6 +50,14 @@ std::vector<Step> steps(const Mechanic& m) {
     if (const auto free = sites::stores_without_yard(m); !free.empty())
         v.push_back({"store_yard", free[0].name + " Yard", "A small truck yard at that store: one more of your semis can be out hauling.",
                      sites::kStoreYardPrice, sites::kStoreYardRank});
+    // Phase 6 X1: extra locations across town, one at a time, each run by a manager you hire (locations.h)
+    if (const locs::Next n = locs::next(m, office::has_pc(m), badge_earned(m, "every_last_job")); n.index >= 0)
+        v.push_back({"location", locs::ordinal_name(n.index),
+                     n.waiting.empty() ? "A shop across town, run by a manager you hire. Reports come to the office PC."
+                                       : "A shop across town, run by a manager. " + n.waiting,
+                     n.price, m.sandbox ? 0 : n.rank});
+    else
+        v.push_back({"location", "Extra Shops", "All three extra shops are open.", 0, 0});
     v.push_back({"showroom", "Showroom", "A glass showroom off the lot: your best vehicles on turntables, for visitors and offers.", 30000, 3});
     // Shop looks (E7, money page W4): looks only, shown in the bay
     v.push_back({"posters", "Posters", "A hot rod sunset and a tire ad for the wall over the chest.", 300, 0, "looks"});
@@ -70,6 +81,7 @@ bool has(const Mechanic& m, const std::string& id) {
     if (id == "storeroom") return storeroom::open(m) && !storeroom::next_step(m);
     if (id == "yard_bays") return m.truck_bays >= 10;
     if (id == "store_yard") return sites::stores_without_yard(m).empty();
+    if (id == "location") return locs::count(m) >= locs::kMaxShops;
     return unlocked(m, "equip:" + id);
 }
 
@@ -79,6 +91,7 @@ Can can_buy(const Mechanic& m, const std::string& id) {
     if (!s) return Can::none;
     if (has(m, id)) return Can::owned;
     if (m.skill < s->rank) return Can::rank;
+    if (id == "location" && !locs::next(m, office::has_pc(m), badge_earned(m, "every_last_job")).waiting.empty()) return Can::wait;
     if (m.cash < float(s->cost)) return Can::cash;
     return Can::yes;
 }
@@ -88,6 +101,7 @@ bool buy(Mechanic& m, const std::string& id) {
     if (id == "bay") return bays::build(m);
     if (id == "bike_bay") return bays::build_bike_bay(m);
     if (id == "store_yard") return sites::build_store_yard(m, cal::day(m));
+    if (id == "location") return locs::open_next(m, cal::day(m), office::has_pc(m), badge_earned(m, "every_last_job"));
     if (id == "storeroom") {  // the caller counts the money spent (buy_next would count it twice)
         const storeroom::Step* st = storeroom::next_step(m);
         if (!st) return false;

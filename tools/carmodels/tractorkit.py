@@ -12,7 +12,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from offroadkit import KindModel, tyre_profile  # noqa: E402
 from parts import G, BLACK, DARK, GRAY, CHROME, WHITE, RED, AMBER, GLASS, TAN, PLAIN, GRILLE, LIGHT, TREAD, GLASSF, \
-    ENGINE, BODY, GEAR  # noqa: E402,F401
+    ENGINE, BODY, GEAR, part_box  # noqa: E402,F401
 
 CAST = (0.30, 0.30, 0.31)     # cast iron (unpainted)
 RUBBER = (0.10, 0.10, 0.11)
@@ -285,6 +285,8 @@ def tractor(name, **kw):
         m.rnd("Precleaner Bowl", (sx + 14, ht + 16, 4), 7, 6, GLASS, region=ENGINE, finish=GLASSF, part="Air Cleaner")
         m.rnd("Precleaner Cap", (sx + 14, ht + 20, 4), 7.6, 2, CAST, region=ENGINE, part="Air Cleaner")
         m.rnd("Oil Bath Cleaner", (ex0 + 6, eb + 30, 15), 9, 18, BLACK, region=ENGINE, part="Air Cleaner")
+    else:  # no stack (orchard, garden, mower): the air cleaner is a canister on the engine under the hood
+        m.rnd("Air Cleaner Canister", (ex0 + 6, eb + 30, 15), 8, 12, BLACK, region=ENGINE, part="Air Cleaner")
 
     # --- front end ------------------------------------------------------------------------------------------------
     fx = xf
@@ -675,11 +677,11 @@ PRICES = {
     "Hand Crank": (10, 60), "Pony Motor": (120, 700), "Flywheel": (80, 420), "Cab Frame": (300, 1600), "ROPS Frame": (80, 480),
     # upgrades
     "Canopy": (60, 320), "Cab Roof": (150, 800), "Cab Glass": (120, 600), "Cab Doors": (120, 600), "Mirrors": (15, 90),
-    "Light Bar": (40, 240), "Amber Beacon": (15, 90), "Work Lights": (20, 120), "Loader Frame": (200, 1100), "Loader Arms": (300, 1600),
+    "Light Bar": (40, 240), "Amber Beacon": (15, 90), "Work Lights": (20, 120), "Rear Work Lights": (20, 120), "Front Snow Blade": (60, 380), "Loader Frame": (200, 1100), "Loader Arms": (300, 1600),
     "Loader Bucket": (150, 900), "Left Dual Tire": (120, 700), "Right Dual Tire": (120, 700), "Left Dual Wheel": (80, 420),
     "Right Dual Wheel": (80, 420), "Wheel Weights": (60, 360), "Weight Bracket": (30, 180), "Front Weights": (80, 480),
     "Twin Turbos": (600, 3200), "Intercooler": (150, 800), "Blower": (900, 4800), "Blower Scoop": (60, 360), "Chrome Stacks": (120, 700),
-    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Hayride Pumpkins": (20, 90), "Scarecrow": (25, 120), "Hayride Lanterns": (15, 80), "Dozer Blade": (400, 2400), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
+    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Rotary Cutter": (220, 1300), "Box Blade": (160, 950), "Chopped Steering Wheel": (25, 160), "Show Seat": (60, 380), "Hayride Pumpkins": (20, 90), "Scarecrow": (25, 120), "Hayride Lanterns": (15, 80), "Dozer Blade": (400, 2400), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
     "Party Stereo": (150, 800), "Pinstripes": (40, 240), "Bobblehead": (5, 30),
 }
 
@@ -697,10 +699,10 @@ BOLTS = {
     "Left Rear Wheel": ("ring", 8), "Right Rear Wheel": ("ring", 8), "Left Front Wheel": ("ring", 6), "Right Front Wheel": ("ring", 6),
     "Left Rear Tire": 0, "Right Rear Tire": 0, "Left Front Tire": 0, "Right Front Tire": 0, "Hand Crank": 0, "Pony Motor": 4,
     "Flywheel": ("ring", 6), "Cab Frame": 8, "ROPS Frame": 4,
-    "Canopy": 4, "Cab Roof": 6, "Cab Glass": 4, "Cab Doors": 4, "Mirrors": 2, "Light Bar": 2, "Amber Beacon": 2, "Work Lights": 2,
+    "Canopy": 4, "Cab Roof": 6, "Cab Glass": 4, "Cab Doors": 4, "Mirrors": 2, "Light Bar": 2, "Amber Beacon": 2, "Work Lights": 2, "Rear Work Lights": 2, "Front Snow Blade": 4,
     "Loader Frame": 6, "Loader Arms": 4, "Loader Bucket": 4, "Left Dual Tire": 0, "Right Dual Tire": 0, "Left Dual Wheel": ("ring", 8),
     "Right Dual Wheel": ("ring", 8), "Wheel Weights": ("ring", 6), "Weight Bracket": 4, "Front Weights": 2, "Twin Turbos": 6,
-    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4, "Hayride Pumpkins": 3, "Scarecrow": 2, "Hayride Lanterns": 2, "Dozer Blade": 6,
+    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4, "Rotary Cutter": 4, "Box Blade": 4, "Chopped Steering Wheel": 3, "Show Seat": 4, "Hayride Pumpkins": 3, "Scarecrow": 2, "Hayride Lanterns": 2, "Dozer Blade": 6,
     "Wheelie Bars": 4, "Kill Switch": 2, "Party Stereo": 4, "Pinstripes": 0, "Bobblehead": 0,
 }
 
@@ -731,7 +733,7 @@ DEPS = [
     ("Platform", "remove", ["Seat", "Pedals", "Party Stereo", "Nitrous Kit"]), ("Seat", "attach", ["Platform"]),
     ("Right Fender", "remove", ["Tail Light"]), ("Tail Light", "attach", ["Right Fender"]),
     ("ROPS Frame", "remove", ["Canopy", "Light Bar", "Amber Beacon", "Work Lights"]), ("Canopy", "attach", ["ROPS Frame"]),
-    ("Cab Frame", "remove", ["Cab Roof", "Cab Glass", "Cab Doors", "Mirrors"]), ("Cab Roof", "remove", ["Light Bar", "Amber Beacon"]),
+    ("Cab Frame", "remove", ["Cab Roof", "Cab Glass", "Cab Doors", "Mirrors"]), ("Cab Roof", "remove", ["Light Bar", "Amber Beacon", "Rear Work Lights"]), ("Rear Work Lights", "attach", ["Cab Roof"]),
     ("Light Bar", "attach", ["Canopy", "Cab Roof"]),
     # drivetrain
     ("Clutch", "remove", ["Gear Shift", "Pedals"]), ("Transmission", "remove", ["Gear Shift", "Clutch", "Platform"]),
@@ -741,6 +743,9 @@ DEPS = [
     ("Front Bolster", "remove", ["Front Axle", "Loader Frame"]), ("Loader Frame", "remove", ["Loader Arms"]),
     ("Loader Arms", "remove", ["Loader Bucket"]), ("Loader Bucket", "attach", ["Loader Arms"]),
     ("Drawbar", "remove", ["Hay Wagon"]), ("Hay Wagon", "attach", ["Drawbar"]),
+    ("Three-Point Hitch", "remove", ["Rotary Cutter", "Box Blade"]), ("Rotary Cutter", "attach", ["Three-Point Hitch"]),
+    ("Box Blade", "attach", ["Three-Point Hitch"]), ("Platform", "remove", ["Show Seat"]), ("Show Seat", "attach", ["Platform"]),
+    ("Steering Column", "remove", ["Chopped Steering Wheel"]), ("Chopped Steering Wheel", "attach", ["Steering Column"]),
     ("Hay Wagon", "remove", ["Hayride Pumpkins", "Scarecrow", "Hayride Lanterns"]),
     ("Hayride Pumpkins", "attach", ["Hay Wagon"]), ("Scarecrow", "attach", ["Hay Wagon"]), ("Hayride Lanterns", "attach", ["Hay Wagon"]),
 ]
@@ -1029,6 +1034,63 @@ def up_hayride(m):
         m.rnd(f"{side} Lantern Handle", (lx, ly + 6.6, lz), 2.4, 0.5, BLACK, axis="z", region=GEAR, part="Hayride Lanterns")
 
 
+def up_rotary_cutter(m):
+    """W12: a rotary cutter (bush hog) on the 3-point: a round deck with a gearbox and a tail wheel."""
+    s = m.s
+    xr = s["axr"]
+    cx = xr - 78
+    m.add("Rotary Cutter Deck", "Spin", (cx, G + 10, 0), (60, 10, 60), (0.70, 0.12, 0.08), region=GEAR, smooth=True, paint=False,
+          points=[[0, 4], [26, 4], [29, 2], [30, -4], [28.5, -4], [27, 1], [0, 2]], sides=28, part="Rotary Cutter")
+    m.box("Rotary Cutter Gearbox", (cx + 4, G + 17, 0), (10, 8, 10), (0.20, 0.20, 0.21), region=GEAR, edge=1, part="Rotary Cutter")
+    m.tube("Rotary Cutter A-Frame", [(xr - 40, G + 34, 0), (cx + 18, G + 16, 10)], 2.2, (0.70, 0.12, 0.08), region=GEAR, part="Rotary Cutter")
+    m.tube("Rotary Cutter Driveline", [(xr - 36, G + 26, 0), (cx + 6, G + 20, 0)], 1.6, CHROME, region=GEAR, part="Rotary Cutter")
+    m.rnd("Rotary Cutter Tail Wheel", (cx - 34, G + 6, 0), 6, 4, RUBBER, axis="z", region=GEAR, part="Rotary Cutter")
+
+
+def up_box_blade(m):
+    """W12: a box blade on the 3-point: a scraper box with ripper shanks in front."""
+    s = m.s
+    xr, tr = s["axr"], s["track_r"]
+    bx = xr - 66
+    w = 2 * tr - 8
+    m.box("Box Blade Back", (bx - 12, G + 12, 0), (3, 20, w), (0.95, 0.50, 0.08), region=GEAR, edge=0.8, part="Box Blade")
+    m.box("Box Blade Front", (bx + 10, G + 12, 0), (3, 14, w), (0.95, 0.50, 0.08), region=GEAR, edge=0.8, part="Box Blade")
+    for side, sg in (("Left", 1), ("Right", -1)):
+        m.box(f"{side} Box Blade End", (bx - 1, G + 12, sg * (w / 2)), (24, 20, 2.4), (0.95, 0.50, 0.08), region=GEAR, edge=0.6, part="Box Blade")
+    for k in range(4):
+        zz = -w / 2 + 10 + k * (w - 20) / 3
+        m.box(f"Box Blade Shank {k + 1}", (bx + 14, G + 8, zz), (2.4, 18, 2.4), CAST, region=GEAR, edge=0.3, rot=(0, 0, 15), part="Box Blade")
+    m.tube("Box Blade Top Link", [(xr - 34, G + 40, 0), (bx, G + 22, 0)], 2.0, CAST, region=GEAR, part="Box Blade")
+
+
+def up_chopped_wheel(m):
+    """H11: a small chopped steering wheel in place of the stock one."""
+    s = m.s
+    wx, wy = s["axr"] + 6, G + s["seat_y"] + 22
+    ring = [(6.0 + 1.3 * math.cos(math.radians(a)), 1.3 * math.sin(math.radians(a))) for a in range(0, 361, 45)]
+    m.add("Chopped Wheel Rim", "Spin", (wx, wy, 0), (14.6, 2.6, 14.6), (0.12, 0.12, 0.13), region=BODY, smooth=True, rot=(0, 0, 40),
+          points=[[round(a, 2), round(b, 2)] for a, b in ring], sides=24, part="Chopped Steering Wheel")
+    m.rnd("Chopped Wheel Hub", (wx, wy, 0), 3.0, 2.4, CHROME, region=BODY, rot=(0, 0, 40), part="Chopped Steering Wheel")
+    c40, s40 = math.cos(math.radians(40)), math.sin(math.radians(40))
+    for k in range(3):
+        a = math.radians(90 + k * 120)
+        m.tube(f"Chopped Wheel Spoke {k + 1}", [(wx, wy, 0), (wx + 5.6 * math.cos(a) * c40, wy + 5.6 * math.cos(a) * s40, 5.6 * math.sin(a))], 0.9,
+               CHROME, region=BODY, part="Chopped Steering Wheel")
+
+
+def up_show_seat(m):
+    """R7: a cushioned tuck-and-roll show seat on the pan."""
+    s = m.s
+    xr, sy = s["axr"], G + s["seat_y"]
+    red = (0.62, 0.08, 0.08)
+    m.box("Show Seat Base", (xr - 22, sy + 1.5, 0), (20, 4, 22), red, region=BODY, edge=1.6, part="Show Seat")
+    for k in range(4):  # tuck-and-roll pleats
+        m.add(f"Show Seat Roll {k + 1}", "Round", (xr - 22, sy + 4.2, -7.5 + k * 5), (19, 2.4, 4.4), red, region=BODY, smooth=True,
+              rot=(0, 0, 90), part="Show Seat")
+    m.box("Show Seat Back", (xr - 33, sy + 10, 0), (4, 16, 22), red, region=BODY, edge=1.8, rot=(0, 0, 12), part="Show Seat")
+    m.box("Show Seat Piping", (xr - 22, sy + 3.6, 0), (20.4, 0.8, 22.4), (0.92, 0.88, 0.80), region=BODY, edge=0.3, part="Show Seat")
+
+
 def up_racing_seat(m):
     s = m.s
     xr, sy = s["axr"], G + s["seat_y"]
@@ -1076,9 +1138,17 @@ def up_tires(m, style):
                 f = f"{side} Front Monster Tire"
                 ag_tire(m, f, xf, G + Rf, sg * (s["track_f"] + 8), Rr * 1.15, s["wr"] + 12, s["rim_f"], lugs=16, out=sg, chunky=True)
                 names.append(f)
+        elif style == "rubber":  # Y5: 1930s rubber conversion over the steel wheel centers (steel-wheeled tractors)
+            n = f"{side} Rear Rubber Tire"
+            ag_tire(m, n, xr, G + Rr, sg * s["track_r"], Rr, s["wr"], Rr - 9, lugs=s["lugs"], out=sg)
+            f = f"{side} Front Rubber Tire"
+            fz = 7.5 if s["front"] == "narrow" else s["track_f"]   # on the stock front wheel (twins sit close)
+            front_tire(m, f, xf, G + Rf, sg * fz, Rf, s["wf"], Rf - 6, out=sg)
+            names.append(f)
         elif style == "whitewall":
             n = f"{side} Front Whitewall Tire"
-            front_tire(m, n, xf, G + Rf, sg * s["track_f"], Rf + 0.4, s["wf"] + 0.4, s["rim_f"], white=True, out=sg)
+            fz = 7.5 if s["front"] == "narrow" else s["track_f"]   # on the stock front wheel (twins sit close)
+            front_tire(m, n, xf, G + Rf, sg * fz, Rf + 0.4, s["wf"] + 0.4, s["rim_f"], white=True, out=sg)
         names.append(n)
     return names
 
@@ -1088,13 +1158,13 @@ def tire_swaps(m):
     have = {p.get("part") for p in m.pieces}
     swaps, deps = [], []
     for side in SIDES:
-        rear = [f"{side} Rear {t} Tire" for t in ("Turf", "Pulling", "Big", "Monster") if f"{side} Rear {t} Tire" in have]
+        rear = [f"{side} Rear {t} Tire" for t in ("Turf", "Pulling", "Big", "Monster", "Rubber") if f"{side} Rear {t} Tire" in have]
         if rear:
             swaps.append((f"{side} Rear Tire", rear))
             for t in rear:
                 deps.append((t, "attach", [f"{side} Rear Wheel"]))
             deps.append((f"{side} Rear Wheel", "remove", rear))
-        front = [f"{side} Front {t} Tire" for t in ("Whitewall", "Monster") if f"{side} Front {t} Tire" in have]
+        front = [f"{side} Front {t} Tire" for t in ("Whitewall", "Monster", "Rubber") if f"{side} Front {t} Tire" in have]
         if front:
             swaps.append((f"{side} Front Tire", front))
             for t in front:
@@ -1106,17 +1176,53 @@ def tire_swaps(m):
     return swaps, deps
 
 
-def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, garden=False, stock=(), crawler=False):
+def up_rear_work_lights(m):
+    """Cab tractors (the cab's light bar and beacon are stock): two work lamps on the back of the cab roof, aimed at the
+    implement."""
+    lo, hi = part_box(m, "Cab Roof")
+    for side, sg in (("Left", 1), ("Right", -1)):
+        z = sg * (hi[2] - 8)
+        m.box(f"{side} Rear Work Light", (lo[0] - 1.5, hi[1] - 2, z), (3, 4, 5), BLACK, region=BODY, edge=0.6, part="Rear Work Lights")
+        m.box(f"{side} Rear Work Light Lens", (lo[0] - 3.1, hi[1] - 2, z), (0.4, 3, 4), LAMP, region=BODY, finish=LIGHT, part="Rear Work Lights")
+
+
+def up_garden_blade(m):
+    """Garden tractors: a front snow blade on push arms under the nose."""
+    s = m.s
+    xf, tf = s["axf"], s.get("track_f", s["track_r"])
+    m.box("Front Blade Moldboard", (xf + s["Rf"] + 10, G + 6, 0), (2.4, 10, 2 * tf + 6), (0.95, 0.45, 0.08), region=GEAR, edge=0.6,
+          rot=(0, 0, -12), part="Front Snow Blade")
+    for side, sg in (("Left", 1), ("Right", -1)):
+        m.tube(f"{side} Blade Push Arm", [(xf - 10, G + 6, sg * 6), (xf + s["Rf"] + 8, G + 6, sg * 10)], 1.6, BLACK, region=GEAR,
+               part="Front Snow Blade")
+
+
+def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, garden=False, stock=(), crawler=False, racer=False):
     """Every sensible upgrade for this tractor (FULL PARTS RULE), as custom parts. Returns the extra swaps.
     stock: equipment this tractor comes with from the factory ("cab", "canopy", "loader", "duals", "front_weights",
-    "wheel_weights"): built first as stock parts, and not offered again as upgrades."""
+    "wheel_weights"): built first as stock parts, and not offered again as upgrades. racer: a racing mower (no
+    implements, weights or fenders). Sets m.kit_skip (tools/kitcheck.py) for standard items it can't sensibly have."""
+    m.kit_skip = {}
+    if "cab" in stock:
+        m.kit_skip["Canopy or cab"] = "it has a factory cab"
+    if "canopy" in stock:
+        m.kit_skip["Canopy or cab"] = "it has a factory ROPS and canopy"
+    if "front_weights" in stock and ("wheel_weights" in stock or crawler):
+        m.kit_skip["Weights"] = "its factory weights are already on"
+    if racer:
+        m.kit_skip.update({"Fenders": "a racing mower: no fenders", "Loader or implement": "a racing mower: no implements",
+                           "Weights": "a racing mower: no ballast"})
+    if crawler:
+        why = "a crawler runs on tracks: no wheels, tires or front axle"
+        m.kit_skip.update({k: why for k in ("Front axle", "Rear wheels", "Rear tires", "Front wheels", "Front tires")})
+        m.kit_skip["Fenders"] = "a crawler: track guards instead of fenders"
     for st in stock:
         {"cab": lambda: up_cab(m, (0.92, 0.92, 0.92)), "canopy": lambda: up_canopy(m, color=(0.15, 0.15, 0.15)),
          "loader": lambda: up_loader(m), "duals": lambda: up_duals(m), "front_weights": lambda: up_front_weights(m, 10),
          "wheel_weights": lambda: up_wheel_weights(m)}[st]()
     n = len(m.pieces)
     if "cab" in stock:
-        pass
+        up_rear_work_lights(m)
     elif not cab and "canopy" not in stock:
         up_canopy(m, color=(0.15, 0.15, 0.15), lightbar=True, beacon=True)
     elif not cab:  # canopy is stock: the light bar and beacon are still upgrades
@@ -1146,6 +1252,9 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
         up_plow(m)
         up_hay_wagon(m)
         up_hayride(m)
+    elif not racer:  # garden tractors take wheel weights and a front snow blade too
+        up_wheel_weights(m)
+        up_garden_blade(m)
     if loader and not garden:
         up_loader(m)
     if duals and not garden:
@@ -1174,10 +1283,18 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
                 up_tires(m, "monster")
     if not crawler:
         up_tires(m, "turf" if garden else "big")
+    if m.s.get("steel"):
+        up_tires(m, "rubber")
+    if not garden:
+        up_rotary_cutter(m)
+        up_box_blade(m)
+    up_chopped_wheel(m)
+    up_show_seat(m)
     mark_custom(m, n)
     swaps = [("Exhaust Stack", ["Chrome Stacks"]), ("Seat", ["Racing Seat"]), ("Turbocharger", ["Twin Turbos"]),
              ("Air Cleaner", ["Blower"]), ("Weight Bracket", ["Loader Frame"]), ("Drawbar", ["Pulling Hitch", "Quick Hitch"]),
-             ("Snow Blade", ["Plow", "Wheelie Bars"]), ("Weight Bracket", ["Dozer Blade"]), ("Hay Wagon", ["Plow", "Snow Blade", "Wheelie Bars", "Pulling Hitch"]), ("Seat Umbrella", ["Canopy", "Cab Roof"]), ("Left Dual Wheel", ["Left Rear Monster Tire"]),
+             ("Snow Blade", ["Plow", "Wheelie Bars", "Rotary Cutter", "Box Blade"]), ("Plow", ["Rotary Cutter", "Box Blade"]),
+             ("Rotary Cutter", ["Box Blade"]), ("Seat", ["Show Seat"]), ("Racing Seat", ["Show Seat"]), ("Steering Wheel", ["Chopped Steering Wheel"]), ("Weight Bracket", ["Dozer Blade"]), ("Hay Wagon", ["Plow", "Snow Blade", "Wheelie Bars", "Pulling Hitch", "Rotary Cutter", "Box Blade"]), ("Seat Umbrella", ["Canopy", "Cab Roof"]), ("Left Dual Wheel", ["Left Rear Monster Tire"]),
              ("Right Dual Wheel", ["Right Rear Monster Tire"])]
     if "cab" in stock:  # no umbrella or canopy over a cab
         swaps = [x for x in swaps if x[0] != "Seat Umbrella"]

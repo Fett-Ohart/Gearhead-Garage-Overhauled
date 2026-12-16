@@ -23,6 +23,8 @@
 #include "personmaker.h"
 
 namespace gh {
+
+void modeler_warm_look(bool on);  // New Design: warm paper and brass (editor.h editor_warm_look)
 // Pieces in one Model Creator file (semis and RVs at the Enhanced finish need several hundred).
 inline constexpr size_t kMaxPieces = 1000;
 

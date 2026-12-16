@@ -19,6 +19,9 @@
 
 namespace gh {
 
+// New Design: the editors' pages in warm paper and brass instead of white and blue (off = the classic look)
+void editor_warm_look(bool on);
+
 class Draw2D;
 struct Fonts;
 
@@ -147,6 +150,7 @@ public:
     void set_cost(int part, float lo, float hi);
     void set_special(int part, int special);  // 0 none, 1 engine block, 2 starter, 3 spinner, 4 accessory
     void set_custom(int part, bool aftermarket);
+    void set_store_size(int part, int spots);  // StoreRoom M2: shelf spots 1..3, 0 = worked out from the name
     // Bolts (PD_BOLT, at most 32 a part): points on the model, in its own coordinates.
     bool add_bolt(int part, const std::array<float, 3>& at);  // false when the part has 32 already
     void remove_bolt(int part, int bolt);

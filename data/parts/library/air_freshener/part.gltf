@@ -1,0 +1,194 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Pine Tree Air Freshener",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$int_pine",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$int_pine",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 168,
+"type": "VEC3",
+"min": [
+1.7572357654571533,
+0.07562362402677536,
+-4.300055503845215
+],
+"max": [
+1.9972357749938965,
+4.67562198638916,
+-0.7000552415847778
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 168,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.6757246255874634,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 168,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 72,
+"type": "VEC3",
+"min": [
+1.3857178688049316,
+4.670258522033691,
+-2.5900557041168213
+],
+"max": [
+1.954993486404419,
+10.680512428283691,
+-2.41005539894104
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 72,
+"type": "VEC3",
+"min": [
+-0.9976303577423096,
+-0.9976303577423096,
+-0.8660253882408142
+],
+"max": [
+0.9976303577423096,
+0.9976303577423096,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 72,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 2016,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 2016,
+"byteLength": 2016,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 4032,
+"byteLength": 1344,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 5376,
+"byteLength": 864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 6240,
+"byteLength": 864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 7104,
+"byteLength": 576,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "PineTree",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.1,
+0.48,
+0.2,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "String",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.92,
+0.92,
+0.88,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 7680
+}
+]
+}

@@ -3,14 +3,18 @@
 #include <algorithm>
 
 #include "achievements.h"
+#include "career.h"
 #include "crew.h"
 #include "flips.h"
+#include "keepsakes.h"
+#include "rarefinds.h"
 #include "office.h"
 #include "paint.h"
 #include "paintunlock.h"
 #include "ranks.h"
 #include "shopbays.h"
 #include "shopplans.h"
+#include "styleunlock.h"
 #include "wallpaper.h"
 
 namespace gh::unlocks {
@@ -94,6 +98,10 @@ std::vector<std::string> carry(Mechanic& m, const Machine& mc, const std::string
     std::vector<std::string> got;
     if (mc.owner) {
         if (!has_title(m, "Proprietor") && earn_title(m, "Proprietor", "A career on this computer beat Owner mode", date)) got.push_back("the Proprietor title");
+        if (std::find(m.unlocks.begin(), m.unlocks.end(), std::string("decal:owner_plate")) == m.unlocks.end()) {
+            m.unlocks.push_back("decal:owner_plate");
+            got.push_back("the Owner Plate sticker");
+        }
         if (std::find(m.paints.begin(), m.paints.end(), std::string(kOwnersGold)) == m.paints.end()) {
             m.paints.push_back(kOwnersGold);
             got.push_back("Owner's Gold paint");
@@ -121,8 +129,28 @@ std::vector<Item> collection(const Mechanic& m, const Machine& mc) {
     v.push_back({"Owner", "Gold name at sign-in", mc.owner, "Beat Owner mode once"});
     v.push_back({"Owner", "Gold tool chest", mc.owner, "Beat Owner mode once"});
     v.push_back({"Owner", "Gold PC wallpaper", mc.owner, "Beat Owner mode once"});
+    v.push_back({"Owner", "Owner Plate sticker", mc.owner, "Beat Owner mode once"});
     v.push_back({"Grand", "Grand Mekada title", mc.grand, "Reach Grand Mekada once"});
     v.push_back({"Grand", "Better paying jobs", ranks::tier(m) >= 6, "Grand Mekada, this career"});
+    v.push_back({"Reward", "Old Hank's tool chest", keepsakes::vintage_chest(m), "Hank's Pick (Chapter 2)"});
+    v.push_back({"Reward", "Pit Crew Orange lift", keepsakes::racing_lift(m), "Pit Crew Legend (Chapter 2)"});
+    for (const auto& pv : progress_vehicles())
+        v.push_back({"Vehicles", pv.name, style_goal_met(pv.goal, m), style_goal_text(pv.goal)});
+    for (const auto& r : rarefinds::collection(m)) v.push_back({"Rare", r.name, r.found, r.found ? "Found" : "???"});  // U19
+    for (const auto& sc : secret_customers()) {
+        const bool met = m.job_done(sc.id);
+        v.push_back({"Secret", met ? sc.name : "???", met, met ? sc.how : "???"});
+    }
+    for (const auto& k : keepsakes::all()) v.push_back({"Keepsake", k.name, keepsakes::earned(m, k), k.how});
+    for (const auto& st : keepsakes::sign_styles())
+        if (std::string(st.id) != "classic") v.push_back({"Sign", st.name, keepsakes::sign_open(m, st.id, mc.owner), st.how});
+    v.push_back({"Lot", "Vintage gas pump", keepsakes::lot_pump(m), "Finish Chapter 2"});
+    v.push_back({"Lot", "Neon clock", keepsakes::lot_clock(m), "Finish 100 random jobs"});
+    v.push_back({"Lot", "Old tow truck", keepsakes::lot_tow(m), "Finish Chapter 5"});
+    for (const auto& u : keepsakes::uniforms())
+        if (std::string(u.id) != "gray") v.push_back({"Shirts", u.name, keepsakes::uniform_open(m, u.id, mc.owner), u.how});
+    for (const auto& p : keepsakes::patches())
+        if (std::string(p.id) != "wrench") v.push_back({"Patch", p.name, keepsakes::patch_open(m, p.id, mc.owner), p.how});
     for (const auto& st : plans::steps(m)) {
         if (st.id == "bay") continue;
         v.push_back({st.group == "looks" ? "Looks" : "Plans", st.name, plans::has(m, st.id),

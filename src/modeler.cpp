@@ -35,7 +35,7 @@ bool deformed(const MPiece& p);
 namespace fs = std::filesystem;
 
 namespace {
-constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
+SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},  // (New Design: modeler_warm_look)
     kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kPickAlso{222, 228, 250, 255}, kInk{24, 24, 32, 255};
 constexpr int kRowStep = 19;
 // The shape panel: 3 buttons a row; slot = row * 3 + column. Rows 0-2 add things, rows 3-4 act on the chosen piece.
@@ -434,6 +434,16 @@ std::string swap_side(std::string n) {
     return n;
 }
 }  // namespace
+
+void modeler_warm_look(bool on) {
+    kPage = on ? SDL_Color{222, 210, 182, 255} : SDL_Color{242, 244, 252, 255};
+    kWhite = on ? SDL_Color{250, 244, 228, 255} : SDL_Color{255, 255, 255, 255};
+    kBlue = on ? SDL_Color{150, 112, 48, 255} : SDL_Color{92, 104, 200, 255};
+    kHeader = on ? SDL_Color{236, 214, 160, 255} : SDL_Color{214, 220, 246, 255};
+    kPick = on ? SDL_Color{246, 206, 110, 255} : SDL_Color{196, 206, 246, 255};
+    kPickAlso = on ? SDL_Color{250, 230, 180, 255} : SDL_Color{222, 228, 250, 255};
+    kInk = on ? SDL_Color{42, 33, 24, 255} : SDL_Color{24, 24, 32, 255};
+}
 
 const char* shape_name(Shape s) {
     switch (s) {

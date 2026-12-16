@@ -43,7 +43,7 @@ struct Line {
 };
 const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, Access)
     {nullptr, "Look"},    {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
-    {"art", "Artwork"},   {"style", "UI Style"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
+    {"art", "Artwork"},   {"style", "UI Style"}, {"layout", "Layout"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"away", "Pause When Away"}, {"ask", "Ask Again"},
@@ -79,8 +79,13 @@ constexpr float kThumbW = 144, kThumbH = 108, kThumbGap = 12;
 constexpr float kSaveRow = 36;
 constexpr float kSetupW = 400, kSetupH = 170, kSetupPlateW = 164, kSetupPlateH = 96;
 const char* const kSetupIds[2] = {"enhanced", "original"};
-const char* const kSetupNames[2] = {"Enhanced", "Original"};
+const char* const kSetupNames[2] = {"Overhauled", "Classic"};  // the two modes as players see them (Settings::original_game)
 const char* const kSetupLines[2] = {"New cars, bikes and much more", "The game as it first came out"};
+// Changes texts end with "Original: <how the 1999 game did it>"; players know that mode as Classic.
+std::string classic_words(std::string t) {
+    for (size_t at = 0; (at = t.find("Original: ", at)) != std::string::npos; at += 9) t.replace(at, 10, "Classic: ");
+    return t;
+}
 std::string save_label(const std::string& id) {
     return (id.rfind("auto", 0) == 0 ? "Autosave " : "Slot ") + id.substr(4);
 }
@@ -131,6 +136,12 @@ std::vector<Line> GameMenu_lines(bool style_page, int tab, const std::string& fi
             if (out.size() < size_t(kMaxRows)) out.push_back(l);
     }
     return out;
+}
+
+std::string GameMenu::row_label(const std::string& row) const {
+    for (const auto& l : kLines)
+        if (l.row && row == l.row) return l.label;
+    return row;
 }
 
 std::vector<std::string> GameMenu::rows() const {
@@ -353,9 +364,10 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "click") return s.style_click ? "Style" : "Original";
     if (row == "pointer") return s.ui_pointer == "classic" ? "Classic" : s.ui_pointer == "spark" ? "Spark Plug" : "Style";
     if (row == "wide") return s.wide_screen ? "On" : "Off";
+    if (row == "layout") return s.layout == "new" ? "New Design" : "Enhanced Screens";
     if (row == "popups") return s.big_popups ? "Big" : "Classic";
     if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
-    if (row == "game") return s.original_game ? "Original" : "Enhanced";
+    if (row == "game") return s.original_game ? "Classic" : "Overhauled";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
     if (row == "away") return s.pause_unfocused ? "On" : "Off";
@@ -459,6 +471,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.ui_pointer = opts[size_t((at + (dir > 0 ? 1 : n - 1)) % n)];
     } else if (row == "wide") {
         s.wide_screen = !s.wide_screen;
+    } else if (row == "layout") {
+        s.layout = s.layout == "new" ? "screens" : "new";
     } else if (row == "popups") {
         s.big_popups = !s.big_popups;
     } else if (row == "bin") {
@@ -636,10 +650,10 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
     switch (tab) {
         case 0:  // Look (the window size and screen stay)
             s.scale = d.scale; s.vsync = d.vsync; s.fps_cap = d.fps_cap; s.art = d.art; s.ui_style = d.ui_style;
-            s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin;
+            s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin; s.layout = d.layout;
             break;
         case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
-        case 2:  // Game (Enhanced or Original stays)
+        case 2:  // Game (Overhauled or Classic stays)
             s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
         case 3: reset_keys(s); s.drag_lock = d.drag_lock; break;
@@ -808,13 +822,19 @@ void GameMenu::wheel(float dy) {
     scroll_ = std::clamp(scroll_ + (dy > 0 ? -1 : dy < 0 ? 1 : 0), 0, std::max(0, n - kListRows));
 }
 
+std::string GameMenu::title() const {
+    return page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : style_page_ ? "Style Options" : "Settings";
+}
+
 void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     if (!open()) return;
     const bool si = look_ == Look::signin;
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
     BitmapFont::audit_cover(f);
-    if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
+    bare_buttons_.clear();
+    if (bare_) {  // the New Design drew the panel and its title; it draws these buttons as plates too
+    } else if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
         page_ == Page::records || page_ == Page::setup || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
@@ -823,13 +843,13 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const SDL_Color plate_mark = d.signin_ink();
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : style_page_ ? "Style Options" : "Settings";
-    title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
+    if (!bare_) title_font.draw(d, title(), si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
     auto button = [&](const Spot& sp, const std::string& label) {
         const bool down = pressed_ == sp.id;
         const SDL_FRect r = sp.rect;
+        if (bare_) { bare_buttons_.push_back({sp.id, label, r, down}); return; }
         if (si) {
             d.fill_rect(r, down ? hi : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, {24, 24, 32, 255});
@@ -943,7 +963,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         }
         for (const auto& b : sp) if (b.id == "folder") small(b, "Folder");
         const Spot ok = sp.back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::records) {
@@ -954,8 +975,10 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const int t = std::atoi(b.id.c_str() + 3);
             if (t == rtab_ || pressed_ == b.id) d.fill_rect({b.rect.x + 1, b.rect.y + 1, b.rect.w - 2, b.rect.h - 2}, mark);
             d.frame_rect(b.rect, ink);
-            body.draw(d, kTabs[t], std::round(b.rect.x + (b.rect.w - float(body.width(kTabs[t]))) / 2),
-                      std::round(b.rect.y + (b.rect.h - float(body.height())) / 2));
+            // a word wider than its bookmark (big text, the narrow New Design panel) drops to the small letters
+            const BitmapFont& tf = float(body.width(kTabs[t])) > b.rect.w - 4 ? fonts.tiny_black : body;
+            tf.draw(d, kTabs[t], std::round(b.rect.x + (b.rect.w - float(tf.width(kTabs[t]))) / 2),
+                    std::round(b.rect.y + (b.rect.h - float(tf.height())) / 2));
         }
         d.fill_rect({f.x + 18, f.y + 56, f.w - 36, 1}, ink);
         if (rtab_ == kBadgesTab) {  // ten a page: the medal, its name, its goal (or ???), the date earned
@@ -1080,16 +1103,19 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;
-            // rows close up as more stats arrive, to stay clear of OK (never tighter than a line)
-            const float step = std::max(kLine, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
+            // rows close up as more stats arrive, to stay clear of OK (down to the letters' own height)
+            // too many for the page font: the small print, as the Manual's
+            const bool crowded = float(half) * kLine > f.h - 118;
+            const BitmapFont& sf = crowded && !si ? fonts.tiny_black : body;
+            const float step = std::max(float(sf.height()) + 3, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
             for (size_t i = 0; i < st.size(); ++i) {
                 const float x = f.x + 22 + (i < half ? 0 : colw + 16);
                 const float y = f.y + 70 + float(i < half ? i : i - half) * step;
-                if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
-                const float ty = std::round(y + (kLine - float(body.height())) / 2);
-                const std::string v = body.fit(st[i].second, int(colw / 2));
-                body.draw(d, body.fit(st[i].first, int(colw) - body.width(v) - 8), x, ty);
-                body.draw(d, v, std::round(x + colw - float(body.width(v))), ty);
+                if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, std::min(kLine, step)}, mark);
+                const float ty = std::round(y + (std::min(kLine, step) - float(sf.height())) / 2);
+                const std::string v = sf.fit(st[i].second, int(colw / 2));
+                sf.draw(d, sf.fit(st[i].first, int(colw) - sf.width(v) - 8), x, ty);
+                sf.draw(d, v, std::round(x + colw - float(sf.width(v))), ty);
             }
         } else {
             const int n = int(records_.photos.size());
@@ -1123,7 +1149,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             }
         }
         const Spot ok = sp.back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::keys) {
@@ -1153,7 +1180,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         button(sp[sp.size() - 3], "Picture");
         button(sp[sp.size() - 2], "Reset");
         const Spot ok = sp.back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::changes) {
@@ -1166,8 +1194,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const float y = f.y + 40 + float(i) * kLine;
             if (scroll_ + i == pick_) d.fill_rect({f.x + 18, y, f.w - 58, kLine}, mark);
             const float ty = std::round(y + (kLine - float(body.height())) / 2);
-            const char* tag = c.switched ? "Enhanced" : "Added";
-            body.draw(d, body.fit(c.name, int(f.w) - 82 - body.width("Enhanced")), f.x + 24, ty);
+            const char* tag = c.switched ? "Overhauled" : "Added";
+            body.draw(d, body.fit(c.name, int(f.w) - 82 - body.width("Overhauled")), f.x + 24, ty);
             body.draw(d, tag, std::round(f.x + f.w - 44 - float(body.width(tag))), ty);
         }
         // Scroll bar: arrows at the ends, a thumb for the part shown.
@@ -1183,13 +1211,14 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         // The chosen line, explained.
         float y = box.y + box.h + 8;
         if (pick_ >= 0 && pick_ < n)
-            for (const auto& l : Fonts::wrap(body, list[size_t(pick_)].about, int(f.w) - 40)) {
+            for (const auto& l : Fonts::wrap(body, classic_words(list[size_t(pick_)].about), int(f.w) - 40)) {
                 if (y + float(body.height()) > f.y + f.h - 46) break;
                 body.draw(d, l, f.x + 20, y);
                 y += float(body.height()) + 2;
             }
         const Spot ok = spots().back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     float y = f.y + 40;
@@ -1241,7 +1270,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             d.draw_fit("gfx/Gfx24/workshopup.png", pr.x, pr.y, pr.w, pr.h);
     }
     const Spot ok = spots().back();
-    d.draw(std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png"), ok.rect.x, ok.rect.y);
+    if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+    else d.draw(std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png"), ok.rect.x, ok.rect.y);
 }
 
 }  // namespace gh

@@ -109,6 +109,12 @@
    "looks": 58,
    "comfort": 54
   },
+  "trailer": {
+   "hp": -1,
+   "handling": 48,
+   "looks": 50,
+   "comfort": -1
+  },
   "atv": {
    "hp": 30,
    "handling": 50,
@@ -460,6 +466,13 @@
    "looks": 44,
    "comfort": -1
   },
+  "cottrell_car_hauler": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 42,
+   "looks": 54,
+   "comfort": -1
+  },
   "crown_victoria_police": {
    "class": "luxury",
    "hp": 244,
@@ -565,6 +578,13 @@
    "looks": 66,
    "comfort": 64
   },
+  "dry_bulk_tanker": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 44,
+   "looks": 60,
+   "comfort": -1
+  },
   "ducati_monster_696": {
    "class": "bike_mid",
    "hp": 80,
@@ -627,6 +647,13 @@
    "handling": 50,
    "looks": 42,
    "comfort": 60
+  },
+  "fontaine_flatbed": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 56,
+   "looks": 48,
+   "comfort": -1
   },
   "ford_e150_van": {
    "class": "van",
@@ -796,6 +823,13 @@
    "looks": 48,
    "comfort": 34
   },
+  "fruehauf_40ft_van": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 50,
+   "looks": 56,
+   "comfort": -1
+  },
   "gas_class_a": {
    "class": "rv",
    "hp": 305,
@@ -823,6 +857,216 @@
    "handling": 30,
    "looks": 72,
    "comfort": 70
+  },
+  "ford_model_t_1915": {
+   "class": "special",
+   "hp": 20,
+   "handling": 28,
+   "looks": 70,
+   "comfort": 18
+  },
+  "ford_model_a_1930": {
+   "class": "special",
+   "hp": 40,
+   "handling": 40,
+   "looks": 74,
+   "comfort": 28
+  },
+  "ford_model_aa_1930": {
+   "class": "special",
+   "hp": 41,
+   "handling": 30,
+   "looks": 66,
+   "comfort": 20
+  },
+  "dodge_power_wagon_1946": {
+   "class": "special",
+   "hp": 94,
+   "handling": 45,
+   "looks": 70,
+   "comfort": 30
+  },
+  "moonshiner_coupe_1940": {
+   "class": "special",
+   "hp": 137,
+   "handling": 62,
+   "looks": 74,
+   "comfort": 35
+  },
+  "willys_mb_1943": {
+   "class": "special",
+   "hp": 59,
+   "handling": 58,
+   "looks": 68,
+   "comfort": 18
+  },
+  "land_rover_series1_1950": {
+   "class": "special",
+   "hp": 51,
+   "handling": 52,
+   "looks": 66,
+   "comfort": 22
+  },
+  "divco_milk_truck_1955": {
+   "class": "special",
+   "hp": 71,
+   "handling": 34,
+   "looks": 64,
+   "comfort": 26
+  },
+  "bmw_isetta_1955": {
+   "class": "special",
+   "hp": 14,
+   "handling": 40,
+   "looks": 72,
+   "comfort": 28
+  },
+  "delorean_dmc12_1981": {
+   "class": "special",
+   "hp": 129,
+   "handling": 66,
+   "looks": 86,
+   "comfort": 58
+  },
+  "tucker_48_1948": {
+   "class": "special",
+   "hp": 167,
+   "handling": 60,
+   "looks": 88,
+   "comfort": 70
+  },
+  "studebaker_avanti_1963": {
+   "class": "special",
+   "hp": 289,
+   "handling": 70,
+   "looks": 84,
+   "comfort": 62
+  },
+  "bricklin_sv1_1974": {
+   "class": "special",
+   "hp": 221,
+   "handling": 64,
+   "looks": 80,
+   "comfort": 52
+  },
+  "plymouth_superbird_1970": {
+   "class": "special",
+   "hp": 375,
+   "handling": 70,
+   "looks": 90,
+   "comfort": 50
+  },
+  "chrysler_turbine_1963": {
+   "class": "special",
+   "hp": 131,
+   "handling": 62,
+   "looks": 88,
+   "comfort": 66
+  },
+  "chrysler_airflow_1934": {
+   "class": "special",
+   "hp": 125,
+   "handling": 50,
+   "looks": 80,
+   "comfort": 70
+  },
+  "cord_810_1936": {
+   "class": "special",
+   "hp": 171,
+   "handling": 58,
+   "looks": 92,
+   "comfort": 66
+  },
+  "crosley_hotshot_1949": {
+   "class": "special",
+   "hp": 26,
+   "handling": 56,
+   "looks": 70,
+   "comfort": 20
+  },
+  "amphicar_770_1961": {
+   "class": "special",
+   "hp": 43,
+   "handling": 40,
+   "looks": 80,
+   "comfort": 42
+  },
+  "duesenberg_j_1930": {
+   "class": "special",
+   "hp": 266,
+   "handling": 54,
+   "looks": 96,
+   "comfort": 72
+  },
+  "auburn_boattail_1935": {
+   "class": "special",
+   "hp": 151,
+   "handling": 60,
+   "looks": 94,
+   "comfort": 48
+  },
+  "davis_divan_1948": {
+   "class": "special",
+   "hp": 63,
+   "handling": 46,
+   "looks": 82,
+   "comfort": 50
+  },
+  "messerschmitt_kr200": {
+   "class": "special",
+   "hp": 11,
+   "handling": 44,
+   "looks": 78,
+   "comfort": 24
+  },
+  "dream_car_1950s": {
+   "class": "special",
+   "hp": 301,
+   "handling": 58,
+   "looks": 99,
+   "comfort": 64
+  },
+  "vincent_black_shadow": {
+   "class": "bike_big",
+   "hp": 56,
+   "handling": 46,
+   "looks": 64,
+   "comfort": -1
+  },
+  "indian_chief_1946": {
+   "class": "bike_big",
+   "hp": 37,
+   "handling": 34,
+   "looks": 62,
+   "comfort": -1
+  },
+  "brough_superior_ss100": {
+   "class": "bike_big",
+   "hp": 47,
+   "handling": 40,
+   "looks": 66,
+   "comfort": -1
+  },
+  "harley_knucklehead_1936": {
+   "class": "bike_big",
+   "hp": 36,
+   "handling": 36,
+   "looks": 60,
+   "comfort": -1
+  },
+  "airstream_clipper_1936": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 48,
+   "looks": 86,
+   "comfort": 46
+  },
+  "gmc_motorhome_1973": {
+   "class": "rv",
+   "hp": 267,
+   "handling": 30,
+   "looks": 72,
+   "comfort": 62
   },
   "gold_roadster": {
    "class": "special",
@@ -913,6 +1157,13 @@
    "hp": 78,
    "handling": 34,
    "looks": 66,
+   "comfort": -1
+  },
+  "heil_fuel_tanker": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 46,
+   "looks": 64,
    "comfort": -1
   },
   "hilo_trailer": {
@@ -1293,6 +1544,13 @@
    "looks": 66,
    "comfort": -1
   },
+  "mac_end_dump": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 40,
+   "looks": 58,
+   "comfort": -1
+  },
   "mack_b61": {
    "class": "semi",
    "hp": 205,
@@ -1454,6 +1712,13 @@
    "looks": 66,
    "comfort": 40
   },
+  "pontiac_firebird_ttop": {
+   "class": "muscle",
+   "hp": 310,
+   "handling": 64,
+   "looks": 69,
+   "comfort": 42
+  },
   "pontiac_gto_2004": {
    "class": "muscle",
    "hp": 350,
@@ -1480,6 +1745,13 @@
    "hp": 52,
    "handling": 20,
    "looks": 58,
+   "comfort": -1
+  },
+  "pup_trailer": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 58,
+   "looks": 40,
    "comfort": -1
   },
   "roadtrek_190": {
@@ -1636,6 +1908,13 @@
    "looks": 72,
    "comfort": 36
   },
+  "timpte_hopper": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 46,
+   "looks": 50,
+   "comfort": -1
+  },
   "torino": {
    "class": "muscle",
    "hp": 0,
@@ -1727,6 +2006,20 @@
    "looks": 50,
    "comfort": 56
   },
+  "trail_king_lowboy": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 44,
+   "looks": 52,
+   "comfort": -1
+  },
+  "transcraft_step_deck": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 54,
+   "looks": 46,
+   "comfort": -1
+  },
   "triumph_bonneville": {
    "class": "bike_mid",
    "hp": 46,
@@ -1753,6 +2046,13 @@
    "hp": 41,
    "handling": 30,
    "looks": 62,
+   "comfort": -1
+  },
+  "utility_reefer": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 50,
+   "looks": 50,
    "comfort": -1
   },
   "vespa_gts250": {
@@ -1797,12 +2097,26 @@
    "looks": 70,
    "comfort": 60
   },
+  "wabash_dry_van": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 52,
+   "looks": 44,
+   "comfort": -1
+  },
   "western_star_4900": {
    "class": "semi",
    "hp": 515,
    "handling": 18,
    "looks": 64,
    "comfort": 56
+  },
+  "wilson_livestock": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 48,
+   "looks": 42,
+   "comfort": -1
   },
   "winnebago_brave": {
    "class": "rv",
@@ -1887,13 +2201,6 @@
    "handling": 60,
    "looks": 56,
    "comfort": -1
-  },
-  "pontiac_firebird_ttop": {
-   "class": "muscle",
-   "hp": 310,
-   "handling": 64,
-   "looks": 69,
-   "comfort": 42
   }
  }
 }

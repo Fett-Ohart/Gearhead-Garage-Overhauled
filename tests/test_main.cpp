@@ -52,6 +52,7 @@
 #include "test_naughty.inc"
 #include "test_holidaydeco.inc"
 #include "test_shopbays.inc"
+#include "test_locations.inc"
 #include "test_partsrange.inc"
 #include "test_dyno.inc"
 #include "test_sellpile.inc"
@@ -73,6 +74,7 @@
 #include "test_spelling.inc"
 #include "test_timers.inc"
 #include "test_material.inc"
+#include "test_vehicle_audit.inc"
 #include "test_winter.inc"
 
 int main() { return check::run_all(); }

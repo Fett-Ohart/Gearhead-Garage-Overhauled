@@ -72,7 +72,7 @@ TEST(layout_ui_style_setting) {
     auto s = gh::Settings::parse("ui_style = classic\nwide_screen = false\nparts_bin = tall\n", &probs);
     CHECK(probs.empty() && s.skin().empty() && !s.wide_screen && s.bin_tall());
     auto o = gh::Settings::parse("ui_style = hotrod\noriginal_game = true\n", &probs);
-    CHECK(o.skin().empty() && !o.bin_tall() && !o.wide());  // Original: the original art and layout
+    CHECK(o.skin().empty() && !o.bin_tall() && o.wide());  // Classic: the original art, but wide screens stay (Fett, Dec 16)
     auto bad = gh::Settings::parse("ui_style = ../etc\n", &probs);
     CHECK(bad.ui_style == "steel" && !probs.empty());
 }
@@ -167,7 +167,7 @@ TEST(layout_style_unlocks) {
     CHECK(!locked.count("comic") && locked.count("toy"));
     b.sandbox = true;  // the Legend's free-build garage proves nothing
     CHECK(gh::locked_styles(st, {&b}).count("comic"));
-    for (const char* g : {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"})
+    for (const char* g : {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters", "secrets3", "owner"})
         CHECK(!gh::style_goal_text(g).empty());
     auto s = gh::Settings::parse("style_unlocks = true\n");
     CHECK(s.style_unlocks && !gh::Settings::parse("").style_unlocks);

@@ -33,7 +33,8 @@ const std::vector<KeyAction>& key_actions() {
         {"stock_sheet", "StoreRoom Stock Sheet", SDLK_Y},  // Enhanced StoreRoom (stocksheet.h)
         {"bay_prev", "Previous Bay", SDLK_LEFTBRACKET},
         {"bay_next", "Next Bay", SDLK_RIGHTBRACKET},
-        {"keysheet", "Keys Sheet (hold)", SDLK_K},  // Enhanced: lists the keys for the screen while held
+        {"keysheet", "Keys Sheet (hold)", SDLK_K},
+        {"map", "Town Map", SDLK_G},  // New Design: the wall map (ndmap.h)  // Enhanced: lists the keys for the screen while held
     };
     return a;
 }

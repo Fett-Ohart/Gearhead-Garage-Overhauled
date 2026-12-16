@@ -91,6 +91,7 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
         const bool open = extra_paint_open(m, k);
         const bool naughty = std::find(np.begin(), np.end(), std::string(e.key)) != np.end();
         if (naughty && !open) continue;  // the Naughty Sleigh secret stays off the list until found
+        if (std::string(e.source) == "secret" && !open) continue;  // secret customers' colors (shop growth U13): the same
         std::string hint = "A story reward";
         if (std::string(e.source).rfind("badge:", 0) == 0) {
             hint = "Badge";
@@ -100,6 +101,7 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
         if (naughty) hint = "A secret";
         if (std::string(e.source) == "trade") hint = "A customer's trade";
         if (std::string(e.source) == "owner") hint = "Beat Owner mode on this computer";
+        if (std::string(e.source) == "secret") hint = "A secret customer";
         if (std::string(e.source) == "diag:hard") hint = "Rare: a hard diagnose job, solved clean";
         if (std::string(e.source).rfind("holiday:", 0) == 0) {
             const std::string h = std::string(e.source).substr(8);

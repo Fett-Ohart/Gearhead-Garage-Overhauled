@@ -112,6 +112,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "style_unlocks") {
             if (!to_bool(v, b)) { bad("bad style_unlocks"); continue; }
             s.style_unlocks = b;
+        } else if (k == "layout") {
+            if (v != "new" && v != "screens") { bad("bad layout"); continue; }
+            s.layout = v;
         } else if (k == "wide_screen") {
             if (!to_bool(v, b)) { bad("bad wide_screen"); continue; }
             s.wide_screen = b;
@@ -216,7 +219,7 @@ std::string Settings::to_text() const {
       << "art = " << art << "\n"
       << "# true: play it the way the original game did (see the Changes list in the settings panel)\n"
       << "original_game = " << (original_game ? "true" : "false") << "\n"
-      << "# false: ask Enhanced or Original when the game starts\n"
+      << "# false: ask Overhauled or Classic when the game starts\n"
       << "game_chosen = " << (game_chosen ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
@@ -231,6 +234,8 @@ std::string Settings::to_text() const {
       << "workshop = " << workshop << "\n"
       << "# Car Lot and Auction looks: updated or classic (the original's)\n"
       << "carlot = " << carlot << "\nauction = " << auction << "\n"
+      << "# Enhanced layout: new (the New Design) or screens (the Enhanced 640 screens)\n"
+      << "layout = " << layout << "\n"
       << "# wide windows: wide screens (true) or the 640x480 screens with bars (false)\n"
       << "wide_screen = " << (wide_screen ? "true" : "false") << "\n"
       << "# Workshop Parts Bin: classic, or tall (bigger viewer, the bin opens from its tab)\n"

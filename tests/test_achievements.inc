@@ -5,7 +5,7 @@
 
 TEST(achievements_list_and_awards) {
     const auto& list = gh::badges();
-    CHECK(list.size() == 135 && std::string(list.back().id) == "legend" && list.back().secret);
+    CHECK(list.size() == 142 && std::string(list.back().id) == "legend" && list.back().secret);
     int secret = 0;
     std::set<std::string> ids;
     for (const auto& b : list) {
@@ -13,7 +13,7 @@ TEST(achievements_list_and_awards) {
         ids.insert(b.id);
         CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
     }
-    CHECK(secret == 18 && ids.size() == 135);  // (2 crew flip badges) 15 secret badges plus Legend (8 bike + 5 Chapter 5 + 10 customer + Shafted by Santa + Every Holiday + 2 paint + 8 off-road after the first 57; 4 JunkYard; 6 car shows with Judges Pet; 6 diagnose with Sherlock; 8 farm with Old Friend and Mower Madness; 6 holiday arcs)
+    CHECK(secret == 20 && ids.size() == 142);  // (2 crew flip badges) 15 secret badges plus Legend (8 bike + 5 Chapter 5 + 10 customer + Shafted by Santa + Every Holiday + 2 paint + 8 off-road after the first 57; 4 JunkYard; 6 car shows with Judges Pet; 6 diagnose with Sherlock; 8 farm with Old Friend and Mower Madness; 6 holiday arcs; 2 StoreRoom; 2 rare hires; 3 extra shops)
     gh::Mechanic m;
     gh::BadgeFacts f;
     CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing
@@ -156,6 +156,11 @@ TEST(achievements_gap_check_badges) {  // L3: dyno, big rigs, every kind of vehi
     gh::award_badges(m, f, "Dec 13 2026");
     CHECK(got("first_pull") && got("three_hundred_club") && got("big_rig_regular") && got("every_wheel"));
     CHECK(got("room_to_grow") && !got("four_bay_garage") && got("clean_sweep"));
+    CHECK(!got("pack_rat") && !got("called_it"));
+    gh::add_stat(m, "parts_stored", 100);
+    gh::add_stat(m, "called_it");
+    gh::award_badges(m, f, "Dec 16 2026");
+    CHECK(got("pack_rat") && got("called_it"));
     auto lines = gh::stat_lines(m, 0);
     bool dyno = false, bays = false;
     for (const auto& [k, v] : lines) {

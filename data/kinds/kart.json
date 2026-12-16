@@ -6,5 +6,25 @@
  "tires": "kart", "prices": "bike", "size": "small", "length": 115,
  "engines": ["scooter", "twostroke"],
  "starters": [{"label": "Yard kart", "file": "kart.model.json"}],
- "decal_spots": []
+ "decal_spots": [],
+ "standard": {"min_upgrades": 5, "stock": [
+   ["Engine", "engine block|crankcase|cylinder"],
+   ["Carburetor", "carb"],
+   ["Air filter", "air filter|air cleaner"],
+   ["Ignition", "spark plug|coil|magneto"],
+   ["Exhaust", "exhaust|muffler|header|expansion"],
+   ["Fuel tank", "fuel tank"],
+   ["Wheels", "^(?!steering wheel).*wheel"],
+   ["Tires", "t[iy]re"],
+   ["Brakes", "brake"],
+   ["Steering", "steering"],
+   ["Seat", "seat"],
+   ["Pedals", "pedal"],
+   ["Drive", "chain|sprocket|clutch|torque converter"],
+   ["Axle", "axle"]], "upgrades": [
+   ["Exhaust upgrade", "exhaust|pipe|muffler"],
+   ["Intake upgrade", "air filter|big bore|big-bore|carb"],
+   ["Tires", "t[iy]re|slick"],
+   ["Seat upgrade", "seat|harness"],
+   ["Body or bumper", "nerf|bumper|nose|pod|guard|roof"]]}
 }

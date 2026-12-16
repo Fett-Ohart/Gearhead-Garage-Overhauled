@@ -8,7 +8,7 @@ A vehicle may skip an item it can't sensibly have (an air-cooled engine has no r
   car.json "kit_skip": {label: reason}, or data/parts/kit_skip.json {folder: {label: reason}} for the 14 originals.
 Parts are read from the pack: cars/<folder>/car.json plus its Enhanced kit parts/cars/<folder>/parts.json.
 
-Run: python3 -I tools/kitcheck.py <assets> [--enforce kind,kind] [--kind k] [--json out.json] [folder ...]
+Run: python3 -I tools/kitcheck.py <assets> [--enforce kind,kind|all] [--kind k] [--json out.json] [folder ...]
 Exit 1 when a vehicle of an enforced kind has a gap. ship_cars/ship_bikes/ship_rigs call check_folder()."""
 import json
 import os
@@ -115,11 +115,14 @@ def main(argv):
         kind, missing, n_up, used = check_folder(assets, r["folder"], standards, skips)
         if only_kind and kind != only_kind:
             continue
+        if missing is None:  # a shipped type with no standard list: nothing says what it must have
+            missing = [f"no standard list for kind '{kind}' (data/kinds/{kind}.json)"]
         report.append({"folder": r["folder"], "name": r.get("name", ""), "kind": kind, "upgrades": n_up,
                        "missing": missing, "skipped": used})
         if missing:
-            flag = "FAIL" if kind in enforce else "gap "
-            bad += kind in enforce
+            enforced = kind in enforce or "all" in enforce
+            flag = "FAIL" if enforced else "gap "
+            bad += enforced
             print(f"{flag} {kind:7} {r['folder']}: {', '.join(missing)}")
     full = sum(1 for x in report if x["missing"] == [])
     print(f"{full} of {len(report)} vehicles have the full range")

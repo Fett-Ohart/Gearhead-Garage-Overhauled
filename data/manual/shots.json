@@ -137,12 +137,27 @@
      ],
      "store_notes": [
       {
+       "who": "Earl",
+       "text": "I kept the Carb when I sold my 1967 Ford Mustang. No use to me now.",
+       "part": "Carb (1967 Ford Mustang)",
+       "job": 27,
+       "state": 4,
+       "reply": "Still have it. $95 and you can come get it.",
+       "car": 4,
+       "part_id": 6,
+       "asked": 29,
+       "price": 95,
+       "fresh": true
+      },
+      {
        "who": "Hank",
        "text": "Got a 302 block out back if you want to trade for it.",
        "part": "Engine Block",
        "job": 28,
        "state": 0,
-       "reply": ""
+       "reply": "",
+       "car": 4,
+       "part_id": 1
       },
       {
        "who": "Ranger Rita",
@@ -509,6 +524,40 @@
    ]
   },
   {
+   "id": "new_design",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
+   "frames": 400,
+   "settings": {
+    "layout": "new",
+    "wide_screen": "1"
+   },
+   "size": "1280x720",
+   "crop": [
+    0,
+    0,
+    640,
+    360
+   ]
+  },
+  {
+   "id": "town_map",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:G;wait:500;move:487,573;wait:800",
+   "frames": 400,
+   "settings": {
+    "layout": "new",
+    "wide_screen": "1"
+   },
+   "size": "1280x720",
+   "crop": [
+    0,
+    0,
+    640,
+    360
+   ]
+  },
+  {
    "id": "large_text",
    "setup": "owned",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:Escape;wait:500;320,192;wait:800",
@@ -641,7 +690,8 @@
    ]
   },
   {"id": "storeroom_plan", "setup": "storeroom", "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1500;key:y;wait:800;134,413;wait:800;423,148>341,148;wait:600;key:R;wait:600", "frames": 500, "crop": [80, 66, 480, 388]},
-  {
+  {"id": "storeroom_notes", "setup": "storeroom", "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1500;key:y;wait:800;492,84;wait:800", "frames": 400, "crop": [64, 24, 512, 440]},
+   {
    "id": "shop_looks",
    "setup": "looks",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",

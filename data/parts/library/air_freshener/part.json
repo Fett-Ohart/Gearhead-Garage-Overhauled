@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "air_freshener",
+ "name": "Pine Tree Air Freshener",
+ "tab": "body",
+ "price": [
+  1.0,
+  6.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "mirror",
+ "size": [
+  5.353,
+  18.69,
+  10.0
+ ],
+ "scale": "uniform",
+ "mesh": "$int_pine",
+ "id_hint": 2122,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   1.8772,
+   4.6756,
+   -2.5001
+  ],
+  [
+   1.8772,
+   2.6756,
+   -2.5001
+  ]
+ ]
+}

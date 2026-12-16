@@ -48,6 +48,9 @@ struct Event {
 // Runs a game day: bills that fall due on it, and how far behind the shop is. `chapter1_done` and `mid_job` hold
 // back the hard steps. Returns what happened, for boxes.
 std::vector<Event> day(Mechanic& m, int day, bool chapter1_done, bool mid_job);
+// Another bill due today (an extra shop's weekly loss, locations.h L6): paid when the cash is there, else owed like
+// rent (late notice, grace, fee). Nothing in the Sandbox.
+std::vector<Event> charge(Mechanic& m, int day, float amount, const std::string& what);
 // Pays what is owed when the cash is there (call after money comes in).
 std::vector<Event> settle(Mechanic& m);
 // A job's fee came in: the part that goes to the last-chance loan, already taken from `fee`.
@@ -56,7 +59,7 @@ float on_fee(Mechanic& m, float& fee);
 void seized(Mechanic& m, float value);
 // Standard bankruptcy: what is lost (bays, cash, lot cars by the caller) and what is kept.
 void fresh_start(Mechanic& m);
-// Owner's last chance: the loan and the newest bay sold.
+// Owner's last chance: the loan, and the newest extra shop sold (L14), or the newest bay when there is none.
 void last_chance(Mechanic& m);
 // Sells the newest built bay for half its price (call with another bay current); its own car goes to the lot and a
 // customer's car leaves. Returns the money, 0 when only bay 1 is left.

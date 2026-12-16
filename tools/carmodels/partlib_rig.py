@@ -388,6 +388,84 @@ def chain_box(p):
 
 # ---------------------------------------------------------------- dispatch
 
+# ---------------------------------------------------------------- semi trailers (rigs_trailers.py)
+
+def trailer_axle_r(p):
+    """Trailer axle: a straight round tube with spring or air-ride seats (U-bolted), brake spiders at the ends and
+    S-cam brackets."""
+    c, a, r, L = round_axis(p)
+    b0, b1 = ends(c, a, L)
+    up = np.array([0, 1.0, 0])
+    fw = unit(np.cross(up, a))
+    Rb = np.column_stack([a, up, fw])
+    P = [(cyl(tuple(b0), tuple(a), r * 0.9, L, segs=22), PAINTED_BLACK)]
+    bolts = []
+    for e, d in ((b0, a), (b1, -a)):
+        P.append((cyl(tuple(e), tuple(d), r * 1.55, L * 0.03, fillet=r * 0.1, segs=22), DARK))          # brake spider
+        P.append((cyl(tuple(e + d * L * 0.03), tuple(d), r * 1.05, L * 0.05, segs=18), DARK))           # spider boss
+        P.append((obox(tuple(e + d * L * 0.13 - fw * r * 1.3), (L * 0.05, r * 0.8, r * 1.4), Rb, 0.2), DARK))  # S-cam bracket
+        P.append((cyl(tuple(e + d * L * 0.03 - fw * r * 1.6), tuple(d), r * 0.28, L * 0.16, segs=10), STEEL))  # cam tube
+        seat = e + d * L * 0.105
+        P.append((obox(tuple(seat + up * r * 0.85), (r * 2.6, r * 0.5, r * 2.4), Rb, 0.15), DARK))       # seat
+        for k in (-1, 1):
+            q = seat + a * k * r * 0.95
+            P.append((tube([tuple(q + up * r * 1.1 + fw * r * 1.0), tuple(q - up * r * 1.0 + fw * r * 0.6),
+                            tuple(q - up * r * 1.0 - fw * r * 0.6), tuple(q + up * r * 1.1 - fw * r * 1.0)],
+                           r * 0.12, segs=6), STEEL))                                                    # U-bolt
+            bolts += [q + up * r * 1.15 + fw * r * 1.0, q + up * r * 1.15 - fw * r * 1.0]
+    P += heads(bolts, up, max(0.4, r * 0.12), 0.3)
+    return P, bolts
+
+
+def kingpin_r(p):
+    """Kingpin: a turned 2-inch pin with its locking groove and a flange under the coupler plate."""
+    c, a, r, L = round_axis(p)
+    if a[1] > 0:
+        a = -a
+    top = c - a * L / 2
+    prof = [(0, 0), (r * 1.25, 0), (r * 1.25, L * 0.10), (r, L * 0.14), (r, L * 0.55), (r * 0.78, L * 0.62),
+            (r * 0.78, L * 0.72), (r, L * 0.78), (r, L * 0.92), (r * 0.8, L), (0, L)]
+    P = [(lathe(prof, tuple(top), tuple(a), 24), STEEL)]
+    bolts = [top + q for q in ring_pts(np.zeros(3), a, r * 1.1, 4)]
+    P += heads(bolts, -a, max(0.4, r * 0.12), 0.25)
+    return P, bolts
+
+
+def coupler_plate(p):
+    """Upper coupler plate: a heavy plate with a welded edge lip and a row of bolts along each side."""
+    R, c, s = frame_of(p)
+    (a, A), (b, B), (w, W) = axes_by_size(R, s)
+    up = np.array([0, 1.0, 0])
+    if abs(np.dot(b, up)) > abs(np.dot(w, up)):
+        b, B, w, W = w, W, b, B
+    Rb = np.column_stack([a, b, w])
+    P = [(obox(tuple(c), (A, B, W), Rb, 0.12), DARK)]
+    for k in (-1, 1):
+        P.append((obox(tuple(c + b * k * B * 0.46 - w * W * 0.2), (A, B * 0.08, W * 1.3), Rb, 0.1), DARK))  # side lip
+    P.append((obox(tuple(c + a * A * 0.47 - w * W * 0.2), (A * 0.06, B, W * 1.3), Rb, 0.1), DARK))           # front lip
+    bolts = [c + a * A * t + b * k * B * 0.38 - w * W * 0.5 for k in (-1, 1) for t in (-0.38, -0.13, 0.13, 0.38)]
+    P += heads(bolts, -w, max(0.5, W * 0.18), 0.35)
+    return P, bolts
+
+
+def light_plug_box(p):
+    """Seven-way light plug: a cast box with a round socket and a spring lid, cable out the back."""
+    R, c, s = frame_of(p)
+    (a, A), (b, B), (w, W) = axes_by_size(R, s)
+    out = np.array([1.0, 0, 0])
+    Rb = np.column_stack([a, b, w])
+    P = [(obox(tuple(c), (A, B, W), Rb, min(s) * 0.2), Mat((0.15, 0.45, 0.20), "", 0.3))]
+    face = c + out * s[0] / 2
+    rr = min(B, W) * 0.32 if abs(np.dot(a, out)) > 0.9 else min(A, B, W) * 0.32
+    P.append((cyl(tuple(face), tuple(out), rr, s[0] * 0.5, fillet=rr * 0.15, segs=18), ALUC))
+    P.append((cyl(tuple(face + out * s[0] * 0.5 + np.array([0, rr * 0.4, 0])), tuple(out), rr * 1.1, s[0] * 0.12, segs=18), BLACK))
+    P.append((tube([tuple(c - out * s[0] * 0.4), tuple(c - out * s[0] * 1.2 - np.array([0, rr * 2, 0]))], rr * 0.35, segs=8), RUB))
+    lo = c - np.array([0, s[1] * 0.35, 0])
+    bolts = [face + np.array([0, s[1] * 0.38, s[2] * 0.38]), face + np.array([0, -s[1] * 0.38, -s[2] * 0.38])]
+    P += heads(bolts, out, max(0.3, rr * 0.18), 0.2)
+    return P, bolts
+
+
 def build_piece(part, p, st):
     n, sh = p["name"].lower(), p["shape"]
     pl = part.lower()
@@ -420,6 +498,10 @@ def build_piece(part, p, st):
             return shock_r(p)
         if "driveshaft" in n or "inter-axle" in n or "drive shaft" in n:
             return shaft_r(p)
+        if "axle beam" in n:
+            return trailer_axle_r(p)
+        if "kingpin pin" in n:
+            return kingpin_r(p)
         if "axle housing" in n or n in ("axle",):
             return axle_r(p)
         if "bell housing" in n:
@@ -438,6 +520,10 @@ def build_piece(part, p, st):
         if "differential" in n:
             return diff_ball(p)
     if sh == "Box":
+        if "coupler plate" in n:
+            return coupler_plate(p)
+        if "light plug" in n:
+            return light_plug_box(p)
         if "spring" in n and "air" not in n:
             return leaf_spring(p)
         if "axle beam" in n:

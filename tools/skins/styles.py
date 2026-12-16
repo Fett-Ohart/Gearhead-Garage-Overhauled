@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 S = 4
+CREST_W = 166 * S  # the sign-in plate's left end holds the Overhauled crest (signin_crest), the style's title the rest
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 _rng = np.random.default_rng(7)
 
@@ -192,8 +193,8 @@ class Steel(Style):
         self.steel(img, (0, 0, x1, y1), (70, 72, 77))
         d = ImageDraw.Draw(img)
         d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.accent)
-        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - 30 * S, 50 * S)
-        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (20, 16, 6), off=1.5)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - CREST_W - 30 * S, 50 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (20, 16, 6), off=1.5)
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b
@@ -279,8 +280,8 @@ class Hazard(Style):
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, x1, y1), fill=self.BLK)
         hazard_fill(img, (0, y1 - 8 * S, x1, y1 + 2 * S), 6)
-        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 40, x1 - 30 * S, 60 * S)
-        text_c(d, (0, 0, x1, y1 - 8 * S), 'GEARHEAD GARAGE', f, self.YEL)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 40, x1 - CREST_W - 30 * S, 60 * S)
+        text_c(d, (CREST_W, 0, x1, y1 - 8 * S), 'GEARHEAD GARAGE', f, self.YEL)
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b
@@ -343,8 +344,8 @@ class Pegboard(Style):
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, x1, y1), fill=self.RED)
         d.rectangle((0, y1 - 5 * S, x1, y1 + 2 * S), fill=(120, 20, 18))
-        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 56, x1 - 30 * S, 70 * S)
-        text_c(d, (0, 0, x1, y1 - 4 * S), 'GEARHEAD GARAGE', f, self.CREAM, (90, 10, 10), off=1.5)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 56, x1 - CREST_W - 30 * S, 70 * S)
+        text_c(d, (CREST_W, 0, x1, y1 - 4 * S), 'GEARHEAD GARAGE', f, self.CREAM, (90, 10, 10), off=1.5)
 
     def drawer(self, d, b, col):
         x0, y0, x1, y1 = b
@@ -422,10 +423,10 @@ class Chrome(Style):
         d = ImageDraw.Draw(img)
         glossy(d, (0, 0, x1, y1), (70, 72, 78), (18, 18, 20), 0, (18, 18, 20))
         d.rectangle((0, y1, x1, y1 + 3 * S), fill=self.ORG)
-        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 70, x1 - 30 * S, 76 * S)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 70, x1 - CREST_W - 30 * S, 76 * S)
         l, t, r, bt = d.textbbox((0, 0), 'GEARHEAD ', font=f)
         l2, t2, r2, b2 = d.textbbox((0, 0), 'GEARHEAD GARAGE', font=f)
-        x = (x1 - (r2 - l2)) / 2 - l2
+        x = CREST_W + (x1 - CREST_W - (r2 - l2)) / 2 - l2
         y = (y1 - (b2 - t2)) / 2 - t2
         d.text((x, y), 'GEARHEAD', font=f, fill=(240, 240, 245))
         d.text((x + r, y), 'GARAGE', font=f, fill=self.ORG)
@@ -491,8 +492,8 @@ class Blueprint(Style):
         img.paste(self.texture(x1, y1), (0, 0))
         d = ImageDraw.Draw(img)
         d.rectangle((3 * S, 3 * S, x1 - 3 * S, y1 - 3 * S), outline=self.LINE, width=S)
-        f = fit_font(d, 'GEARHEAD GARAGE', self.HAND, 40, x1 - 40 * S, 56 * S)
-        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE', f, self.LINE)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.HAND, 40, x1 - CREST_W - 40 * S, 56 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.LINE)
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b
@@ -569,9 +570,9 @@ class Fifties(Style):
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, x1, y1), fill=(20, 26, 30))
         d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.CHROME)
-        f = fit_font(d, 'Gearhead Garage', self.SCRIPT, 34, x1 - 40 * S, 70 * S)
+        f = fit_font(d, 'Gearhead Garage', self.SCRIPT, 34, x1 - CREST_W - 40 * S, 70 * S)
         l, t, r, bt = d.textbbox((0, 0), 'Gearhead Garage', font=f)
-        neon_text(img, ((x1 - (r - l)) / 2 - l, (y1 - (bt - t)) / 2 - t), 'Gearhead Garage', f, (255, 90, 120))
+        neon_text(img, (CREST_W + (x1 - CREST_W - (r - l)) / 2 - l, (y1 - (bt - t)) / 2 - t), 'Gearhead Garage', f, (255, 90, 120))
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b
@@ -644,8 +645,8 @@ class HotRod(Style):
         d.rectangle((0, 0, x1, y1), fill=(8, 8, 10))
         flames(img, (0, 30 * S, x1, y1), 9)
         d = ImageDraw.Draw(img)
-        f = fit_font(d, 'Gearhead Garage', self.SCRIPT, 34, x1 - 40 * S, 66 * S)
-        text_c(d, (0, 0, x1, y1), 'Gearhead Garage', f, (255, 255, 255), (0, 0, 0), off=1.5)
+        f = fit_font(d, 'Gearhead Garage', self.SCRIPT, 34, x1 - CREST_W - 40 * S, 66 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'Gearhead Garage', f, (255, 255, 255), (0, 0, 0), off=1.5)
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b
@@ -747,9 +748,9 @@ class Garage(Style):
         x1, y1 = 400 * S, 93 * S
         img.paste(noise(x1, y1, 6, (70, 48, 30), streak=True), (0, 0))
         d = ImageDraw.Draw(img)
-        sb = (20 * S, 16 * S, x1 - 20 * S, y1 - 16 * S)
+        sb = (CREST_W, 16 * S, x1 - 14 * S, y1 - 16 * S)
         d.rounded_rectangle(sb, 4 * S, fill=self.RED, outline=(250, 250, 250), width=2 * S)
-        text_c(d, sb, 'GEARHEAD GARAGE', fit_font(d, 'GEARHEAD GARAGE', self.SIGN, 40, x1 - 70 * S, 50 * S), (255, 255, 255), (90, 10, 10))
+        text_c(d, sb, 'GEARHEAD GARAGE', fit_font(d, 'GEARHEAD GARAGE', self.SIGN, 40, x1 - CREST_W - 40 * S, 50 * S), (255, 255, 255), (90, 10, 10))
 
     def decorate(self, img, screen, d):
         if screen != 'workshop':
@@ -848,8 +849,8 @@ class Arcade(Style):
         x1, y1 = 400 * S, 93 * S
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, x1, y1), fill=(6, 4, 18))
-        f = fit_font(d, 'GEARHEAD GARAGE', self.PIX, 24, x1 - 40 * S, 40 * S)
-        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE', f, self.MAG, (0, 140, 170), off=2)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.PIX, 24, x1 - CREST_W - 30 * S, 40 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.MAG, (0, 140, 170), off=2)
         d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.CYAN)
 
     def decorate(self, img, screen, d):
@@ -931,8 +932,8 @@ class Comic(Style):
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, x1, y1), fill=self.BLUE)
         d.rectangle((0, y1, x1, y1 + 3 * S), fill=(0, 0, 0))
-        f = fit_font(d, 'GEARHEAD GARAGE!', self.BANG, 56, x1 - 40 * S, 64 * S)
-        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE!', f, self.YEL, (0, 0, 0), 3)
+        f = fit_font(d, 'GEARHEAD GARAGE!', self.BANG, 56, x1 - CREST_W - 30 * S, 64 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE!', f, self.YEL, (0, 0, 0), 3)
 
     card = (255, 252, 240)
 
@@ -1035,9 +1036,9 @@ class Toy(Style):
         x1, y1 = 400 * S, 93 * S
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, x1, y1), fill=(110, 180, 250))
-        self.pill(d, (20 * S, 14 * S, x1 - 20 * S, y1 - 12 * S), (230, 50, 50))
-        f = fit_font(d, 'Gearhead Garage', self.F, 40, x1 - 70 * S, 50 * S)
-        text_c(d, (20 * S, 14 * S, x1 - 20 * S, y1 - 14 * S), 'Gearhead Garage', f, (255, 255, 255))
+        self.pill(d, (CREST_W, 14 * S, x1 - 14 * S, y1 - 12 * S), (230, 50, 50))
+        f = fit_font(d, 'Gearhead Garage', self.F, 40, x1 - CREST_W - 50 * S, 50 * S)
+        text_c(d, (CREST_W, 14 * S, x1 - 14 * S, y1 - 14 * S), 'Gearhead Garage', f, (255, 255, 255))
 
     card = (255, 255, 255)
 
@@ -1085,4 +1086,126 @@ class Toy(Style):
         text_c(d, (x0, y0, x1, y1 - 2 * S), t, fit_font(d, t, self.F, 22, (x1 - x0) - 12 * S, (y1 - y0) - 12 * S), (255, 255, 255))
 
 
-ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint(), Garage(), Comic(), Arcade(), Toy()]
+
+class Midnight(Steel):
+    """12. Midnight Shift (shop growth U10): night-shift steel, deep blue plates and neon-blue stencil. Opens with
+    three secret badges found."""
+    id, name = 'midnight', 'Midnight Shift'
+    unlock = 'secrets3'
+    accent = (90, 200, 255)
+    click = 'clank'
+    pointer = ((90, 200, 255), (14, 18, 34))
+    PLATE, PRESS, TAB = (44, 70, 128), (32, 52, 98), (40, 44, 60)
+    INK, GLOW = (210, 236, 255), (16, 22, 44)
+
+    def texture(self, w, h):
+        im = noise(w, h, 9, (30, 34, 50), streak=True)
+        d = ImageDraw.Draw(im)
+        for y in range(0, h, 120 * S):
+            d.line([(0, y), (w, y)], fill=(20, 24, 38), width=S)
+        return im
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 38 * S), fill=(12, 14, 26))
+        d.rectangle((0, 37 * S, img.width, 39 * S), fill=self.accent)
+        f = font(self.STENCIL, 24)
+        d.text((8 * S, 4 * S), 'GEARHEAD GARAGE', font=f, fill=(6, 10, 30))
+        d.text((7 * S, 3 * S), 'GEARHEAD GARAGE', font=f, fill=self.accent)
+        fm = font('Oswald.ttf', 10)
+        l, t, r, bt = d.textbbox((0, 0), 'MECHANIC:', font=fm)
+        d.text((388 * S - (r - l) - 4 * S, 8 * S), 'MECHANIC:', font=fm, fill=(130, 150, 180))
+        text_c(d, (470 * S, 0, 636 * S, 38 * S), title, fit_font(d, title, self.STENCIL, 26, 160 * S, 34 * S), (70, 110, 170))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        self.steel(img, (0, 0, x1, y1), (34, 40, 62))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.accent)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - CREST_W - 30 * S, 50 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (6, 10, 30), off=1.5)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        self.steel(img, (x0, y0, x1, y1), self.PRESS if pressed else self.PLATE)
+        if label:
+            off = S if pressed else 0
+            t, f = label_fit(d, label.upper(), self.STENCIL, 12, b, 10 * S, 6 * S)
+            text_c(d, (x0 + off, y0 + off, x1 + off, y1 + off), t, f, self.INK, self.GLOW)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        self.steel(img, b, self.PLATE if selected else self.TAB)
+        f = fit_font(d, label.upper(), self.STENCIL, 17, (x1 - x0) - 8 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, self.INK if selected else (120, 140, 170), self.GLOW)
+
+    def arrow(self, img, d, b, way, pressed):
+        self.steel(img, b, self.PRESS if pressed else self.PLATE)
+        d.polygon(arrow_poly(b, way, 4 * S), fill=self.INK)
+
+
+class OwnersGold(Midnight):
+    """13. Owner's Gold (shop growth K2/U10): green leather and gold leaf, the Owner crest colors. Opens once any
+    career on this computer beats Owner mode."""
+    id, name = 'owner', "Owner's Gold"
+    unlock = 'owner'
+    accent = (222, 182, 70)
+    pointer = ((222, 182, 70), (20, 40, 28))
+    PLATE, PRESS, TAB = (196, 156, 52), (160, 126, 40), (36, 66, 48)
+    INK, GLOW = (34, 28, 10), (246, 224, 150)
+
+    def texture(self, w, h):
+        return noise(w, h, 7, (26, 58, 40), blur=1.2)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 38 * S), fill=(14, 36, 24))
+        d.rectangle((0, 35 * S, img.width, 39 * S), fill=self.accent)
+        d.rectangle((0, 36 * S, img.width, 37 * S), fill=(120, 90, 20))
+        f = font(self.STENCIL, 24)
+        d.text((8 * S, 4 * S), 'GEARHEAD GARAGE', font=f, fill=(8, 20, 12))
+        d.text((7 * S, 3 * S), 'GEARHEAD GARAGE', font=f, fill=self.accent)
+        fm = font('Oswald.ttf', 10)
+        l, t, r, bt = d.textbbox((0, 0), 'MECHANIC:', font=fm)
+        d.text((388 * S - (r - l) - 4 * S, 8 * S), 'MECHANIC:', font=fm, fill=(170, 160, 120))
+        text_c(d, (470 * S, 0, 636 * S, 38 * S), title, fit_font(d, title, self.STENCIL, 26, 160 * S, 34 * S), (150, 126, 60))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        self.steel(img, (0, 0, x1, y1), (30, 66, 46))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.accent)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - CREST_W - 30 * S, 50 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (8, 20, 12), off=1.5)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        self.steel(img, b, self.PLATE if selected else self.TAB)
+        f = fit_font(d, label.upper(), self.STENCIL, 17, (x1 - x0) - 8 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, self.INK if selected else (200, 180, 110), self.GLOW if selected else (10, 24, 16))
+
+ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint(), Garage(), Comic(), Arcade(), Toy(), Midnight(), OwnersGold()]
+
+
+_crest = None
+
+
+def signin_crest(img, y1=93 * S):
+    """The Gearhead Garage: Overhauled crest (tools/make_intro_art.py) at the left end of the sign-in title plate."""
+    global _crest
+    if _crest is None:
+        import importlib.util, tempfile
+        spec = importlib.util.spec_from_file_location('make_intro_art', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'make_intro_art.py'))
+        mia = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mia)
+        with tempfile.TemporaryDirectory() as tmp:
+            mia.main(tmp, crest_only=True)
+            _crest = Image.open(os.path.join(tmp, 'intro', 'crest.png')).convert('RGBA')
+            _crest.load()
+    h = int(y1 - 6 * S)
+    w = int(_crest.width * h / _crest.height)
+    if w > CREST_W - 8 * S:
+        w = CREST_W - 8 * S
+        h = int(_crest.height * w / _crest.width)
+    c = _crest.resize((w, h), Image.LANCZOS)
+    img.alpha_composite(c, (int((CREST_W - w) / 2), int((y1 - h) / 2))) if img.mode == 'RGBA' else img.paste(c, (int((CREST_W - w) / 2), int((y1 - h) / 2)), c)

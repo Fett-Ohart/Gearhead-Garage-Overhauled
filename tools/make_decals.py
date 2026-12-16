@@ -1470,6 +1470,14 @@ def _(p, W):
 @rg('rig_owner_operator', 'Owner Operator', 192, 48, 10, 5)
 def _(p, W):
     fit_at(p, W * 0.5, 50, 'OWNER OPERATOR', DJ, 50)
+# Owner mode reward (shop growth K2): a vanity plate, every career on the computer once Owner mode is beaten
+@rg('owner_plate', 'Owner Plate', 128, 64, 10, 5, 'decal:owner_plate')
+def _(p, W):
+    p.rect(2, 4, W - 2, 96, r=10); p.rect(8, 10, W - 8, 90, fill=0, r=7)
+    for x in (16, W - 16): p.ell(x, 20, 4)
+    fit_at(p, W * 0.5, 24, 'PROPRIETOR', DJ, 14, W * 0.7)
+    p.poly(star_pts(W * 0.2, 60, 16, 7)); p.poly(star_pts(W * 0.8, 60, 16, 7))
+    fit_at(p, W * 0.5, 60, 'OWNER', DJ, 42, W * 0.5)
 @rg('rig_gross_weight', 'Door Lettering', 160, 80, 10, 5)
 def _(p, W):
     fit_at(p, W * 0.5, 16, 'GVW 80,000 LBS', DJ, 15)

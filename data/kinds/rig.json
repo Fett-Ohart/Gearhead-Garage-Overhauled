@@ -21,7 +21,7 @@
    ["Axles", "axle"],
    ["Brakes", "brake"],
    ["Fifth wheel", "fifth wheel"],
-   ["Wheels", "wheel"],
+   ["Wheels", "^(?!steering wheel).*wheel"],
    ["Headlights", "headlight"],
    ["Tail lights", "tail ?light"],
    ["Bumper", "bumper"],

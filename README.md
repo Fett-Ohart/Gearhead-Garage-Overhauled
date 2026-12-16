@@ -14,11 +14,11 @@
 
 ## What it is
 
-**Gearhead Garage** (Ratloop, 1999) put you in a small-town repair shop. You take jobs, strip cars down bolt by bolt, repair or replace worn parts, paint them, and buy and sell at the auction. It was made for Windows 98 and hasn't run well for a long time.
+**Gearhead Garage** (Ratloop, 1999) put you in a small-town repair shop. You take jobs, strip cars down bolt by bolt, repair or replace worn parts, paint them, and buy and sell at the auction. It was made for Windows 98, and on anything newer it is a struggle to get it running at all: it needs old DirectX, compatibility modes and patches, and even then it is stuck at 640x480 and often crashes.
 
 **Overhauled** is a full native rebuild of that game. It runs on Linux and Windows without Wine or old DirectX, at any resolution, and keeps everything that made the original fun. Then it adds a bigger shop, a much bigger garage of vehicles, and a much longer career.
 
-Every change can be turned off. Pick **Original** in Settings and the game plays the way it did in 1999. The in-game **Changes** list explains each change and what the original did instead.
+Every change can be turned off. Switch the game from **Overhauled** to **Classic** in Settings and the game plays the way it did in 1999. The in-game **Changes** list explains each change and what the original did instead.
 
 <p align="center">
   <img src="docs/readme/intro.gif" alt="The opening crest" width="640">
