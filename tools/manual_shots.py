@@ -26,6 +26,10 @@ def run_game(game, pack, userdir, home, args, frames, size, extra_env=None):
     cmd = ['xvfb-run', '-a', '-s', '-screen 0 %sx24' % size.replace('x', 'x'), game,
            '--assets', pack, '--userdir', userdir, '--size', size, '--window', '--frames', str(frames)] + args
     env = dict(os.environ, HOME=home)
+    # a daytime clock (local noon) so clock secrets like Night Owl (2-5 AM) never pop up over a setup's clicks
+    import datetime
+    h = datetime.datetime.now(datetime.timezone.utc).hour
+    env['TZ'] = 'NOON%+d' % (h - 12) if h != 12 else 'UTC'
     env.update(extra_env or {})  # a shot's "env": test switches (GH_JOB_CAR, GH_TWIST...)
     r = subprocess.run(cmd, cwd=os.path.dirname(pack.rstrip('/')) or '.', env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
