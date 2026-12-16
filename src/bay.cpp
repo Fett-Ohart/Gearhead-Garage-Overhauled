@@ -990,6 +990,19 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
                 b.cylinder({xc, sy + 10, zc}, 6, 9, 14);
                 b.box({xc - 8.5f, sy + 13, zc - 0.8f}, {xc - 6, sy + 17, zc + 0.8f});
                 b.box({xc + 6, sy + 13, zc - 0.8f}, {xc + 8.5f, sy + 17, zc + 0.8f});
+            } else if (k.kind == 5) {  // the Easter Bunny's mystery egg: a painted egg in bands, standing on the shelf
+                const float bands[][3] = {{k.r, k.g, k.b}, {0.96f, 0.86f, 0.38f}, {0.55f, 0.82f, 0.66f}, {0.96f, 0.62f, 0.72f}};
+                constexpr int kRings = 10;
+                for (int i2 = 0; i2 < kRings; ++i2) {
+                    const float t0 = float(i2) / kRings, t1 = float(i2 + 1) / kRings, tm = (t0 + t1) / 2;
+                    const float h = 11.0f, y = sy + h * t0;
+                    // an egg's outline: wider low, pointed at the top
+                    const float r = 4.2f * std::sqrt(std::max(0.0f, 1 - (2 * tm - 1) * (2 * tm - 1))) * (1.05f - 0.25f * tm) + 0.4f;
+                    const float* c = bands[(i2 / 2) % 4];
+                    b.begin(i2 == 0 ? id : id + "b" + std::to_string(i2), c[0], c[1], c[2]);
+                    b.rubber_off();
+                    b.cylinder({xc, y, zc}, r, h * (t1 - t0) + 0.05f, 14);
+                }
             } else {  // rosette: a round ribbon badge with two tails, pinned to the wall over the shelf
                 const float ry = sy + 0.14f * M, z = z1 - 1.2f;
                 b.begin(id, k.r, k.g, k.b);

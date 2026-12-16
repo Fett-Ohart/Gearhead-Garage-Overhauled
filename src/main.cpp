@@ -2790,6 +2790,8 @@ int main(int argc, char** argv) {
     std::function<void()> store_plan_open;      // the floor plan (S2), from the stock sheet
     // New Design job box: its own compact layout (canvas rects); clicks on them go to the box's own buttons
     bool nd_dlg_custom = false;
+    float nd_job_scroll = 0, nd_job_target = 0, nd_job_max = 0;  // the job slip's words: shown offset, wanted offset, how far they go
+    std::string nd_job_seen;                                       // the words those belong to (a new box starts at the top)
     std::vector<SDL_FRect> nd_dlg_btns;
     SDL_FRect nd_dlg_skip{};
     std::function<SDL_FPoint(SDL_FPoint)> nd_dlg_map = [](SDL_FPoint p) { return p; };  // set once draw is ready
@@ -4733,8 +4735,9 @@ int main(int argc, char** argv) {
         }
         // the place icons down the left
         struct Icon { const char* id; const char* name; };
-        static const Icon icons[] = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"shops", "Shops"}, {"panel", "Control Panel"}};
-        constexpr int kIcons = int(sizeof icons / sizeof icons[0]);
+        std::vector<Icon> icons = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"shops", "Shops"}, {"panel", "Control Panel"}};
+        if (gh::storeroom::open(*m)) icons.insert(icons.begin() + 6, Icon{"stock", "Stock"});  // Crew Stock: the StoreRoom on the PC
+        const int kIcons = int(icons.size());
         auto open_app = [&](const std::string& id) {
             pc_menu = false;
             if (id == "plans") { plans_open = true; return; }
@@ -4766,6 +4769,13 @@ int main(int argc, char** argv) {
                     box({ic.x + 16, ic.y + 15, 9, 7}, SDL_Color{150, 200, 230, 255});
                     if (!gh::locs::shops(*m).empty() && [&] { for (int k = 0; k < gh::locs::count(*m); ++k) if (gh::locs::question(*m, k)) return true; return false; }())
                         box({ic.x + ic.w - 7, ic.y, 8, 8}, SDL_Color{220, 30, 30, 255});
+                }
+                if (id == "stock") {  // a shelf rack with boxes
+                    box({ic.x + 2, ic.y + 1, 3, ic.h - 2}, SDL_Color{200, 160, 40, 255});
+                    box({ic.x + ic.w - 5, ic.y + 1, 3, ic.h - 2}, SDL_Color{200, 160, 40, 255});
+                    for (int k = 0; k < 3; ++k) box({ic.x + 2, ic.y + 9 + float(k) * 8, ic.w - 4, 2}, SDL_Color{200, 160, 40, 255});
+                    box({ic.x + 7, ic.y + 3, 7, 6}, SDL_Color{150, 100, 50, 255}); box({ic.x + 15, ic.y + 11, 7, 6}, SDL_Color{150, 100, 50, 255});
+                    box({ic.x + 8, ic.y + 19, 10, 6}, SDL_Color{60, 60, 66, 255});
                 }
                 if (id == "panel") { box(ic, gray); box({ic.x + 3, ic.y + 3, ic.w - 6, 14}, SDL_Color{0, 128, 128, 255}); for (int k = 0; k < 3; ++k) { box({ic.x + 3 + float(k) * 8, ic.y + 20, 6, 6}, k == 0 ? SDL_Color{200, 40, 40, 255} : k == 1 ? SDL_Color{40, 160, 60, 255} : SDL_Color{40, 70, 200, 255}); } }
                 const std::string t = font_tiny.fit(icons[i].name, int(cell.w));
@@ -4926,6 +4936,36 @@ int main(int argc, char** argv) {
                     ry += bh;
                     ++lot;
                 }
+            } else if (pc_app == "stock") {
+                // Crew Stock: the StoreRoom on the office computer; the stock sheet itself is one click away
+                para("StoreRoom: " + std::to_string(gh::storeroom::used_spots(store_for, *m)) + " of " + std::to_string(gh::storeroom::spots(*m)) +
+                     " spots used, " + std::to_string(m->store.size()) + (m->store.size() == 1 ? " part." : " parts."));
+                int offers = 0, open_notes = 0;
+                for (const auto& n : m->store_notes) { if (n.state == 4) ++offers; if (n.state == 0) ++open_notes; }
+                if (offers || open_notes)
+                    para(std::to_string(offers) + (offers == 1 ? " offer" : " offers") + " waiting, " + std::to_string(open_notes) +
+                         (open_notes == 1 ? " tip" : " tips") + " not followed up (Notes tab).");
+                y += 4;
+                auto projs = gh::storeroom::projects(*m);
+                std::stable_sort(projs.begin(), projs.end(), [](const auto& a, const auto& b) { return a.stored > b.stored; });
+                const SDL_FRect lb = list_box(std::min(lh * 8 + 6, body.y + body.h - y - bh - 10));
+                float ly = lb.y + 3;
+                for (const auto& pj : projs) {
+                    if (ly + lh > lb.y + lb.h) break;
+                    const gh::CarInfo* ci = gh::find_car(car_infos, pj.car_id);
+                    int flip_use = 0;
+                    for (const auto& f : gh::flips::all(*m))
+                        if (ci && f.folder == ci->folder && f.state == gh::flips::State::working) ++flip_use;
+                    if (drawing)
+                        text((ci ? ci->name : std::string("Vehicle")) + ": " + std::to_string(pj.stored) + (pj.stored == 1 ? " part" : " parts") +
+                             (flip_use ? "  (a hire's flip can use them)" : ""), lb.x + 4, ly, lb.w - 8);
+                    ly += lh;
+                }
+                if (projs.empty() && drawing) text("The shelves are empty.", lb.x + 4, ly, lb.w - 8);
+                y = lb.y + lb.h + 6;
+                if (button({body.x, y, 120, bh}, "Open Stock Sheet")) { pc_open = false; pc_app.clear(); stock_open_sheet(); return true; }
+                y += bh + 4;
+                para("Hires doing a flip ask before they use your spares (Crew Flips).");
             } else if (pc_app == "flips") {
                 // F1-F8: a budget per hire; they buy a rough car and fix it while their bay is quiet
                 const auto hires = gh::crew::crew(*m);
@@ -5008,7 +5048,27 @@ int main(int argc, char** argv) {
                         const int pct = int(gh::flips::progress(*f) * 100);
                         if (drawing) text(f->name + ", paid $" + std::to_string(int(f->paid)) + ", " + std::to_string(pct) + "% done.", x0, y, body.w);
                         y += lh;
-                        if (drawing) text(f->hint, x0, y + 3, body.w - bw * (f->state == gh::flips::State::working ? 1 : 2) - 8);
+                        if (drawing) text(f->hint, x0, y + 3, body.w - bw * (f->state == gh::flips::State::working && !gh::storeroom::open(*m) ? 1 : 2) - 8);
+                        if (f->state == gh::flips::State::working && gh::storeroom::open(*m)) {  // Crew Stock: OK the hire using shelf spares
+                            int car_id = -1;
+                            for (const auto& ci : car_infos) if (ci.folder == f->folder) car_id = ci.id;
+                            const float left = gh::flips::parts_left(*f);
+                            float worth = 0;
+                            int n = 0;
+                            if (car_id >= 0 && left > 0)
+                                for (size_t i : gh::storeroom::flip_spares(store_for, *m, car_id)) {
+                                    const float w = gh::sellpile::part_worth(store_for, m->store[i].part);
+                                    if (worth + w > left) break;
+                                    worth += w;
+                                    ++n;
+                                }
+                            if (n > 0 && button({x0 + body.w - bw * 2 - 4, y, bw, bh}, "Spares x" + std::to_string(n))) {
+                                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew Flips", who + " asks: can I use the " + std::to_string(n) +
+                                                         (n == 1 ? " spare" : " spares") + " for the " + f->name + " off your shelves? Saves about $" +
+                                                         std::to_string(int(worth)) + " in parts.", "flipspares:" + hs->id));
+                                return true;
+                            }
+                        }
                         if (f->state == gh::flips::State::needs_ok) {
                             if (button({x0 + body.w - bw * 2 - 4, y, bw, bh}, "Pay $" + std::to_string(int(f->extra)))) {
                                 const float was = m->cash;
@@ -10514,6 +10574,16 @@ int main(int argc, char** argv) {
             }
             save_mech_raw();
         }
+        if (purpose.rfind("flipspares:", 0) == 0 && button == "yes" && mech()) {  // Crew Stock: the hire uses shelf spares on a flip
+            gh::Mechanic& fm = *mech();
+            if (const auto f = gh::flips::of(fm, purpose.substr(11))) {
+                int car_id = -1;
+                for (const auto& ci : car_infos) if (ci.folder == f->folder) car_id = ci.id;
+                int n = 0;
+                const float used = car_id >= 0 ? gh::storeroom::use_for_flip(store_for, fm, car_id, gh::flips::parts_left(*f), &n) : 0.0f;
+                if (used > 0) { gh::flips::use_spares(fm, f->staff, used); save_mech(); }
+            }
+        }
         if (purpose.rfind("flipasis:", 0) == 0 && button == "yes" && mech())  // F3: a crew flip sold as it stands
             flip_sold(*mech(), gh::flips::sell(*mech(), purpose.substr(9), false, [] { return SDL_randf(); }));
         if (purpose.rfind("plan:", 0) == 0 && button == "yes" && mech()) {  // shop growth: a Shop Plans step (G3)
@@ -15582,6 +15652,10 @@ int main(int argc, char** argv) {
                     SDL_FPoint p = to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
                     if (manual.is_open()) { manual.wheel(ev.wheel.y); break; }
                     if (menu.open()) { menu.wheel(ev.wheel.y); break; }  // scrolls the Changes list; no zooming behind it
+                    if (dlg.open() && nd_dlg_custom) {  // the job slip's words scroll (smoothly, see the dialog draw)
+                        if (nd_job_max > 0) nd_job_target = std::clamp(nd_job_target - ev.wheel.y * 42.0f, 0.0f, nd_job_max);
+                        break;
+                    }
                     if (ui.current_name() == "modeler" && modeler.picker_open) { modeler.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3); break; }
                     if (stock_open) {
                         stock_scroll = std::clamp(stock_scroll + (ev.wheel.y > 0 ? -1 : ev.wheel.y < 0 ? 1 : 0), 0, gh::stock_max_scroll(int(stock_rows.size())));
@@ -15719,6 +15793,12 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { end_splash(); break; }
+                    if (dlg.open() && nd_dlg_custom && nd_job_max > 0 &&
+                        (ev.key.key == SDLK_UP || ev.key.key == SDLK_DOWN || ev.key.key == SDLK_PAGEUP || ev.key.key == SDLK_PAGEDOWN)) {
+                        const float step = ev.key.key == SDLK_PAGEUP || ev.key.key == SDLK_PAGEDOWN ? 120.0f : 42.0f;
+                        nd_job_target = std::clamp(nd_job_target + (ev.key.key == SDLK_UP || ev.key.key == SDLK_PAGEUP ? -step : step), 0.0f, nd_job_max);
+                        break;
+                    }
                     if (nd_map_open && !dlg.open()) {  // the wall map: Esc or its key puts it away, other keys wait
                         if (ev.key.key == SDLK_ESCAPE || gh::key_action(settings, ev.key.key) == "map") nd_map_open = false;
                         break;
@@ -19572,7 +19652,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        const bool nd_sheet_up = stock_open || plans_open;  // the stock sheet / Shop Plans sheet already cover the screen
+        const bool nd_sheet_up = stock_open || plans_open || plan_open;  // the stock sheet / Shop Plans sheet already cover the screen
         if (nd_now && nd_ws() && !nd_sheet_up && !store_walk_on()) {  // (the walk-in StoreRoom has its own plates)
             gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
             if (nd_wall_map_shown()) {
@@ -19674,7 +19754,14 @@ int main(int argc, char** argv) {
             nd_dlg_skip = {};
             if (dv.job) {
                 dv.look = 2;  // the manila work slip (Fett's pick)
+                dv.text_size = settings.job_text_size();
+                if (dv.text != nd_job_seen) { nd_job_seen = dv.text; nd_job_scroll = nd_job_target = 0; }
                 gh::nd::layout_job(ndkit, dv, float(draw.layout.width()), bs.size(), nd_dlg_btns);
+                nd_job_max = dv.scroll_max;
+                nd_job_target = std::clamp(nd_job_target, 0.0f, nd_job_max);
+                nd_job_scroll += (nd_job_target - nd_job_scroll) * 0.22f;  // eases toward the wanted offset each frame
+                if (std::fabs(nd_job_target - nd_job_scroll) < 0.3f) nd_job_scroll = nd_job_target;
+                dv.scroll = nd_job_scroll;
                 if (dlg.can_skip()) {
                     const SDL_FRect& lb = nd_dlg_btns.empty() ? dv.frame : nd_dlg_btns.back();
                     nd_dlg_skip = {dv.frame.x + 14, lb.y + 7, 110, 12};

@@ -556,7 +556,7 @@ struct JobLook { Face face; float size; SDL_Color ink; float W, fs; };
 JobLook job_look(int look) {
     switch (look) {
         case 1: return {Face::label, 14, kCream, 470, 112};            // steel note: the 1999 box's shape, words on steel
-        case 2: return {Face::type, 18, kInk, 620, 124};              // manila work slip (Fett's pick, big type)
+        case 2: return {Face::type, 18, kInk, 500, 100};              // manila work slip (Fett's pick: big type, not too wide, scrolls)
         case 3: return {Face::chalk, 17, kChalk, 490, 104};           // chalkboard
         case 4: return {Face::label, 15, kCream, 440, 72};            // name row on top, big words under it
         default: return {Face::hand, 20, kCream, 842, 112};           // 5: subtitle strip along the bottom
@@ -565,6 +565,31 @@ JobLook job_look(int look) {
 float measure(Kit& k, Face f, float size, float w, const std::string& s) {
     return k.wrap(f, size, -4000, -4000, w, s, {0, 0, 0, 0}, 99, 1.18f);
 }
+// the words split into lines that fit w (blank lines kept), for the scrolling slip
+std::vector<std::string> split_lines(Kit& k, Face f, float size, float w, const std::string& s) {
+    std::vector<std::string> out;
+    size_t at = 0;
+    while (at <= s.size()) {
+        const size_t nl = s.find('\n', at);
+        const std::string para = s.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+        std::string line, word;
+        auto flush_word = [&]() {
+            if (word.empty()) return;
+            const std::string tryl = line.empty() ? word : line + " " + word;
+            if (!line.empty() && k.text_w(f, size, tryl) > w) { out.push_back(line); line = word; }
+            else line = tryl;
+            word.clear();
+        };
+        for (char c : para) { if (c == ' ') flush_word(); else word += c; }
+        flush_word();
+        out.push_back(line);
+        if (nl == std::string::npos) break;
+        at = nl + 1;
+    }
+    while (!out.empty() && out.back().empty()) out.pop_back();
+    return out;
+}
+float job_size(const DialogView& v, const JobLook& L) { return v.text_size > 0 ? v.text_size : L.size; }
 // where the words go, for a frame laid out by layout_job
 SDL_FRect job_words(const DialogView& v) {
     const JobLook L = job_look(v.look);
@@ -594,13 +619,21 @@ void layout_job(Kit& k, DialogView& v, float cw, size_t nb, std::vector<SDL_FRec
     }
     v.frame = {0, 0, L.W, 0};
     const float tw = job_words(v).w;
-    const float th = measure(k, L.face, L.size, tw, v.text);
+    const float ts = job_size(v, L);
+    const float th = v.look == 2 ? float(split_lines(k, L.face, ts, tw, v.text).size()) * ts * 1.18f : measure(k, L.face, L.size, tw, v.text);
     float content;
     if (v.look == 4) content = L.fs + 16 + th + 14;
     else if (v.look == 2) content = std::max(L.fs + 8 + 5 + 19 + 38 + 4, th + 22);
     else content = std::max(L.fs + 8 + 18 + 34, th + 8);
-    const float H = std::min(420.0f, 4 + 22 + 10 + content + 12 + bh + 12);
+    const float cap = v.look == 2 ? 340.0f : 420.0f;  // the slip stops growing here; its words scroll
+    const float H = std::min(cap, 4 + 22 + 10 + content + 12 + bh + 12);
     v.frame = {std::round(cw / 2 - L.W / 2), std::max(40.0f, std::round(244 - H / 2)), L.W, H};
+    if (v.look == 2) {
+        const SDL_FRect w = job_words(v);
+        const float shown = v.frame.y + H - 12 - bh - 14 - w.y;
+        v.words = {w.x, w.y, w.w, shown};
+        v.scroll_max = std::max(0.0f, th - shown + 4);
+    }
     const float by = v.frame.y + H - 12 - bh, total = float(nb) * bw + float(nb ? nb - 1 : 0) * gap;
     for (size_t i = 0; i < nb; ++i) rects.push_back({std::round(cw / 2 - total / 2 + float(i) * (bw + gap)), by, bw, bh});
 }
@@ -637,7 +670,8 @@ void draw_job_look(Kit& k, const DialogView& v) {
         k.shadow(slip, 1, 3, 110);
         k.fill(slip, {206, 184, 136, 255});
         k.fill({slip.x, slip.y, slip.w, 3}, {176, 150, 100, 255});
-        for (float y = w.y + L.size + 2; y < slip.y + slip.h - 4; y += L.size * 1.18f) k.fill({slip.x + 6, y, slip.w - 12, 0.6f}, {160, 136, 92, 255});
+        for (float y = w.y + job_size(v, L) + 2 - std::fmod(v.scroll, job_size(v, L) * 1.18f); y < slip.y + slip.h - 4; y += job_size(v, L) * 1.18f)
+            if (y > slip.y + 6) k.fill({slip.x + 6, y, slip.w - 12, 0.6f}, {160, 136, 92, 255});
     }
     k.round_fill(ph, 3, v.look == 3 ? SDL_Color{96, 64, 36, 255} : SDL_Color{12, 12, 12, 255});
     if (v.face) {
@@ -670,6 +704,27 @@ void draw_job_look(Kit& k, const DialogView& v) {
     }
     // the words
     float maxh = (v.look == 5 ? f.y + f.h - 8 : f.y + f.h - 12 - (v.look == 2 ? 30 : 24) - 14) - w.y;
+    if (v.look == 2) {  // line by line, scrolled smoothly; lines fade out at the slip's top and bottom edges
+        const float ts = job_size(v, L), lh = ts * 1.18f;
+        const auto lines = split_lines(k, L.face, ts, w.w, v.text);
+        const float top = w.y, bot = w.y + maxh;
+        for (size_t i = 0; i < lines.size(); ++i) {
+            const float y = top + float(i) * lh - v.scroll;
+            if (y + lh <= top || y >= bot) continue;
+            float a = 1;
+            if (y < top) a = std::max(0.0f, 1 - (top - y) / (lh * 0.6f));
+            if (y + lh > bot) a = std::min(a, std::max(0.0f, 1 - (y + lh - bot) / (lh * 0.6f)));
+            if (a <= 0.02f || lines[i].empty()) continue;
+            SDL_Color c = L.ink;
+            c.a = Uint8(float(c.a) * a);
+            k.text(L.face, ts, w.x, y, lines[i], c);
+        }
+        if (v.scroll_max > 0) {  // a thin rail on the slip's right edge
+            const float rx = f.x + f.w - 20, rh = maxh, kh = std::max(16.0f, rh * rh / (rh + v.scroll_max));
+            k.round_fill({rx, top, 3, rh}, 1.5f, {150, 126, 84, 160});
+            k.round_fill({rx - 0.5f, top + (rh - kh) * (v.scroll / v.scroll_max), 4, kh}, 2, {90, 70, 40, 230});
+        }
+    } else
     k.wrap(L.face, L.size, w.x, w.y, w.w, v.text, L.ink, std::max(1, int(maxh / (L.size * 1.18f))), 1.18f);
     for (size_t i = 0; i < v.buttons.size(); ++i) {
         const ButtonView& b = v.buttons[i];

@@ -118,6 +118,25 @@ bool start(Mechanic& m, const std::string& staff, float budget, bool full, const
     return true;
 }
 
+float parts_left(const Flip& f) {
+    if (f.state != State::working) return 0.0f;
+    return std::max(0.0f, f.worth / sale_share(f.full) * parts_share(f.full) - f.parts);
+}
+
+float use_spares(Mechanic& m, const std::string& staff, float value) {
+    auto list = all(m);
+    for (auto& f : list)
+        if (f.staff == staff) {
+            const float v = std::clamp(value, 0.0f, parts_left(f));
+            if (v <= 0) return 0.0f;
+            f.parts += v;
+            f.hint = "Using spares off your shelves.";
+            put(m, f);
+            return v;
+        }
+    return 0.0f;
+}
+
 float progress(const Flip& f) { return f.need > 0 ? std::clamp(f.done / f.need, 0.0f, 1.0f) : 0.0f; }
 
 float as_is(const Flip& f) {

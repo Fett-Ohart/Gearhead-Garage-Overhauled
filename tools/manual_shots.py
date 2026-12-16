@@ -7,12 +7,14 @@ Reads data/manual/shots.json:
             "edit": {"set": {save key: value}, "car0": {first car key: value}, "done": N story jobs} changes
             the first mechanic's save before the clicks.
   "shots":  {"id", "setup", "clicks", "frames", optional "crop": [x, y, w, h] in 640x480 units,
-             "settings": {"key": "value"} added to settings.ini, "pointer": [x, y], "size": "WxH",
+             "settings": {"key": "value"} added to settings.ini (layout new + wide_screen unless "layout": "screens";
+             New Design shots default to 1280x720, crop units are then 640 per window width, i.e. canvas x 0.75),
+             "pointer": [x, y], "size": "WxH",
              "record": [from_ms, every_ms, count] for a clip, timed like the clicks' waits}.
 Stills go to data/manual/pics/<id>.png (full screen = 480x360), clips to data/manual/clips/<id>/NNN.png
 (full screen = 320x240). Pictures are cut to 256 colors to keep them small.
 
-Usage: python3 -I tools/manual_shots.py --game BUILD/gearhead --pack ASSETS_OUT [--only id,id] [--keep DIR]
+Usage: python3 -I tools/manual_shots.py --game BUILD/gearhead --pack ASSETS_OUT [--only id,id] [--keep DIR [--reuse]]
 Needs xvfb-run, a Vulkan driver (mesa lavapipe works) and Pillow.
 """
 import argparse, json, os, shutil, subprocess, sys, tempfile
@@ -30,10 +32,13 @@ def run_game(game, pack, userdir, home, args, frames, size, extra_env=None):
     import datetime
     h = datetime.datetime.now(datetime.timezone.utc).hour
     env['TZ'] = 'NOON%+d' % (h - 12) if h != 12 else 'UTC'
+    env.update({'GH_SEED': '1', 'GH_HOLIDAY': 'none'})  # the same rolls each run (no surprise offers popping up), no holiday dressing
     env.update(extra_env or {})  # a shot's "env": test switches (GH_JOB_CAR, GH_TWIST...)
     r = subprocess.run(cmd, cwd=os.path.dirname(pack.rstrip('/')) or '.', env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
-    if r.returncode != 0:
+    if r.returncode != 0 and 'closed normally' in r.stdout:  # a crash on the way out: the picture is already saved
+        print('warning: the game crashed after closing (%d)' % r.returncode)
+    elif r.returncode != 0:
         sys.exit('game failed (%d): %s\n%s' % (r.returncode, ' '.join(cmd), r.stdout[-2000:]))
 
 
@@ -63,6 +68,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'data/manual'))
     ap.add_argument('--only', default='')
     ap.add_argument('--keep', default='')
+    ap.add_argument('--reuse', action='store_true')
     a = ap.parse_args()
     game, pack = os.path.abspath(a.game), os.path.abspath(a.pack)
     spec = json.load(open(a.shots))
@@ -76,10 +82,13 @@ def main():
         if name in made:
             return made[name]
         d = os.path.join(work, 'setup-' + name)
+        if a.reuse and os.path.isdir(d):  # --keep DIR --reuse: setups made by an earlier run
+            made[name] = d
+            return d
         shutil.rmtree(d, ignore_errors=True)
         if name == 'fresh':
             os.makedirs(d)
-            settings_add(d, {'game_chosen': '1', 'layout': 'screens'})  # Enhanced Screens until the stills are reshot in the New Design
+            settings_add(d, {'game_chosen': '1', 'layout': 'screens'})  # setups click through Enhanced Screens; shots switch to the New Design
         else:
             s = spec['setups'][name]
             shutil.copytree(setup(s.get('from', 'fresh')), d)
@@ -108,10 +117,12 @@ def main():
         d = os.path.join(work, 'shot-' + shot['id'])
         shutil.rmtree(d, ignore_errors=True)
         shutil.copytree(setup(shot.get('setup', 'fresh')), d)
-        settings_add(d, shot.get('settings', {}))
-        size = shot.get('size', '1280x960')
+        # shots are taken in the New Design (the default layout) unless they set "layout": "screens"
+        nd = shot.get('settings', {}).get('layout', 'new') == 'new'
+        settings_add(d, dict({'layout': 'new', 'wide_screen': '1'} if nd else {}, **shot.get('settings', {})))
+        size = shot.get('size', '1280x720' if nd else '1280x960')
         unit = int(size.split('x')[0]) / 640.0
-        crop = shot.get('crop', [0, 0, 640, 480])
+        crop = shot.get('crop', [0, 0, 640, int(size.split('x')[1]) / unit])
         args = ['--clicks', shot.get('clicks', '10,10')]
         if shot.get('pointer'):
             args += ['--pointer', '%d,%d' % tuple(shot['pointer'])]
