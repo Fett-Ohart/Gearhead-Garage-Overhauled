@@ -397,6 +397,9 @@ def moonshiner_coupe():
             m.add(f"{side} Grille Bar {k + 1}", "Box", (xg + 5.2 - zb * 0.42, (ys + yh) / 2 - 2 - k * 0.6, sz * zb),
                   (1.2, yh - ys - 8 - k * 1.2, 1.1), color=CHROME, part="Grille")
     m.add("Grille", "Box", (xg + 5.6, (ys + yh) / 2 - 2, 0), (1.6, yh - ys - 4, 2.4), color=CHROME)
+    # a plain chrome cap on the center bar: a one-off has no maker's badge (the name keeps the grille art badge-free)
+    m.add("Grille Badge Bar", "Box", (xg + 6.2, yh - 4, 0), (1.4, 3.0, 3.4), color=CHROME, edge=0.6, steps=1,
+          smooth=True, part="Grille")
     m.add("Hood Ornament", "Box", (xg - 4, yh + 1.2, 0), (10, 2.2, 1.6), color=CHROME, rot=(0, 0, -6), part="Hood",
           edge=0.6, steps=1, smooth=True)
     # fenders: long pontoon fronts with the lamps in their tops, rear fenders over the wheels, short running boards
@@ -415,7 +418,7 @@ def moonshiner_coupe():
               rot=(0, 0, 62), part="Headlights")
         if not hasattr(m, "lib_bolts"):
             m.lib_bolts = {}
-        m.lib_bolts.setdefault("Headlights", []).extend([[axf + R + 4.5, G + 2 * R + 1, z], [axf + R + 4.5, G + 2 * R + 6, z]])
+        m.lib_bolts.setdefault("Headlights", []).extend([[axf + R + 3, G + 2 * R + 4.5, z - 2.5], [axf + R + 3, G + 2 * R + 4.5, z + 2.5]])
         # the tail lamps: teardrops on the rear fenders
         m.add(f"{side} Tail Light", "Ball", (axr - R + 2, G + 2 * R + 4, sz * (zw - 2)), (8, 4, 4), color=RED,
               finish=LIGHT, rot=(0, 0, -40))

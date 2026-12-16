@@ -20,13 +20,15 @@ IDS = {"ford_model_t_1915": 420, "ford_model_a_1930": 421, "ford_model_aa_1930":
        "dream_car_1950s": 443}
 # factory colors (paint chart indexes): Black 0, Royal Blue 2, Rust Brown 3, Forest Green 15, Yellow 24, Cream 25, White 26
 FACTORY = {"ford_model_t_1915": [0], "ford_model_a_1930": [25, 15, 2, 3, 0], "ford_model_aa_1930": [15, 0, 3],
-           "dodge_power_wagon_1946": [15, 0]}
+           "dodge_power_wagon_1946": [15, 0],
+           "moonshiner_coupe_1940": [0, 15, 3]}
 # standard-list items an old car can't sensibly have (kitcheck "kit_skip")
 OPEN = {"Glass": "an open car: no side or back glass to tint"}
 SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
         "ford_model_a_1930": {"Aero": "a 1930 roadster takes no wing", **OPEN},
         "ford_model_aa_1930": {"Aero": "a 1930 farm truck takes no wing"},
-        "dodge_power_wagon_1946": {"Aero": "a 1946 work truck takes no wing"}}
+        "dodge_power_wagon_1946": {"Aero": "a 1946 work truck takes no wing"},
+        "moonshiner_coupe_1940": {"Aero": "a 1940 coupe takes no wing"}}
 
 
 def main(out, gh_remodel, only=()):

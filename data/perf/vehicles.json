@@ -852,6 +852,13 @@
    "looks": 70,
    "comfort": 30
   },
+  "moonshiner_coupe_1940": {
+   "class": "special",
+   "hp": 137,
+   "handling": 62,
+   "looks": 74,
+   "comfort": 35
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
