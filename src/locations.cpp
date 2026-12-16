@@ -652,7 +652,7 @@ Week weekly(Mechanic& m, int day, float own_week, bool owner, const Rng& rnd) {
             rating = clamp01(rating + (0.25f + 0.7f * eff - rating) * 0.25f + (rnd() - 0.5f) * 0.06f);
             // L11: shops share the town; a good manager makes up some of it
             const float cut = t.town_cut * float(std::max(0, open_count - 1)) * (1.0f - std::max(0.0f, eff - 0.5f));
-            float gross = float(t.gross[s.index]) * ramp * (0.55f + 0.6f * rating) * (0.8f + 0.4f * eff) * (1.0f - cut) * mod_mult(j, "gross") *
+            float gross = float(t.gross[s.index]) * ramp * (0.35f + 0.8f * rating) * (0.6f + 0.7f * eff) * (1.0f - cut) * mod_mult(j, "gross") *
                           (0.85f + 0.3f * rnd());
             if (owner) gross = econ::owner_pay(true, gross);
             // a patched lift may give out again
@@ -726,7 +726,7 @@ Week weekly(Mechanic& m, int day, float own_week, bool owner, const Rng& rnd) {
     for (auto& rw : rows) {
         const Shop& s = all[size_t(rw.index)];
         json& j = loc(m, s.site.id);
-        float yours = rw.pos > 0 ? std::round(rw.pos * k) : std::max(rw.pos, -float(t.loss_cap[rw.index]));  // L6: losses capped
+        float yours = rw.pos > 0 ? std::floor(rw.pos * k) : std::max(rw.pos, -float(t.loss_cap[rw.index]));  // L6: losses capped
         rw.r.yours = int(yours);
         if (yours > 0) { m.cash += yours; out.cash_in += yours; }
         else if (yours < 0) out.cash_out += -yours;
