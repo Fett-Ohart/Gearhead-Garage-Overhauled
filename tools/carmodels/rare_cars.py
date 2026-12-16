@@ -828,12 +828,77 @@ def bmw_isetta():
     return old_finish(m)
 
 
+def delorean_dmc12():
+    """1981 DeLorean DMC-12: the brushed stainless wedge with gull-wing doors and the engine in the back. A long low
+    sharp nose with rectangular lamps in a black grille, a flat steep-raked windshield, short roof, the doors cut up
+    into the roof, the rear window under black louvers sloping down to a squared tail with the wide black tail panel,
+    a black rubbing strip all round, NACA ducts behind the doors. Built rear-engined: the engine cover is the 'Hood' in
+    the workshop, the front lid the trunk."""
+    L, W = 269, 119
+    xf, xr = L / 2, -L / 2
+    ys, yb, yr = G + 14, G + 48, G + 73
+    axf, axr, R = 82, -72, 19.5
+    m, g, d, shl, parts, prof = sedan(
+        "1981 DeLorean DMC-12", L=L, W=W, axf=axf, axr=axr, R=R, tw=15, ys=ys, yb=yb, yr=yr, xa=34, xrf=0, xrr=-40,
+        xc=-104, bx=-38, four_doors=False, rwd=True, eng_dx=-14, cab_x=-8, crown=3, hood_rise=1.6, seat_z=20,
+        seat_dy=10, exhaust_z=24, eng_scale=0.5, body_line=None,
+        belt_rise=3, nose_drop=7, hood_curve=1.0, tail_drop=1, nose_r=4, nose_flat=0.85, tail_r=4, tail_flat=0.85,
+        lean=2.0, glass=dict(tumble=10, roof_arc=0.4, ws_bow=0.02, rw_bow=0.0, inset=4, c_thick=14, roof_crown=3,
+                             roof_fall=3))
+    m.engine = "v6_modern"
+    hw = W / 2
+    yt, ytr = prof.top(xf), prof.top(xr)
+    drop(m, *["Engine Block", "Left Cylinder Head", "Right Cylinder Head", "Air Filter", "Fan", "Starter", "Alternator",
+              "Radiator", "Battery", "Water Pump", "Driveshaft", "Rear Axle", "Exhaust Pipe", "Muffler", "Tail Pipe",
+              "Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back", "Steering Wheel"] +
+         [p["name"] for p in m.pieces if p.get("part") in ("Spark Plug Wires", "Exhaust Manifold")])
+    d = m.drivetrain(-70, ys + 2, -152, 22, -8, ys + 10, 20, rwd=False, scale=0.5, x_tail=xr)
+    rename(m, "Hood", "Front Lid")
+    rename(m, "Trunk Lid", "Hood")
+    rename(m, "Front Lid", "Trunk Lid")
+    # black louvers over the rear window and the engine cover
+    for i in range(7):
+        xx = -48 - i * 7.6
+        yy = surface_y(m, ["Hood", "Rear Window"], xx, 0) or prof.top(xx)
+        m.add(f"Rear Louver {i + 1}", "Box", (xx, yy + 1.4, 0), (2.2, 1.6, 2 * hw - 34), color=BLACK, part="Hood")
+    # the nose: a black grille band with the four rectangular lamps, the badge bar, the black bumper band
+    front(m, prof, "Grille", -(hw - 10), hw - 10, yt - 12, yt - 2, proud=0.8, pair=False, color=BLACK, finish=GRILLE)
+    front(m, prof, "Headlight", hw - 34, hw - 20, yt - 10.5, yt - 3.5, proud=1.2, depth=1.2, color=WHITE, finish=LIGHT)
+    front(m, prof, "Inner Headlight", hw - 48, hw - 36, yt - 10.5, yt - 3.5, proud=1.2, depth=1.2, color=WHITE,
+          finish=LIGHT, part="Headlights")
+    front(m, prof, "Grille Badge Bar", -10, 10, yt - 8, yt - 6, proud=1.6, depth=1.0, pair=False, color=CHROME,
+          part="Grille")
+    bumper_shell(m, "Front Bumper", prof, ys - 2, ys + 10, depth=5, wrap=12, rnd=0.4, out=1.5, color=BLACK)
+    round_lamp(m, prof, "Turn Signal", hw - 16, ys + 5, 4, color=AMBER, finish=LIGHT)
+    # the black rubbing strip round the sides, the NACA ducts behind the doors
+    zs = prof.side_z(ys + 18)
+    m.pair("Side Strip", "Box", axr + R + 4, axf - R - 4, ys + 16, ys + 20, zs - 0.4, zs + 0.9, color=BLACK)
+    vents = side_slots(m, prof, "NACA Duct", -50, yb - 8, yb - 2, n=1, pitch=6, width=8, slant=-30)
+    # the tail: the wide black panel with the tail lamps, the black bumper
+    back(m, prof, "Tail Panel", -(hw - 6), hw - 6, ytr - 16, ytr - 2, proud=0.5, depth=2, pair=False, color=BLACK,
+         n=12)
+    back(m, prof, "Tail Light", hw - 34, hw - 8, ytr - 14, ytr - 4, proud=1.0, depth=1.2, color=RED, finish=LIGHT)
+    bumper_shell(m, "Rear Bumper", prof, ys - 2, ys + 10, front=False, depth=5, wrap=10, rnd=0.4, out=1.5,
+                 color=BLACK)
+    m.add("Exhaust Tip", "Round", (prof.end_x(-20, front=False)[0] - 3, ys + 2, -20), (5, 6, 5), color=CHROME,
+          rot=(0, 0, 90), part="Rear Bumper")
+    # the gull-wing doors' hinge line along the roof
+    m.add("Gullwing Hinge", "Box", (g["roof"][0] / 2 + g["roof"][1] / 2, g["roof"][2] + 0.4, 0),
+          (abs(g["roof"][1] - g["roof"][0]) * 0.7, 0.8, 4), color=(0.55, 0.56, 0.58))
+    g.update(spoiler=None, trunk="Trunk Lid", cb=(-20, g["roof"][2] - 0.3, g["roof"][3] - 8))
+    m = finish_car(m, g, d, shell=shl + ["Tail Panel", "Left Side Strip", "Right Side Strip", "Gullwing Hinge"] + vents,
+                   parts={**parts, "Left Inner Headlight": "Headlights", "Right Inner Headlight": "Headlights",
+                          "Left Turn Signal": "Headlights", "Right Turn Signal": "Headlights"})
+    return m
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
         ("land_rover_series1_1950", land_rover_series1),
         ("divco_milk_truck_1955", divco_milk_truck),
-        ("bmw_isetta_1955", bmw_isetta)]
+        ("bmw_isetta_1955", bmw_isetta),
+        ("delorean_dmc12_1981", delorean_dmc12)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

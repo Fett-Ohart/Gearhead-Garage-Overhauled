@@ -24,7 +24,8 @@ FACTORY = {"ford_model_t_1915": [0], "ford_model_a_1930": [25, 15, 2, 3, 0], "fo
            "moonshiner_coupe_1940": [0, 15, 3],
            "willys_mb_1943": [12], "land_rover_series1_1950": [19, 13],
            "divco_milk_truck_1955": [26, 25],
-           "bmw_isetta_1955": [23, 10, 25, 2]}
+           "bmw_isetta_1955": [23, 10, 25, 2],
+           "delorean_dmc12_1981": [13]}
 # standard-list items an old car can't sensibly have (kitcheck "kit_skip")
 OPEN = {"Glass": "an open car: no side or back glass to tint"}
 SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
@@ -37,7 +38,8 @@ SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
                                     "Glass": "canvas side screens: no side or back glass to tint"},
         "divco_milk_truck_1955": {"Aero": "a 1955 milk truck takes no wing"},
         "bmw_isetta_1955": {"Aero": "a bubble car takes no wing",
-                            "Doors": "the whole front is the door (the Front End part)"}}
+                            "Doors": "the whole front is the door (the Front End part)"},
+        "delorean_dmc12_1981": {}}
 
 
 def main(out, gh_remodel, only=()):

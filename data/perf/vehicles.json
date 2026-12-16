@@ -887,6 +887,13 @@
    "looks": 72,
    "comfort": 28
   },
+  "delorean_dmc12_1981": {
+   "class": "special",
+   "hp": 129,
+   "handling": 66,
+   "looks": 86,
+   "comfort": 58
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
