@@ -15,7 +15,7 @@ SPECIAL = (P.get("portrait") or {}).get("preset") or (P.get("portrait") or {}).g
 OVR = {"santa": dict(hair="bald", beard="full", beard_colour="#f4f1ea", hair_colour="#f4f1ea", hat="santa", hat_colour="#c8282a", top="santa"),
        "mrs_claus": dict(hair_colour="#f0ece4", top="santa"),
        "jingles": dict(hat="elf"), "elf": dict(hat="elf"),
-       "easter_bunny": dict(hat="bunny", hair="none", top="fur", top_colour="#8e99ab"),
+       "easter_bunny": dict(hat="bunny_hood", hat_colour="#f4f0ea", hair="short", hair_colour="#6a4a2a", top="bunnysuit", top_colour="#f4f0ea"),  # a guy in a bunny suit
        "count_vladimir": dict(top="cape", hair="widow", hair_colour="#141216"),
        "band_kid": dict(hat="shako", hair="ponytail", hair_colour="#2a1a12"),
        "mayor_hollis": dict(top="mayor")}
@@ -42,19 +42,18 @@ def mat(name, col, kind="felt"):
 
 SKINS = ["#f2c9ab", "#e3ab85", "#cf9468", "#b07446", "#8a5634", "#633a22"]
 skin = SKINS[int(P.get("skin", 1)) % len(SKINS)]
-if SPECIAL == "easter_bunny": skin = "#8e99ab"  # gray-blue fur: a rugged, cool bunny of our own
 age, sex, build = P.get("age", "adult"), P.get("sex", "m"), P.get("build", "average")
 F = sex == "f"; OLD = age == "senior"; TEEN = age == "teen"; YOUNG = age == "young"
 HEAVY = build == "heavy"; SLIM = build == "slim"
 hair_col = P.get("hair_colour", "#4a2f1c")
 if OLD and SPECIAL not in ("count_vladimir",): hair_col = hexmix(hair_col, "#d9d6d0", 0.7)  # seniors go gray
 SKIN = mat("skin", skin)
-LIP = mat("lip", "#9a8a90") if SPECIAL == "easter_bunny" else mat("lip", hexmix(skin, "#b0405a" if F else "#9a4a44", 0.55 if F else 0.4))
+LIP = mat("lip", hexmix(skin, "#b0405a" if F else "#9a4a44", 0.55 if F else 0.4))
 HAIR = mat("hair", hair_col)
-BROW = mat("brow", "#3e4656") if SPECIAL == "easter_bunny" else mat("brow", hexmix(hair_col, "#2a1a10", 0.25) if not OLD else hexmix(hair_col, "#9a948c", 0.2))
+BROW = mat("brow", hexmix(hair_col, "#2a1a10", 0.25) if not OLD else hexmix(hair_col, "#9a948c", 0.2))
 CREASE = mat("crease", hexmix(skin, "#6a3a24", 0.35))
 BLK = mat("blk", "#101010", "plastic"); WHT = mat("wht", "#f1ece4", "plastic")
-IRIS = mat("iris", "#5fa83a", "plastic") if SPECIAL == "easter_bunny" else mat("iris", ["#4f6a3a", "#3a5a7a", "#5a3a22", "#3a2a1a", "#6a7a8a"][int(R.integers(5))], "plastic")
+IRIS = mat("iris", ["#4f6a3a", "#3a5a7a", "#5a3a22", "#3a2a1a", "#6a7a8a"][int(R.integers(5))], "plastic")
 MOUTHIN = mat("mi", "#3a1414", "plastic"); TEETH = mat("teeth", "#efe9dc", "plastic")
 WATER = mat("water", "#bfe6ff", "plastic"); PUFF = mat("puff", "#e8e4dc")
 
@@ -126,19 +125,12 @@ head = [((0, 0.1, 0.3), (0.95 * hw, 0.98, 1.0)),                                
         ((0, -0.95, -0.02), (0.1 * nose, 0.2, 0.32), ("x", 0.3)),                     # nose bridge
         ((0, -1.06 - 0.04 * nose, -0.24), (0.16 * nose, 0.15 * nose, 0.15 * nose), None, False, 0.06),
         ((-0.1 * nose, -1.0, -0.27), (0.09 * nose, 0.08, 0.08), None, False, 0.05), ((0.1 * nose, -1.0, -0.27), (0.09 * nose, 0.08, 0.08), None, False, 0.05),
-        *([] if SPECIAL == "easter_bunny" else [((-0.95 * hw, 0.05, -0.05), (0.1, 0.26 * ear, 0.34 * ear), None, False, 0.05), ((0.95 * hw, 0.05, -0.05), (0.1, 0.26 * ear, 0.34 * ear), None, False, 0.05)]),
+        ((-0.95 * hw, 0.05, -0.05), (0.1, 0.26 * ear, 0.34 * ear), None, False, 0.05), ((0.95 * hw, 0.05, -0.05), (0.1, 0.26 * ear, 0.34 * ear), None, False, 0.05),
         ((0, 0.05, -1.4), ((0.46 if F else 0.52) * (1.15 if HEAVY else 0.9 if SLIM else 1.0), 0.5, 0.6)),   # neck
         ((-0.37, -0.95, 0.08), (0.22, 0.14, 0.17), None, True, 0.08), ((0.37, -0.95, 0.08), (0.22, 0.14, 0.17), None, True, 0.08)]
 if HEAVY: head += [((0, -0.45, jy - 0.28), (0.5, 0.42, 0.22))]   # double chin
 if ELF: head += [((sx * 1.08 * hw, 0.12, 0.32), (0.07, 0.12, 0.3), ("y", -sx * 0.6), False, 0.06) for sx in (-1, 1)]  # pointy elf ears
 
-if SPECIAL == "easter_bunny":  # an animal head, not a man in fur: long muzzle, strong brow, no human nose or ears
-    head = [((0, 0.1, 0.2), (0.92, 0.95, 0.92)),                       # skull
-            ((0, -0.55, -0.35), (0.62, 0.6, 0.55)),                    # face
-            ((0, -0.95, -0.42), (0.38, 0.4, 0.3)),                     # muzzle reaching forward
-            ((0, -0.8, 0.3), (0.7, 0.22, 0.15)),                       # heavy brow
-            ((0, 0.05, -1.25), (0.5, 0.48, 0.55)),                     # neck
-            ((-0.37, -0.95, 0.1), (0.2, 0.12, 0.15), None, True, 0.08), ((0.37, -0.95, 0.1), (0.2, 0.12, 0.15), None, True, 0.08)]
 HEAD = meta("head_head", head, SKIN, 0.025, k=0.18)
 dg = bpy.context.evaluated_depsgraph_get(); HE = HEAD.evaluated_get(dg)
 def surf(x, z, out=0.0):
@@ -147,7 +139,6 @@ def surf(x, z, out=0.0):
 
 # ---------- eyes, lids, lashes ----------
 eye_r = 0.17 * (1.06 if TEEN else 1.0)
-BUNNY = SPECIAL == "easter_bunny"
 for sx in (-1, 1):
     x = sx * 0.37; side = "l" if sx < 0 else "r"
     ball(f"eye_{side}", (x, -0.74, 0.08), eye_r, WHT)
@@ -162,7 +153,7 @@ for sx in (-1, 1):
     if F:  # lashes flick out at the outer corner
         meta(f"head_flick_{side}", [((x + sx * 0.17, -0.86, 0.12), (0.05, 0.015, 0.014), ("y", -sx * 0.5))], BLK, 0.008, k=0.02)
     # brow: 5 segments, thinner and arched for women, bushier for older men
-    bt = (0.035 if F else 0.05) * (1.25 if OLD and not F else 1.0) * (1.6 if SPECIAL == 'easter_bunny' else 1.0)
+    bt = (0.035 if F else 0.05) * (1.25 if OLD and not F else 1.0)
     pts = []
     for k in range(5):
         u = k / 4
@@ -311,19 +302,23 @@ elif hat == "elf":
     meta("cap_crown", [((0, 0.1, 0.95), (0.98 * hw, 0.98, 0.5))] + [((0.12 * j, 0.15 + 0.08 * j, 1.25 + 0.3 * j), (0.5 - 0.09 * j,) * 2 + (0.3,)) for j in range(5)], EC, 0.03, k=0.2, cut=("z", 0.78, ">"))
     bpy.ops.mesh.primitive_torus_add(major_radius=0.98 * hw, minor_radius=0.1, location=(0, 0.1, 0.8)); t = bpy.context.object; t.name = "cap_band"; t.data.materials.append(mat("hatd", "#c8282a" if P.get("hat_colour", "") != "#c8282a" else "#2a8a3a")); bpy.ops.object.shade_smooth()
     ball("cap_bell", (0.62, 0.55, 2.55), 0.12, mat("gold", "#d9a53a", "metal"))
-elif hat == "bunny":
-    FURL = mat("furl", "#dfe2e8"); PK = mat("pink", "#c98a8e"); TIP = mat("tip", "#3e4656"); FUR = mat("skin", skin)
-    for sx in (-1, 1):  # tall upright ears, dark tips, dusky inside
-        meta(f"cap_ear{sx}", [((sx * 0.38, 0.15, 1.85), (0.24, 0.12, 0.95), ("y", sx * 0.18))], FUR, 0.03)
-        meta(f"cap_eartip{sx}", [((sx * 0.5, 0.15, 2.62), (0.15, 0.1, 0.28), ("y", sx * 0.18))], TIP, 0.02)
-        meta(f"cap_earin{sx}", [((sx * 0.39, 0.02, 1.8), (0.13, 0.03, 0.7), ("y", sx * 0.18))], PK, 0.02)
-        # fluffy cheek tufts sweeping out and back
-        meta(f"head_tuft{sx}", [((sx * (0.62 + 0.13 * j), -0.45 + 0.12 * j, -0.62 - 0.1 * j), (0.17 - 0.035 * j, 0.13, 0.1), ("y", sx * 0.5)) for j in range(3)], mat("tuft", "#c4cad4"), 0.02, k=0.08)
-    meta("head_muzzle", [((sx * 0.17, -1.12, -0.5), (0.2, 0.17, 0.16)) for sx in (-1, 1)] + [((0, -1.0, -0.72), (0.18, 0.15, 0.12))], FURL, 0.015, k=0.06)
-    meta("head_bunnynose", [((0, -1.28, -0.33), (0.1, 0.07, 0.065)), ((0, -1.26, -0.38), (0.05, 0.05, 0.05))], PK, 0.01, k=0.03)
-    ball("head_bunnytail", (0, 1.0, -0.2), 0.01, FURL)
+elif hat == "bunny_hood":  # the Easter Bunny costume: a felt hood with ears around his own face, a painted nose and whiskers
+    HD = mat("hood", P.get("hat_colour", "#f4f0ea")); PK = mat("pink", "#e89aa6"); EI = mat("earin", "#f2b8c0")
+    meta("cap_crown", [((0, 0.12, 0.2), (1.1 * hw, 1.1, 1.12)), ((0, 0.2, -0.9), (0.95 * hw, 0.85, 0.5)),
+                       ((0, -0.9, -0.12), (0.74 * hw, 0.75, 0.92), None, True, 0.08)], HD, 0.03, k=0.2, cut=("z", -1.45, ">"))
     for sx in (-1, 1):
-        for j in range(3): cyl(f"head_whisker{sx}{j}", (sx * 0.55, -1.16, -0.44 - 0.05 * j), 0.007, 0.5, mat("whisk", "#2e3440"), rot=(0, math.radians(90 + sx * (8 - 8 * j)), 0), verts=6, bev=0.1)
+        flop = sx > 0
+        e = [((sx * 0.42, 0.15, 1.95), (0.24, 0.12, 0.85), ("y", sx * 0.15))] if not flop else \
+            [((0.45, 0.15, 1.6), (0.23, 0.12, 0.5), ("y", -0.2)), ((0.85, 0.15, 2.05), (0.22, 0.11, 0.42), ("y", -1.2))]
+        meta(f"cap_ear{sx}", e, HD, 0.03, k=0.15)
+        ei = [((sx * 0.43, 0.02, 1.9), (0.12, 0.03, 0.62), ("y", sx * 0.15))] if not flop else [((0.47, 0.02, 1.6), (0.11, 0.03, 0.38), ("y", -0.2))]
+        meta(f"cap_earin{sx}", ei, EI, 0.02)
+    p, nrm = surf(0, -0.24)  # face paint: a pink nose and three whiskers a side
+    ball("head_paintnose", tuple(p + nrm * 0.01), 0.09, PK, (1, 0.5, 0.8))
+    for sx in (-1, 1):
+        for j in range(3):
+            pts = [tuple(surf(sx * (0.3 + 0.1 * k), -0.38 + 0.05 * (j - 1) * (1 + k * 0.6))[0]) for k in range(4)]
+            meta(f"head_whisk{sx}{j}", [(q, (0.05, 0.012, 0.009)) for q in pts], mat("paint", "#3a3436"), 0.006, k=0.04)
 elif hat == "shako":  # marching band hat with a plume
     meta("cap_crown", [((0, 0.1, 1.25), (0.88, 0.9, 0.75))], H, 0.03, cut=("z", 0.78, ">"))
     cyl("cap_bill", (0, -0.95, 0.82), 0.6, 0.05, BLK, rot=(math.radians(-10), 0, 0), scale=(1.2, 0.6, 1))
@@ -379,6 +374,11 @@ if top_kind == "hoodie":
 if top_kind == "blouse":
     for j in range(3): ball(f"body_button{j}", (0, -0.9, -1.95 - 0.18 * j), 0.035, TL)
 
+if top_kind == "bunnysuit":  # one-piece fur suit: fluffy chest, a zipper he couldn't quite hide, a carrot pin
+    meta("body_chest", [((0, -0.55, -2.3), (0.7, 0.4, 0.65))], mat("furl", "#fffdf8"), 0.04, k=0.3)
+    meta("body_zip", [((0, -0.95, -2.35), (0.03, 0.03, 0.6))], mat("zip", "#a0a0a0", "metal"), 0.015)
+    meta("body_carrot", [((0.95, -0.85, -2.0), (0.07, 0.05, 0.2), ("y", 0.5))], mat("carrot", "#e8782a"), 0.015, k=0.03)
+    meta("body_carrotleaf", [((1.04, -0.85, -1.8), (0.05, 0.04, 0.09), ("y", 0.3))], mat("leaf", "#4a9a3a"), 0.012, k=0.03)
 if top_kind == "fur":
     meta("body_chest", [((0, -0.62, -2.25), (0.75, 0.3, 0.6))], mat("furl", "#dfe2e8"), 0.04, k=0.2)
     meta("body_strap", [((0.15, -0.88, -2.15), (0.95, 0.06, 0.11), ("y", -0.6))], mat("leather", "#6a4426"), 0.03, k=0.05)

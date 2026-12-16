@@ -126,7 +126,7 @@ void FeltFace::pose(std::map<std::string, Mat4>& xf, std::vector<std::string>& h
                    scale_about({0, -2.4f * K, 0}, 1 + 0.006f * breath, 1 + 0.012f * breath, 1 + 0.008f * breath);
     auto pv = [&](const std::string& n) { auto f = pivot_.find(n); return f == pivot_.end() ? Vec3{0, 0, 0} : f->second; };
     auto hide = [&](const std::string& n) { hidden.push_back(n); };
-    // shown extras grow in (scale about their own centre) rather than pop
+    // shown extras grow in (scale about their own center) rather than pop
     auto extra = [&](const std::string& n, float amount) {
         if (amount < 0.04f) { hide(n); return; }
         xf[n] = H * scale_about(pv(n), smooth01(amount), smooth01(amount), smooth01(amount));

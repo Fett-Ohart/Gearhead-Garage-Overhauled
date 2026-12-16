@@ -1,6 +1,6 @@
 // Enhanced 3D felt customer faces (test): a felt head drawn live by the game's 3D renderer, posed every frame.
 // The model (faces3d/<id>.gltf, made by the Blender felt kit) has named parts: head_* and body_* groups, eye_l/r,
-// iris_*, pupil_*, lid_* (pivot at the eye centre), lash_*, brow_l0..4 / brow_r0..4 (inner to outer), lipu0..4 /
+// iris_*, pupil_*, lid_* (pivot at the eye center), lash_*, brow_l0..4 / brow_r0..4 (inner to outer), lipu0..4 /
 // lipd0..3 (upper / lower lip, left to right), mouth_in, teeth, blush_*, tear_*, sweat, furrow, fwr (forehead lines),
 // comic extras drop_l0..5 / drop_r0..5 (tear fountains), swd0..3 (sweat trickle), puff_l0..2 / puff_r0..2 (steam)
 // and cap_* (pops off when shocked).
