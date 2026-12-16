@@ -1742,7 +1742,11 @@
     "mix",
     "color",
     "factory"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/paint_mix.png",
+    "caption": "The color mixer over Body Paint."
+   }
   },
   {
    "id": "paint_layers",
@@ -2434,11 +2438,11 @@
     "The shop keeps your computer's calendar. Around a holiday, customers talk about it and a holiday visitor may drop by."
    ],
    "depth": [
-     "Eleven holidays, Groundhog Day to New Year's. Visitors may leave a paint color.",
-     "December brings the Sleigh and joyriding elves.",
-     "After Chapter 1, most holidays bring a short story and a badge.",
-     "Easter: click hidden painted eggs for a tip. Winter: snow, salt and battery jobs.",
-     "The Body tab sells holiday bolt-ons. Settings, Holiday Events: Full, Lines Only or Off."
+    "Eleven holidays, Groundhog Day to New Year's. Visitors may leave a paint color.",
+    "December brings the Sleigh and joyriding elves.",
+    "After Chapter 1, most holidays bring a short story and a badge.",
+    "Easter: click hidden painted eggs for a tip. Winter: snow, salt and battery jobs.",
+    "The Body tab sells holiday bolt-ons. Settings, Holiday Events: Full, Lines Only or Off."
    ],
    "see": [
     "customers",
