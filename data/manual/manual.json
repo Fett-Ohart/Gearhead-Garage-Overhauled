@@ -2059,6 +2059,22 @@
    ]
   },
   {
+   "id": "rare_vehicles",
+   "tab": "lot",
+   "section": "More Vehicles",
+   "title": "Rare Vehicles",
+   "basics": [
+    "A few real rarities, like the 1915 Model T and the 1930 Model A, never turn up as random jobs.",
+    "Story events and rare visitors bring them in. Some you get to keep."
+   ],
+   "depth": [
+    "Each has its own parts and bolts like any other car, with old-style parts: wooden or wire spoke wheels, running boards, separate fenders and drum lamps.",
+    "The Collection tab in Garage Records shows which ones you have found."
+   ],
+   "see": ["new_cars", "collection", "customers"],
+   "words": ["rare", "rare vehicles", "model t", "model a", "antique", "vintage", "barn find"]
+  },
+  {
    "id": "tractors",
    "tab": "lot",
    "section": "More Vehicles",
@@ -2927,6 +2943,7 @@
   }
  ],
  "covers": {
+  "Rare vehicles": "rare_vehicles",
   "Overhauled name": "welcome",
   "Crest intro": "welcome",
   "JunkYard wrecks": "junkyard",

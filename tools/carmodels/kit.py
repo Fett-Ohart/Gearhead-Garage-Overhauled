@@ -223,7 +223,9 @@ def rear_spoiler(m, g):
 
 def sport_wheels(m):
     for w in WHEELS:
-        copy_piece(m, w, w.replace(" Wheel", " Sport Wheel"), color=list(GUNMETAL))
+        # (a spoked stock wheel, the rare old cars': the sport wheel is a solid one, its lugs on a real hub)
+        copy_piece(m, w, w.replace(" Wheel", " Sport Wheel"), color=list(GUNMETAL),
+                   **({"spokes": 0} if piece(m, w).get("spokes") else {}))
 
 
 def window_tint(m):
@@ -459,8 +461,8 @@ def add_kit(m, g, d):
     tow_hitch(m, g)
     if (any(k in m.name for k in ROADSTERS) or not g.get("roof")) and g.get("trunk"):  # open cars: a trunk rack
         trunk_rack(m, g)
-    else:
-        roof_rack(m, g)
+    elif g.get("roof") is not None or not g.get("own_rack"):
+        roof_rack(m, g)   # (own_rack: the car carries its own period rack, e.g. a running-board carrier, rarekit.py)
     tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
     tuner.add_swaps(m, g, d)   # HID lights, billet grilles, cold air intake, LSD... (copies of the stock part)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)

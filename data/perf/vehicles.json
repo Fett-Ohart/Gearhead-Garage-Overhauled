@@ -824,6 +824,20 @@
    "looks": 72,
    "comfort": 70
   },
+  "ford_model_t_1915": {
+   "class": "special",
+   "hp": 20,
+   "handling": 28,
+   "looks": 70,
+   "comfort": 18
+  },
+  "ford_model_a_1930": {
+   "class": "special",
+   "hp": 40,
+   "handling": 40,
+   "looks": 74,
+   "comfort": 28
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

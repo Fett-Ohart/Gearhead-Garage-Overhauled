@@ -140,3 +140,6 @@ toyota_sienna_2004 | 2004 | family
 toyota_tacoma_2005 | 2005 | work
 toyota_tundra_2007 | 2007 | work
 vw_jetta_2002 | 2002 | family
+; The rare vehicles (shop growth V1-V30): story events and one-off characters bring them in
+ford_model_t_1915 | 1915 | family | farmer collector
+ford_model_a_1930 | 1930 | family | collector
