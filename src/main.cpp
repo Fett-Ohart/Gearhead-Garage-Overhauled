@@ -17197,7 +17197,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        if (ui.current_name() == "workshop" && car_state && gh::car_complete(*car_state, shop.tab)) {
+        if (ui.current_name() == "workshop" && car_state && gh::car_complete(*car_state, shop.tab) && !nd_ws()) {
             // ASSEMBLED in the view's top right corner once the tab's region is all there; its color is the
             // worst fitted part's condition (red worn out / poor, yellow fair, green perfect).
             int worst = 3;
@@ -17243,7 +17243,20 @@ int main(int argc, char** argv) {
             if (act.bay) plate(act.back, "BACK TO SHOP");
             if (act.can_pin) plate(act.pin, act.pinned ? "UNPIN" : "PIN TO WALL");
         }
-        if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state) {  // Enhanced Screens placement
+        if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state && nd_ws()) {
+            // New Design: the monitor over the work order, the printed sheet under it (the right column, as the dyno mock)
+            const float dx = draw.layout.centre_dx();
+            draw.layout.push(dx);
+            const float cx = 626 - dx;
+            if (dyno_start)
+                draw_dyno_monitor({cx, 42, 222, 92}, dyno_live, float(SDL_GetTicks() - dyno_start) / 1000.0f, dyno_car_best(),
+                                  dyno_bay_on ? dyno_session_runs : 0);
+            if (dyno_card) {
+                const SDL_FPoint sz = dyno_sheet_size(dyno_live);
+                draw_dyno_sheet({cx, dyno_start ? 140.0f : 42.0f, 222, sz.y}, dyno_live, car_def.name);
+            }
+            draw.layout.pop();
+        } else if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state) {  // Enhanced Screens placement
             const SDL_Rect& av = ui.current().view3d;
             if (dyno_start)  // along the bottom of the view
                 draw_dyno_monitor({float(av.x) + 6, float(av.y + av.h) - 92, std::min(300.0f, float(av.w) - 12), 86}, dyno_live,
@@ -17612,7 +17625,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            if (!shop.status.empty() && v3.w > 0)
+            if (!shop.status.empty() && v3.w > 0 && !nd_ws())  // (New Design: a strip at the view's bottom right, with the overlays)
                 small_font().draw(draw, small_font().fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
             if (shop.show_condition && car_state && v3.w > 0) draw_condition_key(v3);
             update_hover();
@@ -18792,6 +18805,13 @@ int main(int argc, char** argv) {
             const SDL_FRect& tb = gh::nd::kToday;
             if (mouse_c.x >= tb.x && mouse_c.y >= tb.y && mouse_c.x < tb.x + tb.w && mouse_c.y < tb.y + tb.h)
                 ndkit.round_frame({tb.x - 2, tb.y - 2, tb.w + 4, tb.h + 4}, 4, gh::nd::kGold, 1.5f);
+        }
+        if (nd_ws() && !shop.status.empty() && !nd_map_open && !nd_hist_open) {  // the Workshop's status line: a dark strip in the view
+            const SDL_FRect& v = gh::nd::kView;
+            const float w = std::min(v.w * 0.52f, ndkit.text_w(gh::nd::Face::label, 10, shop.status) + 20);
+            const SDL_FRect r{v.x + v.w - 6 - w, v.y + v.h - 24, w, 18};
+            ndkit.round_fill(r, 3, {14, 14, 14, 215});
+            ndkit.text_fit(gh::nd::Face::label, 10, r.x + r.w / 2, r.y + 3.5f, r.w - 12, shop.status, gh::nd::kWhite, gh::nd::Align::center);
         }
         if (nd_hist_open) { nd_hist_build(); gh::nd::draw_history(ndkit, nd_histv); }
         if (lot_list_open && nd_lot() && !nd_map_open) { nd_ll_build(); gh::nd::draw_lot_list(ndkit, nd_llv); }  // the Lot List clipboard
