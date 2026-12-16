@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <map>
+#include <set>
 
 #include "autocar.h"
 #include "records.h"
@@ -101,6 +103,7 @@ std::string put(const DefFor& def, Mechanic& m, OwnedPart p, const std::string& 
     StoredPart s;
     s.part = p;
     s.stored_at = jobs_paid(m);
+    s.cars = m.career_cars;
     s.from = from.empty() ? "bin" : from;
     m.store.push_back(s);
     add_stat(m, "parts_stored");
@@ -268,6 +271,33 @@ int restart_job(Mechanic& m, int job_id) {
 
 void job_ended(Mechanic& m) {
     for (StoredPart& s : m.store) s.job = -1;
+}
+
+int match_model(const DefFor& def, const Mechanic& m) {
+    if (!open(m)) return -1;
+    std::map<int, std::set<int>> have;
+    for (const StoredPart& s : m.store) have[s.part.car_id].insert(s.part.id);
+    int best = -1;
+    float best_f = 0.75f - 1e-4f;
+    for (const auto& [car_id, ids] : have) {
+        if (m.stats.count("store_match:" + std::to_string(car_id))) continue;
+        const CarDef* d = def(car_id);
+        if (!d) continue;
+        int stock = 0, got = 0;
+        for (const PartDef& p : d->parts) {
+            if (p.custom) continue;
+            ++stock;
+            got += ids.count(p.id) ? 1 : 0;
+        }
+        if (stock < 4) continue;
+        const float f = float(got) / float(stock);
+        if (f > best_f) { best_f = f; best = car_id; }
+    }
+    return best;
+}
+
+void match_seen(Mechanic& m, int car_id) {
+    if (open(m)) m.stats["store_match:" + std::to_string(car_id)] = 1;
 }
 
 }  // namespace gh::storeroom

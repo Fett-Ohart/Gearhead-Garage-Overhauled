@@ -95,6 +95,13 @@ void fade_notes(Mechanic& m);  // after each paid job: old open notes fade (stat
 int restart_job(Mechanic& m, int job_id);
 void job_ended(Mechanic& m);
 
+// G4: a car to go with your parts. The model whose stock parts are best covered on the shelves (at least 3 in 4
+// distinct stock parts stored), until a car of that model has turned up at the auction once (stat
+// "store_match:<id>"); -1 none. kMatchBoost is the extra share of picks it gets (1.25x its usual odds at most).
+inline constexpr float kMatchBoost = 0.25f;
+int match_model(const DefFor& def, const Mechanic& m);
+void match_seen(Mechanic& m, int car_id);  // a car of that model was on the block: the boost ends for it
+
 // B8: the Job Request's StoreRoom line: a part the job asks for that sits on the shelves ("A spare Holley 4-Barrel
 // for this car is in your StoreRoom."), else how many spares of the job's model are stored; "" when none.
 // def: the job car's definition (nullptr: count only).

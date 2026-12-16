@@ -2761,6 +2761,8 @@ int main(int argc, char** argv) {
         if (!m || i >= m->store.size()) return;
         const int id = m->store[i].part.car_id;
         const bool live = car_state && car_is_workshop && car_def.id == id && ui.current_name() == "workshop";
+        if (const gh::OwnedCar* wc = live ? m->workshop_car() : nullptr; wc && !wc->job_car && wc->career_num > m->store[i].cars)
+            gh::add_stat(*m, "called_it");  // H4: shelved before you bought this car
         const gh::OwnedPart p = gh::storeroom::take(*m, i, !live);
         if (live) shop.bin.push_back({p.id, p.condition, true, p.wiggle, 0, p.size, p.wide, p.lib});
         stock_pick = -1;
@@ -6788,7 +6790,11 @@ int main(int argc, char** argv) {
                     (!settings.updated() || (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month()))))
                     pool.push_back(ci);
         }
+        const int store_match = settings.updated() ? gh::storeroom::match_model(store_for, *m) : -1;  // G4
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
+            if (store_match >= 0 && !pool.empty() && SDL_randf() < gh::storeroom::kMatchBoost / float(pool.size()))
+                for (const gh::CarInfo* c : pool)
+                    if (c->id == store_match) return c;
             return settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
                                       : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
         };
@@ -6851,6 +6857,16 @@ int main(int argc, char** argv) {
                 std::vector<std::pair<int, int>> on;
                 for (const auto& fp : car_state->fitted()) on.push_back({fp.id, fp.condition});
                 wish_tell(gh::wishlist::on_car(*m, car_def.id, on, ci->folder + ":" + std::to_string(stage_lot) + ":" + std::to_string(SDL_GetTicks())));
+            }
+            if (settings.updated() && gh::storeroom::match_model(store_for, *m) == car_def.id)  // G4 ends once that model has been on the block
+                gh::storeroom::match_seen(*m, car_def.id);
+            if (settings.updated() && gh::storeroom::open(*m)) {  // G3: spares for this model waiting on the shelves
+                int n = 0;
+                for (const gh::StoredPart& sp : m->store) n += sp.part.car_id == car_def.id;
+                if (n > 0) {
+                    wish_tags.push_back({"Your StoreRoom", std::to_string(n) + (n == 1 ? " spare part fits this one" : " spare parts fit this one"), SDL_GetTicks()});
+                    while (wish_tags.size() > 3) wish_tags.erase(wish_tags.begin());
+                }
             }
             auction_last_price = auction.price();
             auction_my_bid = 0;

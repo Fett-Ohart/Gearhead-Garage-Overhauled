@@ -270,3 +270,23 @@ TEST(storeroom_restart_takes_back_parts_stored_during_the_job) {
     st::job_ended(m);
     CHECK(st::restart_job(m, 7) == 0 && m.store.size() == 2);
 }
+
+TEST(storeroom_car_to_go_with_your_parts) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();  // 5 stock parts, 1 custom
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    m.store_level = 3;
+    gh::StoredPart s;
+    for (int id : {200, 201, 202}) { s.part = storeroom_part(id); m.store.push_back(s); }
+    CHECK(st::match_model(def, m) == -1);  // 3 of 5: not yet
+    s.part = storeroom_part(202);
+    m.store.push_back(s);  // a second copy counts once
+    CHECK(st::match_model(def, m) == -1);
+    s.part = storeroom_part(203);
+    m.store.push_back(s);  // 4 of 5
+    CHECK(st::match_model(def, m) == 9);
+    st::match_seen(m, 9);
+    CHECK(st::match_model(def, m) == -1);  // once only
+    CHECK(st::kMatchBoost <= 0.25f);
+}

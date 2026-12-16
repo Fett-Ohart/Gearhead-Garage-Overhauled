@@ -51,6 +51,7 @@ struct StoredPart {
     int stored_at = 0;
     std::string from = "bin";
     bool keep = false;
+    int cars = 0;  // H4: Mechanic::career_cars when shelved (a car bought later has a higher career number)
     int job = -1;  // B10: stored from the job car's Parts Bin during this job (Restart takes it back), else -1
 };
 // A StoreRoom note (K3b): something a customer really said in a box the player read ("got a 302 block if you

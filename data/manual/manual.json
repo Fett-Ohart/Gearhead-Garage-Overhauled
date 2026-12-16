@@ -1692,6 +1692,22 @@
    "see": ["storeroom", "storeroom_walk"]
   },
   {
+   "id": "storeroom_more",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Spares at Work",
+   "basics": [
+    "Store Spares on the stock sheet shelves every bin part that can't go on the car now.",
+    "A Job Request and the Auction tell you when spares fit that vehicle."
+   ],
+   "depth": [
+    "Restart or drop a job and parts you shelved during it go back to the Parts Bin.",
+    "Shelve most of one model and a car like it turns up at the Auction a little more often.",
+    "Pack Rat: shelve 100 parts. Called It: take a shelved part to a car you bought later."
+   ],
+   "see": ["storeroom", "storeroom_plan"]
+  },
+  {
    "id": "wishlist",
    "tab": "work",
    "section": "Parts and the Catalog",
