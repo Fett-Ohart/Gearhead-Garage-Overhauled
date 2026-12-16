@@ -13468,7 +13468,7 @@ int main(int argc, char** argv) {
         gh::nd::MapView v;
         gh::Mechanic* m = mech();
         const std::string here = ui.current_name();
-        auto add = [&](const char* id, const char* name, std::string line, bool news = false) {
+        auto add = [&](const std::string& id, const std::string& name, std::string line, bool news = false) {
             gh::nd::MapPlace pl;
             pl.id = id;
             pl.name = name;
@@ -13493,6 +13493,15 @@ int main(int argc, char** argv) {
             } else if (settings.updated()) {
                 auto* st = add("storeroom", "StoreRoom", "opens after a few paid jobs");
                 st->locked = true;
+            }
+            {  // your other shops (extra locations): a pin each; a red pin when its manager has a question
+                const auto shops = gh::locs::shops(*m);
+                const auto pins = gh::locs::pins(*m);
+                for (size_t i = 0; i < shops.size() && i < 3; ++i) {
+                    auto* sp = add("shop" + std::to_string(i), shops[i].site.name, i < pins.size() ? pins[i] : std::string(),
+                                   gh::locs::question(*m, int(i)) != nullptr);
+                    sp->shut = !gh::office::has_pc(*m);
+                }
             }
             if (nd_view.order.job && !nd_view.order.who.empty())
                 v.tags.push_back({nd_view.order.who + (nd_view.order.due.empty() ? " is waiting" : "\nwants it " + nd_view.order.due), "workshop"});
@@ -13528,6 +13537,15 @@ int main(int argc, char** argv) {
         if (id == "workshop") {
             nd_map_open = false;
             if (ui.current_name() != "workshop") act("goto:workshop");
+            return;
+        }
+        if (id.rfind("shop", 0) == 0) {  // another shop: its page on the office PC
+            gh::Mechanic* m = mech();
+            if (!m || !gh::office::has_pc(*m)) return;
+            nd_map_open = false;
+            if (ui.current_name() != "workshop") act("goto:workshop");
+            pc_open = true;
+            pc_app = "shops";
             return;
         }
         if (id == ui.current_name()) { nd_map_open = false; return; }
