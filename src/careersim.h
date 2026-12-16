@@ -33,6 +33,7 @@ Profile profile(const std::string& name);  // "careful", "typical" (anything els
 
 struct Options {
     bool owner = false, december = false, crew = true;
+    bool shops = false;  // Phase 6: open extra shops (locations.h) as a sensible player would
     Profile who;
 };
 
@@ -57,6 +58,8 @@ struct Career {
     std::vector<std::string> problems;
     int jobs = 0, random_jobs = 0, story_jobs = 0, bays_built = 0, late_notices = 0, power_cuts = 0, seized = 0,
         fresh_starts = 0, last_chances = 0, hires = 0, crew_left = 0, crew_jobs = 0, flips = 0, comebacks = 0;
+    int shops_opened = 0, managers_hired = 0, managers_fired = 0;
+    double shop_in = 0, shop_out = 0;
     double crew_paid = 0, crew_yours = 0, crew_parts = 0, supplies = 0, wasted = 0, flip_profit = 0, mekada_fee = 0, comeback_cost = 0;
     bool game_over = false, everything = false;
     double low_cash = 1e9, peak_cash = 0, hours = 0;

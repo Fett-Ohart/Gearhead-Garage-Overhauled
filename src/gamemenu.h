@@ -36,7 +36,7 @@ public:
 
     void open_menu(Look l);
     void open_settings(Look l);  // straight to the panel (the sign-in screen's SETTINGS button)
-    // The first-launch box: Enhanced or Original, the current one marked. Clicking one (or Enter on the marked
+    // The first-launch box: Overhauled or Classic, the current one marked. Clicking one (or Enter on the marked
     // one) sets Settings::original_game and game_chosen, closes the box and returns "game". Esc does nothing.
     void open_setup(Look l, const Settings& s);
     void close() { page_ = Page::closed; pressed_.clear(); }

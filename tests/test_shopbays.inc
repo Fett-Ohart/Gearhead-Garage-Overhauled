@@ -19,6 +19,7 @@
 #include "rarehires.h"
 #include "rival.h"
 #include "rarefinds.h"
+#include "crewproject.h"
 #include "crew.h"
 #include "career.h"
 #include <set>
@@ -1151,4 +1152,22 @@ TEST(rare_finds_are_earned_and_turn_up_for_sure) {
     gh::Mechanic sb;
     sb.sandbox = true;
     CHECK(!rf::visit_due(sb, 900, all, [] { return 0.0f; }) && !rf::weekly(sb, 900, all, [] { return 0.0f; }).offer);
+}
+
+TEST(crew_project_pools_spare_time_on_one_car) {
+    namespace cp = gh::crewproject;
+    gh::Mechanic m;
+    m.cash = 1000;
+    CHECK(!cp::running(m) && !cp::start(m, 3, "Cord 810", 2000, 10));  // short of the parts money
+    CHECK(cp::start(m, 3, "Cord 810", 800, 10) && m.cash == 200 && cp::running(m));
+    CHECK(!cp::start(m, 4, "Other", 10, 1));  // one at a time
+    const float need = cp::get(m).need;
+    CHECK(need == cp::seconds_for(10) && cp::tick(m, 0).empty());
+    std::string line;
+    int secs = 0;
+    while (line.empty() && secs < 10000) { line = cp::tick(m, 2); ++secs; }  // two hires: half the time
+    CHECK(line.find("Cord 810") != std::string::npos && secs == int(std::ceil(need / 2)));
+    CHECK(cp::get(*gh::Mechanic::from_json(m.to_json())).ready);
+    cp::finish(m);
+    CHECK(!cp::running(m));
 }

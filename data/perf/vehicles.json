@@ -824,6 +824,139 @@
    "looks": 72,
    "comfort": 70
   },
+  "ford_model_t_1915": {
+   "class": "special",
+   "hp": 20,
+   "handling": 28,
+   "looks": 70,
+   "comfort": 18
+  },
+  "ford_model_a_1930": {
+   "class": "special",
+   "hp": 40,
+   "handling": 40,
+   "looks": 74,
+   "comfort": 28
+  },
+  "ford_model_aa_1930": {
+   "class": "special",
+   "hp": 41,
+   "handling": 30,
+   "looks": 66,
+   "comfort": 20
+  },
+  "dodge_power_wagon_1946": {
+   "class": "special",
+   "hp": 94,
+   "handling": 45,
+   "looks": 70,
+   "comfort": 30
+  },
+  "moonshiner_coupe_1940": {
+   "class": "special",
+   "hp": 137,
+   "handling": 62,
+   "looks": 74,
+   "comfort": 35
+  },
+  "willys_mb_1943": {
+   "class": "special",
+   "hp": 59,
+   "handling": 58,
+   "looks": 68,
+   "comfort": 18
+  },
+  "land_rover_series1_1950": {
+   "class": "special",
+   "hp": 51,
+   "handling": 52,
+   "looks": 66,
+   "comfort": 22
+  },
+  "divco_milk_truck_1955": {
+   "class": "special",
+   "hp": 71,
+   "handling": 34,
+   "looks": 64,
+   "comfort": 26
+  },
+  "bmw_isetta_1955": {
+   "class": "special",
+   "hp": 14,
+   "handling": 40,
+   "looks": 72,
+   "comfort": 28
+  },
+  "delorean_dmc12_1981": {
+   "class": "special",
+   "hp": 129,
+   "handling": 66,
+   "looks": 86,
+   "comfort": 58
+  },
+  "tucker_48_1948": {
+   "class": "special",
+   "hp": 167,
+   "handling": 60,
+   "looks": 88,
+   "comfort": 70
+  },
+  "studebaker_avanti_1963": {
+   "class": "special",
+   "hp": 289,
+   "handling": 70,
+   "looks": 84,
+   "comfort": 62
+  },
+  "bricklin_sv1_1974": {
+   "class": "special",
+   "hp": 221,
+   "handling": 64,
+   "looks": 80,
+   "comfort": 52
+  },
+  "plymouth_superbird_1970": {
+   "class": "special",
+   "hp": 375,
+   "handling": 70,
+   "looks": 90,
+   "comfort": 50
+  },
+  "chrysler_turbine_1963": {
+   "class": "special",
+   "hp": 131,
+   "handling": 62,
+   "looks": 88,
+   "comfort": 66
+  },
+  "chrysler_airflow_1934": {
+   "class": "special",
+   "hp": 125,
+   "handling": 50,
+   "looks": 80,
+   "comfort": 70
+  },
+  "cord_810_1936": {
+   "class": "special",
+   "hp": 171,
+   "handling": 58,
+   "looks": 92,
+   "comfort": 66
+  },
+  "crosley_hotshot_1949": {
+   "class": "special",
+   "hp": 26,
+   "handling": 56,
+   "looks": 70,
+   "comfort": 20
+  },
+  "amphicar_770_1961": {
+   "class": "special",
+   "hp": 43,
+   "handling": 40,
+   "looks": 80,
+   "comfort": 42
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
