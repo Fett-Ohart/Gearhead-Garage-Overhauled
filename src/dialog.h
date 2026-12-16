@@ -65,6 +65,8 @@ public:
     // are easy to read. fonts = nullptr: the original sizes. Call again when the Text Size changes.
     static void set_big(const Fonts* fonts, float text_scale);
     static bool big() { return big_fonts_ != nullptr; }
+    // The room a zoomed box may fill (640x480 units): the New Design keeps boxes off its top bar and side columns.
+    static void set_fit(float w, float h);
     float zoom() const;  // how much bigger than its 640x480 size the box is drawn
     // The job box's message: the lines and the font they are drawn in (the standard font when they fit,
     // smaller letters only when they don't).
@@ -74,6 +76,7 @@ public:
 private:
     static const Fonts* big_fonts_;
     static int big_gen_;
+    static float fit_w_, fit_h_;
     void layout() const;
     void ensure() const { if (laid_gen_ != big_gen_) layout(); }
     SDL_FPoint unzoom(float x, float y) const;

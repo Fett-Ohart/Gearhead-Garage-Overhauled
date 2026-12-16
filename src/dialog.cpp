@@ -67,6 +67,13 @@ Dialog Dialog::job(std::string title, std::string text, std::string image, std::
 
 const Fonts* Dialog::big_fonts_ = nullptr;
 int Dialog::big_gen_ = 0;
+float Dialog::fit_w_ = 632, Dialog::fit_h_ = 470;
+void Dialog::set_fit(float w, float h) {
+    if (w == fit_w_ && h == fit_h_) return;
+    fit_w_ = w;
+    fit_h_ = h;
+    ++big_gen_;  // every open box lays itself out again
+}
 
 void Dialog::set_big(const Fonts* fonts, float text_scale) {
     static float last_scale = 1;
@@ -143,7 +150,7 @@ void Dialog::layout() const {
             }
             sz.y = std::min(400.0f, std::max(sz.y, need));
         }
-        zoom_ = std::min({kZoom, 470.0f / sz.y, 632.0f / sz.x});
+        zoom_ = std::max(1.0f, std::min({kZoom, fit_h_ / sz.y, fit_w_ / sz.x}));
     }
     fw_ = sz.x;
     fh_ = sz.y;
