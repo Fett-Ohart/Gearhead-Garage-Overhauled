@@ -19578,7 +19578,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        const bool nd_sheet_up = stock_open || plans_open;  // the stock sheet / Shop Plans sheet already cover the screen
+        const bool nd_sheet_up = stock_open || plans_open || plan_open;  // the stock sheet / Shop Plans sheet already cover the screen
         if (nd_now && nd_ws() && !nd_sheet_up && !store_walk_on()) {  // (the walk-in StoreRoom has its own plates)
             gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
             if (nd_wall_map_shown()) {
