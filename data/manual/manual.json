@@ -121,7 +121,8 @@
    "see": [
     "mechanics",
     "first_job",
-    "esc_menu"
+    "esc_menu",
+    "town_map"
    ],
    "screens": [
     "signin",
@@ -1285,7 +1286,7 @@
     "The car you are working on sits in the middle. The tabs along the top pick a view: Complete, Engine, Body and Running Gear."
    ],
    "depth": [
-    "The buttons down the right side go to the Catalog, Car Lot, Junkyard and Auction, or get a job. The Parts Bin along the bottom holds parts you take off or buy.",
+    "In Enhanced Screens the buttons on the right go to the places and the Parts Bin sits below. In the New Design the gold tab and the wall map (G) go there, and the tray holds parts.",
     "More tabs and tools open up as the story goes on."
    ],
    "pic": {
@@ -1295,7 +1296,9 @@
    "see": [
     "tools",
     "parts_bin",
-    "show_condition"
+    "show_condition",
+    "new_design",
+    "town_map"
    ],
    "screens": [
     "workshop"
