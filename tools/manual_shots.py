@@ -36,7 +36,9 @@ def run_game(game, pack, userdir, home, args, frames, size, extra_env=None):
     env.update(extra_env or {})  # a shot's "env": test switches (GH_JOB_CAR, GH_TWIST...)
     r = subprocess.run(cmd, cwd=os.path.dirname(pack.rstrip('/')) or '.', env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
-    if r.returncode != 0:
+    if r.returncode != 0 and 'closed normally' in r.stdout:  # a crash on the way out: the picture is already saved
+        print('warning: the game crashed after closing (%d)' % r.returncode)
+    elif r.returncode != 0:
         sys.exit('game failed (%d): %s\n%s' % (r.returncode, ' '.join(cmd), r.stdout[-2000:]))
 
 
