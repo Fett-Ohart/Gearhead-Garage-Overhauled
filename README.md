@@ -59,6 +59,14 @@ Every change can be turned off. Switch the game from **Overhauled** to **Classic
     <td align="center">A new Interior tab</td>
     <td align="center">The parts Catalog</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/junkyard.jpg" alt="JunkYard"></td>
+    <td width="50%"><img src="docs/readme/records.jpg" alt="Garage Records"></td>
+  </tr>
+  <tr>
+    <td align="center">Pick parts off the wrecks in the JunkYard</td>
+    <td align="center">Garage Records, with a Collection of everything you unlock</td>
+  </tr>
 </table>
 
 ## What's new
