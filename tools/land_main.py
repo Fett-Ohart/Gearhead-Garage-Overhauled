@@ -16,6 +16,10 @@ What it does:
      files in the shared working tree, and writes the landing log (landed/<time>-<sha>).
   5. Waits 15 s and checks main still contains your commit (the project folder can serve a stale main for a few
      seconds); if it doesn't, it lands again on top. Then releases the lock.
+  6. With --build: main now equals your branch, so it runs `sharedpack.py get` in the background on a throwaway
+     worktree of main with your gh_remodel, which publishes main's own shared pack entries (main-v<N>/): only the
+     vehicle types your landing changed rebuild, and everyone's --nearest stays fresh. Keep working in your clone,
+     but don't rebuild that build dir until the log says "refresh exit". --no-refresh-pack skips it.
 Run it in the background if --test is long; others wait meanwhile, so keep --test to what you need (the 3-min
 unit tests are fine, a 50-min asset pack rebuild isn't: do that before).
 
@@ -251,10 +255,32 @@ def land(new, old):
     return True
 
 
+def refresh_pack(a, sha):
+    """Main now equals this branch, so this clone's gh_remodel is main's: build main's asset pack in a throwaway
+    worktree of main (your clone stays free to work in) and publish main's own shared entries (main-v<N>/), so
+    --nearest and exact matches stay fresh. Runs in the background; only the stages whose inputs changed rebuild."""
+    if not run(['ninja', '-C', a.build, 'gh_remodel'], 'build gh_remodel for main'):
+        log('could not build gh_remodel: main\'s shared pack not refreshed')
+        return
+    wt = f'/tmp/ghpack-main-{sha[:8]}'
+    if os.path.exists(wt):
+        log(f'{wt} exists: a refresh for this commit is already running')
+        return
+    git('worktree', 'add', '-q', '--detach', wt, sha)
+    lf = wt + '.log'
+    script = (f'cd {wt} && {sys.executable} -I tools/sharedpack.py get --gh-remodel {os.path.join(a.build, "gh_remodel")} '
+              f'--out {wt}/assets/out; echo "refresh exit $?"; cd {ROOT} && git worktree remove --force {wt}')
+    with open(lf, 'w') as f:
+        subprocess.Popen(['sh', '-c', script], stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+    log(f'refreshing main\'s shared asset pack in the background (log: {lf}); don\'t rebuild {a.build} until it says done')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--build', help='build dir: after a merge, check gearhead, gh_remodel and gh_tests still build')
     ap.add_argument('--test', help='shell command run after a merge (from the clone root), e.g. the unit tests')
+    ap.add_argument('--no-refresh-pack', action='store_true',
+                    help="with --build, don't refresh main's shared asset pack entries after landing")
     ap.add_argument('--dry-run', action='store_true', help='take the lock, merge and check, but do not move main')
     ap.add_argument('--check', action='store_true', help='only list landings that main is missing')
     ap.add_argument('--forget', metavar='SHA', help='take a landing out of the log (main dropped it on purpose)')
@@ -302,6 +328,9 @@ def main():
             now = fresh_main()
             if ok('merge-base', '--is-ancestor', new, now, cwd=SHARED):
                 log(f'landed: main is {now[:8]}')
+                lock.release()
+                if a.build and not a.no_refresh_pack:
+                    refresh_pack(a, new)
                 return
             log(f'main is {now[:8]} and lost this landing (a race): landing again on top')
         sys.exit('could not land after 5 tries: ask in the thread')
