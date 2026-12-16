@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "shopbays.h"
+#include "storeroom.h"
 
 namespace gh::plans {
 
@@ -21,6 +22,14 @@ std::vector<Step> steps(const Mechanic& m) {
     v.push_back({"lift", "Car Lift", "A two-post lift: LIFT over the view raises the car to see under it.", 3500, 1});
     v.push_back({"air_tools", "Air Tools", "A compressor and air ratchets: every bolt click turns two bolts.", 2500, 1});
     v.push_back({"paint_booth", "Paint Booth", "Opens the Brushed finish early; special finishes cost a quarter less.", 8000, 2});
+    // The StoreRoom's shelving steps (storeroom.h, round 2 S1): one row, the next step; listed once it is for sale
+    if (const storeroom::Step* st = storeroom::next_step(m); st && storeroom::for_sale(m))
+        v.push_back({"storeroom", storeroom::open(m) ? std::string("StoreRoom: ") + st->name : "StoreRoom",
+                     storeroom::open(m) ? "More shelving: " + std::to_string(st->spots) + " spots for spare parts of any car."
+                                        : "A corner rack for 8 spare parts of any car, to grow later.",
+                     st->cost, 0});
+    else if (storeroom::open(m))
+        v.push_back({"storeroom", "StoreRoom", "The full shed: 160 spots.", 0, 0});
     v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. RVs come in, and Chapter 5's semis.", 40000, 3});
     if (m.truck_bays < 10)  // the Truck Yard (truckyard.h): 4 bays to start, 2 more at a time up to 10
         v.push_back({"yard_bays", "Truck Yard Bays " + std::to_string(m.truck_bays + 1) + "-" + std::to_string(m.truck_bays + 2),
@@ -47,6 +56,7 @@ const Step* find(const std::vector<Step>& all, const std::string& id) {
 bool has(const Mechanic& m, const std::string& id) {
     if (id == "bay") return bays::build_price(bays::full(m)) <= 0;
     if (id == "bike_bay") return bays::has_bike_bay(m);
+    if (id == "storeroom") return storeroom::open(m) && !storeroom::next_step(m);
     if (id == "yard_bays") return m.truck_bays >= 10;
     return unlocked(m, "equip:" + id);
 }
@@ -65,6 +75,13 @@ bool buy(Mechanic& m, const std::string& id) {
     if (can_buy(m, id) != Can::yes) return false;
     if (id == "bay") return bays::build(m);
     if (id == "bike_bay") return bays::build_bike_bay(m);
+    if (id == "storeroom") {  // the caller counts the money spent (buy_next would count it twice)
+        const storeroom::Step* st = storeroom::next_step(m);
+        if (!st) return false;
+        m.cash -= float(st->cost);
+        m.store_level = storeroom::level(m) + 1;
+        return true;
+    }
     if (id == "yard_bays") {
         const auto all = steps(m);
         m.cash -= float(find(all, id)->cost);
