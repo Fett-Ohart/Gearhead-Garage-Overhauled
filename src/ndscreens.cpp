@@ -1,0 +1,543 @@
+#include "ndscreens.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace gh::nd {
+
+namespace {
+
+constexpr SDL_Color kBg{30, 29, 28, 255}, kCardDark{30, 30, 32, 255}, kCardEdge{70, 70, 74, 255};
+
+SDL_Color cond_color(float f) { return f >= 0.66f ? kGreen : f >= 0.4f ? kAmber : kRed; }
+
+std::string pct(float f) { return std::to_string(int(std::lround(std::clamp(f, 0.0f, 1.0f) * 100))) + "%"; }
+
+SDL_FRect show_plate(const SDL_FRect& c) { return {c.x + c.w - 44, c.y + 4, 38, 12}; }
+SDL_FRect order_button(const WorkOrderView& o) {
+    return o.job ? SDL_FRect{kWorkOrder.x + kWorkOrder.w - 58, kWorkOrder.y + kWorkOrder.h - 19, 52, 13}
+                 : SDL_FRect{kWorkOrder.x + 40, kWorkOrder.y + kWorkOrder.h - 30, kWorkOrder.w - 80, 20};
+}
+
+void chevron(Kit& k, SDL_FRect r, bool up, SDL_Color c) {
+    const float cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = std::min(r.w, r.h) * 0.28f;
+    const float d = up ? -1.0f : 1.0f;
+    k.line(cx - s, cy - d * s * 0.5f, cx, cy + d * s * 0.5f, 2.2f, c);
+    k.line(cx, cy + d * s * 0.5f, cx + s, cy - d * s * 0.5f, 2.2f, c);
+}
+
+}  // namespace
+
+void draw_top_bar(Kit& k, const TopBarView& t) {
+    k.round_fill(kTopBar, 0, {34, 32, 30, 255}, {16, 16, 16, 255});
+    k.fill({0, kTopBar.h - 1.6f, kW, 1.6f}, {200, 150, 40, 255});
+    if (!k.fit_icon("logo_header", {12, 4, 260, 24})) {  // the wordmark art, or the name in gold
+        const char* name = "GEARHEAD GARAGE: OVERHAULED";
+        k.text_fit(Face::plate, 18, 13, 7.6f, 262, name, {0, 0, 0, 200});
+        k.text_fit(Face::plate, 18, 12, 6.6f, 262, name, kGold);
+    }
+    k.text(Face::label, 9, 286, 11, "MECHANIC:", {170, 170, 170, 255});
+    k.text_fit(Face::plate, 12, 332, 9, 110, t.mechanic, kWhite);
+    if (!t.place.empty()) k.text(Face::label, 10, 463, 10, t.place, {214, 214, 214, 255}, Align::center);
+    if (!t.date.empty()) k.text(Face::label, 10, 560, 10, t.date, {214, 214, 214, 255}, Align::center);
+    if (t.show_cash) {
+        const SDL_FRect m{707, 3.5f, 142, 24};
+        k.round_fill(m, 3, {10, 22, 12, 255});
+        k.round_frame(m, 3, {70, 90, 70, 255}, 0.8f);
+        char buf[40];
+        const double c = double(t.cash);
+        const long long whole = (long long)std::floor(std::fabs(c));
+        std::string s = std::to_string(whole);
+        for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ",");
+        std::snprintf(buf, sizeof buf, ".%02d", int(std::lround((std::fabs(c) - double(whole)) * 100)) % 100);
+        k.text_fit(Face::label, 16, m.x + m.w / 2, m.y + 3, m.w - 10, (c < 0 ? "-$" : "$") + s + buf, c < 0 ? kRed : kMoney, Align::center);
+    }
+}
+
+void draw_condition(Kit& k, const ConditionView& c, SDL_FRect cc, bool show_button) {
+    k.round_fill({cc.x - 1, cc.y - 1, cc.w + 2, cc.h + 2}, 4, {8, 8, 8, 255});
+    k.steel(cc, 3, {120, 118, 116, 255});
+    k.round_frame(cc, 3, kCardEdge, 0.8f);
+    k.fill({cc.x + 3, cc.y + 3, cc.w - 6, 15}, {14, 14, 14, 255});
+    k.text_fit(Face::plate, 9.5f, cc.x + 8, cc.y + 5.5f, cc.w - 60, c.car ? c.name : "NO VEHICLE", kGold);
+    if (c.car) {
+        if (show_button) k.plate(show_plate(cc), "SHOW", c.show_on ? PlateKind::gold : PlateKind::gray, c.show_hot, c.show_on, c.show_disabled, 6.5f);
+        float y = cc.y + 27;
+        const float step = std::min(18.0f, (cc.h - 50) / float(std::max<size_t>(1, c.rows.size())));
+        for (const auto& [label, f] : c.rows) {
+            k.text(Face::label, 8.5f, cc.x + 9, y - 1, label, {214, 214, 210, 255});
+            k.bar({cc.x + 72, y + 2, cc.w - 114, 5}, f, cond_color(f));
+            k.text(Face::label, 8.5f, cc.x + cc.w - 8, y - 1, pct(f), {220, 220, 216, 255}, Align::right);
+            y += step;
+        }
+        if (!c.worth.empty()) k.text(Face::plate, 10, cc.x + 9, cc.y + cc.h - 17, c.worth, kMoney);
+        if (!c.extra.empty()) k.text(Face::label, 8, cc.x + cc.w - 8, cc.y + cc.h - 15, c.extra, {210, 210, 206, 255}, Align::right);
+    } else {
+        k.text(Face::label, 9, cc.x + 10, cc.y + 30, "The bay is empty.", {200, 200, 196, 255});
+    }
+}
+
+void draw_board(Kit& k, const TodayView& t, SDL_FRect r) {
+    k.chalkboard(r);
+    k.text(Face::marker, 11, r.x + 10, r.y + 6, t.title, kChalk);
+    float ty = r.y + 22;
+    for (const auto& l : t.lines) {
+        if (ty > r.y + r.h - 14) break;
+        k.text_fit(Face::chalk, 8.5f, r.x + 10, ty, r.w - 20, "- " + l, {226, 222, 204, 255});
+        ty += 11.5f;
+    }
+}
+
+void draw_workshop_back(Kit& k, const WorkshopView& v) {
+    k.steel({0, kTopBar.h, kW, kH - kTopBar.h}, 0, {150, 146, 140, 255});
+    draw_top_bar(k, v.top);
+    // the view's frame (the 3D view is drawn into kView after this)
+    k.round_fill({kViewFrame.x - 1, kViewFrame.y - 1, kViewFrame.w + 2, kViewFrame.h + 2}, 5, {10, 10, 10, 255});
+    k.round_fill(kViewFrame, 4, {58, 56, 54, 255}, {34, 33, 32, 255});
+    k.fill(kView, {20, 20, 22, 255});
+    // --- the work order (paper on a clip) ---
+    const WorkOrderView& o = v.order;
+    const SDL_FRect wo = kWorkOrder;
+    k.paper(wo, true);
+    k.text(Face::type, 9, wo.x + 8, wo.y + 7, "WORK ORDER", kInk);
+    if (o.job) {
+        if (!o.fee.empty()) k.text(Face::hand, 14, wo.x + wo.w - 24, wo.y + 2, o.fee, kBlue, Align::right);
+        k.disc(wo.x + wo.w - 11, wo.y + 10, 3.5f, kInk);
+        float tx = wo.x + 8, tw = wo.w - 16;
+        if (o.face) {  // the customer's picture, a little snapshot clipped on
+            const SDL_FRect ph{wo.x + wo.w - 50, wo.y + 24, 42, 46};
+            k.shadow(ph, 1, 2, 90);
+            k.fill(ph, kCream);
+            SDL_FRect in{ph.x + 3, ph.y + 3, ph.w - 6, ph.w - 6};
+            SDL_RenderTexture(k.renderer(), o.face, nullptr, &in);
+            tw -= 46;
+        }
+        k.wrap(Face::hand, 11, tx, wo.y + 20, tw, o.request, kBlue, o.steps.empty() ? 4 : 2, 1.05f);
+        float sy = wo.y + 20 + (o.steps.empty() ? 46 : 24);
+        for (const auto& [text, done] : o.steps) {
+            if (sy > wo.y + wo.h - 26) break;
+            k.frame({tx, sy + 2.5f, 6, 6}, kInk, 0.8f);
+            if (done) { k.line(tx + 1, sy + 5.5f, tx + 2.8f, sy + 8, 1.2f, kInk); k.line(tx + 2.8f, sy + 8, tx + 7, sy + 1.5f, 1.2f, kInk); }
+            k.text_fit(Face::hand, 10.5f, tx + 10, sy, tw - 10, text, kBlue);
+            sy += 10.5f;
+        }
+        for (float ly = wo.y + 31; ly < wo.y + wo.h - 22; ly += 11) k.fill({wo.x + 6, ly, wo.w - 12, 0.5f}, {120, 140, 170, 70});
+        std::string foot = o.who;
+        if (!o.car.empty()) foot += (foot.empty() ? "" : " \xC2\xB7 ") + o.car;
+        if (!o.due.empty()) foot += (foot.empty() ? "" : " \xC2\xB7 ") + o.due;
+        k.text_fit(Face::type, 7, wo.x + 8, wo.y + wo.h - 16, wo.w - 74, foot, {70, 60, 50, 255});
+        k.plate(order_button(o), "JOB HELP", PlateKind::gray, o.button_hot, false, false, 7.5f);
+    } else {
+        k.text(Face::hand, 14, wo.x + 10, wo.y + 24, "No job on the board.", kBlue);
+        k.text(Face::hand, 11, wo.x + 10, wo.y + 42, "A customer could be waiting.", {80, 90, 120, 255});
+        k.plate(order_button(o), "GET A JOB", PlateKind::gold, o.button_hot);
+    }
+    draw_condition(k, v.cond, kCondition, true);
+    draw_board(k, v.today, kToday);
+    // --- the tray: Parts Bin, its arrows, and the slots ---
+    const WorkshopPlan& p = v.plan;
+    const SDL_FRect tray{kTray.x, kSlotY - 6, p.bin_up.x + p.bin_up.w + 6 - kTray.x, kSlotH + 10};
+    k.round_fill({tray.x - 1, tray.y - 1, tray.w + 2, tray.h + 2}, 4, {8, 8, 8, 255});
+    k.round_fill(tray, 3, {20, 20, 20, 255}, {12, 12, 12, 255});
+    const float tw = k.text_w(Face::plate, 10, v.bin_title) + 22;
+    k.round_fill({tray.x, tray.y - 13, tw, 15}, 3, {24, 24, 24, 255});
+    k.line(tray.x + tw - 1, tray.y - 12.5f, tray.x + tw + 8, tray.y + 1, 2, {24, 24, 24, 255});
+    k.text(Face::plate, 10, tray.x + 8, tray.y - 11.5f, v.bin_title, kWhite);
+    auto slot = [&](const SDL_FRect& r, const char* id, const char* icon, const char* label, int count, const std::string& sub) {
+        if (r.w <= 0) return;
+        k.slot(r, icon, label, v.slot_hot == id, false, count);
+        if (!sub.empty()) k.text(Face::label, 6.5f, r.x + r.w / 2, r.y + r.h - 13, sub, {170, 170, 170, 255}, Align::center);
+    };
+    slot(p.slot_store, "store", "store", "STORE", -1,
+         v.store_used >= 0 ? std::to_string(v.store_used) + "/" + std::to_string(v.store_spots) : v.store_price);
+    slot(p.slot_repair, "repair", "repair", "REPAIR", -1, "");
+    slot(p.slot_scrap, "scrap", "scrap", "SCRAP", -1, "");
+    slot(p.slot_sell, "sell", "sellpile", "SELL PILE", v.sell_count > 0 ? v.sell_count : -1, "");
+    // --- the places rail, slid out over the cards ---
+    if (v.rail_open) {
+        const SDL_FRect rr{kRail.x - 4, kRail.y - 3, kRail.w + 8, kRail.h + 6};
+        k.shadow(rr, 4, 6, 140);
+        k.panel(rr);
+        for (const auto& b : v.rail) {
+            if (b.r.w <= 0) continue;
+            k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, b.down, b.disabled, 7.5f);
+        }
+    }
+    k.gold_edge_tab(kEdgeTab, v.rail_open, v.edge_hot);
+}
+
+void draw_workshop_front(Kit& k, const WorkshopView& v) {
+    for (const auto& b : v.tabs)
+        k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, b.down && !b.selected, b.disabled);
+    for (const auto& b : v.plates) {
+        k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::dark, b.hot, false, false, 7);
+        if (!b.icon.empty()) {
+            const SDL_Color c = b.icon == "done" ? kGreen : b.icon == "late" ? kRed : b.icon == "news" ? kGold : kAmber;
+            k.disc(b.r.x + b.r.w - 3, b.r.y + 3, 2.6f, {0, 0, 0, 200});
+            k.disc(b.r.x + b.r.w - 3, b.r.y + 3, 2, c);
+        }
+    }
+    if (!v.badges.empty()) {
+        const SDL_FRect bp = v.plan.badge_panel;
+        k.round_fill(bp, 8, {20, 20, 20, 150}, {10, 10, 10, 190});
+        k.round_frame(bp, 8, {255, 255, 255, 30}, 0.7f);
+        for (size_t i = 0; i < v.badges.size() && i < v.plan.badges.size(); ++i) {
+            const ButtonView& b = v.badges[i];
+            const Badge& g = v.plan.badges[i];
+            k.badge(g.cx, g.cy, g.r, b.icon, b.label, b.hot, b.down, b.disabled, b.selected);
+        }
+    }
+    // up/down arrows at the tray's right end
+    for (int i = 0; i < 2; ++i) {
+        const SDL_FRect r = i == 0 ? v.plan.bin_up : v.plan.bin_down;
+        k.plate(r, "", PlateKind::gold, false, false, false);
+        chevron(k, r, i == 0, kInk);
+    }
+    if (!v.hint.empty()) {
+        const float w = k.text_w(Face::label, 9, v.hint) + 16;
+        const SDL_FRect h{kView.x + kView.w - w - 6, kView.y + kView.h - 22, w, 16};
+        k.round_fill(h, 3, {12, 12, 12, 220});
+        k.text(Face::label, 9, h.x + 8, h.y + 3, v.hint, kWhite);
+    }
+}
+
+std::vector<NdHit> workshop_hits(const WorkshopView& v) {
+    std::vector<NdHit> out;
+    out.push_back({{kEdgeTab.x - 8, kEdgeTab.y - 6, kEdgeTab.w + 8, kEdgeTab.h + 12}, "rail"});
+    if (v.rail_open) return out;  // the rail covers the cards
+    out.push_back({order_button(v.order), "getjob"});
+    if (v.order.job) out.push_back({kWorkOrder, "getjob"});
+    if (v.cond.car && !v.cond.show_disabled) out.push_back({show_plate(kCondition), "condition"});
+    return out;
+}
+
+// ---------------------------------------------------------------- the Car Lot
+
+namespace {
+constexpr SDL_FRect kSaleCard{626, 40, 222, 104};
+SDL_FRect lot_card_rect(const LotView& v, int i) {
+    const SDL_FRect s = v.plan.strip;
+    const float gap = 6, w = (s.w - gap * float(kLotStripCards - 1)) / float(kLotStripCards);
+    return {s.x + float(i) * (w + gap), s.y, w, s.h - 2};
+}
+}  // namespace
+
+void draw_lot_back(Kit& k, const LotView& v) {
+    k.steel({0, kTopBar.h, kW, kH - kTopBar.h}, 0, {150, 146, 140, 255});
+    draw_top_bar(k, v.top);
+    k.round_fill({kViewFrame.x - 1, kViewFrame.y - 1, kViewFrame.w + 2, kViewFrame.h + 2}, 5, {10, 10, 10, 255});
+    k.round_fill(kViewFrame, 4, {58, 56, 54, 255}, {34, 33, 32, 255});
+    k.fill(kView, {20, 20, 22, 255});
+    // the For Sale card: paper with a red edge when it's up for sale
+    const SaleCard& sc = v.sale;
+    const SDL_FRect r = kSaleCard;
+    if (sc.red) k.round_fill({r.x - 2, r.y - 2, r.w + 4, r.h + 4}, 2, {190, 40, 36, 255});
+    k.paper(r, false);
+    if (v.empty) {
+        k.text(Face::hand, 14, r.x + 12, r.y + 24, "The lot is empty.", kBlue);
+        k.text(Face::hand, 11, r.x + 12, r.y + 44, "Buy at the Auction or the JunkYard,", {80, 90, 120, 255});
+        k.text(Face::hand, 11, r.x + 12, r.y + 58, "or put the Workshop car here.", {80, 90, 120, 255});
+    } else {
+        k.text(Face::plate, 12, r.x + r.w / 2, r.y + 7, sc.title, sc.red ? kRed : kInk, Align::center);
+        k.text_fit(Face::hand, 13, r.x + r.w / 2, r.y + 23, r.w - 16, sc.name, kInk, Align::center);
+        k.text_fit(Face::plate, 20, r.x + r.w / 2, r.y + 42, r.w - 20, sc.price, {40, 120, 60, 255}, Align::center);
+        k.text_fit(Face::hand, 10.5f, r.x + 10, r.y + 70, r.w - 20, sc.sub1, kBlue);
+        k.text_fit(Face::type, 7, r.x + 10, r.y + 87, r.w - 20, sc.sub2, {70, 60, 50, 255});
+    }
+    draw_condition(k, v.cond, kCondition, false);
+    draw_board(k, v.info, kToday);
+    // the tray: Your Lot strip and the WORKSHOP / AUCTION slots
+    const LotPlan& p = v.plan;
+    const SDL_FRect tray{kTray.x, kSlotY - 6, p.strip_right.x + p.strip_right.w + 6 - kTray.x, kSlotH + 10};
+    k.round_fill({tray.x - 1, tray.y - 1, tray.w + 2, tray.h + 2}, 4, {8, 8, 8, 255});
+    k.round_fill(tray, 3, {20, 20, 20, 255}, {12, 12, 12, 255});
+    const std::string title = "Your Lot";
+    const float tw = k.text_w(Face::plate, 10, title) + 22;
+    k.round_fill({tray.x, tray.y - 13, tw, 15}, 3, {24, 24, 24, 255});
+    k.line(tray.x + tw - 1, tray.y - 12.5f, tray.x + tw + 8, tray.y + 1, 2, {24, 24, 24, 255});
+    k.text(Face::plate, 10, tray.x + 8, tray.y - 11.5f, title, kWhite);
+    if (v.room > 0)
+        k.text(Face::label, 8.5f, p.strip.x + p.strip.w, tray.y + 3, std::to_string(v.total) + " of " + std::to_string(v.room) + " spaces",
+               {200, 200, 196, 255}, Align::right);
+    for (size_t i = 0; i < v.cars.size(); ++i) {
+        const LotCarCard& c = v.cars[i];
+        const SDL_FRect cr = lot_card_rect(v, int(i));
+        k.round_fill(cr, 3, c.selected ? SDL_Color{70, 58, 30, 255} : SDL_Color{38, 38, 38, 255}, c.selected ? SDL_Color{50, 42, 22, 255} : SDL_Color{26, 26, 26, 255});
+        k.round_frame(cr, 3, c.selected ? kGold : c.hot ? SDL_Color{200, 200, 200, 255} : SDL_Color{70, 70, 70, 255}, c.selected ? 1.4f : 0.8f);
+        k.icon("carlot", {cr.x + cr.w / 2 - 14, cr.y + 6, 28, 28}, 200);
+        if (c.for_sale) {
+            k.fill({cr.x + 3, cr.y + 3, 30, 8}, kRed);
+            k.text(Face::plate, 5, cr.x + 18, cr.y + 4.5f, c.buyer ? "BUYER" : "SALE", kWhite, Align::center);
+        }
+        k.text_fit(Face::plate, 7, cr.x + cr.w / 2, cr.y + 40, cr.w - 8, c.name, kWhite, Align::center);
+        k.text_fit(Face::label, 8.5f, cr.x + cr.w / 2, cr.y + 52, cr.w - 8, c.price, kMoney, Align::center);
+        k.bar({cr.x + 8, cr.y + cr.h - 12, cr.w - 16, 4}, c.cond, cond_color(c.cond));
+    }
+    if (v.empty) k.text(Face::label, 10, p.strip.x + 10, p.strip.y + 30, "No vehicles on the lot.", {170, 170, 166, 255});
+    k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.slot_hot == "workshop");
+    k.slot(p.slot_auction, "auction", "AUCTION", v.slot_hot == "auction");
+}
+
+void draw_lot_front(Kit& k, const LotView& v) {
+    const LotPlan& p = v.plan;
+    if (!v.space.empty()) k.plate({kView.x + 6, kView.y + 6, 84, 16}, v.space, PlateKind::gold, false, false, false, 7.5f);
+    for (const auto& b : v.plates) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, b.down, b.disabled, 7);
+    if (v.arrows) {
+        k.plate(p.prev, "", PlateKind::gold, v.prev_hot, false, false);
+        k.plate(p.next, "", PlateKind::gold, v.next_hot, false, false);
+        for (int i = 0; i < 2; ++i) {  // < and >
+            const SDL_FRect r = i == 0 ? p.prev : p.next;
+            const float cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = 5, d = i == 0 ? -1.0f : 1.0f;
+            k.line(cx - d * s * 0.5f, cy - s, cx + d * s * 0.5f, cy, 2.2f, kInk);
+            k.line(cx + d * s * 0.5f, cy, cx - d * s * 0.5f, cy + s, 2.2f, kInk);
+        }
+    }
+    if (!v.badges.empty()) {
+        const SDL_FRect bp = p.badge_panel;
+        k.round_fill(bp, 8, {20, 20, 20, 150}, {10, 10, 10, 190});
+        k.round_frame(bp, 8, {255, 255, 255, 30}, 0.7f);
+        for (size_t i = 0; i < v.badges.size() && i < p.badges.size(); ++i) {
+            const ButtonView& b = v.badges[i];
+            const Badge& g = p.badges[i];
+            k.badge(g.cx, g.cy, g.r, b.icon, b.label, b.hot, b.down, b.disabled, b.selected);
+        }
+    }
+    for (int i = 0; i < 2; ++i) {  // the strip's page arrows
+        const bool on = i == 0 ? v.page_left : v.page_right;
+        if (!on) continue;
+        const SDL_FRect r = i == 0 ? p.strip_left : p.strip_right;
+        k.plate(r, "", PlateKind::gold, false, false, false);
+        const float cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = 4.5f, d = i == 0 ? -1.0f : 1.0f;
+        k.line(cx - d * s * 0.5f, cy - s, cx + d * s * 0.5f, cy, 2, kInk);
+        k.line(cx + d * s * 0.5f, cy, cx - d * s * 0.5f, cy + s, 2, kInk);
+    }
+}
+
+std::vector<NdHit> lot_hits(const LotView& v) {
+    std::vector<NdHit> out;
+    for (size_t i = 0; i < v.cars.size(); ++i) out.push_back({lot_card_rect(v, int(i)), "car:" + std::to_string(v.first + int(i))});
+    if (v.page_left) out.push_back({v.plan.strip_left, "page-"});
+    if (v.page_right) out.push_back({v.plan.strip_right, "page+"});
+    out.push_back({v.plan.slot_auction, "auction"});
+    return out;
+}
+
+// ---------------------------------------------------------------- the JunkYard
+
+namespace {
+void side_arrows(Kit& k, SDL_FRect prev, SDL_FRect next, bool prev_hot, bool next_hot) {
+    k.plate(prev, "", PlateKind::gold, prev_hot, false, false);
+    k.plate(next, "", PlateKind::gold, next_hot, false, false);
+    for (int i = 0; i < 2; ++i) {
+        const SDL_FRect r = i == 0 ? prev : next;
+        const float cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = 5, d = i == 0 ? -1.0f : 1.0f;
+        k.line(cx - d * s * 0.5f, cy - s, cx + d * s * 0.5f, cy, 2.2f, kInk);
+        k.line(cx + d * s * 0.5f, cy, cx - d * s * 0.5f, cy + s, 2.2f, kInk);
+    }
+}
+}  // namespace
+
+void draw_yard_back(Kit& k, const YardView& v) {
+    k.steel({0, kTopBar.h, kW, kH - kTopBar.h}, 0, {150, 146, 140, 255});
+    draw_top_bar(k, v.top);
+    k.round_fill({kViewFrame.x - 1, kViewFrame.y - 1, kViewFrame.w + 2, kViewFrame.h + 2}, 5, {10, 10, 10, 255});
+    k.round_fill(kViewFrame, 4, {58, 56, 54, 255}, {34, 33, 32, 255});
+    k.fill(kView, {20, 20, 22, 255});
+    // the yard tag: manila card with a string hole
+    const SDL_FRect r{626, 40, 222, 150};
+    k.shadow(r, 2, 3, 110);
+    k.round_fill(r, 3, {222, 190, 130, 255}, {206, 172, 112, 255});
+    k.round_frame(r, 3, {150, 116, 64, 255}, 0.8f);
+    k.disc(r.x + 12, r.y + 12, 4, {60, 44, 24, 255});
+    k.ring(r.x + 12, r.y + 12, 5.5f, 1, {120, 90, 50, 255});
+    const SDL_Color ink{60, 44, 24, 255};
+    k.text(Face::type, 10, r.x + 24, r.y + 7, v.tag.tag.empty() ? "YARD TAG" : v.tag.tag, ink);
+    if (v.tag.ok) {
+        k.text_fit(Face::hand, 18, r.x + 12, r.y + 24, r.w - 24, v.tag.name, kBlue);
+        const char* labels[4] = {"Condition", "Fits", "New about", "Price"};
+        const std::string* vals[4] = {&v.tag.cond, &v.tag.fits, &v.tag.new_price, &v.tag.price};
+        for (int i = 0; i < 4; ++i) {
+            const float y = r.y + 52 + float(i) * 17;
+            k.text(Face::type, 8, r.x + 12, y + 2, labels[i], ink);
+            k.text_fit(Face::hand, i == 3 ? 14 : 12, r.x + r.w - 12, y - 1, r.w - 90, *vals[i], kBlue, Align::right);
+        }
+        k.fill({r.x + 12, r.y + r.h - 12, r.w - 24, 1.2f}, {120, 90, 50, 200});
+        if (!v.tag.extra.empty()) k.text(Face::marker, 9, r.x + 12, r.y + r.h - 26, v.tag.extra, kRed);
+    } else {
+        k.text(Face::hand, 13, r.x + 12, r.y + 30, "Pick a wreck in the rows,", kBlue);
+        k.text(Face::hand, 13, r.x + 12, r.y + 46, "or a part on its shelf.", kBlue);
+    }
+    draw_board(k, v.board, {626, 196, 222, 160});
+    // the tray: the Purchase Bin and the WORKSHOP slot
+    const YardPlan& p = v.plan;
+    const SDL_FRect tray{kTray.x, kSlotY - 6, p.bin_up.x + p.bin_up.w + 6 - kTray.x, kSlotH + 10};
+    k.round_fill({tray.x - 1, tray.y - 1, tray.w + 2, tray.h + 2}, 4, {8, 8, 8, 255});
+    k.round_fill(tray, 3, {20, 20, 20, 255}, {12, 12, 12, 255});
+    const std::string title = "Purchase Bin";
+    const float tw = k.text_w(Face::plate, 10, title) + 22;
+    k.round_fill({tray.x, tray.y - 13, tw, 15}, 3, {24, 24, 24, 255});
+    k.line(tray.x + tw - 1, tray.y - 12.5f, tray.x + tw + 8, tray.y + 1, 2, {24, 24, 24, 255});
+    k.text(Face::plate, 10, tray.x + 8, tray.y - 11.5f, title, kWhite);
+    k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.workshop_hot);
+}
+
+void draw_yard_front(Kit& k, const YardView& v) {
+    for (const auto& b : v.areas) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, b.down, b.disabled, 7);
+    if (!v.head.empty()) {
+        const float w = std::min(kView.w - 20, k.text_w(Face::plate, 8, v.head) + 16);
+        k.plate({kView.x + 6, kView.y + 26, w, 15}, v.head, PlateKind::gold, false, false, false, 7);
+    }
+    if (v.arrows) side_arrows(k, v.plan.prev, v.plan.next, v.prev_hot, v.next_hot);
+    for (int i = 0; i < 2; ++i) {
+        const SDL_FRect r = i == 0 ? v.plan.bin_up : v.plan.bin_down;
+        k.plate(r, "", PlateKind::gold, false, false, false);
+        const float cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = 4.5f, d = i == 0 ? -1.0f : 1.0f;
+        k.line(cx - s, cy - d * s * 0.5f, cx, cy + d * s * 0.5f, 2.2f, kInk);
+        k.line(cx, cy + d * s * 0.5f, cx + s, cy - d * s * 0.5f, 2.2f, kInk);
+    }
+}
+
+void draw_auction_back(Kit& k, const AucView& v) {
+    k.steel({0, kTopBar.h, kW, kH - kTopBar.h}, 0, {150, 146, 140, 255});
+    draw_top_bar(k, v.top);
+    k.round_fill({kViewFrame.x - 1, kViewFrame.y - 1, kViewFrame.w + 2, kViewFrame.h + 2}, 5, {10, 10, 10, 255});
+    k.round_fill(kViewFrame, 4, {58, 56, 54, 255}, {34, 33, 32, 255});
+    k.fill(kView, {20, 20, 22, 255});
+    // the bid card: a dark board with the amount in big green numbers, the clock under it
+    const SDL_FRect r = kBidCard;
+    k.shadow(r, 2, 3, 110);
+    k.round_fill(r, 4, {40, 40, 42, 255}, {22, 22, 24, 255});
+    k.round_frame(r, 4, {90, 90, 94, 255}, 0.8f);
+    for (float x : {r.x + 5, r.x + r.w - 5}) {
+        k.disc(x, r.y + 5, 1.6f, {120, 120, 124, 255});
+        k.disc(x, r.y + r.h - 5, 1.6f, {120, 120, 124, 255});
+    }
+    k.text(Face::plate, 10, r.x + 12, r.y + 9, v.card_title, kGold);
+    if (!v.amount.empty()) k.text_fit(Face::label, 34, r.x + r.w / 2, r.y + 26, r.w - 24, v.amount, v.mine ? kGold : kMoney, Align::center);
+    else k.text(Face::label, 14, r.x + r.w / 2, r.y + 40, "-", {150, 150, 146, 255}, Align::center);
+    k.text_fit(Face::label, 10, r.x + r.w / 2, r.y + 72, r.w - 24, v.line1, {225, 225, 220, 255}, Align::center);
+    k.text_fit(Face::label, 9, r.x + r.w / 2, r.y + 87, r.w - 24, v.line2, {190, 190, 186, 255}, Align::center);
+    if (v.time_left >= 0) {
+        const SDL_FRect bar{r.x + 16, r.y + 106, r.w - 32, 7};
+        k.round_fill(bar, 3.5f, {12, 12, 12, 255});
+        const float f = std::clamp(v.time_left, 0.0f, 1.0f);
+        if (f > 0) k.round_fill({bar.x, bar.y, std::max(7.0f, bar.w * f), bar.h}, 3.5f, f < 0.34f ? kRed : kGold);
+    }
+    if (!v.call.empty()) k.text_fit(Face::marker, 13, r.x + r.w / 2, r.y + 120, r.w - 24, v.call, kGold, Align::center);
+    // the block card: paper with a red band, about the car on the block
+    const SDL_FRect b = kBlockCard;
+    k.paper(b, false);
+    k.fill({b.x, b.y, b.w, 22}, {170, 36, 32, 255});
+    k.text(Face::plate, 11, b.x + b.w / 2, b.y + 5, v.block_title, kWhite, Align::center);
+    k.text_fit(Face::hand, 14, b.x + 10, b.y + 26, b.w - 20, v.block_name, kInk);
+    for (size_t i = 0; i < v.block_rows.size() && i < 4; ++i) {
+        const float y = b.y + 50 + float(i) * 17;
+        k.text(Face::type, 8, b.x + 10, y + 2, v.block_rows[i].first, {80, 70, 60, 255});
+        k.text_fit(Face::hand, 12, b.x + b.w - 10, y - 1, b.w - 90, v.block_rows[i].second, kBlue, Align::right);
+    }
+}
+
+void draw_auction_front(Kit& k, const AucView& v) {
+    // the hall's chairs and crowd are cut at the view's foot by the tray, drawn over them
+    k.steel({0, kViewFrame.y + kViewFrame.h + 1, kW, kH - kViewFrame.y - kViewFrame.h - 1}, 0, {150, 146, 140, 255});
+    const AucPlan& p = v.plan;
+    // the tray: the cars coming up and the WORKSHOP slot
+    const SDL_FRect tray{kTray.x, kSlotY - 6, p.strip.x + p.strip.w + 6 - kTray.x, kSlotH + 10};
+    k.round_fill({tray.x - 1, tray.y - 1, tray.w + 2, tray.h + 2}, 4, {8, 8, 8, 255});
+    k.round_fill(tray, 3, {20, 20, 20, 255}, {12, 12, 12, 255});
+    const float tw = k.text_w(Face::plate, 10, v.tray_title) + 22;
+    k.round_fill({tray.x, tray.y - 13, tw, 15}, 3, {24, 24, 24, 255});
+    k.line(tray.x + tw - 1, tray.y - 12.5f, tray.x + tw + 8, tray.y + 1, 2, {24, 24, 24, 255});
+    k.text(Face::plate, 10, tray.x + 8, tray.y - 11.5f, v.tray_title, kWhite);
+    if (!v.note.empty()) k.text_fit(Face::label, 8.5f, p.strip.x + p.strip.w, tray.y + 3, p.strip.w * 0.7f, v.note, {200, 200, 196, 255}, Align::right);
+    const float cw = (p.strip.w - float(kAucStripCards - 1) * 6) / float(kAucStripCards);
+    for (size_t i = 0; i < v.coming.size() && i < size_t(kAucStripCards); ++i) {
+        const AucCard& c = v.coming[i];
+        const SDL_FRect cr{p.strip.x + float(i) * (cw + 6), p.strip.y + 4, cw, p.strip.h - 6};
+        k.round_fill(cr, 3, c.now ? SDL_Color{70, 58, 30, 255} : SDL_Color{38, 38, 38, 255}, c.now ? SDL_Color{50, 42, 22, 255} : SDL_Color{26, 26, 26, 255});
+        k.round_frame(cr, 3, c.now ? kGold : SDL_Color{70, 70, 70, 255}, c.now ? 1.4f : 0.8f);
+        k.icon("auction", {cr.x + cr.w / 2 - 15, cr.y + 8, 30, 30}, c.now ? 230 : 150);
+        k.text_fit(Face::plate, 7.5f, cr.x + cr.w / 2, cr.y + 46, cr.w - 10, c.name, kWhite, Align::center);
+        k.text_fit(Face::label, 8.5f, cr.x + cr.w / 2, cr.y + 60, cr.w - 10, c.sub, c.now ? kGold : SDL_Color{170, 170, 166, 255}, Align::center);
+    }
+    if (v.coming.empty() && !v.tray_empty.empty()) k.text(Face::label, 10, p.strip.x + 10, p.strip.y + 30, v.tray_empty, {170, 170, 166, 255});
+    k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.workshop_hot);
+    if (!v.head.empty()) {
+        const float w = std::min(kView.w - 20, k.text_w(Face::plate, 8, v.head) + 18);
+        k.plate({kView.x + 6, kView.y + 6, w, 17}, v.head, PlateKind::gold, false, false, false, 8);
+    }
+    if (p.bid.w > 0 && !v.bid.label.empty()) k.plate(p.bid, v.bid.label, PlateKind::gold, v.bid.hot, v.bid.down, v.bid.disabled, 11);
+    if (!v.badges.empty()) {
+        const SDL_FRect bp = p.badge_panel;
+        k.round_fill(bp, 8, {20, 20, 20, 150}, {10, 10, 10, 190});
+        k.round_frame(bp, 8, {255, 255, 255, 30}, 0.7f);
+        for (size_t i = 0; i < v.badges.size() && i < p.badges.size(); ++i) {
+            const ButtonView& b = v.badges[i];
+            const Badge& g = p.badges[i];
+            k.badge(g.cx, g.cy, g.r, b.icon, b.label, b.hot, b.down, b.disabled, b.selected);
+        }
+    }
+}
+
+std::vector<NdHit> auction_hits(const AucView& v) {
+    std::vector<NdHit> h;
+    for (const auto& b : v.plan.badges)
+        if (b.id == "inspect") h.push_back({b.hit, "inspect"});
+    return h;
+}
+
+void draw_catalog_back(Kit& k, const CatView& v) {
+    k.steel({0, kTopBar.h, kW, kH - kTopBar.h}, 0, {150, 146, 140, 255});
+    draw_top_bar(k, v.top);
+    k.round_fill({kViewFrame.x - 1, kViewFrame.y - 1, kViewFrame.w + 2, kViewFrame.h + 2}, 5, {10, 10, 10, 255});
+    k.round_fill(kViewFrame, 4, {58, 56, 54, 255}, {34, 33, 32, 255});
+    k.wood(kView);  // the desk the book lies open on
+    const SDL_FRect b = v.plan.book;
+    k.shadow(b, 4, 6, 120);
+    // the order card: what the book is open at
+    const SDL_FRect r{626, 40, 222, 104};
+    k.paper(r, true);
+    k.text(Face::plate, 12, r.x + 12, r.y + 9, "PARTS FOR", kInk);
+    k.text(Face::type, 8, r.x + r.w - 12, r.y + 12, v.page, {90, 80, 70, 255}, Align::right);
+    k.text_fit(Face::hand, 15, r.x + 12, r.y + 27, r.w - 24, v.car, kBlue);
+    k.fill({r.x + 12, r.y + 50, r.w - 24, 1}, {150, 140, 120, 255});
+    k.text(Face::type, 8, r.x + 12, r.y + 58, "Section", {90, 80, 70, 255});
+    k.text_fit(Face::hand, 12, r.x + r.w - 12, r.y + 55, r.w - 90, v.section, kBlue, Align::right);
+    k.text(Face::type, 8, r.x + 12, r.y + 76, "Find", {90, 80, 70, 255});
+    k.text_fit(Face::hand, 12, r.x + r.w - 12, r.y + 73, r.w - 90, v.find, kBlue, Align::right);
+    draw_condition(k, v.cond, kCondition, false);
+    draw_board(k, v.board, kToday);
+}
+
+void draw_catalog_front(Kit& k, const CatView& v) {
+    const CatPlan& p = v.plan;
+    const SDL_FRect tray{kTray.x, kSlotY - 6, p.strip.x + p.strip.w + 6 - kTray.x, kSlotH + 10};
+    k.round_fill({tray.x - 1, tray.y - 1, tray.w + 2, tray.h + 2}, 4, {8, 8, 8, 255});
+    k.round_fill(tray, 3, {20, 20, 20, 255}, {12, 12, 12, 255});
+    const std::string title = "Wishlist";
+    const float tw = k.text_w(Face::plate, 10, title) + 22;
+    k.round_fill({tray.x, tray.y - 13, tw, 15}, 3, {24, 24, 24, 255});
+    k.line(tray.x + tw - 1, tray.y - 12.5f, tray.x + tw + 8, tray.y + 1, 2, {24, 24, 24, 255});
+    k.text(Face::plate, 10, tray.x + 8, tray.y - 11.5f, title, kWhite);
+    if (v.wish_more > 0)
+        k.text(Face::label, 8.5f, p.strip.x + p.strip.w, tray.y + 3,
+               std::to_string(v.wish_more) + " more for other models", {200, 200, 196, 255}, Align::right);
+    const float cw = (p.strip.w - float(kAucStripCards - 1) * 6) / float(kAucStripCards);
+    for (size_t i = 0; i < v.wish.size() && i < size_t(kAucStripCards); ++i) {
+        const AucCard& c = v.wish[i];
+        const SDL_FRect cr{p.strip.x + float(i) * (cw + 6), p.strip.y + 4, cw, p.strip.h - 6};
+        k.round_fill(cr, 3, {38, 38, 38, 255}, {26, 26, 26, 255});
+        k.round_frame(cr, 3, c.now ? kGold : SDL_Color{70, 70, 70, 255}, c.now ? 1.4f : 0.8f);
+        k.icon("wishlist", {cr.x + cr.w / 2 - 15, cr.y + 8, 30, 30}, 200);
+        k.text_fit(Face::plate, 7.5f, cr.x + cr.w / 2, cr.y + 46, cr.w - 10, c.name, kWhite, Align::center);
+        k.text_fit(Face::label, 8.5f, cr.x + cr.w / 2, cr.y + 60, cr.w - 10, c.sub, c.now ? kGold : SDL_Color{170, 170, 166, 255}, Align::center);
+    }
+    if (v.wish.empty()) k.text(Face::label, 10, p.strip.x + 10, p.strip.y + 30, "No parts on your wishlist.", {170, 170, 166, 255});
+    k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.workshop_hot);
+}
+
+void draw_captured(Kit& k, const std::vector<ButtonView>& bs) {
+    for (const auto& b : bs) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, false, b.disabled, std::min(8.0f, b.r.h * 0.5f));
+}
+
+}  // namespace gh::nd

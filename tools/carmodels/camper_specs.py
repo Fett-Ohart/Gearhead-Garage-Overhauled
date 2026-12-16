@@ -456,6 +456,19 @@ def fifth_wheel_1996():
     return build(s, after=inside)
 
 
+def clipper_1936():
+    """1936 Airstream Clipper (rare): the first riveted aluminum travel trailer, an aircraft-style shell with a long
+    tapered tail that runs lower than the Bambi's, a split front window pair, small high side windows, lots of panel
+    seams, no belt band color, a door near the back, a 1930s birch and mohair inside. No awning (it had none)."""
+    s = Spec("1936 Airstream Clipper", era="40s", L=330, W=118, H=162, floor=30, tongue=58, fr=104, fb=6, rr=150, rb=4,
+             br_f=14, br_r=10, plan_r=96, plan_k=0.40, round_lo=0.44, round_up=0.62, tumble=11, polished=True,
+             paint=(0.30, 0.30, 0.32), belt=0.30, belt_trim=True, seams=12, front_window="pair", fw_y=(0.44, 0.62),
+             left_windows=[(0.40, 22), (0.62, 22), (0.80, 20)], right_windows=[(0.48, 22), (0.74, 20)],
+             win_y=(0.54, 0.74), rear_window=False, door_at=0.24, door_w=28, awning=0, td=34, ax_at=0.50,
+             fender="alu", layout=[("bed", 0.30), ("galley_L|aisle_R", 0.26), ("dinette", 0.44)])
+    return build(s)
+
+
 CAMPER_BUILDERS = [
     ("teardrop_1947", teardrop_1947),
     ("serro_scotty", scotty_1962),
@@ -475,4 +488,5 @@ CAMPER_BUILDERS = [
     ("truck_camper", truck_camper_1979),
     ("toy_hauler", toy_hauler_2007),
     ("fifth_wheel", fifth_wheel_1996),
+    ("airstream_clipper_1936", clipper_1936),  # rare (secret)
 ]

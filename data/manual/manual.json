@@ -345,7 +345,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
+    "Game: Overhauled or Classic, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -364,9 +364,9 @@
    "id": "enhanced_original",
    "tab": "start",
    "section": "Settings",
-   "title": "Enhanced or Original",
+   "title": "Overhauled or Classic",
    "basics": [
-    "Enhanced plays with everything new. Original puts the whole game back the way it shipped in 1999. Switch with the Game row in Settings."
+    "Overhauled plays with everything new. Classic puts the whole game back the way it shipped in 1999, keeping only the sharp upscaled art and any window size. Switch with the Overhauled tick box on the sign-in screen or the Game row in Settings."
    ],
    "depth": [
     "The Changes List in Settings names every change and addition, with what the original did. Your mechanics and cars carry over both ways.",
@@ -388,7 +388,7 @@
    "section": "Settings",
    "title": "The 3D Look",
    "basics": [
-    "Enhanced draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
+    "Overhauled draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
    ],
    "depth": [
     "Cars, bikes, rigs and people cast real shadows, softer at night when the lamps take over.",
@@ -416,7 +416,7 @@
    "section": "Settings",
    "title": "UI Styles",
    "basics": [
-    "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Enhanced look. Classic is the original art."
+    "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Overhauled look. Classic is the original art."
    ],
    "depth": [
     "13 styles, from Safety First hazard stripes to Midnight Shift. Comic Book and Toy Box have their own layout.",
@@ -438,6 +438,61 @@
     "accent",
     "pointer",
     "unlock"
+   ]
+  },
+  {
+   "id": "new_design",
+   "tab": "start",
+   "section": "Settings",
+   "title": "New Design",
+   "basics": [
+    "The Workshop is a workbench: the view, cards on the right, the tray along the bottom."
+   ],
+   "depth": [
+    "Tools are round badges in the view. The gold tab on the right edge slides out the places: jobs, Catalog, Car Lot, JunkYard, Auction, Sign Out.",
+    "Drop a part on REPAIR, SCRAP or SELL PILE in the tray. Layout in Settings brings back Enhanced Screens."
+   ],
+   "pic": {
+    "file": "manual/pics/new_design.png",
+    "caption": "The Workshop in the New Design."
+   },
+   "see": [
+    "settings",
+    "wide_screens"
+   ],
+   "words": [
+    "layout",
+    "workbench",
+    "new look",
+    "sell pile",
+    "rail"
+   ]
+  },
+  {
+   "id": "town_map",
+   "tab": "start",
+   "section": "Settings",
+   "title": "Town Map",
+   "basics": [
+    "Click the framed map on the Workshop wall, or press G, then click a place to go there."
+   ],
+   "depth": [
+    "Paper tags pin news to the map: a customer waiting, new wrecks, parts on the sell pile.",
+    "A grayed place can't be reached right now. Pencil sketches open later. Esc or G puts the map away."
+   ],
+   "pic": {
+    "file": "manual/pics/town_map.png",
+    "caption": "The town map."
+   },
+   "see": [
+    "new_design"
+   ],
+   "words": [
+    "map",
+    "travel",
+    "go to",
+    "places",
+    "wall map"
    ]
   },
   {
@@ -914,7 +969,7 @@
     "Open an official car in the Model Creator to remodel it. Each piece keeps its pictures, part and bolts."
    ],
    "depth": [
-    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced.",
+    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Overhauled.",
     "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
    ],
    "see": [
@@ -1693,8 +1748,14 @@
     "New shelving keeps your layout and adds racks in free places. Reset Layout puts them all back.",
     "Shelving steps are on the Shop Plans sheet too."
    ],
-   "pic": {"file": "manual/pics/storeroom_plan.png", "caption": "A rack moved and turned."},
-   "see": ["storeroom", "storeroom_walk"]
+   "pic": {
+    "file": "manual/pics/storeroom_plan.png",
+    "caption": "A rack moved and turned."
+   },
+   "see": [
+    "storeroom",
+    "storeroom_walk"
+   ]
   },
   {
    "id": "storeroom_more",
@@ -2695,14 +2756,15 @@
     "Buy the Office Computer in Shop Plans, then click OFFICE over the view to turn it on."
    ],
    "depth": [
-    "Help Wanted holds your ad replies. The Ledger shows each week's money in and out.",
+    "Help Wanted holds your ad replies. The Ledger shows each week's money in and out. Shops runs your extra shops.",
     "Shop news lands in the Inbox. Auctions lists the next sale; watch a lot to see it first.",
     "Control Panel: wallpaper (your photos too), desktop color, clock and screensaver. Esc turns it off."
    ],
    "see": [
     "crew",
     "flips",
-    "bills"
+    "bills",
+    "shops"
    ],
    "words": [
     "office",
@@ -2749,6 +2811,38 @@
     "big score",
     "money pit",
     "sell as is"
+   ]
+  },
+  {
+   "id": "shops",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Extra Shops",
+   "basics": [
+    "At Expert, Shop Plans sells a shop across town. Hire its manager in Shops on the office PC."
+   ],
+   "depth": [
+    "Weekly reports land in the Inbox; now and then the manager asks you something.",
+    "Skill and honesty show only as hints. Set their share, or let them go.",
+    "New shops lose money at first; a loss comes out of your cash. Close or sell any time.",
+    "Up to three, each once the newest made a profit 4 weeks running."
+   ],
+   "see": [
+    "office_pc",
+    "crew",
+    "bills"
+   ],
+   "words": [
+    "shops",
+    "second shop",
+    "location",
+    "manager",
+    "area manager",
+    "weekly report",
+    "share",
+    "sell shop",
+    "close shop",
+    "across town"
    ]
   },
   {
@@ -2988,7 +3082,7 @@
   "Upscaled art": "settings",
   "Your own cars in the game": "car_editor",
   "Parts bin parts turn": "parts_bin",
-  "Enhanced look": "enhanced_original",
+  "Overhauled look": "enhanced_original",
   "Workshop bay": "enhanced_original",
   "UI styles": "ui_styles",
   "Wide screens": "wide_screens",
@@ -3017,7 +3111,7 @@
   "Car Editor tools": "editor_tools",
   "Shop Manual": "welcome",
   "Tooltips": "comfort",
-  "Enhanced or Original at first launch": "enhanced_original",
+  "Overhauled or Classic at first launch": "enhanced_original",
   "Settings panel": "settings",
   "Modern screens": "settings",
   "Frame rate cap": "settings",
@@ -3041,7 +3135,7 @@
   "Import cars": "car_editor",
   "Model Creator": "model_creator",
   "Windows version": "none",
-  "Enhanced parts": "enhanced_original",
+  "Overhauled parts": "enhanced_original",
   "Customers": "customers",
   "More paint": "paint_more",
   "Paint customers": "paint_jobs",
@@ -3098,12 +3192,15 @@
   "Farm tractors": "tractors",
   "Office Computer": "office_pc",
   "Crew Flips": "flips",
+  "Extra Shops": "shops",
   "Owner Mode Rewards": "collection",
   "Collection": "collection",
   "Keepsakes": "shop_looks",
   "Shop Sign and Crew Shirts": "shop_looks",
   "Catalog packages": "catalog",
   "Themed kits": "new_parts",
-  "Part grades": "catalog"
+  "Part grades": "catalog",
+  "New Design": "new_design",
+  "Town map": "town_map"
  }
 }

@@ -52,6 +52,7 @@
 #include "test_naughty.inc"
 #include "test_holidaydeco.inc"
 #include "test_shopbays.inc"
+#include "test_locations.inc"
 #include "test_partsrange.inc"
 #include "test_dyno.inc"
 #include "test_sellpile.inc"

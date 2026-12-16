@@ -153,15 +153,43 @@ def background(w, h):
     lit = np.array([58, 66, 84], float)
     arr = base[None, None, :] + (lit - base)[None, None, :] * t[:, :, None]
     rng = np.random.default_rng(7)
-    grain = rng.normal(0, 3.2, (h, 1)) + rng.normal(0, 1.4, (h, w))
-    arr += grain[:, :, None]
-    # faint floor line and wall planks
-    arr[int(h * .78):, :, :] *= .82
-    for k in range(1, 9):
-        y = int(h * .78 * k / 9)
-        arr[y:y + 2, :, :] *= .9
+    # Fett (Dec 16): the old per-row brushed grain and plank lines read as stripes. Now only a fine, even
+    # grain (also dithers the spotlight so it never bands) and a soft darker floor.
+    arr += rng.normal(0, 1.1, (h, w))[:, :, None]
+    fy = h * .80
+    floor = np.clip((ys - fy) / (h * .06), 0, 1)
+    arr *= (1 - .16 * floor)[:, :, None]
     return Image.fromarray(np.clip(arr, 0, 255).astype('uint8')).convert('RGB')
 
+
+
+def credit_logos(pack, out):
+    """The 1999 loading screen's logos (Mekada, Snap-on presents, Head Games Publishing), cut out of
+    Splash/Loading1 for the intro's credit row. Returns their names, left to right."""
+    import numpy as np
+    src = os.path.join(pack, 'gfx', 'Gfx24', 'splash', 'loading1.png')
+    if not os.path.exists(src):
+        return []
+    im = Image.open(src).convert('RGBA')
+    names = []
+    for name, box in (('credit_mekada', (5, 4, 80, 124)), ('credit_snapon', (160, 8, 470, 98)),
+                      ('credit_headgames', (545, 4, 637, 98))):
+        c = im.crop(box)
+        if name == 'credit_snapon':  # only the red name and the gray "presents" (no wall behind)
+            a = np.asarray(c).astype(int)
+            r, g, b = a[..., 0], a[..., 1], a[..., 2]
+            red = (r > 120) & (r - np.maximum(g, b) > 50)
+            gray = (np.arange(a.shape[0])[:, None] > 62) & (np.abs(r - g) < 14) & (np.abs(g - b) < 14) & (r > 95)
+            m = Image.fromarray(((red | gray) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3))
+            m = m.filter(ImageFilter.GaussianBlur(0.6))
+            c.putalpha(m)
+            bb = m.getbbox()
+            if bb:
+                c = c.crop(bb)
+        c = c.resize((c.width * 2, c.height * 2), Image.LANCZOS)
+        c.save(os.path.join(out, name + '.png'), optimize=True)
+        names.append({'name': name, 'w': c.width / 2, 'h': c.height / 2})
+    return names
 
 def main(pack, crest_only=False):
     out = os.path.join(pack, 'intro')
@@ -261,6 +289,7 @@ def main(pack, crest_only=False):
     head.save(os.path.join(out, 'header.png'), optimize=True)
 
     background(1920, 1080).save(os.path.join(out, 'bg.jpg'), quality=90)
+    lay['credits'] = credit_logos(pack, out)
     with open(os.path.join(out, 'layout.json'), 'w') as fh:
         json.dump(lay, fh, indent=1)
     print('intro art: %d pieces, crest %dx%d px' % (len(lay['pieces']), crest.width, crest.height))
