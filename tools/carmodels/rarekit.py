@@ -285,14 +285,14 @@ def upright_windshield(m, x, y0, y1, half, *, frame=BRASS, lean=0.0, split=True,
 
 
 def radiator_shell(m, info, *, ys, top_rise=6.0, color=BRASS, core=(0.12, 0.12, 0.12), depth=6.0, peak=0.0,
-                   cap=True, width_add=1.5, bars=0):
+                   cap=True, width_add=1.5, bars=0, paint=False, bar_color=None):
     """The radiator standing at the front of the hood: a shell (brass, nickel, chrome or painted) round a dark
     core (the "Grille" part), a cap on top. peak: the top rises to a point in the middle by this much (Model A)."""
     x0 = info["x_rad"]
     yh = info["yh"]
     hh = info["hood_hw"] + width_add
     m.span("Radiator Shell", "Box", x0 - 0.5, x0 + depth, ys - 2, yh + top_rise, -hh, hh, color=color, edge=1.4,
-           steps=2, smooth=True, part="Grille")
+           steps=2, smooth=True, part="Grille", paint=paint)
     if peak > 0:
         m.add("Radiator Shell Peak", "Wedge", (x0 + depth / 2 - 0.2, yh + top_rise + peak / 2 - 0.2, 0),
               (depth - 0.4, peak, 2 * hh - 2), color=color, part="Grille", rot=(0, 0, 0))
@@ -301,7 +301,8 @@ def radiator_shell(m, info, *, ys, top_rise=6.0, color=BRASS, core=(0.12, 0.12, 
     for i in range(bars):
         z = -(hh - 6) + (2 * hh - 12) * (i + 0.5) / bars
         m.add(f"Grille Bar {i + 1}", "Box", (x0 + depth + 0.9, (ys + yh + top_rise) / 2 - 1, z),
-              (0.8, yh + top_rise - ys - 8, 0.9), color=color if color != core else CHROME, part="Grille")
+              (0.8, yh + top_rise - ys - 8, 0.9), color=bar_color or color, paint=paint and bar_color is None,
+              part="Grille")
     if cap:
         m.add("Radiator Cap", "Round", (x0 + depth / 2 - 0.5, yh + top_rise + peak + 1.4, 0), (4, 3.0, 4),
               color=color if color in (BRASS, CHROME, NICKEL) else CHROME, part="Grille")

@@ -838,6 +838,20 @@
    "looks": 74,
    "comfort": 28
   },
+  "ford_model_aa_1930": {
+   "class": "special",
+   "hp": 41,
+   "handling": 30,
+   "looks": 66,
+   "comfort": 20
+  },
+  "dodge_power_wagon_1946": {
+   "class": "special",
+   "hp": 94,
+   "handling": 45,
+   "looks": 70,
+   "comfort": 30
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

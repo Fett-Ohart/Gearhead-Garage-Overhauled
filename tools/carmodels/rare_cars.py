@@ -277,7 +277,95 @@ def ford_model_aa():
     return old_finish(finish_car(m, g, d, shell=shl, parts=parts))
 
 
-CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa)]
+def dodge_power_wagon():
+    """1946 Dodge Power Wagon (WDX): the first civilian four-wheel-drive pickup, straight from the wartime WC
+    trucks. Big flat-topped front fenders, a flat painted grille of vertical bars between them, round lamps on the
+    fender aprons, a narrow hood, a closed cab with a split flat windshield, a step-side bed with its own rear
+    fenders and the spare on its side, the front PTO winch on the heavy bumper, tall 16-inch military tires."""
+    L, W = 323, 92
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 116, -89, 29.0, 15
+    track = 106
+    ys, yb, yr = G + 50, G + 100, G + 128
+    xa, xc = 44, -2
+    m, g, d, shl, parts, prof, info = prewar(
+        "1946 Dodge Power Wagon", L=L, W=W, track=track, axf=axf, axr=axr, R=R, tw=tw, ys=ys, yb=yb, yr=yr,
+        xa=xa, xrf=41, xrr=1, xc=xc, doors=[("Door", 4, 38)], hood_hw=26, x_rad=128, cowl_len=10, eng_dx=-26,
+        cab_x=14, seat_dy=10, seat_z=20, exhaust_z=20, eng_scale=0.66, rwd=True, crown=3, hood_rise=1.0, belt_rise=0,
+        nose_drop=0, tail_drop=0, nose_r=4, nose_flat=0.9, tail_r=4, tail_flat=0.9, lean=0.4, round_ends=False,
+        body_line=None, spoiler=None, tub_x0=xc,
+        glass=dict(tumble=0, roof_arc=0.6, ws_bow=0.0, rw_bow=0.0, inset=3, c_thick=6, roof_crown=3))
+    m.engine = "six_oldcar"
+    hw, zw = W / 2, info["zw"]
+    black = (0.07, 0.07, 0.08)
+    shl += ladder_frame(m, xr + 2, info["x_rad"] + 4, ys - 4, hw - 18, h=8)
+    # the flat grille between the fenders: painted, vertical bars, the headlamps beside it on the aprons
+    xn = radiator_shell(m, info, ys=ys - 6, top_rise=-2, color=GRAY, paint=True, depth=4, cap=False, width_add=8,
+                        bars=13)
+    yrb = G + 38
+    x_rb0, x_rb1 = xc - 4, axf - R - 18
+    shl += fenders_boards(m, info, axf=axf, axr=axr, R=R, ys=ys, yrb=yrb, x_rb0=x_rb0, x_rb1=x_rb1, width=27,
+                          inset=15, front=dict(gap=6, a0=14, a1=164, x_front=axf + R + 12, y_front=G + R + 16),
+                          rear=dict(gap=6, a0=18, a1=162, x_front=None, y_front=None), thick=1.8, crown=3.0)
+    m.pair("Rear Fender Bracket", "Box", axr - 3, axr + 3, ys - 8, G + 2 * R + 6, hw - 10, zw - 14, color=black)
+    shl += ["Left Rear Fender Bracket", "Right Rear Fender Bracket"]
+    for side, sz in (("Left", 1), ("Right", -1)):
+        stalk_lamp(m, f"{side} Headlight", xn - 2, G + 2 * R + 20, sz * (zw - 6), 12, color=(0.25, 0.30, 0.20),
+                   rim=CHROME, part="Headlights", stalk_to=G + 2 * R + 11)
+    # the step-side bed: floor, painted sides, front panel, tailgate
+    xb0, xb1 = xr + 4, xc - 4
+    yf = G + 2 * R + 8
+    hb = 26
+    m.span("Bed Floor", "Box", xb0, xb1, yf - 3, yf, -(hw - 1), hw - 1, color=(0.30, 0.22, 0.14))
+    shl.append("Bed Floor")
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.span(f"{side} Bed Side", "Box", xb0, xb1, yf - 2, yf + hb, sz * (hw - 2.5), sz * (hw + 0.5), paint=True,
+               edge=0.8, steps=1, smooth=True)
+        m.span(f"{side} Bed Rail", "Box", xb0, xb1, yf + hb - 0.4, yf + hb + 1.4, sz * (hw - 3), sz * (hw + 1.2),
+               paint=True, part=f"{side} Bed Side")
+    m.span("Bed Front", "Box", xb1 - 2, xb1, yf - 2, yf + hb + 1, -(hw - 2), hw - 2, paint=True)
+    shl.append("Bed Front")
+    m.span("Tailgate", "Box", xb0 - 1.5, xb0 + 0.5, yf - 2, yf + hb, -(hw - 2), hw - 2, paint=True, edge=0.6, steps=1,
+           smooth=True)
+    for k in range(2):
+        m.add(f"Tailgate Chain {k + 1}", "Box", (xb0 + 6, yf + hb - 4, (1 - 2 * k) * (hw - 3.5)), (14, 0.8, 0.8),
+              color=CHROME, rot=(0, 0, -30), part="Tailgate")
+    # the spare on the bed's right side, between the cab and the rear fender
+    zs = -(hw + 4.5)
+    m.add("Spare Tire", "Wheel", (xc - 22, yf + 8, zs), (2 * R - 4, 2 * R - 4, 9), color=GRAY, region=GEAR)
+    m.add("Spare Tire Hub", "Round", (xc - 22, yf + 8, zs - 4.8), ((2 * R - 4) * 0.4, 1.2, (2 * R - 4) * 0.4),
+          color=GRAY, rot=(90, 0, 0), region=GEAR, part="Spare Tire")
+    m.add("Spare Carrier", "Box", (xc - 22, yf + 8, -(hw + 0.4)), (8, 8, 1.6), color=black, region=GEAR,
+          part="Spare Tire")
+    # the heavy front bumper with the PTO winch on it
+    yb0 = G + 30
+    m.span("Front Bumper", "Box", xf - 8, xf - 2, yb0, yb0 + 10, -(zw + 4), zw + 4, color=black, edge=1.0, steps=1,
+           smooth=True)
+    m.add("Winch Drum", "Round", (xf - 3, yb0 + 16, 0), (8, 30, 8), color=black, rot=(90, 0, 0), part="Winch")
+    m.add("Winch Cable", "Round", (xf - 3, yb0 + 16, 0), (9.4, 24, 9.4), color=(0.55, 0.55, 0.58), rot=(90, 0, 0),
+          part="Winch")
+    for z in (-17, 17):
+        m.add(f"Winch Plate {z + 20}", "Box", (xf - 3, yb0 + 14, z), (10, 12, 1.6), color=black, part="Winch")
+    m.add("Winch Hook", "Box", (xf + 2, yb0 + 12, 0), (3, 4, 2), color=CHROME, part="Winch")
+    m.span("Rear Bumper", "Box", xr - 2, xr + 4, ys - 10, ys - 4, -(hw + 2), hw + 2, color=black, edge=0.8, steps=1,
+           smooth=True)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        stalk_lamp(m, f"{side} Tail Light", xb0 - 2, yf + 6, sz * (hw - 4), 5.5, color=black, rim=CHROME,
+                   part="Tail Lights", lens=RED, back=True)
+    for p in m.pieces:
+        if p["name"] in ("Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back"):
+            p["color"] = [0.30, 0.26, 0.18]
+    for w in ("Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"):
+        piece(m, w)["color"] = list(GRAY)
+    g.update(kind="truck", classic=True, spoiler=None, prewar=True, own_rack=True,
+             bolted_panels=["Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender",
+                            "Left Bed Side", "Right Bed Side"],
+             cb=(g["roof"][0] + 8, g["roof"][2] - 0.3, -(g["roof"][3] - 10)), rollbar=(xb1 - 10, yf + hb, yf + hb + 30, hw - 6))
+    return old_finish(finish_car(m, g, d, shell=shl, parts=parts))
+
+
+CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
+        ("dodge_power_wagon_1946", dodge_power_wagon)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

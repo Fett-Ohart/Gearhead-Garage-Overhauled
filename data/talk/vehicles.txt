@@ -143,3 +143,5 @@ vw_jetta_2002 | 2002 | family
 ; The rare vehicles (shop growth V1-V30): story events and one-off characters bring them in
 ford_model_t_1915 | 1915 | family | farmer collector
 ford_model_a_1930 | 1930 | family | collector
+ford_model_aa_1930 | 1930 | work | farmer
+dodge_power_wagon_1946 | 1946 | work | farmer rancher outdoors
