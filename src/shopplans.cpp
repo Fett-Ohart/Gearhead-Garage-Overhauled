@@ -18,6 +18,7 @@ std::vector<Step> steps(const Mechanic& m) {
     else
         v.push_back({"bay", "Bays", "The shop has all four bays.", 0, 0});
     v.push_back({"bike_bay", "Bike Bay", "A small side bay for bikes, ATVs and karts only; a hire can work it.", bays::kBikeBayPrice, bays::kBikeBayRank});
+    v.push_back({"office_pc", "Office Computer", "A PC for the office: Help Wanted, Ledger, auction listings and mail.", 1500, 0});
     v.push_back({"lift", "Car Lift", "A two-post lift: LIFT over the view raises the car to see under it.", 3500, 1});
     v.push_back({"air_tools", "Air Tools", "A compressor and air ratchets: every bolt click turns two bolts.", 2500, 1});
     v.push_back({"paint_booth", "Paint Booth", "Opens the Brushed finish early; special finishes cost a quarter less.", 8000, 2});

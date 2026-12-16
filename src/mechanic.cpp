@@ -236,6 +236,7 @@ json Mechanic::to_json() const {
     if (crew.is_object() && !crew.empty()) j["crew"] = crew;
     if (money.is_object() && !money.empty()) j["money"] = money;
     if (haul.is_object() && !haul.empty()) j["haul"] = haul;
+    if (office.is_object() && !office.empty()) j["office"] = office;
     {
         const ShopBills& b = bills;
         if (b.owed > 0 || b.late_since || b.last_chance_used || b.loan > 0 || b.over || b.fresh_starts || b.power_cut)
@@ -462,6 +463,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("crew") && j["crew"].is_object()) m.crew = j["crew"];
         if (j.contains("money") && j["money"].is_object()) m.money = j["money"];
         if (j.contains("haul") && j["haul"].is_object()) m.haul = j["haul"];
+        if (j.contains("office") && j["office"].is_object()) m.office = j["office"];
         if (j.contains("staff") && j["staff"].is_array())
             for (const auto& sj : j["staff"]) {
                 Staff st = Staff::from_json(sj);
