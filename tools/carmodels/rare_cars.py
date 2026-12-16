@@ -956,6 +956,98 @@ def tucker_48():
     return old_finish(m)
 
 
+def studebaker_avanti():
+    """1963 Studebaker Avanti R2: Raymond Loewy's grille-less fiberglass coupe. A smooth knife-edged nose with no
+    grille (the air comes in under the bumper), round headlamps in square bezels, a long hood with the offset bulge,
+    the roll-bar hoop over the cabin, wasp-waisted sides kicking up over the rear wheels, a short high tail with the
+    thin wraparound bumper."""
+    L, W = 313, 114
+    xf, xr = L / 2, -L / 2
+    ys, yb, yr = G + 14, G + 54, G + 87
+    m, g, d, shl, parts, prof = sedan(
+        "1963 Studebaker Avanti", L=L, W=W, axf=96, axr=-81, R=20, tw=14, ys=ys, yb=yb, yr=yr, xa=26, xrf=-4,
+        xrr=-60, xc=-96, bx=-36, four_doors=False, rwd=True, eng_dx=-20, cab_x=-24, crown=5, hood_rise=2.0,
+        seat_z=24, seat_dy=12, exhaust_z=24, eng_scale=0.6, body_line=(yb - 6, yb - 2),
+        belt_rise=3, nose_drop=10, hood_curve=1.2, tail_drop=2, nose_r=14, nose_flat=0.5, tail_r=8, tail_flat=0.7,
+        lean=2.6, glass=dict(tumble=9, roof_arc=1.2, ws_bow=0.08, rw_bow=0.08, inset=4, c_thick=10, roof_crown=5))
+    m.engine = "v8_classic"
+    hw = W / 2
+    yt, ytr = prof.top(xf), prof.top(xr)
+    # no grille: a dark air slot under the bumper; round lamps in square chrome bezels
+    front(m, prof, "Grille", -30, 30, ys + 1, ys + 7, proud=1.0, depth=2.0, pair=False, color=(0.06, 0.06, 0.06),
+          finish=GRILLE)
+    front(m, prof, "Grille Badge Bar", -8, 8, yt - 10, yt - 8, proud=1.0, depth=1.0, pair=False, color=CHROME,
+          part="Grille")
+    front(m, prof, "Headlight Bezel", hw - 26, hw - 10, yt - 18, yt - 3, proud=0.9, depth=1.2, color=CHROME,
+          part="Headlights")
+    round_lamp(m, prof, "Headlight", hw - 18, yt - 10.5, 11, proud=1.4, depth=1.6)
+    round_lamp(m, prof, "Turn Signal", hw - 34, ys + 14, 4, color=AMBER, finish=LIGHT)
+    bumper_shell(m, "Front Bumper", prof, ys + 8, ys + 12, depth=3, wrap=14, rnd=0.6, out=2.5, color=CHROME)
+    # the offset hood bulge, the roll-bar hoop across the roof
+    xh = 60
+    yh = surface_y(m, ["Hood"], xh, 12) or prof.top(xh)
+    m.add("Hood Bulge", "Ball", (xh, yh - 0.6, 12), (64, 3.6, 20), paint=True, part="Hood")
+    hz = g["roof"][3]
+    m.add("Roll Hoop", "Box", (-30, g["roof"][2] + 0.6, 0), (6, 1.4, 2 * hz), paint=True, edge=0.6, steps=1,
+          smooth=True)
+    # the tail: thin wraparound bumper, slim tail lamps
+    back(m, prof, "Tail Light", hw - 28, hw - 8, ytr - 12, ytr - 7, proud=1.0, depth=1.2, color=RED, finish=LIGHT)
+    bumper_shell(m, "Rear Bumper", prof, ys + 8, ys + 12, front=False, depth=3, wrap=14, rnd=0.6, out=2.5,
+                 color=CHROME)
+    g.update(spoiler=None, classic=True)
+    m = finish_car(m, g, d, shell=shl + ["Roll Hoop"],
+                   parts={**parts, "Left Headlight Bezel": "Headlights", "Right Headlight Bezel": "Headlights",
+                          "Left Turn Signal": "Headlights", "Right Turn Signal": "Headlights"})
+    return old_finish(m)
+
+
+def bricklin_sv1():
+    """1974 Bricklin SV-1: the "safety vehicle" from New Brunswick: an acrylic-and-fiberglass wedge with power
+    gull-wing doors, big energy-absorbing bumpers, pop-up headlamps, a built-in roll cage, louvers behind the side
+    glass. Factory "safety" colors: orange, green, red, white, suntan."""
+    L, W = 288, 109
+    xf, xr = L / 2, -L / 2
+    ys, yb, yr = G + 14, G + 52, G + 79
+    m, g, d, shl, parts, prof = sedan(
+        "1974 Bricklin SV-1", L=L, W=W, axf=88, axr=-68, R=20, tw=15, ys=ys, yb=yb, yr=yr, xa=24, xrf=-8,
+        xrr=-50, xc=-104, bx=-40, four_doors=False, rwd=True, eng_dx=-20, cab_x=-24, crown=4, hood_rise=2.0,
+        seat_z=23, seat_dy=11, exhaust_z=24, eng_scale=0.52, body_line=None,
+        belt_rise=4, nose_drop=9, hood_curve=1.2, tail_drop=2, nose_r=6, nose_flat=0.8, tail_r=6, tail_flat=0.8,
+        lean=2.4, glass=dict(tumble=10, roof_arc=0.8, ws_bow=0.04, rw_bow=0.02, inset=4, c_thick=12, roof_crown=4,
+                             roof_fall=4))
+    m.engine = "v8_classic"
+    hw = W / 2
+    yt, ytr = prof.top(xf), prof.top(xr)
+    # pop-up lamps shut on the nose, a black slot grille, the big black safety bumpers
+    for side, sz in (("Left", 1), ("Right", -1)):
+        zl = hw - 18
+        x = prof.end_x(zl)[0] - 14
+        fit = surface_tilt(m, ["Hood", "Front End"], x, sz * zl, 14, 18)
+        y, (rx, _, rz) = fit if fit else (prof.top(x), (0, 0, -6))
+        m.add(f"{side} Headlight", "Box", (x, y - 0.2, sz * zl), (14, 1.0, 18), paint=True, rot=(rx, 0, rz),
+              edge=0.35, steps=1, smooth=True)
+        m.add(f"{side} Headlight Seam", "Box", (x, y - 0.38, sz * zl), (15, 1.0, 19), color=BLACK, rot=(rx, 0, rz),
+              part="Headlights")
+    slot = slot_grille(m, prof, 26, ys + 14, ys + 22, n=9, color=BLACK)
+    front(m, prof, "Grille Badge Bar", -5, 5, yt - 4, yt - 2, proud=0.8, depth=1.0, pair=False, color=CHROME,
+          part="Grille")
+    bumper_shell(m, "Front Bumper", prof, ys - 2, ys + 12, depth=8, wrap=14, rnd=0.5, out=4.0,
+                 color=(0.10, 0.10, 0.11))
+    round_lamp(m, prof, "Turn Signal", hw - 14, ys + 5, 4, color=AMBER, finish=LIGHT, proud=8.2)
+    # louvers behind the side glass, the gull-wing hinge on the roof
+    vents = side_slots(m, prof, "Quarter Louver", -60, yb + 2, yb + 12, n=4, pitch=4, width=2.2, slant=-20)
+    m.add("Gullwing Hinge", "Box", ((g["roof"][0] + g["roof"][1]) / 2, g["roof"][2] + 0.4, 0),
+          (abs(g["roof"][1] - g["roof"][0]) * 0.7, 0.8, 4), color=(0.12, 0.12, 0.13))
+    # the tail: wide lamp band, big black bumper
+    back(m, prof, "Tail Light", 6, hw - 8, ytr - 12, ytr - 4, proud=1.0, depth=1.2, color=RED, finish=LIGHT)
+    bumper_shell(m, "Rear Bumper", prof, ys - 2, ys + 12, front=False, depth=8, wrap=14, rnd=0.5, out=4.0,
+                 color=(0.10, 0.10, 0.11))
+    g.update(spoiler=None)
+    m = finish_car(m, g, d, shell=shl + ["Gullwing Hinge"] + vents,
+                   parts={**parts, **slot, "Left Turn Signal": "Front Bumper", "Right Turn Signal": "Front Bumper"})
+    return m
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
@@ -963,7 +1055,8 @@ CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a)
         ("divco_milk_truck_1955", divco_milk_truck),
         ("bmw_isetta_1955", bmw_isetta),
         ("delorean_dmc12_1981", delorean_dmc12),
-        ("tucker_48_1948", tucker_48)]
+        ("tucker_48_1948", tucker_48),
+        ("studebaker_avanti_1963", studebaker_avanti), ("bricklin_sv1_1974", bricklin_sv1)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

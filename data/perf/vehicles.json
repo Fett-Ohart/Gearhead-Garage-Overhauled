@@ -901,6 +901,20 @@
    "looks": 88,
    "comfort": 70
   },
+  "studebaker_avanti_1963": {
+   "class": "special",
+   "hp": 289,
+   "handling": 70,
+   "looks": 84,
+   "comfort": 62
+  },
+  "bricklin_sv1_1974": {
+   "class": "special",
+   "hp": 221,
+   "handling": 64,
+   "looks": 80,
+   "comfort": 52
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

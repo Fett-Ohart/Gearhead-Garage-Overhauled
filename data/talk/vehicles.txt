@@ -152,3 +152,5 @@ divco_milk_truck_1955 | 1955 | work | farmer collector
 bmw_isetta_1955 | 1955 | family | collector
 delorean_dmc12_1981 | 1981 | sport | collector rich
 tucker_48_1948 | 1948 | luxury | collector rich
+studebaker_avanti_1963 | 1963 | sport | collector rich
+bricklin_sv1_1974 | 1974 | sport | collector
