@@ -16,6 +16,7 @@ import bikeart  # noqa: E402
 import tractor_lineup  # noqa: E402
 import partlib_bike  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
 
 # made-up makes (no real brand's look): field, letters, edge, font, text
@@ -83,6 +84,7 @@ def main(out, gh_remodel, only=()):
             tractor_art(m)
             if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
                 partlib_bike.detail_bike(m)
+            mounts.attach_floating(m)   # a bracket for any part that would hang in the air
             if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
                 bolt_standard.enforce(m, "tractor")
             real_name = m.name
@@ -105,6 +107,7 @@ def main(out, gh_remodel, only=()):
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
+            __import__('check_car').snap_made(dst)   # bolts onto the made meshes (rounded edges)
             row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": "tractor"}
             if folder in STORY_ONLY:
                 row["unlock"] = "secret"

@@ -1,5 +1,6 @@
 #include "career.h"
 #include "catalog.h"
+#include "rarehires.h"
 
 #include "autoparts.h"
 #include "ranks.h"
@@ -172,17 +173,53 @@ bool story_car_due(const Mechanic& m, const Job& j, float roll) {
 }
 
 bool special_due(const Mechanic& m, float roll) {
+    if (rarehires::truck_open(m) && m.jobs_since_special >= 2) return true;  // N3: Roy's truck comes in soon
     return m.skill >= 2 && m.jobs_since_special >= kSpecialGap && roll < 1.0f / float(kSpecialOdds);
+}
+
+const std::vector<SecretCustomer>& secret_customers() {
+    static const std::vector<SecretCustomer> v = {
+        {320, "Swap Meet Sal", "Trade with 10 customers"},
+        {321, "Night Shift Dusty", "Work 15 big rig jobs"},
+        {322, "Lucky Lou", "A crew flip makes a big score"},
+        {323, "Ash", "Bring a traded junk chassis back to 100%"},
+        {324, "Mrs. Delgado", "Finish 250 random jobs"},
+    };
+    return v;
+}
+bool secret_customer(int id) {
+    for (const auto& s : secret_customers()) if (s.id == id) return true;
+    return false;
+}
+bool secret_customer_open(int id, const Mechanic& m) {
+    if (m.sandbox) return true;
+    auto st = [&](const char* k) { auto it = m.stats.find(k); return it == m.stats.end() ? 0.0 : double(it->second); };
+    switch (id) {
+        case 320: return st("trades") >= 10;
+        case 321: return st("rig_jobs") >= 15;
+        case 322: return st("flip_big_score") >= 1;
+        case 323: return st("phoenix") >= 1;
+        case 324: return m.random_done >= 250;
+        case rarehires::kTruckJob: return rarehires::truck_open(m);  // N3: only once Roy turns up
+        default: return true;  // not a secret customer
+    }
+}
+std::string secret_customer_line(const Mechanic& m) {
+    int met = 0;
+    for (const auto& s : secret_customers()) met += m.job_done(s.id) ? 1 : 0;
+    const int n = int(secret_customers().size());
+    return "Secret customer " + std::to_string(met) + " of " + std::to_string(n) + " met, " + std::to_string(n - met) + " left.";
 }
 
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll) {
     std::vector<const Job*> left;
     for (const auto& j : jobs)
-        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened) &&
+        if (j.special && !m.job_done(j.id) && secret_customer_open(j.id, m) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened) &&
             (j.needs < 0 || m.job_done(j.needs)) && m.skill >= j.min_skill &&
             (j.months.empty() || pick_month() <= 0 || std::find(j.months.begin(), j.months.end(), pick_month()) != j.months.end()))
             left.push_back(&j);  // month 0 = no clock set (tests, Original): any month
     if (left.empty()) return nullptr;
+    for (const Job* j : left) if (j->id == rarehires::kTruckJob) return j;  // Roy doesn't wait behind the others
     return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
 }
 

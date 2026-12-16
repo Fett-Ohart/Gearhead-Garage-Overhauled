@@ -58,6 +58,60 @@ def dist_point_tris(q, T):
     return float(dist.min())
 
 
+def nearest_on_tris(q, T):
+    """(closest point on the triangles T to q, that triangle's unit normal)."""
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    n = np.cross(b - a, c - a)
+    n = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
+    d = np.einsum("td,td->t", q - a, n)
+    p = q - d[:, None] * n
+    ins = (np.einsum("td,td->t", np.cross(b - a, p - a), n) >= 0) & (np.einsum("td,td->t", np.cross(c - b, p - b), n) >= 0) & \
+          (np.einsum("td,td->t", np.cross(a - c, p - c), n) >= 0)
+    best, bi, bd = None, -1, np.inf
+    cand = np.where(ins, np.abs(d), np.inf)
+    i = int(np.argmin(cand))
+    if np.isfinite(cand[i]):
+        best, bi, bd = p[i], i, cand[i]
+    for u, v in ((a, b), (b, c), (c, a)):
+        uv = v - u
+        t = np.clip(np.einsum("td,td->t", q - u, uv) / (np.einsum("td,td->t", uv, uv) + 1e-12), 0, 1)
+        e = u + t[:, None] * uv
+        dd = np.linalg.norm(q - e, axis=1)
+        j = int(np.argmin(dd))
+        if dd[j] < bd:
+            best, bi, bd = e[j], j, dd[j]
+    return best, n[bi]
+
+
+def snap_made(folder, reach=15.0, tol=0.9):
+    """After MAKE CAR: a bolt a little off its part's made mesh (rounded edges, a round piece's real curve) moves onto
+    the nearest point of it, 0.3 out (the model-side snap fixes the big misses first). Bolts farther than reach stay (a real placement bug: check() reports it).
+    Rewrites car.json; returns how many moved."""
+    meshes = load_gltf(folder)
+    path = os.path.join(folder, "car.json")
+    car = json.load(open(path))
+    moved = 0
+    for rec in car["parts"]:
+        r = {e["tag"]: e["value"] for e in rec["record"] if e["tag"] != 313}
+        T = meshes.get(r.get(304))
+        if T is None:
+            continue
+        for e in rec["record"]:
+            if e["tag"] != 313:
+                continue
+            q = np.array(e["value"]["floats"], float)
+            d = dist_point_tris(q, T)
+            if tol < d <= reach:
+                p, n = nearest_on_tris(q, T)
+                if np.dot(q - p, n) < 0:
+                    n = -n
+                e["value"]["floats"] = [round(float(v), 2) for v in p + n * 0.3]
+                moved += 1
+    if moved:
+        json.dump(car, open(path, "w"), indent=1)
+    return moved
+
+
 def check(folder, quiet=False):
     meshes = load_gltf(folder)
     car = json.load(open(os.path.join(folder, "car.json")))

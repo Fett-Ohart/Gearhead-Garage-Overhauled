@@ -45,6 +45,9 @@ def main(out, gh_remodel, only=()):
                 cj["kit_skip"] = KIT_SKIP[row["folder"]]
             json.dump(cj, open(cj_path, "w"), indent=1)
     json.dump(index, open(index_path, "w"), indent=1)
+    if not only:   # the rare vehicles' cars ride along in this step (no new pack step: tools/sharedpack.py vehicle_cmds)
+        import ship_rare
+        ship_rare.main(out, gh_remodel)
 
 
 if __name__ == "__main__":

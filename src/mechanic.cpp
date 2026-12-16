@@ -231,6 +231,7 @@ json Mechanic::to_json() const {
     j["titles"] = titles;
     if (!shown_title.empty()) j["shown_title"] = shown_title;
     if (!dyno_wall.empty()) j["dyno_wall"] = dyno_wall_to_json(dyno_wall);
+    if (!pull_wall.empty()) j["pull_wall"] = dyno_wall_to_json(pull_wall);
     if (!stats.empty()) j["stats"] = stats;
     if (!dates.empty()) j["dates"] = dates;
     if (sandbox) j["sandbox"] = true;
@@ -534,6 +535,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
             for (const auto& [k, v] : j["dates"].items())
                 if (v.is_string()) m.dates[k] = v.get<std::string>();
         if (j.contains("dyno_wall")) m.dyno_wall = dyno_wall_from_json(j["dyno_wall"]);
+        if (j.contains("pull_wall"))
+            for (const auto& b : dyno_wall_from_json(j["pull_wall"])) pull_wall_add(m.pull_wall, b);
         if (j.contains("titles") && j["titles"].is_array())
             for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
         if (j.contains("shown_title") && j["shown_title"].is_string()) m.shown_title = j["shown_title"].get<std::string>();

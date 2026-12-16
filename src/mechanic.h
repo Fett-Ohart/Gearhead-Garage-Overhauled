@@ -246,6 +246,7 @@ struct Mechanic {
     int cal_day = 0;
     int cal_pc_month = 0;
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
+    std::vector<DynoBest> pull_wall;  // D4 pull night: the best tractor pulls (dyno.h kPullWall)
     std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     std::string shown_title;          // Enhanced: the title the player picked to wear ("" = the best earned, see title_on_show)
