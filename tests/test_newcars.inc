@@ -138,7 +138,7 @@ TEST(shipped_new_cars_load) {
     if (!p.open(assets_dir())) { CHECK(false); return; }
     const auto fresh = new_cars(gh::list_cars(p));
     if (fresh.empty()) return;  // a pack without the new cars
-    CHECK(fresh.size() == 81);  // 79 cars, the Crown Victoria as Sedan, Police and Taxi
+    CHECK(fresh.size() == 82);  // 80 cars, the Crown Victoria as Sedan, Police and Taxi
     gh::set_parts_kit(true);
     std::set<int> ids;
     int jobs = 0;

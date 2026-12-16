@@ -703,6 +703,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         const float tx0 = cx + hx * 0.30f, tx1 = tx0 + 0.75f * M, tz0 = z0 + 0.5f, tz1 = z0 + 0.48f * M;
         const float th = 1.05f * M;
         if (looks.gold_chest) b.begin("bay:left:chest", 0.83f, 0.66f, 0.20f);  // K2: Owner gold
+        else if (looks.vintage_chest) b.begin("bay:left:chest", 0.24f, 0.30f, 0.22f);  // U6: Old Hank's machinist green
         else b.begin("bay:left:chest", 0.50f, 0.17f, 0.15f);
         b.box({tx0, y0 + 6, tz0}, {tx1, y0 + th, tz1});
         b.begin("bay:left:chestlines", 0.22f, 0.08f, 0.07f);
@@ -710,7 +711,8 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
             const float y = y0 + 6 + (th - 6) * d / 7.0f;
             b.box({tx0 + 2, y - 0.5f, tz1}, {tx1 - 2, y + 0.5f, tz1 + 0.4f});
         }
-        b.begin("bay:left:chesthandles", 0.80f, 0.80f, 0.82f);
+        if (looks.vintage_chest && !looks.gold_chest) b.begin("bay:left:chesthandles", 0.78f, 0.60f, 0.28f);  // brass
+        else b.begin("bay:left:chesthandles", 0.80f, 0.80f, 0.82f);
         for (int d = 0; d < 7; ++d) {
             const float y = y0 + 6 + (th - 6) * (d + 0.75f) / 7.0f;
             b.box({tx0 + 8, y - 0.8f, tz1 + 0.4f}, {tx1 - 8, y + 0.8f, tz1 + 1.6f});
@@ -923,6 +925,87 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
             b.begin("bay:back:pins", 0.75f, 0.12f, 0.1f);
             const Vec3 pin = at(0, ph * 0.5f - 1.6f);
             b.box({pin.x - 1.2f, pin.y - 0.8f, pin.z - 0.8f}, {pin.x, pin.y + 0.8f, pin.z + 0.8f});
+        }
+    }
+
+    // U7: the keepsake shelf on the right wall, door side of the bench: a framed first dollar, plaques, cups,
+    // ribbons and a signed poster, each earned along the way (keepsakes.h).
+    if (!looks.keepsakes.empty() && !dyno) {
+        const float sx0 = cx - hx * 0.45f, sx1 = cx - hx * 0.02f, sy = y0 + 1.55f * M, sd = 0.2f * M;
+        b.begin("bay:right:keepshelf", 0.40f, 0.28f, 0.17f);
+        b.box({sx0, sy - 2, z1 - sd}, {sx1, sy, z1 - 0.5f});
+        b.begin("bay:right:keepbrackets", 0.22f, 0.22f, 0.24f);
+        for (float bxp : {sx0 + 8, sx1 - 10}) b.box({bxp, sy - 12, z1 - sd * 0.7f}, {bxp + 2, sy - 2, z1 - 0.5f});
+        const int n = int(looks.keepsakes.size());
+        const float slot = (sx1 - sx0) / float(std::max(n, 4));
+        const float zc = z1 - sd * 0.5f;
+        for (int i = 0; i < n; ++i) {
+            const auto& k = looks.keepsakes[size_t(i)];
+            const float xc = sx1 - slot * (float(i) + 0.5f);  // from the bench end toward the door
+            const std::string id = "bay:right:keep" + std::to_string(i);
+            if (k.kind == 0 || k.kind == 4) {  // frame (first dollar) or poster: a picture standing at the back of the shelf
+                Image im;
+                const bool poster = k.kind == 4;
+                im.width = poster ? 48 : 64; im.height = poster ? 64 : 48;
+                im.rgba.resize(size_t(im.width * im.height * 4));
+                for (int y = 0; y < im.height; ++y)
+                    for (int x = 0; x < im.width; ++x) {
+                        float r = 0, g = 0, bl = 0;
+                        const int e = std::min({x, y, im.width - 1 - x, im.height - 1 - y});
+                        if (poster) {  // a race poster: a bold field, a car stripe and a scrawled signature
+                            r = 255 * k.r; g = 255 * k.g; bl = 255 * k.b;
+                            if (y > 24 && y < 36) { r = 245; g = 240; bl = 225; }
+                            if (y > 27 && y < 33 && x > 8 && x < 40) { r = 25; g = 25; bl = 30; }
+                            const float sxp = float(x) - 24, syp = float(y) - (50 + 4 * std::sin(float(x) * 0.5f));
+                            if (std::fabs(syp) < 1.2f && std::fabs(sxp) < 15) { r = 20; g = 20; bl = 90; }
+                            if (e < 2) { r = 230; g = 225; bl = 210; }
+                        } else {  // a dollar bill in a dark frame, the first one the shop ever made
+                            r = 230; g = 226; bl = 210;  // mat
+                            if (x > 9 && x < 55 && y > 12 && y < 36) { r = 140; g = 170; bl = 130; }
+                            const float dx = float(x) - 32, dy = float(y) - 24;
+                            if (x > 9 && x < 55 && y > 12 && y < 36 && dx * dx + dy * dy < 40) { r = 80; g = 110; bl = 80; }
+                            if (e < 4) { r = 55; g = 36; bl = 22; }
+                        }
+                        uint8_t* p = &im.rgba[size_t((y * im.width + x) * 4)];
+                        p[0] = uint8_t(std::clamp(r, 0.0f, 255.0f)); p[1] = uint8_t(std::clamp(g, 0.0f, 255.0f));
+                        p[2] = uint8_t(std::clamp(bl, 0.0f, 255.0f)); p[3] = 255;
+                    }
+                textures.push_back(std::move(im));
+                const float w = std::min(slot * 0.8f, poster ? 0.16f * M : 0.2f * M), h = w * (poster ? 1.33f : 0.75f);
+                const float z = z1 - 2.5f;
+                b.begin(id, 1, 1, 1, int(textures.size()) - 1);
+                b.quad({xc + w / 2, sy, z}, {xc - w / 2, sy, z}, {xc - w / 2, sy + h, z}, {xc + w / 2, sy + h, z}, 0, 1, 1, 0);
+            } else if (k.kind == 1) {  // plaque: a wood board with a metal plate, leaning on the wall
+                const float w = std::min(slot * 0.75f, 0.17f * M), h = w * 1.25f;
+                b.begin(id, 0.36f, 0.22f, 0.12f);
+                b.box({xc - w / 2, sy, z1 - 4}, {xc + w / 2, sy + h, z1 - 1.5f});
+                b.begin(id + "plate", k.r, k.g, k.b);
+                b.rubber_off();
+                b.box({xc - w * 0.35f, sy + h * 0.25f, z1 - 4.6f}, {xc + w * 0.35f, sy + h * 0.75f, z1 - 4});
+            } else if (k.kind == 2) {  // cup: base, stem, bowl and two handles
+                b.begin(id, k.r, k.g, k.b);
+                b.rubber_off();
+                b.cylinder({xc, sy, zc}, 4.5f, 3, 12);
+                b.cylinder({xc, sy + 3, zc}, 1.4f, 7, 8);
+                b.cylinder({xc, sy + 10, zc}, 6, 9, 14);
+                b.box({xc - 8.5f, sy + 13, zc - 0.8f}, {xc - 6, sy + 17, zc + 0.8f});
+                b.box({xc + 6, sy + 13, zc - 0.8f}, {xc + 8.5f, sy + 17, zc + 0.8f});
+            } else {  // rosette: a round ribbon badge with two tails, pinned to the wall over the shelf
+                const float ry = sy + 0.14f * M, z = z1 - 1.2f;
+                b.begin(id, k.r, k.g, k.b);
+                for (int t = 0; t < 2; ++t) {
+                    const float tx = xc + (t ? 2.5f : -2.5f);
+                    b.box({tx - 2, ry - 16, z - 0.6f}, {tx + 2, ry, z});
+                }
+                b.begin(id + "disc", k.r * 0.8f + 0.2f, k.g * 0.8f + 0.2f, k.b * 0.8f + 0.2f);
+                for (int s2 = 0; s2 < 12; ++s2) {
+                    const float a0 = 6.2831853f * float(s2) / 12, a1 = 6.2831853f * float(s2 + 1) / 12;
+                    const Vec3 c0{xc, ry, z - 1}, p0{xc + 7 * std::cos(a0), ry + 7 * std::sin(a0), z - 1}, p1{xc + 7 * std::cos(a1), ry + 7 * std::sin(a1), z - 1};
+                    b.quad(c0, p1, p1, p0);
+                }
+                b.begin(id + "button", 0.92f, 0.80f, 0.35f);
+                b.box({xc - 2.5f, ry - 2.5f, z - 1.8f}, {xc + 2.5f, ry + 2.5f, z - 1});
+            }
         }
     }
 

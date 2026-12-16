@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_led_markers",
+ "name": "LED Marker Light Kit",
+ "tab": "body",
+ "price": [
+  40.0,
+  320.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_markers",
+ "size": [
+  990.0,
+  9.0,
+  160.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_led_markers",
+ "id_hint": 1276,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -470.5,
+   0.0,
+   80.75
+  ],
+  [
+   470.5,
+   0.0,
+   80.75
+  ],
+  [
+   -470.5,
+   0.0,
+   -80.75
+  ],
+  [
+   470.5,
+   0.0,
+   -80.75
+  ]
+ ],
+ "classes": [
+  "semi_trailer"
+ ]
+}

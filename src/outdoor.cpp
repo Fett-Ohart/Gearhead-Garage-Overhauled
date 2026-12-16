@@ -3,6 +3,7 @@
 #include <array>
 #include <cctype>
 #include "outdoor.h"
+#include "keepsakes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -149,20 +150,48 @@ Image door_image() {  // roll-up door: slats with a row of windows near the top
     return im;
 }
 
-Image sign_image(const std::string& text) {  // cream sign board with dark red lettering and a thin border
+// The shop's sign board: cream with dark red lettering (classic), or an earned style (U8/K2): neon (pink letters on
+// black, a cyan edge), gas (an old gas station's white board, red letters, blue edge) or gold (green and gold).
+Image sign_image(const std::string& text, const std::string& style = "classic", const std::string& patch = "") {
     const int w = 512, h = 96;
     Image im = blank(w, h);
     Noise fine(64, 29);
+    struct Cols { float bg[3], edge[3], ink[3]; };
+    const Cols c = style == "neon"   ? Cols{{0.06f, 0.06f, 0.10f}, {0.30f, 0.90f, 1.00f}, {1.00f, 0.35f, 0.75f}}
+                   : style == "gas"  ? Cols{{0.95f, 0.95f, 0.93f}, {0.12f, 0.22f, 0.60f}, {0.78f, 0.10f, 0.10f}}
+                   : style == "gold" ? Cols{{0.10f, 0.26f, 0.17f}, {0.83f, 0.66f, 0.22f}, {0.92f, 0.76f, 0.30f}}
+                                     : Cols{{0.90f, 0.86f, 0.72f}, {0.30f, 0.10f, 0.08f}, {0.55f, 0.12f, 0.09f}};
     for (int j = 0; j < h; ++j)
         for (int i = 0; i < w; ++i) {
             float k = 0.95f + 0.05f * fine.at((i + 0.5f) / w, (j + 0.5f) / h);
             bool border = i < 6 || j < 6 || i >= w - 6 || j >= h - 6;
-            if (border) put(im, i, j, 0.30f * k, 0.10f * k, 0.08f * k);
-            else put(im, i, j, 0.90f * k, 0.86f * k, 0.72f * k);
+            const float* col = border ? c.edge : c.bg;
+            put(im, i, j, col[0] * k, col[1] * k, col[2] * k);
         }
+    int room = 40;
+    if (!patch.empty()) {  // U9: the shop patch at both ends
+        const int ps = h - 24;
+        const std::vector<unsigned char> pic = keepsakes::patch_picture(patch, ps);
+        for (int end = 0; end < 2; ++end) {
+            const int ox = end ? w - 14 - ps : 14, oy = 12;
+            for (int j = 0; j < ps; ++j)
+                for (int i = 0; i < ps; ++i) {
+                    const unsigned char* p = &pic[(size_t(j) * size_t(ps) + size_t(i)) * 4];
+                    const float a = float(p[3]) / 255.0f;
+                    if (a <= 0) continue;
+                    const size_t at = (size_t(oy + j) * size_t(w) + size_t(ox + i)) * 4;
+                    for (int k = 0; k < 3; ++k) im.rgba[at + size_t(k)] = uint8_t(float(im.rgba[at + size_t(k)]) * (1 - a) + float(p[k]) * a);
+                }
+        }
+        room = 40 + 2 * ps;
+    }
     int px = 9;
-    while (px > 3 && text_width(text, px) > w - 40) --px;
-    paint_text_soft(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, 0.55f, 0.12f, 0.09f);
+    while (px > 3 && text_width(text, px) > w - room) --px;
+    if (style == "neon")  // a soft glow behind the tube letters
+        for (int dy = -2; dy <= 2; dy += 2)
+            for (int dx = -2; dx <= 2; dx += 2)
+                paint_text_soft(im, text, (w - text_width(text, px)) / 2 + dx, (h - 7 * px) / 2 + dy, px, 0.30f, 0.08f, 0.20f);
+    paint_text_soft(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, c.ink[0], c.ink[1], c.ink[2]);
     return im;
 }
 
@@ -483,13 +512,14 @@ std::vector<holidaydeco::Spot> lot_holiday_spots() {
     return s;
 }
 
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2, const std::string& holiday) {
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2, const std::string& holiday,
+                        const LotLooks& looks) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(brick_image());       // 0
     tex.push_back(chainlink_image());   // 1
     tex.push_back(door_image());        // 2
-    tex.push_back(sign_image(sign_text(mechanic)));  // 3
+    tex.push_back(sign_image(sign_text(mechanic), looks.sign, looks.patch));  // 3
     const auto slots = lot.car_slots();
     tex.push_back(numbers_image(std::max(1, int(slots.size()))));  // 4
     const float g = kGround;
@@ -513,7 +543,9 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.quad({x0, gb, z1}, {x0, gb, z0}, {x0, top, z0}, {x0, top, z1}, 0, (top - gb) / tile, (z1 - z0) / tile, 0);
         b.begin("lot:garage:roof", 0.33f, 0.32f, 0.31f);
         b.quad({x0, top, z0}, {x1, top, z0}, {x1, top, z1}, {x0, top, z1});
-        b.begin("lot:garage:cap", 0.62f, 0.60f, 0.57f);
+        if (looks.sign == "gold") b.begin("lot:garage:cap", 0.83f, 0.66f, 0.22f);       // K2: gold trim
+        else if (looks.sign == "gas") b.begin("lot:garage:cap", 0.92f, 0.92f, 0.90f);  // U8: gas station white
+        else b.begin("lot:garage:cap", 0.62f, 0.60f, 0.57f);
         b.box({x0 - 6, top, z0 - 6}, {x1 + 6, top + 10, z0 + 12});
         b.box({x1 - 12, top, z0 - 6}, {x1 + 6, top + 10, z1});
         b.box({x0 - 6, top, z0 - 6}, {x0 + 12, top + 10, z1});
@@ -542,8 +574,56 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:garage:sign", 1, 1, 1, 3);
         const float sx0 = 526 - 230, sx1 = 526 + 230, sy0 = dtop + 22, sy1 = sy0 + 86;
         b.quad({sx1, sy0, z0 - 10}, {sx0, sy0, z0 - 10}, {sx0, sy1, z0 - 10}, {sx1, sy1, z0 - 10}, 0, 1, 1, 0);
-        b.begin("lot:garage:signframe", 0.25f, 0.25f, 0.27f);
+        if (looks.sign == "gold") b.begin("lot:garage:signframe", 0.83f, 0.66f, 0.22f);
+        else if (looks.sign == "gas") b.begin("lot:garage:signframe", 0.12f, 0.22f, 0.60f);
+        else b.begin("lot:garage:signframe", 0.25f, 0.25f, 0.27f);
         b.box({sx0 - 4, sy0 - 4, z0 - 9}, {sx1 + 4, sy1 + 4, z0 - 1});
+        if (looks.sign == "gas") {  // an old gas station front: a red and white band under the roof cap
+            for (int k = 0; k < 2; ++k) {
+                b.begin(k ? "lot:garage:band2" : "lot:garage:band", k ? 0.92f : 0.75f, k ? 0.92f : 0.10f, k ? 0.90f : 0.10f);
+                b.box({x0, top - 34 + float(k) * 14, z0 - 4}, {x1, top - 20 + float(k) * 14, z0});
+            }
+        }
+        if (looks.sign == "neon") {  // a neon tube round the sign over the door
+            b.begin("lot:garage:neon", 0.5f, 1.6f, 1.9f);
+            b.glow();
+            b.box({sx0 - 8, sy1 + 2, z0 - 14}, {sx1 + 8, sy1 + 6, z0 - 10});
+            b.box({sx0 - 8, sy0 - 6, z0 - 14}, {sx1 + 8, sy0 - 2, z0 - 10});
+        }
+        if (looks.clock) {  // U12: a round neon clock on the wall between the office window and the big door
+            const float cxk = 110, cyk = g + 235, r = 38;
+            b.begin("lot:garage:clockface", 0.95f, 0.94f, 0.88f);
+            for (int k = 0; k < 16; ++k) {
+                const float a0 = 6.2831853f * float(k) / 16, a1 = 6.2831853f * float(k + 1) / 16;
+                b.quad({cxk, cyk, z0 - 6}, {cxk + r * std::cos(a1), cyk + r * std::sin(a1), z0 - 6}, {cxk + r * std::cos(a1), cyk + r * std::sin(a1), z0 - 6},
+                       {cxk + r * std::cos(a0), cyk + r * std::sin(a0), z0 - 6});
+            }
+            b.begin("lot:garage:clockneon", 1.9f, 0.45f, 0.35f);
+            b.glow();
+            for (int k = 0; k < 24; ++k) {
+                const float a = 6.2831853f * float(k) / 24;
+                const float x = cxk + (r + 4) * std::cos(a), y = cyk + (r + 4) * std::sin(a);
+                b.box({x - 3, y - 3, z0 - 9}, {x + 3, y + 3, z0 - 5});
+            }
+            b.begin("lot:garage:clockhands", 0.08f, 0.08f, 0.10f);
+            b.box({cxk - 2, cyk - 2, z0 - 8}, {cxk + 2, cyk + 26, z0 - 7});    // twelve
+            b.box({cxk - 2, cyk - 2, z0 - 8}, {cxk + 20, cyk + 2, z0 - 7});    // three: a quarter past twelve
+        }
+        if (looks.pump) {  // U12: a vintage gas pump by the wall, a lit glass globe on top
+            const float px = 10, pz = z0 - 34;
+            b.begin("lot:garage:pumpbase", 0.20f, 0.20f, 0.22f);
+            b.box({px - 26, g, pz - 20}, {px + 26, g + 8, pz + 20});
+            b.begin("lot:garage:pump", 0.78f, 0.12f, 0.10f);
+            b.shiny();
+            b.box({px - 20, g + 8, pz - 15}, {px + 20, g + 150, pz + 15});
+            b.begin("lot:garage:pumpdial", 0.95f, 0.94f, 0.88f);
+            b.box({px - 13, g + 96, pz - 16}, {px + 13, g + 132, pz - 15});
+            b.begin("lot:garage:pumphose", 0.08f, 0.08f, 0.09f);
+            b.box({px + 20, g + 40, pz - 3}, {px + 24, g + 110, pz + 3});
+            b.begin("lot:garage:pumpglobe", 1.7f, 1.6f, 1.3f);
+            b.glow();
+            b.cylinder({px, g + 150, pz}, 13, 22, 14);
+        }
         b.begin("lot:garage:doorlamp", 0.25f, 0.25f, 0.27f);
         b.box({-525, g + 225, z0 - 18}, {-505, g + 232, z0});
         b.begin("lot:garage:doorbulb", 1.3f, 1.2f, 0.95f);
@@ -728,11 +808,54 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.shiny();
         b.cylinder({sx, g - 60, sz - w * 0.35f}, 7, legy - g + 60 + h, 10);
         b.cylinder({sx, g - 60, sz + w * 0.35f}, 7, legy - g + 60 + h, 10);
-        b.begin("lot:roadsign:frame", 0.55f, 0.18f, 0.14f);
+        if (looks.sign == "gold") b.begin("lot:roadsign:frame", 0.83f, 0.66f, 0.22f);
+        else if (looks.sign == "gas") b.begin("lot:roadsign:frame", 0.12f, 0.22f, 0.60f);
+        else if (looks.sign == "neon") b.begin("lot:roadsign:frame", 0.10f, 0.10f, 0.12f);
+        else b.begin("lot:roadsign:frame", 0.55f, 0.18f, 0.14f);
         b.box({sx - 8, legy - 8, sz - w / 2 - 8}, {sx + 8, legy + h + 8, sz + w / 2 + 8});
         b.begin("lot:roadsign:board", 1, 1, 1, 3);
         b.quad({sx + 9, legy, sz - w / 2}, {sx + 9, legy, sz + w / 2}, {sx + 9, legy + h, sz + w / 2}, {sx + 9, legy + h, sz - w / 2}, 1, 1, 0, 0);
         b.quad({sx - 9, legy, sz + w / 2}, {sx - 9, legy, sz - w / 2}, {sx - 9, legy + h, sz - w / 2}, {sx - 9, legy + h, sz + w / 2}, 1, 1, 0, 0);
+        if (looks.sign == "neon") {  // neon tubes round both faces of the board
+            b.begin("lot:roadsign:neon", 0.5f, 1.6f, 1.9f);
+            b.glow();
+            for (float fx : {sx + 11.0f, sx - 13.0f}) {
+                b.box({fx, legy - 4, sz - w / 2 - 4}, {fx + 2, legy, sz + w / 2 + 4});
+                b.box({fx, legy + h, sz - w / 2 - 4}, {fx + 2, legy + h + 4, sz + w / 2 + 4});
+                b.box({fx, legy, sz - w / 2 - 4}, {fx + 2, legy + h, sz - w / 2});
+                b.box({fx, legy, sz + w / 2}, {fx + 2, legy + h, sz + w / 2 + 4});
+            }
+        }
+        if (looks.tow) {  // U12: an old tow truck parked on the grass by the garage's side wall, boom and hook out back
+            const float tx = kLotX0 - 150, tz = kGarageZ0 + 260, gy = g - 4;
+            auto wheel = [&](float z, float xs) {  // a wheel on its side, facing x
+                b.begin("lot:tow:tire", 0.08f, 0.08f, 0.08f);
+                for (int k = 0; k < 14; ++k) {
+                    const float a0 = 6.2831853f * float(k) / 14, a1 = 6.2831853f * float(k + 1) / 14, r = 34;
+                    const Vec3 p0{xs, gy + r + r * std::sin(a0), z + r * std::cos(a0)}, p1{xs, gy + r + r * std::sin(a1), z + r * std::cos(a1)};
+                    b.quad({xs, gy + r, z}, p0, p1, p1);
+                }
+            };
+            b.begin("lot:tow:body", 0.18f, 0.32f, 0.22f);
+            b.box({tx - 70, gy + 34, tz - 260}, {tx + 70, gy + 90, tz + 250});   // frame and bed
+            b.box({tx - 72, gy + 60, tz - 260}, {tx + 72, gy + 140, tz - 130});  // hood
+            b.box({tx - 74, gy + 60, tz - 130}, {tx + 74, gy + 220, tz - 20});   // cab
+            b.begin("lot:tow:glass", 0.20f, 0.26f, 0.32f);
+            b.shiny();
+            b.box({tx - 75, gy + 150, tz - 122}, {tx + 75, gy + 205, tz - 60});
+            b.begin("lot:tow:chrome", 0.80f, 0.80f, 0.82f);
+            b.shiny();
+            b.box({tx - 66, gy + 50, tz - 272}, {tx + 66, gy + 64, tz - 260});   // bumper
+            b.box({tx - 50, gy + 70, tz - 264}, {tx + 50, gy + 130, tz - 260});  // grille
+            b.begin("lot:tow:boom", 0.70f, 0.55f, 0.12f);
+            b.box({tx - 8, gy + 90, tz + 40}, {tx + 8, gy + 250, tz + 60});      // the boom post
+            b.box({tx - 6, gy + 236, tz + 60}, {tx + 6, gy + 250, tz + 270});    // the arm out back
+            b.begin("lot:tow:chain", 0.30f, 0.30f, 0.32f);
+            b.box({tx - 2, gy + 120, tz + 262}, {tx + 2, gy + 236, tz + 266});
+            b.box({tx - 7, gy + 110, tz + 258}, {tx + 7, gy + 122, tz + 270});  // hook
+            for (float z : {tz - 190.0f, tz + 160.0f})
+                for (float xs : {tx - 72.0f, tx + 72.0f}) wheel(z, xs);
+        }
         b.begin("lot:roadsign:lamps", 1.3f, 1.2f, 0.95f);
         b.glow();
         for (int k = 0; k < 3; ++k) {
