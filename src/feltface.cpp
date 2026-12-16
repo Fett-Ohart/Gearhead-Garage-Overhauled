@@ -51,6 +51,7 @@ void FeltFace::set_mood(const std::string& name) {
     mood_ = name; target_ = felt_mood(name);
 }
 void FeltFace::talk(float s) { talk_left_ = std::max(talk_left_, s); }
+void FeltFace::set_mouth(float open) { mouth_voice_ = open; }
 void FeltFace::react(const std::string& what) {
     if (what == "pop") { pop_t_ = 0; return; }
     react_ = what; react_t_ = 0;
@@ -92,7 +93,7 @@ void FeltFace::update(float dt) {
             syllable_at_ = t_ + rnd(0.11f, 0.2f);
         }
     } else mouth_target_ = 0;
-    mouth_ = approach(mouth_, mouth_target_, 22, dt);
+    mouth_ = mouth_voice_ >= 0 ? approach(mouth_, mouth_voice_, 30, dt) : approach(mouth_, mouth_target_, 22, dt);
     if (react_t_ >= 0) { react_t_ += dt; if (react_t_ > 1.2f) react_t_ = -1; }
     if (pop_t_ >= 0) { pop_t_ += dt; if (pop_t_ > 1.1f) pop_t_ = -1; }
 }
@@ -169,13 +170,19 @@ void FeltFace::pose(std::map<std::string, Mat4>& xf, std::vector<std::string>& h
             if (cur_.sweat < 0.04f) hide(n);
             else xf[n] = H * translate({0, -std::fmod(t_ * 0.08f, 0.12f) * K, 0}) * scale_about(pv(n), smooth01(cur_.sweat), smooth01(cur_.sweat), smooth01(cur_.sweat));
         } else if (n.rfind("drop_", 0) == 0 && n.size() == 7) {  // crying: tears spurt out in arcs, a fountain each side
-            if (cur_.tears < 0.5f) { hide(n); continue; }
+            if (cur_.tears < 0.5f || n[6] > '2') { hide(n); continue; }  // three drops a side, spaced apart
             const float sx = n[5] == 'l' ? -1.0f : 1.0f, P = 0.85f;
-            const float tau = std::fmod(t_ + float(n[6] - '0') * P / 6.0f + (sx > 0 ? 0.07f : 0.0f), P);
+            // the drops break off the stream's tip (tau 0.6) and fall on along the same arc
+            const float tau = 0.58f + std::fmod(t_ + float(n[6] - '0') * P / 3.0f + (sx > 0 ? 0.07f : 0.0f), P) * 0.35f / P;
             const float push = 1.0f + 0.25f * std::sin(t_ * 17.0f);  // in time with the sobs
-            const Vec3 d{sx * 1.1f * tau * push, (0.85f * push - 2.3f * tau) * tau, 0.35f * tau};
-            const float sc = smooth01(tau / 0.08f) * (1.0f - smooth01((tau - P + 0.18f) / 0.18f)) * smooth01((cur_.tears - 0.5f) * 2);
+            const Vec3 d{sx * 1.1f * tau, (0.85f - 2.3f * tau) * tau, 0.35f * tau};
+            const float sc = smooth01((tau - 0.58f) / 0.05f) * (1.0f - smooth01((tau - 0.8f) / 0.13f)) * smooth01((cur_.tears - 0.5f) * 2);
             xf[n] = H * translate(d * K) * scale_about(pv(n), 1.3f * sc, 1.3f * sc * (1 + tau), 1.3f * sc);
+        } else if (n.rfind("stream_", 0) == 0) {  // crying: a steady arcing stream from each eye, gushing with the sobs
+            if (cur_.tears < 0.5f) { hide(n); continue; }
+            const float sc = smooth01((cur_.tears - 0.5f) * 2) * (0.92f + 0.1f * std::sin(t_ * 17.0f) + 0.03f * std::sin(t_ * 29.0f));
+            const float w = 1.0f + 0.15f * std::sin(t_ * 23.0f + (n.back() == 'l' ? 0.0f : 1.3f));  // the water wobbles thicker / thinner
+            xf[n] = H * scale_about(pv(n), sc * w, sc, sc * w);
         } else if (n.rfind("swd", 0) == 0) {  // worried: a steady trickle of sweat down the temple and cheek
             if (cur_.sweat < 0.04f) { hide(n); continue; }
             const float P = 1.6f, u = std::fmod(t_ + float(n[3] - '0') * P / 4.0f, P) / P;

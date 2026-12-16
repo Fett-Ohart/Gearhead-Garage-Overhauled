@@ -42,6 +42,9 @@ int felt_demo_main(int argc, char** argv) {  // argv[0] = "felt"
                                  {16.4f, "react", "nod", 0}, {16.8f, "talk", "", 1.5f}};
         const float total = only ? 1.0f : 19.0f;
         std::string mood_now = "neutral";
+        std::vector<float> voice_mouth;  // GH_FELT_MOUTH: the voice track's mouth opening per frame
+        if (const char* mf = std::getenv("GH_FELT_MOUTH"))
+            if (std::FILE* fp = std::fopen(mf, "r")) { float v; while (std::fscanf(fp, "%f", &v) == 1) voice_mouth.push_back(v); std::fclose(fp); }
         int said = 0;
         std::FILE* syll = only ? nullptr : std::fopen((std::string(argv[3]) + "/syllables.txt").c_str(), "w");
         if (only) { cues.clear(); face.set_mood(only); }
@@ -54,10 +57,11 @@ int felt_demo_main(int argc, char** argv) {  // argv[0] = "felt"
             while (next < cues.size() && cues[next].t <= t) {
                 const Cue& c = cues[next++];
                 std::string w = c.what;
-                if (w == "talk") face.talk(c.len);
+                if (w == "talk") { if (voice_mouth.empty()) face.talk(c.len); }
                 else if (w == "mood") { face.set_mood(c.arg); mood_now = c.arg; }
                 else if (w == "react") face.react(c.arg);
             }
+            if (!voice_mouth.empty()) face.set_mouth(f < int(voice_mouth.size()) ? voice_mouth[f] : 0.0f);
             face.update(1.0f / fps);
             if (syll && face.syllables() != said) { said = face.syllables(); std::fprintf(syll, "%.3f %.3f %s\n", t, face.syllable_open(), mood_now.c_str()); }
             if (only) for (int k = 0; k < 40; ++k) face.update(1.0f / fps);  // settle
@@ -70,9 +74,9 @@ int felt_demo_main(int argc, char** argv) {  // argv[0] = "felt"
             items[0].hidden_nodes = &hidden;
             gh::Camera cam;
             const gh::Vec3 hc = face.head_center();
-            cam.yaw = 1.5708f - 0.18f; cam.pitch = 0.04f; cam.fov_y = 0.42f;
+            cam.yaw = 1.5708f - 0.04f;  // facing the player cam.pitch = 0.04f; cam.fov_y = 0.42f;
             cam.distance = std::getenv("GH_FELT_D") ? float(std::atof(std::getenv("GH_FELT_D"))) : 58.f;
-            cam.target = {hc.x, hc.y - 3.5f, hc.z};
+            cam.target = {hc.x, hc.y - 2.6f, hc.z};
             if (SDL_Texture* tx = r3d.draw(W, W, cam, items, bg)) {
                 SDL_SetRenderTarget(ren, cell);
                 SDL_RenderTexture(ren, tx, nullptr, nullptr);
