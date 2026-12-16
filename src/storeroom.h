@@ -102,6 +102,32 @@ inline constexpr float kMatchBoost = 0.25f;
 int match_model(const DefFor& def, const Mechanic& m);
 void match_seen(Mechanic& m, int car_id);  // a car of that model was on the block: the boost ends for it
 
+// E3: rarely, a bare metal part (frame, panel, bumper, hood ...) that has sat on the shelf for kRustJobs jobs or
+// more picks up rust: down one condition step (never below worn), once per part, never a keep-safe one. Called
+// after each paid job with a roll per part; returns the shelf indexes that rusted.
+inline constexpr int kRustJobs = 40;
+inline constexpr float kRustChance = 0.02f;
+bool bare_metal(const PartDef& d);
+std::vector<size_t> rust_shelf(const DefFor& def, Mechanic& m, const std::function<float()>& rnd);
+
+// F5: a yard sale table on an auction Sale Day. Spares that fit none of your vehicles, not keep-safe, are for sale;
+// buyers take a few (2..kSaleMax) at 70-90% of their worth. Returns how many went (and *paid the money).
+inline constexpr int kSaleMax = 6;
+int sale_candidates(const DefFor& def, const Mechanic& m);
+int yard_sale(const DefFor& def, Mechanic& m, const std::function<float()>& rnd, float* paid = nullptr);
+
+// K3b/K7-K9: tips and follow-ups. A customer at pickup mentions a spare part they have (add_tip writes the note
+// in their words). On the Notes tab the player phones them (the wall phone) or, with the office PC, sends Shop
+// Mail (ask). After the next paid job an answer comes in (answer_notes): an offer at a price, a higher price, the
+// part dropped off for nothing, already sold, changed their mind, or no answer yet. accept buys an offer onto the
+// shelves; decline turns it down. Replies are varied and never the same line twice in a row.
+std::string add_tip(Mechanic& m, const std::string& who, int car_id, int part_id, const std::string& part,
+                    const std::string& model, const std::function<float()>& rnd);
+bool ask(Mechanic& m, size_t note);
+std::vector<size_t> answer_notes(const DefFor& def, Mechanic& m, const std::function<float()>& rnd);
+std::string accept(const DefFor& def, Mechanic& m, size_t note);
+void decline(Mechanic& m, size_t note);
+
 // B8: the Job Request's StoreRoom line: a part the job asks for that sits on the shelves ("A spare Holley 4-Barrel
 // for this car is in your StoreRoom."), else how many spares of the job's model are stored; "" when none.
 // def: the job car's definition (nullptr: count only).

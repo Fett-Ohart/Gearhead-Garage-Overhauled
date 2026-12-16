@@ -202,6 +202,7 @@ json Mechanic::to_json() const {
             if (it.keep) e["keep"] = true;
             if (it.job >= 0) e["job"] = it.job;
             if (it.cars > 0) e["cars"] = it.cars;
+            if (it.rusted) e["rusted"] = true;
             j["store"].push_back(e);
         }
         if (!store_racks.empty()) j["store_racks"] = store_racks;
@@ -209,7 +210,8 @@ json Mechanic::to_json() const {
     if (!store_notes.empty()) {
         j["store_notes"] = json::array();
         for (const auto& n : store_notes)
-            j["store_notes"].push_back({{"who", n.who}, {"text", n.text}, {"part", n.part}, {"job", n.job}, {"state", n.state}, {"reply", n.reply}});
+            j["store_notes"].push_back({{"who", n.who}, {"text", n.text}, {"part", n.part}, {"job", n.job}, {"state", n.state}, {"reply", n.reply},
+                                        {"car", n.car_id}, {"part_id", n.part_id}, {"asked", n.asked}, {"price", n.price}, {"fresh", n.fresh}});
     }
     if (!wishlist.empty()) {
         j["wishlist"] = json::array();
@@ -401,6 +403,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 it.keep = e.value("keep", false);
                 it.job = e.value("job", -1);
                 it.cars = e.value("cars", 0);
+                it.rusted = e.value("rusted", false);
                 if (it.part.id >= 0 && it.part.car_id >= 0) m.store.push_back(it);
             }
         if (j.contains("store_racks") && j["store_racks"].is_array())
@@ -415,8 +418,13 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 n.text = e.value("text", std::string());
                 n.part = e.value("part", std::string());
                 n.job = e.value("job", 0);
-                n.state = std::clamp(e.value("state", 0), 0, 3);
+                n.state = std::clamp(e.value("state", 0), 0, 5);
                 n.reply = e.value("reply", std::string());
+                n.car_id = e.value("car", -1);
+                n.part_id = e.value("part_id", -1);
+                n.asked = e.value("asked", 0);
+                n.price = e.value("price", 0);
+                n.fresh = e.value("fresh", false);
                 if (!n.text.empty()) m.store_notes.push_back(n);
             }
         if (j.contains("wishlist") && j["wishlist"].is_array())

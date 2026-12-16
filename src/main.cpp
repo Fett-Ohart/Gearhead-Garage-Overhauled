@@ -2778,6 +2778,32 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/dialog/dialog8.wav");
         return true;
     };
+    // The Notes tab (K3b/K7-K9): newest first, a block per note; per note up to two buttons on the right
+    // (Phone / Shop Mail an open note; Buy / No Thanks an offer). act: 0 ask, 1 buy, 2 no thanks.
+    struct NoteRow { size_t note; float y, h; SDL_FRect b1, b2; int a1 = -1, a2 = -1; };
+    auto note_rows = [&]() {
+        std::vector<NoteRow> out;
+        const gh::Mechanic* m = mech();
+        if (!m) return out;
+        const SDL_FRect pp = gh::stock_paper();
+        const float lh = float(fonts.signin.height()), th = float(fonts.tiny_black.height());
+        float y = gh::stock_row_rect(0).y + 2;
+        const float bottom = gh::stock_card().y - 2;
+        for (size_t k = m->store_notes.size(); k-- > 0;) {
+            const gh::StoreNote& n = m->store_notes[k];
+            NoteRow r;
+            r.note = k;
+            r.y = y;
+            r.h = lh + th + 6 + (n.reply.empty() ? 0 : th + 2);
+            if (y + r.h > bottom) break;
+            const float bx = pp.x + pp.w - 96;
+            if (n.state == 0 && n.part_id >= 0) { r.b1 = {bx, y, 84, 14}; r.a1 = 0; }
+            if (n.state == 4) { r.b1 = {bx, y, 84, 14}; r.a1 = 1; r.b2 = {bx, y + 16, 84, 14}; r.a2 = 2; }
+            out.push_back(r);
+            y += r.h;
+        }
+        return out;
+    };
     // A shelf part back into the Parts Bin: the live bin when its model is on the workshop floor, else the model's
     // own bin (it shows there when that model comes in).
     auto stock_take = [&](size_t i) {
@@ -3905,6 +3931,35 @@ int main(int argc, char** argv) {
         after_car_left(j->car_id);
         if (settings.updated()) gh::storeroom::fade_notes(*m);
         gh::storeroom::job_ended(*m);
+        if (settings.updated()) gh::storeroom::rust_shelf(store_for, *m, [] { return SDL_randf(); });  // E3: now and then, on bare metal
+        if (settings.updated())  // K8: phoned or mailed notes get their answer
+            for (size_t k : gh::storeroom::answer_notes(store_for, *m, [] { return SDL_randf(); })) {
+                const gh::StoreNote& n = m->store_notes[k];
+                if (gh::office::has_pc(*m)) gh::office::mail(*m, gh::cal::day(*m), n.who, "Re: " + n.part, n.reply);
+                else {
+                    wish_tags.push_back({"Phone message", n.who + " called back: see Notes", SDL_GetTicks()});
+                    while (wish_tags.size() > 3) wish_tags.erase(wish_tags.begin());
+                }
+            }
+        if (settings.updated() && random && !talk_thanks.empty() && gh::storeroom::open(*m) &&
+            (std::getenv("GH_TIP") || SDL_randf() < 0.08f)) {  // K3b: now and then the customer mentions a spare part they have
+            std::vector<int> models;
+            for (const auto& c : m->cars) if (!c.job_car) models.push_back(c.car_id);
+            for (const auto& w : m->wishlist) models.push_back(w.car_id);
+            if (!models.empty()) {
+                const int cid = models[std::min(models.size() - 1, size_t(SDL_randf() * float(models.size())))];
+                const gh::CarDef* cd = store_def(cid);
+                const gh::CarInfo* info = gh::find_car(car_infos, cid);
+                std::vector<const gh::PartDef*> stock;
+                if (cd) for (const auto& pd : cd->parts) if (!pd.custom && pd.cost_max >= 40) stock.push_back(&pd);
+                if (info && !stock.empty()) {
+                    const gh::PartDef* pd = stock[std::min(stock.size() - 1, size_t(SDL_randf() * float(stock.size())))];
+                    const std::string who = job_caption(*j).empty() ? std::string("A customer") : job_caption(*j);
+                    const std::string tip = gh::storeroom::add_tip(*m, who, cid, pd->id, pd->name, info->name, [] { return SDL_randf(); });
+                    if (!tip.empty()) talk_thanks += "\n\n" + tip;
+                }
+            }
+        }
         const gh::JobPhase* thanks = j->thanks();
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", !talk_thanks.empty() ? talk_thanks : thanks ? thanks->text : "",
@@ -6960,6 +7015,13 @@ int main(int argc, char** argv) {
                         mech()->sell_pile.push_back({gh::OwnedPart{f.id, car_def.id, 2, f.wiggle}, false});
             staff_swap = SDL_rand(2) == 0;  // who runs the podium today
             auction_next();
+            if (gh::Mechanic* ym = mech(); ym && settings.updated() && sale_day != gh::SaleDay::none && !dlg.open()) {  // F5
+                const int n = gh::storeroom::sale_candidates(store_for, *ym);
+                if (n > 0)
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Yard Sale",
+                                             "It's a Sale Day, and the lot is busy. Set out a table of your shelved spares that fit none of your vehicles (" +
+                                             std::to_string(n) + ")? Buyers will take a few.", "yardsale"));
+            }
         }
     };
     auto auction_leave = [&]() {  // walking out ends the sale or bidding with nothing changing hands
@@ -9527,6 +9589,16 @@ int main(int argc, char** argv) {
         if (purpose == "tybuy" && button == "yes") ty_buy();
         buyer_answer(purpose, button);
         show_answer(purpose, button);
+        if (purpose == "yardsale" && button == "yes" && mech()) {  // F5: a table of spares on Sale Day
+            float paid = 0;
+            const int n = gh::storeroom::yard_sale(store_for, *mech(), [] { return SDL_randf(); }, &paid);
+            if (n > 0) {
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                save_mech();
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Yard Sale", "Buyers took " + std::to_string(n) + (n == 1 ? " part" : " parts") +
+                                         " off your table for $" + money(paid) + ". The rest go back on the shelves."));
+            }
+        }
         if (purpose == "storebuy" && button == "yes" && mech()) {  // the StoreRoom, or its next shelving step
             gh::Mechanic* m = mech();
             const bool first = !gh::storeroom::open(*m);
@@ -10603,6 +10675,31 @@ int main(int argc, char** argv) {
             ui.mouse_up(-1, -1);
             const gh::StockHit h = gh::stock_at(int(stock_rows.size()), stock_scroll, p.x, p.y, int(stock_projects.size()));
             if (h.btn >= 0) { stock_button(gh::StockBtn(h.btn)); return; }
+            if (gh::Mechanic* nm = mech(); nm && stock_tab == int(gh::StockTab::notes) && h.tab < 0)  // K7-K9: phone, mail, buy
+                for (const NoteRow& r : note_rows())
+                    for (int b = 0; b < 2; ++b) {
+                        const int act = b == 0 ? r.a1 : r.a2;
+                        if (act < 0 || !in_rect(b == 0 ? r.b1 : r.b2, p)) continue;
+                        gh::StoreNote& n = nm->store_notes[r.note];
+                        n.fresh = false;
+                        if (act == 0 && gh::storeroom::ask(*nm, r.note)) {
+                            const bool pc = gh::office::has_pc(*nm);
+                            sounds.play(pc ? ui.click_sound() : std::string("sound/Sound16/dialog/dialog8.wav"));
+                            stock_msg = pc ? "Shop Mail sent to " + n.who + ". A reply comes after your next job."
+                                           : "You called " + n.who + ". They'll get back to you after your next job.";
+                        } else if (act == 1) {
+                            const std::string why = gh::storeroom::accept(store_for, *nm, r.note);
+                            stock_msg = why.empty() ? "Bought. It's on your shelves." : why;
+                            if (why.empty()) sounds.play("sound/Sound16/misc/cashreg.wav");
+                        } else if (act == 2) {
+                            gh::storeroom::decline(*nm, r.note);
+                            stock_msg = "You passed on it.";
+                            sounds.play(ui.click_sound());
+                        }
+                        save_mech();
+                        stock_build();
+                        return;
+                    }
             if (h.tab >= 0) { stock_tab = h.tab; stock_scroll = 0; stock_pick = -1; wish_pick = -1; stock_build(); sounds.play(ui.click_sound()); return; }
             if (h.project >= 0) {
                 const int id = stock_projects[size_t(h.project)].car_id;
@@ -15888,16 +15985,31 @@ int main(int argc, char** argv) {
             }
             SDL_SetRenderDrawColor(ren, 60, 50, 40, 255);
             { SDL_FRect ln{pp.x + 8, hy + 9, pp.w - 16, 1}; fill_at(ren, draw, ln); }
-            if (stock_tab == int(gh::StockTab::notes)) {  // what customers really said (K3b)
-                float y = gh::stock_row_rect(0).y + 2;
-                int shown = 0;
-                for (auto it = m->store_notes.rbegin(); it != m->store_notes.rend() && shown < 8; ++it, ++shown) {
-                    const char* state = it->state == 0 ? "" : it->state == 1 ? "  (asked)" : it->state == 2 ? "  (done)" : "  (faded)";
-                    const std::string head = it->who + ", " + std::to_string(st::jobs_paid(*m) - it->job) + " jobs ago" + state;
-                    ink.draw(draw, ink.fit(head, int(pp.w) - 24), cx[0], y);
-                    tiny.draw(draw, tiny.fit("\"" + it->text + "\"", int(pp.w) - 24), cx[0] + 8, y + lh);
-                    y += lh + float(tiny.height()) + 6;
+            if (stock_tab == int(gh::StockTab::notes)) {  // what customers really said (K3b), phone and Shop Mail (K7-K9)
+                const float y0 = gh::stock_row_rect(0).y + 2;
+                const bool pc = gh::office::has_pc(*m);
+                for (const NoteRow& r : note_rows()) {
+                    const gh::StoreNote& n = m->store_notes[r.note];
+                    static const char* states[6] = {"", "  (asked)", "  (done)", "  (faded)", "  (offer)", "  (no deal)"};
+                    const std::string head = n.who + ", " + std::to_string(st::jobs_paid(*m) - n.job) + " jobs ago" + states[std::clamp(n.state, 0, 5)];
+                    const int w = int(pp.w) - (r.a1 >= 0 ? 130 : 24);
+                    if (n.fresh) fill({cx[0] - 3, r.y - 1, float(w) + 6, r.h - 4}, 250, 214, 90, 90);
+                    ink.draw(draw, ink.fit(head, w), cx[0], r.y);
+                    tiny.draw(draw, tiny.fit("\"" + n.text + "\"", w), cx[0] + 8, r.y + lh);
+                    if (!n.reply.empty())
+                        tiny.draw(draw, tiny.fit((pc ? "Reply: \"" : "Called back: \"") + n.reply + "\"", w), cx[0] + 8, r.y + lh + float(tiny.height()) + 2);
+                    for (int b = 0; b < 2; ++b) {
+                        const int act = b == 0 ? r.a1 : r.a2;
+                        if (act < 0) continue;
+                        const SDL_FRect br = b == 0 ? r.b1 : r.b2;
+                        const bool over = in_rect(br, mouse);
+                        fill(br, over ? 250 : 232, over ? 214 : 180, 60);
+                        edge(br, 40, 30, 10);
+                        const std::string t = act == 0 ? (pc ? "Shop Mail" : "Phone Them") : act == 1 ? "Buy $" + money(float(n.price)) : "No Thanks";
+                        tiny.draw(draw, tiny.fit(t, int(br.w) - 4), br.x + (br.w - float(tiny.width(tiny.fit(t, int(br.w) - 4)))) / 2, br.y + (br.h - float(tiny.height())) / 2);
+                    }
                 }
+                float y = y0;
                 if (m->store_notes.empty())
                     ink.draw(draw, "No notes yet. When a customer mentions a part, it goes here.", cx[0], y);
             } else if (stock_tab == int(gh::StockTab::wish)) {  // the parts wishlist (wishlist.h)
@@ -15953,8 +16065,12 @@ int main(int argc, char** argv) {
             }
             // the part card (picked row)
             const SDL_FRect card = gh::stock_card();
-            edge(card, 120, 105, 85);
-            if (stock_tab == int(gh::StockTab::wish)) {
+            if (stock_tab != int(gh::StockTab::notes)) edge(card, 120, 105, 85);
+            if (stock_tab == int(gh::StockTab::notes)) {
+                const std::string hint = m->store_notes.empty() ? "" : gh::office::has_pc(*m) ? "Shop Mail a note to ask about the part. A reply comes after your next job."
+                                                                                               : "Phone Them on a note to ask about the part. They call back after your next job.";
+                tiny.draw(draw, tiny.fit(hint, int(card.w) - 12), card.x + 6, card.y + 6);
+            } else if (stock_tab == int(gh::StockTab::wish)) {
                 if (wish_pick >= 0 && wish_pick < int(m->wishlist.size())) {
                     const gh::WishPart& w = m->wishlist[size_t(wish_pick)];
                     const gh::CarDef* cd = store_def(w.car_id);
@@ -15982,9 +16098,23 @@ int main(int argc, char** argv) {
                 std::vector<std::string> lines = {
                     d ? d->name : "Part",
                     (info ? info->name : std::string("?")) + ",  " + cond_word[std::clamp(spt.part.condition, 0, 3)],
-                    "From " + (spt.from == "bin" ? std::string("your Parts Bin") : spt.from == "leftover" ? std::string("a car that left") : "the " + spt.from) + ", " + st::age_text(*m, spt),
+                    "From " + (spt.from == "bin" ? std::string("your Parts Bin") : spt.from == "leftover" ? std::string("a car that left") : "the " + spt.from) + ", " + st::age_text(*m, spt) + (spt.rusted ? ", rusty" : ""),
                     d ? "Worth $" + money(gh::part_value(*d, spt.part.condition, spt.part.wiggle)) + "   Scrap $" + money(gh::junk_value(*d, spt.part.condition, spt.part.wiggle)) : ""};
                 if (d && st::big(*d)) lines.push_back("Big part: sits on a low shelf");
+                if (d && car_state && car_is_workshop && car_def.id == spt.part.car_id) {  // D7: against the one on the car
+                    const gh::FittedPart* on = car_state->find(spt.part.id);
+                    const gh::FittedPart* other = on ? nullptr : car_state->conflict(spt.part.id);
+                    if (on) {
+                        const float diff = gh::part_value(*d, spt.part.condition, spt.part.wiggle) - gh::part_value(*d, on->condition, on->wiggle);
+                        lines.push_back("On the car: " + std::string(cond_word[std::clamp(on->condition, 0, 3)]) +
+                                        (diff > 0.5f ? ", this one is worth $" + money(diff) + " more" : diff < -0.5f ? ", that one is worth $" + money(-diff) + " more" : ", the same"));
+                    } else if (other) {
+                        const gh::PartDef* od = car_def.part(other->id);
+                        lines.push_back("On the car instead: " + (od ? od->name : std::string("another part")));
+                    } else {
+                        lines.push_back("Its spot on the car is empty");
+                    }
+                }
                 for (size_t k = 0; k < lines.size(); ++k) ink.draw(draw, ink.fit(lines[k], int(card.w) - 130), card.x + 6, card.y + 4 + float(k) * (lh + 2));
                 const float rp = st::repair_price(store_for, *m, size_t(stock_pick));
                 const bool here = car_state && car_is_workshop && car_def.id == spt.part.car_id;
