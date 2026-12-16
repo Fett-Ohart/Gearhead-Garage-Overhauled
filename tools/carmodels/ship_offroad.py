@@ -18,6 +18,7 @@ import bikestyle  # noqa: E402
 import offroad_batch1  # noqa: E402
 import offroad_colors  # noqa: E402
 import bikeart  # noqa: E402
+import holiday_bike  # noqa: E402
 import partlib_bike  # noqa: E402
 import bike_upgrades  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
@@ -85,6 +86,8 @@ def main(out, gh_remodel, only=()):
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
             offroad_art(m)  # painted picture art: maker badges, lamp lenses, license plates (as the bikes)
+            if os.environ.get("GH_BIKE_HOLIDAY", "1") != "0":   # holiday bolt-ons where it has the spot (as the bikes)
+                holiday_bike.add_bike_holiday(m, {"Bunny Ears"} if folder == "bunny_buggy" else ())
             if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
                 partlib_bike.detail_bike(m)
             if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)

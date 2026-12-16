@@ -58,6 +58,9 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
 
 // Remodeled official cars (Model Creator, Enhanced only): while a pack is set, load_model takes
 // "cars/<car>/<car>.gltf" from that pack's "hd/cars/<car>/<car>.gltf" when it has one. nullptr = off.
+// The vehicle's own shapes as load_model would draw them (its Enhanced remodel if there is one), with no pictures
+// decoded and no kit or auto parts: for placing parts made at load (autoparts.h block heater).
+bool load_model_geometry(const AssetPack& pack, const std::string& gltf_rel, Model& out);
 void set_remodel_pack(const AssetPack* pack);
 const AssetPack* remodel_pack();
 // Enhanced only: where the remodel of an official car file lives (cars/<car>/...), if there is one: the

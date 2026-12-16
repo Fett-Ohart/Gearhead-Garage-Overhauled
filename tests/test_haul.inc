@@ -1,6 +1,7 @@
 // Enhanced hauling (src/haul.h): trailer types, the board, money per run, trips, events, the weekly report, save.
 #include "haul.h"
 #include "haulmap.h"
+#include "shopplans.h"
 
 namespace {
 struct HaulRng {
@@ -23,6 +24,14 @@ TEST(haul_types_board_and_money) {
     CHECK(!gh::haul::open(m));
     m.chapter5_opened = true;
     CHECK(gh::haul::open(m) && gh::haul::max_out(m, 0) == 1 && gh::haul::max_out(m, 3) == 3);
+    {  // F1: Heavy Bay 2 and 3 show in Shop Plans one at a time, each one more rig out
+        gh::Mechanic hb;
+        hb.skill = 4; hb.cash = 200000;
+        CHECK(gh::plans::heavy_bays(hb) == 0 && !gh::plans::find(gh::plans::steps(hb), "heavy_bay_2"));
+        CHECK(gh::plans::buy(hb, "heavy_bay") && gh::plans::find(gh::plans::steps(hb), "heavy_bay_2") && !gh::plans::find(gh::plans::steps(hb), "heavy_bay_3"));
+        CHECK(gh::plans::buy(hb, "heavy_bay_2") && gh::plans::buy(hb, "heavy_bay_3") && gh::plans::heavy_bays(hb) == 3);
+        CHECK(gh::haul::max_out(hb, gh::plans::heavy_bays(hb)) == 3);
+    }
     HaulRng rnd;
     for (int d = 1; d <= 30; ++d) gh::haul::daily_board(m, d, 6, [&] { return rnd(); });
     const auto b = gh::haul::board(m);
@@ -214,4 +223,53 @@ TEST(haul_road_map) {
     CHECK(std::hypot(mid.x - h.x, mid.y - h.y) > 0.1f);
     const gh::Image img = gh::haulmap::paper(128, 90);
     CHECK(img.width == 128 && img.height == 90 && img.rgba.size() == size_t(128 * 90 * 4));
+}
+
+// C5 + G2: fleet customers sign a standing weekly load once your rigs have run a few, their load is on the board on
+// its day, on time brings one of their semis in for work, twice missed ends the contract.
+TEST(haul_fleet_customers) {
+    gh::Mechanic m;
+    m.chapter5_opened = true;
+    std::mt19937 g(5);
+    auto rnd = [&] { return float(g() % 100000) / 100000.0f; };
+    for (int w = 0; w < 30; ++w) CHECK(gh::haul::weekly_fleet(m, w * 7, rnd).empty());  // no loads home yet: none sign
+    m.haul["loads_home"] = gh::haul::kFleetLoadsNeeded;
+    int news = 0;
+    for (int w = 0; w < 60; ++w) news += int(gh::haul::weekly_fleet(m, w * 7, rnd).size());
+    const auto fl = gh::haul::fleet(m);
+    CHECK(news == 3 && fl.size() == 3);  // at most three at once
+    // their load shows up on their day, with their trailer type and cargo
+    bool seen = false;
+    for (int d = 0; d < 7; ++d) {
+        gh::haul::daily_board(m, 1000 + d, 5, rnd);
+        for (const auto& l : gh::haul::board(m))
+            if (l.kind == "fleet" && l.client == fl[0]) {
+                seen = true;
+                bool known = false;
+                for (const auto& c : gh::haul::fleet_roster()) if (fl[0] == c.name) known = l.type == c.type && l.cargo == c.cargo;
+                CHECK(known);
+            }
+    }
+    CHECK(seen);
+    // a fleet load left on the board counts against them; twice and they go
+    for (auto& f : m.haul["fleet"]) f["missed"] = 0;  // the week above left some on the board
+    gh::haul::set_board(m, {});
+    gh::haul::Load l;
+    l.id = 1; l.kind = "fleet"; l.client = fl[1]; l.until = 5000;
+    gh::haul::set_board(m, {l});
+    gh::haul::daily_board(m, 5001, 5, rnd);
+    CHECK(gh::haul::fleet(m).size() == 3);
+    l.id = 2; l.until = 5002;
+    auto b = gh::haul::board(m);
+    b.push_back(l);
+    gh::haul::set_board(m, b);
+    gh::haul::daily_board(m, 5003, 5, rnd);
+    CHECK(gh::haul::fleet(m).size() == 2);
+    // G2: on time brings a fleet job, used up once
+    CHECK(!gh::haul::fleet_job_due(m));
+    m.haul["fleet_jobs"] = nlohmann::json::array({fl[0]});
+    CHECK(gh::haul::fleet_job_due(m) && gh::haul::take_fleet_job(m) == fl[0] && !gh::haul::fleet_job_due(m));
+    // the fleet survives a save
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && gh::haul::fleet(*back).size() == 2);
 }

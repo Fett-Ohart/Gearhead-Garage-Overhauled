@@ -108,7 +108,7 @@ int holiday_part(const std::string& part_name) {
         if (n.find(k) != std::string::npos) return 1;
     for (const char* k : {"pumpkin", "bat wing", "cobweb", "skull"})
         if (n.find(k) != std::string::npos) return 2;
-    for (const char* k : {"bunny", "cupid", "heart lights", "parade flag", "shamrock"})
+    for (const char* k : {"bunny", "cupid", "heart lights", "parade flag", "parade streamer", "shamrock"})
         if (n.find(k) != std::string::npos) return 3;
     return 0;
 }

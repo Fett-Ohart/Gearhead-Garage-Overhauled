@@ -476,7 +476,7 @@ void add_person(Model& into, const PersonLook& p, const std::string& prefix, con
     }
     // hair: a shell over the head, cut at the hairline (lower at the back), and under any hat
     const bool brim = is(p.hat, {"cowboy", "ranger", "sunhat"});
-    const float hat_line = p.hat == "none" ? 1e9f : brim ? d.head_c + 4.5f : is(p.hat, {"beanie", "bandana"}) ? d.head_c + 1.0f : d.head_c + 3.0f;
+    const float hat_line = p.hat == "none" ? 1e9f : brim ? d.head_c + 4.5f : is(p.hat, {"beanie", "bandana", "santa"}) ? d.head_c + 1.0f : d.head_c + 3.0f;
     if (p.hat != "balaclava" && p.hair != "bald") {
         begin(b, N("head"), hair);
         const bool tight = is(p.hair, {"slick", "combover"});
@@ -609,6 +609,15 @@ void add_person(Model& into, const PersonLook& p, const std::string& prefix, con
             crown(0.8f, 1.10f, 1.05f, 1.10f, 0.0f);
             begin(b, N("head"), shade(hatc, 0.85f));
             vtube(b, 0, {{d.head_c + 0.0f, 0.3f, rx * 1.14f, rz * 1.14f}, {d.head_c + 4.0f, 0.3f, rx * 1.13f, rz * 1.12f}}, 18);
+        } else if (p.hat == "santa") {  // December (Enhanced): a floppy red cap, white fur band and pompom
+            crown(0.8f, 1.10f, 1.05f, 1.10f, 0.0f);
+            loft(b, {{{0, d.head_c + 5.5f, 0.6f}, rx * 0.98f, rz * 0.98f}, {{1.2f, d.head_c + 10.5f, 2.2f}, rx * 0.64f, rz * 0.64f},
+                     {{4.0f, d.head_c + 14.0f, 3.6f}, rx * 0.34f, rz * 0.34f}, {{7.6f, d.head_c + 12.6f, 4.4f}, 1.0f, 1.0f},
+                     {{8.2f, d.head_c + 12.2f, 4.5f}, 0.05f, 0.05f}},
+                 {1, 0, 0}, {0, 0, 1}, 14);
+            begin(b, N("head"), {0.96f, 0.95f, 0.92f});
+            vtube(b, 0, {{d.head_c - 0.5f, 0.3f, rx * 1.18f, rz * 1.17f}, {d.head_c + 3.6f, 0.3f, rx * 1.17f, rz * 1.16f}}, 18);
+            ellipsoid(b, Vec3{8.6f, d.head_c + 12.0f, 4.6f}, 2.1f, 2.1f, 2.1f, 8, 5);
         } else if (p.hat == "bandana") {
             crown(0.4f, 1.05f, 1.02f, 1.05f, 1.0f);
             ellipsoid(b, hc + Vec3{0, 0.5f, rz + 0.8f}, 1.8f, 1.6f, 1.4f, 8, 4);
