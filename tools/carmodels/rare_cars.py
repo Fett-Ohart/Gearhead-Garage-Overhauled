@@ -670,10 +670,69 @@ def land_rover_series1():
     return m
 
 
+def divco_milk_truck():
+    """1955 Divco Model 200 milk truck: the "snub nose" multi-stop delivery truck that ran the dairy routes for fifty
+    years. A tall rounded box, a short steep bulbous nose with the fenders blended in, round headlamps standing out
+    on the fender tops, a small chrome bar grille low in the nose, a split flat windshield, a sliding door on the curb
+    side, twin back doors and a step bumper, a roof marker light. White or cream from the dairy."""
+    L, W = 256, 122
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 90, -76, 22, 13
+    ys, yh, yb = G + 24, G + 76, G + 84
+    m, g, d, shl, parts, prof = cargo_van(
+        "1955 Divco Milk Truck", L=L, W=W, axf=axf, axr=axr, R=R, tw=tw, ys=ys, yh=yh, yb=yb, yg=G + 124, yr=G + 146,
+        xa=72, xw=64, xb=48, nose_drop=34, nose_r=26, nose_flat=0.35, hood_curve=2.2, hood_rise=2.0, lean=0.6,
+        slide=(-34, 40), cab_x=40, seat_dy=26, seat_z=28, eng_dx=-14, exhaust_z=36, mirror=(5, 14, 8), cowl=False,
+        eng_scale=0.62, roof_over=1.6, roof_crown=6)
+    m.engine = "six_oldcar"
+    hw = W / 2
+    yt = prof.top(xf)
+    # the windshield split down the middle
+    m.add("Windshield Divider", "Box", (69, G + 104, 0), (2.4, 40, 2.4), color=CHROME, rot=(0, 0, -14),
+          part="Windshield")
+    # a small chrome bar grille low in the round nose, the dairy's plain badge bar above it
+    grp = grille_bars(m, prof, "Grille Bar", 18, [ys + 14 + 3.4 * k for k in range(6)], h=1.6, proud=1.6)
+    front(m, prof, "Grille", -18, 18, ys + 12, ys + 34, proud=0.6, depth=2.0, pair=False, color=(0.08, 0.08, 0.08),
+          finish=GRILLE)
+    front(m, prof, "Grille Badge Bar", -14, 14, ys + 37, ys + 40, proud=1.4, depth=1.2, pair=False, color=CHROME,
+          part="Grille")
+    # round headlamps in chrome buckets on the fender crowns, parking lamps below
+    xl = axf + 18
+    yl = prof.top(xl) + 1
+    zl = hw - 15
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Headlight Bucket", "Ball", (xl - 2, yl + 4, sz * zl), (10, 12, 12), color=CHROME,
+              part="Headlights")
+        m.add(f"{side} Headlight", "Round", (xl + 3.4, yl + 4, sz * zl), (10.5, 1.2, 10.5), color=WHITE, finish=LIGHT,
+              rot=(0, 0, 90))
+    if not hasattr(m, "lib_bolts"):
+        m.lib_bolts = {}
+    m.lib_bolts["Headlights"] = [[xl - 6.2, yl + 4, sz * zl + dz] for sz in (1, -1) for dz in (-2.5, 2.5)]
+    round_lamp(m, prof, "Turn Signal", hw - 22, ys + 22, 5, color=AMBER, finish=LIGHT)
+    # bumpers: a chrome blade in front, a black step bumper at the back with a rubber tread
+    bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 6, depth=5, wrap=10, rnd=0.5, out=2.0, color=CHROME)
+    step_bumper(m, "Rear Bumper", xr - 9, xr, ys - 4, ys + 4, hw - 2, color=BLACK, edge=1.5, steps=1, smooth=True)
+    m.add("Step Tread", "Box", (xr - 4.5, ys + 4.4, 0), (8, 0.8, 2 * hw - 10), color=(0.12, 0.12, 0.12),
+          part="Rear Bumper")
+    back(m, prof, "Tail Light", 50, 57, ys + 30, ys + 40, proud=1.0, n=1, color=RED, finish=LIGHT)
+    m.add("Roof Marker Light", "Box", (xf - 92, G + 146.5, 0), (5, 3, 12), color=AMBER, finish=LIGHT,
+          part="Marker Lights")
+    # the rubbing strip and the dairy's lettering panel on each side
+    zs = prof.side_z(ys + 30)
+    m.pair("Side Strip", "Box", xr + 6, 44, ys + 28, ys + 31, zs - 0.4, zs + 0.8, color=CHROME)
+    m.pair("Lettering Panel", "Box", -90, -40, G + 98, G + 120, zs - 0.4, zs + 0.3, color=(0.70, 0.12, 0.10))
+    g.update(classic=True, spoiler=None, solid_axle=True)
+    m = finish_car(m, g, d, shell=shl + ["Left Side Strip", "Right Side Strip", "Left Lettering Panel",
+                                         "Right Lettering Panel"],
+                   parts={**parts, **grp, "Left Turn Signal": "Headlights", "Right Turn Signal": "Headlights"})
+    return old_finish(m)
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
-        ("land_rover_series1_1950", land_rover_series1)]
+        ("land_rover_series1_1950", land_rover_series1),
+        ("divco_milk_truck_1955", divco_milk_truck)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

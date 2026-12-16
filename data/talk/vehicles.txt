@@ -148,3 +148,4 @@ dodge_power_wagon_1946 | 1946 | work | farmer rancher outdoors
 moonshiner_coupe_1940 | 1940 | hotrod | farmer daredevil
 willys_mb_1943 | 1943 | offroad | outdoors farmer collector
 land_rover_series1_1950 | 1950 | offroad | farmer outdoors collector
+divco_milk_truck_1955 | 1955 | work | farmer collector

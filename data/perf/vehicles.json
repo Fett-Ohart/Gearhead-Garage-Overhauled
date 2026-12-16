@@ -873,6 +873,13 @@
    "looks": 66,
    "comfort": 22
   },
+  "divco_milk_truck_1955": {
+   "class": "special",
+   "hp": 71,
+   "handling": 34,
+   "looks": 64,
+   "comfort": 26
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
