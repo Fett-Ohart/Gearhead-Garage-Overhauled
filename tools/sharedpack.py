@@ -9,9 +9,9 @@ What it does:
   base      tools/build_assets.py, always run here (~75 s): its two slow steps come from shared caches,
             the painted faces (facecache.tar.*, content-addressed by make_faces.py) and the UI styles (step-skins).
   vehicles  one stage per vehicle type (veh-official = remodel_all.sh, veh-bikes, veh-cars, veh-holiday, veh-rigs,
-            veh-offroad, veh-tractors = ship_<type>.py), each run on its own copy of the base pack (several at once)
-            and cached on its own, so a change to one type rebuilds only that type; then veh-accessories
-            (gh_remodel accessories) on the merged pack. cars/index.json and kinds/index.json rows are merged.
+            veh-offroad, veh-tractors = ship_<type>.py, each followed by gh_remodel accessories for that type's
+            vehicles), each run on its own copy of the base pack (several at once) and cached on its own, so a
+            change to one type rebuilds only that type. cars/index.json and kinds/index.json rows are merged.
 A cached step was recorded under strace: its entry lists every repo file, folder listing and pack file it read (with
 hashes) and the files it wrote. It is reused only when all of those still match this checkout (uncommitted edits
 too), so a change anywhere the step looks rebuilds it, and a change anywhere else doesn't. gh_remodel's own C++ is
@@ -145,7 +145,7 @@ def traced_run(cmds, pack, env, stdout=None, both=False):
     for cmd in cmds:
         with tempfile.NamedTemporaryFile(prefix='ghpack-trace-', delete=False) as t:
             tpath = t.name
-        log('run ' + ' '.join(os.path.basename(c) if c.startswith('/') else c for c in cmd))
+        log('run ' + ' '.join(os.path.basename(c) if c.startswith('/') else c for c in cmd[:6]) + (f' (+{len(cmd) - 6} more)' if len(cmd) > 6 else ''))
         so = open(stdout, 'a' if both else 'w') if stdout else None
         r = subprocess.run(['strace', '-f', '-qq', '-e', 'trace=%file', '-e', 'signal=none', '-s', '4096', '-o', tpath, *cmd],
                            cwd=ROOT, env=env, stdout=so, stderr=subprocess.STDOUT if both else None)
@@ -451,10 +451,6 @@ def type_cmd(t, out, rm):
     return [sys.executable, '-I', os.path.join(HERE, 'carmodels', f'ship_{t}.py'), out, rm]
 
 
-def vehicle_cmds(out, rm):
-    return [type_cmd(t, out, rm) for t in TYPES] + [[rm, 'accessories', out]]
-
-
 def entry_key(stage, deps):
     return hashlib.sha1(json.dumps([VERSION, stage, deps], sort_keys=True).encode()).hexdigest()[:20]
 
@@ -579,15 +575,24 @@ def build_type(t, out, rm, before, work):
     logf = os.path.join(work, t + '.log')
     t0 = time.time()
     seen = traced_run([type_cmd(t, scr, rm)], scr, dict(os.environ), stdout=logf, both=True)
-    deps = classify(seen, scr, before) + code_deps()
     after = snapshot(scr)
     changed = [f for f, v in after.items() if f not in before or before[f][:2] != v[:2]]
-    removed = sorted(set(before) - set(after))
     rows = {}
     for rel in MERGED:
         if rel in changed:
             base_rows = json.load(open(os.path.join(out, rel))) if rel in before else []
             rows[rel] = rows_delta(base_rows, json.load(open(os.path.join(scr, rel))))
+    # class accessories for this type's own vehicles (gh_remodel accessories fits each vehicle on its own); the
+    # official cars are the base's rows, which no ship step touches: no folder list = every row = those
+    folders = [] if t == 'official' else [r['folder'] for r in rows.get('cars/index.json', {}).get('set', []) if 'folder' in r]
+    if folders or t == 'official':
+        for p, k in traced_run([[rm, 'accessories', scr] + folders], scr, dict(os.environ), stdout=logf, both=True).items():
+            if seen.get(p) != 'read':
+                seen[p] = k
+    deps = classify(seen, scr, before) + code_deps()
+    after = snapshot(scr)
+    changed = [f for f, v in after.items() if f not in before or before[f][:2] != v[:2]]
+    removed = sorted(set(before) - set(after))
     changed = [f for f in changed if f not in MERGED]
     removed = [f for f in removed if f not in MERGED]
     log(f'veh-{t}: built in {time.time() - t0:.0f} s ({len(changed)} files)')
@@ -692,27 +697,7 @@ def vehicles(a, out, rm):
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
-    # accessories: on the merged pack (reads every vehicle)
-    rdeps = [d for t in TYPES for d in results[t][0] if d[0] != 'pack']
-    stage = 'veh-accessories'
-    before2 = snapshot(out, hashes=True)
-    memo = {}
-    e = None if a.rebuild else next((c for c in entries(stage) if deps_match(c['deps'], out, memo) is None), None)
-    if e and fetch(e, out):
-        log(f'{stage}: cached entry {e["key"]} matches')
-        for rel in e.get('removed', []):
-            _unlink(os.path.join(out, rel))
-        deps = e['deps']
-    else:
-        t0 = time.time()
-        deps = classify(traced_run([[rm, 'accessories', out]], out, dict(os.environ)), out, before2) + code_deps()
-        log(f'{stage}: built in {time.time() - t0:.0f} s')
-        after = snapshot(out)
-        changed = [f for f, v in after.items() if f not in before2 or before2[f][:2] != v[:2]]
-        if not a.no_publish:
-            publish(stage, out, changed, deps, {'removed': sorted(set(before2) - set(after)), 'src_files': CODE.get('files', [])})
-            prune(stage, a.keep, own=entry_key(stage, deps))
-    return rdeps + [d for d in deps if d[0] != 'pack'], stale_any
+    return [d for t in TYPES for d in results[t][0] if d[0] != 'pack'], stale_any
 
 
 def cmd_get(a):
@@ -735,7 +720,8 @@ def cmd_get(a):
         stamp = {}
     if os.path.exists(stamp_path):
         os.unlink(stamp_path)
-    if not a.rebuild and not stamp.get('nearest') and stamp.get('version') == VERSION and stamp.get('base') == binputs \
+    tool = state_of(os.path.abspath(__file__)) + state_of(os.path.join(HERE, 'sharedpack_code.py'))
+    if not a.rebuild and not stamp.get('nearest') and stamp.get('tool') == tool and stamp.get('base') == binputs \
             and os.path.isfile(os.path.join(out, 'MANIFEST.txt')) \
             and deps_match(stamp.get('vehicle_repo_deps', [['repo', '.', 'never']]), out, {}) is None:
         write_stamp(stamp_path, stamp)
@@ -758,12 +744,12 @@ def cmd_get(a):
 
     # ---- vehicles: one stage per type, each reused when every repo file, base file and code it uses still matches
     vdeps, stale = vehicles(a, out, rm)
-    write_stamp(stamp_path, {'version': VERSION, 'base': binputs, 'time': time.time(), 'nearest': stale,
+    write_stamp(stamp_path, {'tool': tool, 'base': binputs, 'time': time.time(), 'nearest': stale,
                              'vehicle_repo_deps': vdeps})
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
 
 
-STAGES = ['step-skins'] + ['veh-' + t for t in TYPES] + ['veh-accessories']
+STAGES = ['step-skins'] + ['veh-' + t for t in TYPES]
 
 
 def cmd_status(a):
