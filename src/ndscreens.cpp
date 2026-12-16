@@ -613,6 +613,35 @@ void draw_pause(Kit& k, SDL_FRect f, const std::vector<ButtonView>& bs) {
     for (float x : {f.x + 6, f.x + f.w - 6}) k.disc(x, f.y + f.h - 6, 1.6f, {150, 150, 150, 255});
 }
 
+void draw_settings(Kit& k, const SettingsView& v) {
+    const SDL_FRect f = v.frame;
+    k.shadow(f, 6, 8, 150);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+    k.steel(f, 5, {120, 118, 114, 255});
+    k.round_fill({f.x + 4, f.y + 4, f.w - 8, 24}, 4, {22, 22, 22, 255});
+    k.text(Face::plate, 13, f.x + 14, f.y + 9, "SETTINGS", kGold);
+    for (const auto& t : v.tabs) k.plate(t.r, t.label, t.selected ? PlateKind::gold : PlateKind::gray, t.hot, t.down, false, std::min(8.0f, t.r.h * 0.45f));
+    if (!v.rows.empty()) {
+        const float top = v.rows.front().minus.y - 3, bot = v.rows.back().minus.y + v.rows.back().minus.h + 3;
+        k.paper({f.x + 10, top, f.w - 20, bot - top}, false);
+    }
+    for (const auto& r : v.rows) {
+        const float cy = r.minus.y + r.minus.h / 2;
+        if (r.cursor) k.round_fill({f.x + 14, r.minus.y + 1, f.w - 28, r.minus.h - 2}, 2, {233, 181, 59, 110});
+        k.text_fit(Face::label, 10.5f, f.x + 22, cy - 6.5f, r.minus.x - f.x - 28, r.label, kInk);
+        const SDL_FRect a{r.minus.x + 4, r.minus.y + 2, 18, r.minus.h - 4};
+        const SDL_FRect b{r.plus.x + r.plus.w - 22, r.plus.y + 2, 18, r.plus.h - 4};
+        k.plate(a, "<", PlateKind::gold, false, r.minus_down, false, 9);
+        k.plate(b, ">", PlateKind::gold, false, r.plus_down, false, 9);
+        k.text_fit(Face::hand, 12, (a.x + a.w + b.x) / 2, cy - 8, b.x - a.x - a.w - 8, r.value, kBlue, Align::center);
+    }
+    if (!v.find.empty()) k.text_fit(Face::label, 10, f.x + 16, f.y + f.h - 66, f.w - 32, v.find, kWhite);
+    for (size_t i = 0; i < v.buttons.size(); ++i) {
+        const ButtonView& b = v.buttons[i];
+        k.plate(b.r, b.label, b.label == "OK" ? PlateKind::gold : PlateKind::gray, b.hot, b.down, false, std::min(11.0f, b.r.h * 0.42f));
+    }
+}
+
 void draw_captured(Kit& k, const std::vector<ButtonView>& bs) {
     for (const auto& b : bs) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, false, b.disabled, std::min(8.0f, b.r.h * 0.5f));
 }

@@ -172,6 +172,16 @@ struct DialogView {
     bool skip_on = false;
 };
 void draw_dialog(Kit& k, const DialogView& v);
+// The Settings panel in the New Design (the menu's own places: tabs, rows with < value >, Reset, OK)
+struct SettingsRowView { std::string label, value; SDL_FRect minus{}, plus{}; bool cursor = false, minus_down = false, plus_down = false; };
+struct SettingsView {
+    SDL_FRect frame{};
+    std::vector<ButtonView> tabs;
+    std::vector<SettingsRowView> rows;
+    std::string find;             // the search line
+    std::vector<ButtonView> buttons;  // Reset, OK
+};
+void draw_settings(Kit& k, const SettingsView& v);
 // The Esc menu in the New Design: a steel panel, PAUSED, the buttons as plates (the menu's own places)
 void draw_pause(Kit& k, SDL_FRect frame, const std::vector<ButtonView>& buttons);
 

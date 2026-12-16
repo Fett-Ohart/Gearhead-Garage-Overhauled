@@ -18519,7 +18519,50 @@ int main(int argc, char** argv) {
             dlg.draw(draw, fonts);
         }
         manual.draw(draw, fonts, SDL_GetTicks());
-        if (menu.open() && menu.page() == gh::GameMenu::Page::menu && nd_any()) {  // New Design: the Esc menu as plates
+        if (menu.open() && menu.page() == gh::GameMenu::Page::settings && !menu.style_page() && nd_any()) {  // New Design: Settings
+            const float dx = draw.layout.centre_dx();
+            auto cv = [&](SDL_FRect r) { return SDL_FRect{r.x + dx, r.y, r.w, r.h}; };
+            auto hot = [&](const SDL_FRect& r) { return mouse_c.x >= r.x && mouse_c.y >= r.y && mouse_c.x < r.x + r.w && mouse_c.y < r.y + r.h; };
+            gh::nd::SettingsView sv;
+            sv.frame = cv(menu.frame());
+            const auto tabs = gh::GameMenu::tab_names();
+            std::map<std::string, gh::nd::SettingsRowView> rows;
+            std::vector<std::string> order;
+            int ri = 0;
+            for (const auto& sp : menu.spots()) {
+                if (sp.id.rfind("tab:", 0) == 0) {
+                    const int t = std::atoi(sp.id.c_str() + 4);
+                    gh::nd::ButtonView b;
+                    b.r = cv(sp.rect);
+                    b.label = t >= 0 && t < int(tabs.size()) ? nd_upper(tabs[size_t(t)]) : sp.id;
+                    b.selected = menu.find().empty() && t == menu.tab();
+                    b.hot = hot(b.r);
+                    sv.tabs.push_back(b);
+                } else if (sp.id == "ok" || sp.id == "reset") {
+                    gh::nd::ButtonView b;
+                    b.r = cv(sp.rect);
+                    b.label = sp.id == "ok" ? "OK" : "RESET";
+                    b.hot = hot(b.r);
+                    b.down = menu.pressed() == sp.id;
+                    sv.buttons.push_back(b);
+                } else if (!sp.id.empty() && (sp.id.back() == '-' || sp.id.back() == '+')) {
+                    const std::string row = sp.id.substr(0, sp.id.size() - 1);
+                    if (!rows.count(row)) {
+                        order.push_back(row);
+                        auto& rv = rows[row];
+                        rv.label = menu.row_label(row);
+                        rv.value = menu.value_text(row, settings);
+                        rv.cursor = ri++ == menu.cursor();
+                    }
+                    auto& rv = rows[row];
+                    if (sp.id.back() == '-') { rv.minus = cv(sp.rect); rv.minus_down = menu.pressed() == sp.id; }
+                    else { rv.plus = cv(sp.rect); rv.plus_down = menu.pressed() == sp.id; }
+                }
+            }
+            for (const auto& r : order) sv.rows.push_back(rows[r]);
+            sv.find = menu.find().empty() ? std::string() : "Find: " + menu.find() + "_";
+            gh::nd::draw_settings(ndkit, sv);
+        } else if (menu.open() && menu.page() == gh::GameMenu::Page::menu && nd_any()) {  // New Design: the Esc menu as plates
             const float dx = draw.layout.centre_dx();
             auto cv = [&](SDL_FRect r) { return SDL_FRect{r.x + dx, r.y, r.w, r.h}; };
             std::vector<gh::nd::ButtonView> bs;

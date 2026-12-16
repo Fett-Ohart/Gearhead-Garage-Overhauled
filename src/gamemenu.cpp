@@ -138,6 +138,12 @@ std::vector<Line> GameMenu_lines(bool style_page, int tab, const std::string& fi
     return out;
 }
 
+std::string GameMenu::row_label(const std::string& row) const {
+    for (const auto& l : kLines)
+        if (l.row && row == l.row) return l.label;
+    return row;
+}
+
 std::vector<std::string> GameMenu::rows() const {
     std::vector<std::string> v;
     for (const auto& l : GameMenu_lines(style_page_, tab_, find_))

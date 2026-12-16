@@ -122,7 +122,9 @@ public:
     void draw(Draw2D& d, const Fonts& f, const Settings& s) const;
 
     SDL_FRect frame() const;
-    const std::string& pressed() const { return pressed_; }  // the spot the mouse went down on (other looks)
+    const std::string& pressed() const { return pressed_; }
+    int cursor() const { return cursor_; }
+    std::string row_label(const std::string& row) const;  // "Window Size" for "size"   // the spot the mouse went down on (other looks)
     std::vector<Spot> spots() const;  // where the clickable things are on the open page
     std::vector<std::string> rows() const;  // settings rows shown (the tab's, a search's, or the Style Options page's)
     static std::vector<std::string> tab_names();  // Look, Sound, Game, Keys, Access
