@@ -1496,7 +1496,8 @@
    ],
    "depth": [
     "All sales are final. On a job you spend the job budget, not your own money.",
-    "Find lists every part whose name holds what you type, from all tabs (press / or Ctrl+F). On a job, Order Missing buys every part the job still needs."
+    "Find lists every part whose name holds what you type, from all tabs (press / or Ctrl+F). On a job, Order Missing buys every part the job still needs.",
+    "Packages (top right): bundles at 10% off. The plate left of Go Back sets the grade: Budget, Factory or Performance."
    ],
    "pic": {
     "file": "manual/pics/catalog.png",
@@ -1527,7 +1528,7 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Newer cars have a transmission, oil pan, shocks, big brakes and turbo kits to work on. Each vehicle type has a standard parts list."
+    "Newer cars add turbo, duty (police, taxi, tow) and era kits; story jobs open themed kits. Each type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1694,6 +1695,54 @@
    ],
    "pic": {"file": "manual/pics/storeroom_plan.png", "caption": "A rack moved and turned."},
    "see": ["storeroom", "storeroom_walk"]
+  },
+  {
+   "id": "storeroom_more",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Spares at Work",
+   "basics": [
+    "Store Spares on the stock sheet shelves every bin part that can't go on the car now.",
+    "A Job Request and the Auction tell you when spares fit that vehicle."
+   ],
+   "depth": [
+    "Restart or drop a job and parts you shelved during it go back to the Parts Bin.",
+    "Shelve most of one model and a car like it turns up at the Auction a little more often.",
+    "Pack Rat: shelve 100 parts. Called It: take a shelved part to a car you bought later."
+   ],
+   "see": ["storeroom", "storeroom_plan"]
+  },
+  {
+   "id": "storeroom_notes",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Notes and Calls",
+   "basics": [
+    "A customer may mention a spare part. It goes on the Notes tab.",
+    "Phone Them asks about it. They call back after your next job."
+   ],
+   "depth": [
+    "With the office computer, Shop Mail asks and replies reach the Inbox.",
+    "Answers vary: a price, more money, free, sold, or no.",
+    "Buy puts it on your shelves. Old notes fade."
+   ],
+   "pic": {"file": "manual/pics/storeroom_notes.png", "caption": "A tip on the Notes tab."},
+   "see": ["storeroom", "storeroom_more"]
+  },
+  {
+   "id": "storeroom_shelf",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Shelf Life",
+   "basics": [
+    "Sort on the stock sheet orders the parts. A part card compares it with the one on the car."
+   ],
+   "depth": [
+    "On a Sale Day, a yard sale table sells spares that fit none of your vehicles.",
+    "Bare metal shelved a very long time can, rarely, pick up rust.",
+    "In the Car Editor, SHELF on a part sets its StoreRoom spots (A: from its name)."
+   ],
+   "see": ["storeroom", "storeroom_more"]
   },
   {
    "id": "wishlist",
@@ -2991,6 +3040,7 @@
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
   "Service parts": "new_parts",
+  "Duty, era and period kits": "new_parts",
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
@@ -3029,6 +3079,9 @@
   "Owner Mode Rewards": "collection",
   "Collection": "collection",
   "Keepsakes": "shop_looks",
-  "Shop Sign and Crew Shirts": "shop_looks"
+  "Shop Sign and Crew Shirts": "shop_looks",
+  "Catalog packages": "catalog",
+  "Themed kits": "new_parts",
+  "Part grades": "catalog"
  }
 }

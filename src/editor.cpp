@@ -196,6 +196,7 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
                 if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
                 if (!p.about.empty()) e["about"] = p.about;
                 if (!p.unlock.empty()) e["unlock"] = p.unlock;
+                if (p.store_size > 0) e["store_size"] = p.store_size;
                 if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
                 if (p.sizes) e["sizes"] = true;  // tire sizes, stance kits, whitewall styles (stance.h)
                 if (!p.stance_step.empty()) e["stance_step"] = p.stance_step;
@@ -1066,6 +1067,7 @@ std::vector<CarEditor::Hot> CarEditor::hots() const {
     h.push_back({{x + 316, row(2), 56, 16}, "cost_max"});
     h.push_back({{x + 52, row(3), 150, 16}, "special"});
     h.push_back({{x + 310, row(3), 16, 16}, "custom"});
+    h.push_back({{x + 334, row(3), 50, 16}, "store_size"});
     h.push_back({{x + 112, row(4), 60, 16}, "rel_needs"});
     h.push_back({{x + 316, row(4), 60, 16}, "rel_off"});
     h.push_back({{x + 112, row(5), 60, 16}, "rel_swaps"});
@@ -1108,6 +1110,7 @@ bool CarEditor::click(float px, float py) {
         else if (id == "region") set_region(selected, Region(int(p->region) % 3 + 1));
         else if (id == "special") set_special(selected, (p->special + 1) % 5);
         else if (id == "custom") set_custom(selected, !p->custom);
+        else if (id == "store_size") set_store_size(selected, (p->store_size + 1) % 4);  // M2: AUTO, 1, 2, 3 shelf spots
         else if (id == "bolts") { bolt_mode = !bolt_mode; held_bolt = -1; rel_mode = Relation::none; }
         else if (id == "copy") copy_addon(selected);
         else if (id == "remove") { if (is_removed(selected)) restore_addon(selected); else remove_addon(selected); }
@@ -1470,6 +1473,17 @@ void CarEditor::set_part_about(int part, const std::string& text) {
     GH_EDIT_DONE;
 }
 
+void CarEditor::set_store_size(int part, int spots) {
+    GH_EDIT_GUARD(part);
+    spots = std::clamp(spots, 0, 3);
+    if (spots == def_.parts[size_t(part)].store_size) return;
+    begin_edit();
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (spots == 0) e.erase("store_size");
+    else e["store_size"] = spots;
+    GH_EDIT_DONE;
+}
+
 void CarEditor::set_part_unlock(int part, const std::string& unlock) {
     GH_EDIT_GUARD(part);
     if (unlock == def_.parts[size_t(part)].unlock) return;
@@ -1757,6 +1771,7 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
                 box("special", special_name(p.special));
                 label("Aftermarket", 220, 3);
                 box("custom", p.custom ? "X" : "");
+                box("store_size", p.store_size > 0 ? "SHELF " + std::to_string(p.store_size) : std::string("SHELF A"));
                 auto count = [&](Relation r) {
                     int n = 0;
                     for (int i = 0; i < int(def_.parts.size()); ++i) n += related(selected, r, i);

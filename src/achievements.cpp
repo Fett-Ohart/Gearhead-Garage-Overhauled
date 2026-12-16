@@ -162,6 +162,9 @@ const std::vector<Badge>& badges() {
         {"luck_of_the_irish", "Luck of the Irish", "Get Seamus to the front row of the St. Patrick's parade", false, 1},
         {"happily_ever_after", "Happily Ever After", "Get Danny and Rosa's car to the wedding with nobody the wiser", false, 1},
         {"egg_cellent", "Egg-cellent", "Get the Easter Bunny's car hopping again before sunrise on Easter morning", false, 1},
+        // StoreRoom (storeroom.h, round 1 H4)
+        {"pack_rat", "Pack Rat", "Put 100 parts on the StoreRoom shelves", false, 1},
+        {"called_it", "Called It", "Take a shelved part to a car you bought after you shelved it", false, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -312,6 +315,8 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "room_to_grow") return m.bays >= 2;
     if (id == "four_bay_garage") return m.bays - (m.bike_bay >= 1 && m.bike_bay < m.bays ? 1 : 0) >= 4;  // full bays (the bike bay is extra)
     if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
+    if (id == "pack_rat") return stat(m, "parts_stored") >= 100;
+    if (id == "called_it") return stat(m, "called_it") >= 1;
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "big_score") return stat(m, "flip_big_score") >= 1;
     if (id == "money_pit") return stat(m, "flip_money_pit") >= 1;

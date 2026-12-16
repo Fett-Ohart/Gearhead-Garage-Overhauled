@@ -23,6 +23,8 @@ import cabin  # noqa: E402
 import holiday_kit  # noqa: E402
 import tuner  # noqa: E402
 import service  # noqa: E402
+import duty_kits  # noqa: E402
+import era_kits  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -55,6 +57,8 @@ PRICES = {
 PRICES.update(cabin.PRICES)
 PRICES.update(tuner.PRICES)
 PRICES.update(service.PRICES)
+PRICES.update(duty_kits.PRICES)
+PRICES.update(era_kits.PRICES)
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
     PRICES[_w.replace(" Wheel", " Big Brake")] = (45, 320)
@@ -460,6 +464,8 @@ def add_kit(m, g, d):
     tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
     tuner.add_swaps(m, g, d)   # HID lights, billet grilles, cold air intake, LSD... (copies of the stock part)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
+    era_kits.add(m, g, d)   # K2 50s/70s/80s/2000s looks (era_kits.py)
+    duty_kits.add(m, g, d)   # K3 police, taxi, fire chief, ambulance and tow kits (duty_kits.py)
     holiday_kit.add_holiday(m, g)  # holiday picks P1-P6
 
 
@@ -476,7 +482,7 @@ CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front 
           "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines", "Front Carbon Bumper", "Rear Carbon Bumper",
           "Trunk Rack", "Bug Deflector"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
          {w.replace(" Wheel", " Big Brake") for w in WHEELS} | \
-         cabin.CUSTOM | tuner.CUSTOM | \
+         cabin.CUSTOM | tuner.CUSTOM | duty_kits.CUSTOM | era_kits.CUSTOM | \
          set(holiday_kit.PARTS)
 PRICES.update(holiday_kit.PRICES)
 
@@ -700,6 +706,12 @@ def bolts_for(m, g, part):
     if part == "Tow Hitch":
         lo, hi = box(["Hitch Receiver"])
         return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    eb = era_kits.bolts(m, part, face, box)
+    if eb is not None:
+        return eb
+    db = duty_kits.bolts(m, part, face, box)
+    if db is not None:
+        return db
     sb = service.bolts(m, part, face, box)
     if sb is not None:
         return sb
@@ -801,6 +813,16 @@ def add_rules(m, g):
         for u in ups:
             rules[u]["mutex"] = rules[u].get("mutex", 0) | (1 << bit)
         bit += 1
+    roof = [r for r in duty_kits.ROOF if r in present]   # one roof spot: light bars, taxi sign, racks
+    if len(roof) > 1:
+        for r in roof:
+            rules[r]["mutex"] = rules[r].get("mutex", 0) | (1 << bit)
+        bit += 1
+    rocker = [r for r in era_kits.ROCKER if r in present]   # one rocker spot: lake pipes, ground effects, side pipes
+    if len(rocker) > 1:
+        for r in rocker:
+            rules[r]["mutex"] = rules[r].get("mutex", 0) | (1 << bit)
+        bit += 1
     covers = [cv for cv in cabin.COVERS if cv in present]   # the seat covers swap with each other (no stock one)
     if covers:
         for cv in covers:
@@ -855,6 +877,8 @@ def add_rules(m, g):
     tuner.deps(dep, g)
     tuner.swap_deps(dep)
     service.deps(dep, present)
+    duty_kits.deps(dep)
+    era_kits.deps(dep)
     for part, stock in holiday_kit.ON.items():  # a holiday bolt-on comes off before the part it clips onto
         if stock:
             dep(stock, "remove", [part])

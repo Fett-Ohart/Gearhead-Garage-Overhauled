@@ -62,9 +62,12 @@ struct DynoBest {
     bool pinned = false;  // PIN TO THE WALL: stays up whatever beats it (taken down only by UNPIN)
 };
 inline constexpr size_t kDynoWall = 8;
+inline constexpr size_t kPullWall = 4;  // D4 pull night: the best tractor pulls, their own row under the board
 // Puts a new sheet on the wall when it earns a place; true when the wall changed. Pinned sheets are never pushed off
 // (nor replaced by a better pull of the same model).
 bool dyno_wall_add(std::vector<DynoBest>& wall, const DynoBest& b);
+// The pull-night row (Mechanic.pull_wall): as dyno_wall_add, kept to kPullWall sheets.
+bool pull_wall_add(std::vector<DynoBest>& wall, const DynoBest& b);
 // PIN TO THE WALL: puts this sheet up pinned (in place of the model's sheet there); false when the wall is all pinned.
 bool dyno_wall_pin(std::vector<DynoBest>& wall, const DynoBest& b);
 // UNPIN: the model's sheet stays up only while it still earns its place.
