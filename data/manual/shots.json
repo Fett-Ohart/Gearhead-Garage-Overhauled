@@ -276,6 +276,26 @@
      }
     }
    }
+  },
+  "collection": {
+   "from": "office",
+   "edit": {
+    "set": {
+     "bays": 4,
+     "owner": true,
+     "random_done": 60,
+     "titles": [
+      "Shop Owner",
+      "Garage Boss"
+     ],
+     "dates": {
+      "title:Shop Owner": "Dec 3",
+      "title:Garage Boss": "Dec 9",
+      "title_how:Shop Owner": "Built a second bay",
+      "title_how:Garage Boss": "Built all four bays"
+     }
+    }
+   }
   }
  },
  "shots": [
@@ -637,6 +657,7 @@
     257
    ]
   },
+  {"id": "storeroom_plan", "setup": "storeroom", "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1500;key:y;wait:800;134,413;wait:800;423,148>341,148;wait:600;key:R;wait:600", "frames": 500, "crop": [80, 66, 480, 388]},
   {
    "id": "shop_looks",
    "setup": "looks",
@@ -706,6 +727,24 @@
    "setup": "rank_test",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1500;580,205;wait:2000",
    "frames": 500
+  },
+  {
+   "id": "paint_mix",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,200;wait:800;280,225;wait:900",
+   "frames": 600,
+   "crop": [
+    5,
+    85,
+    336,
+    252
+   ]
+  },
+  {
+   "id": "collection",
+   "setup": "collection",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:r;wait:1000;511,63;wait:800",
+   "frames": 450
   }
  ]
 }

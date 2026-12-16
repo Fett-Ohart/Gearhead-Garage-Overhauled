@@ -230,10 +230,10 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         }
     } else if (page_ == Page::records) {
         // Achievements is the long word: its bookmark gets half again the room of the others
-        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / (float(kRecordTabs) + 0.5f));
+        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / (float(kRecordTabs) + 0.7f));
         float tx = f.x + 30;
         for (int t = 0; t < kRecordTabs; ++t) {
-            const float w = t == kBadgesTab ? std::floor(tw * 1.5f) : tw;
+            const float w = t == kBadgesTab ? std::floor(tw * 1.5f) : t == kCollectTab ? std::floor(tw * 1.2f) : tw;
             out.push_back({"tab" + std::to_string(t), {tx, f.y + 36, w, 20}});
             tx += w + 4;
         }
@@ -249,6 +249,10 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         if (rtab_ == kMoneyTab && records_.money.size() > 1) {
             out.push_back({"mprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
             out.push_back({"mnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
+        }
+        if (rtab_ == kCollectTab) {
+            out.push_back({"cprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
+            out.push_back({"cnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
         }
         if (rtab_ == kBadgesTab) {
             out.push_back({"bprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
@@ -521,6 +525,9 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         const int tpages = std::max(1, (int(records_.titles.size()) + kTitlesPerPage - 1) / kTitlesPerPage);
         if (id == "tprev") { title_page_ = (title_page_ + tpages - 1) % tpages; return "scroll"; }
         if (id == "tnext") { title_page_ = (title_page_ + 1) % tpages; return "scroll"; }
+        const int cpages = std::max(1, (int(records_.collection.size()) + kCollectPerPage - 1) / kCollectPerPage);
+        if (id == "cprev") { collect_page_ = (collect_page_ + cpages - 1) % cpages; return "scroll"; }
+        if (id == "cnext") { collect_page_ = (collect_page_ + 1) % cpages; return "scroll"; }
         if (id.rfind("title", 0) == 0) {
             const size_t at = size_t(std::atoi(id.c_str() + 5));
             if (at >= records_.titles.size()) return {};
@@ -687,6 +694,11 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
             if (k == SDLK_RIGHT || k == SDLK_PAGEDOWN) return choose("tnext", s);
             return {};
         }
+        if (rtab_ == kCollectTab) {
+            if (k == SDLK_LEFT || k == SDLK_PAGEUP) return choose("cprev", s);
+            if (k == SDLK_RIGHT || k == SDLK_PAGEDOWN) return choose("cnext", s);
+            return {};
+        }
         if (rtab_ != kPhotosTab) return {};
         if (photo_big_ >= 0 && (k == SDLK_LEFT || k == SDLK_RIGHT) && n > 0) {  // step through the photos
             photo_big_ = (photo_big_ + (k == SDLK_RIGHT ? 1 : n - 1)) % n;
@@ -772,6 +784,11 @@ void GameMenu::wheel(float dy) {
     if (page_ == Page::records && rtab_ == kTitlesTab && dy != 0) {
         Settings unused;
         choose(dy > 0 ? "tprev" : "tnext", unused);
+        return;
+    }
+    if (page_ == Page::records && rtab_ == kCollectTab && dy != 0) {
+        Settings unused;
+        choose(dy > 0 ? "cprev" : "cnext", unused);
         return;
     }
     if (page_ == Page::records && rtab_ == kBadgesTab && dy != 0) {
@@ -934,7 +951,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     }
     if (page_ == Page::records) {
         const auto sp = spots();
-        static const char* kTabs[] = {"Stats", "Achievements", "Photos", "Titles", "Money"};
+        static const char* kTabs[] = {"Stats", "Achievements", "Photos", "Titles", "Money", "Collection"};
         for (const auto& b : sp) {  // bookmarks: the chosen one filled in
             if (b.id.rfind("tab", 0) != 0) continue;
             const int t = std::atoi(b.id.c_str() + 3);
@@ -1038,6 +1055,30 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                     body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
                 }
             }
+        } else if (rtab_ == kCollectTab) {  // U15: group, name, Open or how to get it
+            const auto& cl = records_.collection;
+            int got = 0;
+            for (const auto& c : cl) got += c.open ? 1 : 0;
+            const std::string count = std::to_string(got) + " of " + std::to_string(cl.size()) + " open";
+            body.draw(d, count, f.x + 22, f.y + 353);
+            const float gw = 74, nw = 176, x = f.x + 22, w = f.w - 44;
+            for (int i = 0; i < kCollectPerPage; ++i) {
+                const size_t at = size_t(collect_page_ * kCollectPerPage + i);
+                if (at >= cl.size()) break;
+                const auto& c = cl[at];
+                const float y = f.y + 64 + float(i) * (kLine + 2);
+                if (i % 2 == 1) d.fill_rect({x - 4, y, w + 8, kLine}, mark);
+                const float ty = std::round(y + (kLine - float(body.height())) / 2);
+                body.draw(d, body.fit(c.group, int(gw - 6)), x, ty);
+                body.draw(d, body.fit(c.name, int(nw - 6)), x + gw, ty);
+                const std::string h = body.fit(c.open ? std::string("Open") : c.hint, int(w - gw - nw));
+                body.draw(d, h, std::round(x + w - float(body.width(h))), ty);
+            }
+            for (const auto& b : sp)
+                if (b.id == "cprev" || b.id == "cnext") arrow(b.rect.x + 11, b.rect.y + 10, b.id == "cprev" ? -1 : 1, pressed_ == b.id);
+            const int cpages = std::max(1, (int(cl.size()) + kCollectPerPage - 1) / kCollectPerPage);
+            const std::string pg = "Page " + std::to_string(collect_page_ + 1) + " of " + std::to_string(cpages);
+            body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
         } else if (rtab_ == kStatsTab) {  // two columns of label ... value
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
