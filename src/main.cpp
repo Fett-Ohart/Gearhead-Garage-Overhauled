@@ -12321,7 +12321,7 @@ int main(int argc, char** argv) {
     auto nd_ws = [&]() {
         return settings.new_design() && ndkit.ready() && !photo_mode && ui.current_name() == "workshop";
     };
-    constexpr bool kNdCatalogReady = false;
+    constexpr bool kNdCatalogReady = false;  // the UI style skins draw the book art in their own layout: needs mapping (newui-build.md)
     // New Design on the Car Lot (Lot List and the overview keep the Enhanced screen for now)
     auto nd_lot = [&]() {
         return settings.new_design() && ndkit.ready() && !photo_mode && settings.updated() && ui.current_name() == "carlot" && mech() &&
@@ -14854,7 +14854,16 @@ int main(int argc, char** argv) {
             const SDL_FRect bk = draw.place(gh::nd::kCatalogBook640);  // the classic book, clipped to where it lies
             const SDL_Rect clip{int(std::floor(bk.x)), int(std::floor(bk.y)), int(std::ceil(bk.w)), int(std::ceil(bk.h))};
             SDL_SetRenderClipRect(ren, &clip);
-            ui.draw(draw);
+            // the screen's art, book part only (draw_background would fill the window), then its tabs' up/down art
+            const gh::Screen& cs = ui.current();
+            draw.draw_part(cs.background, gh::nd::kCatalogBook640, gh::nd::kCatalogBook640.x, gh::nd::kCatalogBook640.y);
+            for (const auto& b : cs.buttons) {
+                if (b.hidden || !b.hotspot || b.id == "back") continue;
+                const int st = ui.state(b);
+                const std::string& art = st == 1 ? cs.dn : st == 2 ? cs.background : cs.up;
+                const SDL_FRect src{float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)};
+                draw.draw_part(art, src, src.x, src.y);
+            }
         } else if (nd_auc_now) {
             ndkit.begin(nd_px());
             nd_auc_build();
