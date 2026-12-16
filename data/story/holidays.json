@@ -551,12 +551,12 @@
    "person_mood": "worried",
    "difficulty": "Easy",
    "fee": 450,
-   "request": "Easter's a week away and every bump in my buggy cracks another egg. Two hundred dozen so far. It bounces like, well, like me. Could you stiffen it up and see to the brakes? I stop very suddenly when I see a carrot. And if my mother calls, I'm not here. Bernard isn't here either.",
+   "request": "Morning! Don't mind the suit, I'm doing the town egg hunt this year. Every bump in my buggy cracks another egg, two hundred dozen so far. Could you stiffen it up and see to the brakes? I stop very suddenly when I see a carrot. And if my mother calls, I'm not here. Bernard isn't here either.",
    "hints": [
     "In RUNNING GEAR all four shocks are worn out.",
     "The Front Brakes are worn too."
    ],
-   "thanks": "Not one cracked egg on the way home! I hopped the last block anyway, out of habit. Put it on the card, the one that says B. Hopkins. That's my... assistant.",
+   "thanks": "Not one cracked egg! I hopped the last block anyway, out of habit. Put it on the card that says B. Hopkins. That's my... assistant. And if a fat man in red asks, you never saw me.",
    "start": [
     {
      "part": "Left Front Shock",
@@ -589,13 +589,13 @@
    "person_mood": "excited",
    "difficulty": "Easy",
    "fee": 300,
-   "request": "The children say my buggy doesn't look very Easter. Can you believe it? Ears up on the hutch top, a fluffy tail on the back, and some eggs and a basket painted on the sides, please. A bunny has a reputation. Oh, and my helpers hid five practice eggs somewhere on it. If you spot one, it's yours to find.",
+   "request": "The children say my buggy doesn't look very Easter. Santa gets a sleigh and eight reindeer, and I get THIS. Ears on the hutch top, a fluffy tail on the back, eggs and a basket painted on the sides, please. My helpers hid five practice eggs on it. My helpers are very good. You'll never see my helpers.",
    "hints": [
     "The Bunny Ears and Bunny Tail are in the BODY pages. They go on the Hutch Top.",
     "The Painted Egg and Egg Basket stickers are in the catalog.",
     "Five painted eggs are hidden on parts all over the buggy. Click one in the Workshop to find it; some only show with a tab open or a part off."
    ],
-   "thanks": "Oh my whiskers. It looks just like me! Well, a buggy-shaped me. Don't mind my zipper. All bunnies have one.",
+   "thanks": "Oh my whiskers, it looks just like me! Put that in the papers, Santa. And the Tooth Fairy still owes me forty dollars. Don't mind my zipper. All bunnies have one.",
    "fit": [
     "Bunny Ears",
     "Bunny Tail"
@@ -624,12 +624,12 @@
    "person_mood": "panicked",
    "difficulty": "Hard",
    "fee": 600,
-   "request": "It's Easter morning and my buggy won't start! Clicks and nothing. And the headlights are dead, and I deliver in the dark before sunrise. Every basket in town is waiting. Please hurry, I'm shedding from the stress. Mostly from the left sleeve.",
+   "request": "It's Easter morning and my buggy won't start! Clicks and nothing, and the headlights are dead, and I deliver in the dark before sunrise. Every basket in the world is waiting. The Groundhog would love this. Please hurry, I'm shedding from the stress. Mostly from the left sleeve.",
    "hints": [
     "In ENGINE mode the Battery is dead and the Starter Motor is worn out.",
     "The Headlights are out. The sun comes up in 30 minutes."
    ],
-   "thanks": "Every basket delivered and the sun's just peeking up. You saved Easter! Here, a can of my favorite color, and don't tell the chickens.",
+   "thanks": "Every basket delivered and the sun's just peeking up. You saved Easter! Here, a can of my favorite color. If my mother calls about my inhaler, I have it. Don't tell the chickens.",
    "start": [
     {
      "part": "Battery",
@@ -654,7 +654,7 @@
     "title": "Some Bunny Special",
     "paint": "easter_lilac",
     "bonus": 400,
-    "note": "The Easter Bunny (his mom calls him Bernie) left a can of Easter Lilac. \"For your next egg-cellent paint job.\""
+    "note": "The Easter Bunny (his mom calls him Bernie) left a can of Easter Lilac. \"For your next egg-cellent paint job.\" The next morning a painted egg sits on your keepsake shelf. Nobody saw who put it there."
    }
   },
   {
