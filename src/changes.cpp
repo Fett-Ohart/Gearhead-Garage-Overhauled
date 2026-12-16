@@ -8,6 +8,7 @@ namespace gh {
 const std::vector<Change>& changes() {
     // Switched changes first, then additions. Keep both groups up to date.
     static const std::vector<Change> list = {
+        {"Overhauled name", "This rebuild is called Gearhead Garage: Overhauled, shown on the window title, the program and the career recap. Original: Gearhead Garage.", true},
         {"Detailed parts", "Engine, running gear and interior parts on every vehicle have real shapes: finned alternators, starters with solenoids, carbs with float bowls, distributors with plug towers, ribbed transmissions, coil-spring shocks, brake calipers, leaf springs, turbos, air tanks, propane bottles and more, in the same spot and size as before. V8, inline, V6, diesel and hybrid engines each have their own look. Original: the 1999 plain shapes.", true},
         {"Realistic bolt counts", "Parts are held on by a sensible number of bolts in sensible spots: 4 to 6 lug nuts on a car wheel (8 to 10 on a semi), about 4 on hoods, doors, fenders, bumpers and seats, and at least 2 on small parts. Glass, stickers and tires need none. Original: the old counts, down to a single bolt.", true},
         {"Pay grows with skill", "Random jobs and quick service jobs pay for the parts at catalog or repair price plus labor for every part and bolt, at a rate that grows with your skill (about 40 percent more for Mekada than for a Rookie). Repairing a part instead of buying it new is where you save. Never less than $25. Original: always the price of the parts plus 25%, as low as $2.", true},
@@ -188,5 +189,7 @@ std::string american_spelling(std::string text) {
     }
     return out;
 }
+
+const char* game_title(bool original) { return original ? "Gearhead Garage" : "Gearhead Garage: Overhauled"; }
 
 }  // namespace gh

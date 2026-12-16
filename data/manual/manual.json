@@ -108,7 +108,7 @@
    "section": "Getting Started",
    "title": "Welcome to the Garage",
    "basics": [
-    "Fix cars for customers, buy wrecks, bring them back to life and sell them on. Every job teaches something new."
+    "This is Gearhead Garage: Overhauled. Fix cars for customers, buy wrecks, bring them back to life and sell them on. Every job teaches something new."
    ],
    "depth": [
     "Each mechanic keeps their own garage, money, skill and cars. Ten can share one game.",
@@ -2766,7 +2766,7 @@
    "section": "Credits",
    "title": "Credits and Licenses",
    "basics": [
-    "Gearhead Garage Enhanced is a fan rebuild for personal use, made from the 1999 game's own files. The original team is on the Credits screen at sign-in."
+    "Gearhead Garage: Overhauled is a fan rebuild for personal use, made from the 1999 game's own files. The original team is on the Credits screen at sign-in."
    ],
    "depth": [
     "Engine: SDL3 (zlib License), nlohmann/json (MIT License), stb_image (public domain).",
@@ -2865,6 +2865,7 @@
   }
  ],
  "covers": {
+  "Overhauled name": "welcome",
   "JunkYard wrecks": "junkyard",
   "JunkYard days and rare finds": "junkyard",
   "Buy a whole wreck": "junkyard",
