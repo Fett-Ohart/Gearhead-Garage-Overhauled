@@ -775,6 +775,72 @@ std::string signin_hit(const SignInView& v, SDL_FPoint c) {
     return "";
 }
 
+namespace {
+constexpr SDL_FRect kLlBoard{140, 38, 574, 438}, kLlPaper{152, 66, 550, 400};
+constexpr float kLlRowY = 118, kLlRowH = 29;
+}  // namespace
+
+void layout_lot_list(LotListView& v) {
+    for (size_t i = 0; i < v.rows.size(); ++i) v.rows[i].r = {kLlPaper.x + 10, kLlRowY + float(i) * kLlRowH, kLlPaper.w - 20, kLlRowH - 1};
+    const float by = kLlPaper.y + kLlPaper.h - 34;
+    v.buy.r = {kLlPaper.x + kLlPaper.w - 12 - 230, by, 230, 24};
+    v.close.r = {kLlPaper.x + 12, by, 96, 24};
+    v.up.r = {kLlPaper.x + 116, by, 44, 24};
+    v.down.r = {kLlPaper.x + 166, by, 44, 24};
+}
+
+void draw_lot_list(Kit& k, const LotListView& v) {
+    k.fill({0, 0, 854, 480}, {0, 0, 0, 90});
+    const SDL_FRect b = kLlBoard;
+    k.shadow(b, 6, 8, 150);
+    k.round_fill(b, 8, {150, 100, 58, 255}, {120, 78, 42, 255});
+    k.round_frame(b, 8, {80, 50, 26, 255}, 1.5f);
+    k.paper(kLlPaper, false);
+    const SDL_FRect clip{b.x + b.w / 2 - 62, b.y - 6, 124, 34};
+    k.round_fill(clip, 5, {200, 202, 206, 255}, {150, 152, 158, 255});
+    k.round_frame(clip, 5, {90, 92, 96, 255}, 1);
+    k.disc(clip.x + clip.w / 2, clip.y + 14, 6, {50, 50, 54, 255});
+    const SDL_FRect P = kLlPaper;
+    k.text(Face::plate, 15, P.x + 12, P.y + 12, "YOUR LOT", kInk);
+    k.text(Face::label, 10, P.x + P.w - 12, P.y + 16, v.spaces, {90, 80, 64, 255}, Align::right);
+    const float cx[4] = {P.x + 14, P.x + 292, P.x + 392, P.x + 456};
+    k.text(Face::label, 8.5f, cx[0], kLlRowY - 14, "Car", {110, 100, 84, 255});
+    k.text(Face::label, 8.5f, cx[1], kLlRowY - 14, "Condition", {110, 100, 84, 255});
+    k.text(Face::label, 8.5f, cx[2], kLlRowY - 14, "Worth", {110, 100, 84, 255});
+    k.line(P.x + 10, kLlRowY - 2, P.x + P.w - 10, kLlRowY - 2, 1, kInk);
+    for (size_t i = 0; i < v.rows.size(); ++i) {
+        const LotListRowView& r = v.rows[i];
+        if (r.hot) k.round_fill(r.r, 2, {233, 181, 59, 120});
+        else if (r.current) k.round_fill(r.r, 2, {233, 181, 59, 60});
+        else if (i % 2 == 1) k.fill(r.r, {0, 0, 0, 12});
+        const float ty = r.r.y + 7;
+        k.text_fit(Face::type, 11, cx[0], ty, cx[1] - cx[0] - 10, r.name, kInk);
+        const SDL_Color bc = r.condition >= 70 ? kGreen : r.condition >= 40 ? kAmber : kRed;
+        k.bar({cx[1], r.r.y + 9, 60, 7}, float(r.condition) / 100.0f, bc);
+        k.text(Face::label, 8.5f, cx[1] + 66, ty + 1, std::to_string(r.condition) + "%", {90, 80, 64, 255});
+        std::string w = std::to_string(r.worth);
+        for (int j = int(w.size()) - 3; j > 0; j -= 3) w.insert(size_t(j), ",");
+        k.text(Face::label, 12, cx[2], ty - 1, "$" + w, {30, 120, 50, 255});
+        if (!r.status.empty())
+            k.text_fit(Face::hand, 12, cx[3], ty - 2, P.x + P.w - 14 - cx[3], r.status, r.status[0] == 'B' ? kRed : kBlue);
+    }
+    k.plate(v.close.r, "CLOSE", PlateKind::gray, v.close.hot, false, false, 10);
+    if (!v.up.disabled || !v.down.disabled) {
+        k.plate(v.up.r, "UP", PlateKind::gray, v.up.hot, false, v.up.disabled, 8);
+        k.plate(v.down.r, "DOWN", PlateKind::gray, v.down.hot, false, v.down.disabled, 8);
+    }
+    if (!v.buy.label.empty()) k.plate(v.buy.r, v.buy.label, PlateKind::gold, v.buy.hot, false, false, 9.5f);
+}
+
+std::string lot_list_hit(const LotListView& v, SDL_FPoint c) {
+    for (const auto& r : v.rows) if (in_r(r.r, c)) return "row:" + std::to_string(r.index);
+    if (!v.buy.label.empty() && in_r(v.buy.r, c)) return "buy";
+    if (in_r(v.close.r, c)) return "close";
+    if (!v.up.disabled && in_r(v.up.r, c)) return "up";
+    if (!v.down.disabled && in_r(v.down.r, c)) return "down";
+    return in_r(kLlBoard, c) ? "-" : "";
+}
+
 void draw_tags(Kit& k, const std::vector<TagView>& tags) {
     constexpr float kW = 196, kH = 40, kGap = 6;
     for (size_t i = 0; i < tags.size(); ++i) {

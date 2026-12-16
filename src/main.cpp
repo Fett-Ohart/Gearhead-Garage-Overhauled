@@ -12610,7 +12610,7 @@ int main(int argc, char** argv) {
     // New Design on the Car Lot (Lot List and the overview keep the Enhanced screen for now)
     auto nd_lot = [&]() {
         return settings.new_design() && ndkit.ready() && !photo_mode && settings.updated() && ui.current_name() == "carlot" && mech() &&
-               !lot_list_open && !lot_overview;
+               !lot_overview;  // the Lot List opens over it as a clipboard (nd::draw_lot_list)
     };
     auto nd_yard = [&]() {
         return settings.new_design() && ndkit.ready() && !photo_mode && settings.updated() && ui.current_name() == "junkyard" && mech() && car_state;
@@ -13027,6 +13027,38 @@ int main(int argc, char** argv) {
         int ow = 0, oh = 0;
         SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
         return std::min(float(ow) / float(draw.layout.width()), float(oh) / 480.0f);
+    };
+    gh::nd::LotListView nd_llv;
+    auto nd_ll_build = [&]() {
+        nd_llv = {};
+        const int n = int(lot_rows.size());
+        const int top = std::clamp(lot_list_scroll, 0, gh::lot_list_max_scroll(n));
+        auto hot = [&](const SDL_FRect& r) { return mouse_c.x >= r.x && mouse_c.y >= r.y && mouse_c.x < r.x + r.w && mouse_c.y < r.y + r.h; };
+        for (int i = 0; i < std::min(n - top, gh::nd::kLotListShown); ++i) {
+            const gh::LotListRow& r = lot_rows[size_t(top + i)];
+            gh::nd::LotListRowView rv;
+            rv.index = top + i;
+            rv.name = std::to_string(r.num) + "  " + r.name;
+            rv.status = r.status == 2 ? "Buyer waiting!" : r.status == 1 ? "For sale" : "";
+            rv.condition = r.condition;
+            rv.worth = r.worth;
+            rv.current = top + i == int(lot_pos);
+            nd_llv.rows.push_back(rv);
+        }
+        if (gh::Mechanic* m = mech()) {
+            nd_llv.spaces = std::to_string(n) + " of " + std::to_string(m->lot_size(settings.updated())) + " spaces";
+            if (const int price = settings.lot_updated() ? gh::lot_space_price(m->lot_spaces) : 0; price > 0)
+                {
+                std::string pr = std::to_string(price);
+                for (int j = int(pr.size()) - 3; j > 0; j -= 3) pr.insert(size_t(j), ",");
+                nd_llv.buy.label = "BUY 4 MORE SPACES  $" + pr;
+            }
+        }
+        nd_llv.up.disabled = top <= 0;
+        nd_llv.down.disabled = top >= gh::lot_list_max_scroll(n);
+        gh::nd::layout_lot_list(nd_llv);
+        for (auto& r : nd_llv.rows) r.hot = hot(r.r);
+        for (gh::nd::ButtonView* b : {&nd_llv.buy, &nd_llv.close, &nd_llv.up, &nd_llv.down}) b->hot = !b->disabled && hot(b->r);
     };
     auto nd_si_build = [&]() {
         auto filled = [&](int r) { return r >= 0 && r < gh::Mechanic::kMaxSlots && roster.at(r).has_value(); };
@@ -13572,6 +13604,32 @@ int main(int argc, char** argv) {
     auto nd_pm_open = [&]() { return nd_pm_idx >= 0; };
     auto nd_pm_close = [&]() { nd_pm_idx = -1; nd_pm_id = -1; };
     auto nd_click = [&](SDL_FPoint c) {
+        if (lot_list_open && nd_lot() && !dlg.open() && !menu.open()) {  // the Lot List clipboard
+            nd_ll_build();
+            const std::string h = gh::nd::lot_list_hit(nd_llv, c);
+            if (h == "-") return true;
+            const int n = int(lot_rows.size());
+            if (h == "up" || h == "down") {
+                sounds.play(ui.click_sound());
+                lot_list_scroll = std::clamp(lot_list_scroll + (h == "up" ? -gh::nd::kLotListShown : gh::nd::kLotListShown), 0, gh::lot_list_max_scroll(n));
+                return true;
+            }
+            lot_list_open = false;
+            sounds.play(ui.click_sound());
+            if (h.rfind("row:", 0) == 0) {
+                act("lot_car:" + h.substr(4));
+            } else if (h == "buy") {
+                gh::Mechanic* m = mech();
+                const int price = m && settings.lot_updated() ? gh::lot_space_price(m->lot_spaces) : 0;
+                if (m && price > 0) {
+                    if (m->cash < float(price))
+                        show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "Four more spaces cost $" + money(float(price)) + ". You don't have enough cash."));
+                    else
+                        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "Buy four more parking spaces for $" + money(float(price)) + "?", "lotspaces"));
+                }
+            }
+            return true;
+        }
         if (nd_si() && !dlg.open() && !menu.open() && !manual.is_open() && pending_signin < 0) {  // the sign-in time cards
             nd_si_build();
             const std::string h = gh::nd::signin_hit(nd_siv, c);
@@ -18137,7 +18195,8 @@ int main(int argc, char** argv) {
                 ly += float(ink.height() + 1);
             }
         }
-        if (lot_list_open && ui.current_name() == "carlot") {  // the Lot List (L3): black card, gold edge, like Coming Up
+        if (lot_list_open && ui.current_name() == "carlot" && nd_lot()) {  // New Design: the clipboard (drawn with the overlays)
+        } else if (lot_list_open && ui.current_name() == "carlot") {  // the Lot List (L3): black card, gold edge, like Coming Up
             const int n = int(lot_rows.size());
             const SDL_FRect c = gh::lot_list_card(n);
             SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
@@ -18735,6 +18794,7 @@ int main(int argc, char** argv) {
                 ndkit.round_frame({tb.x - 2, tb.y - 2, tb.w + 4, tb.h + 4}, 4, gh::nd::kGold, 1.5f);
         }
         if (nd_hist_open) { nd_hist_build(); gh::nd::draw_history(ndkit, nd_histv); }
+        if (lot_list_open && nd_lot() && !nd_map_open) { nd_ll_build(); gh::nd::draw_lot_list(ndkit, nd_llv); }  // the Lot List clipboard
         if (nd_pm_open()) {  // New Design: the part menu over the bin
             if (dlg.open() || menu.open() || nd_map_open || !nd_pm_build()) nd_pm_close();
             else gh::nd::draw_part_menu(ndkit, nd_pmv);

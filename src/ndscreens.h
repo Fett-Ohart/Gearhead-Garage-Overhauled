@@ -222,6 +222,24 @@ void draw_signin(Kit& k, const SignInView& v);
 // "card:N", "new:N", "sandbox:N", "punch", "delete", "continue", "overhauled", "classic", a side button's id, "" nothing
 std::string signin_hit(const SignInView& v, SDL_FPoint c);
 
+// The Lot List as a clipboard (part 5): a row per lot car, GO TO by clicking it, the bigger lot, CLOSE.
+struct LotListRowView {
+    int index = 0;  // in the lot
+    std::string name, status;
+    int condition = 0, worth = 0;
+    bool current = false, hot = false;
+    SDL_FRect r{};
+};
+struct LotListView {
+    std::vector<LotListRowView> rows;  // the ones shown
+    std::string spaces;                // "8 of 12 spaces"
+    ButtonView buy, close, up, down;   // buy.label empty: no more spaces to buy
+};
+constexpr int kLotListShown = 10;
+void layout_lot_list(LotListView& v);
+void draw_lot_list(Kit& k, const LotListView& v);
+std::string lot_list_hit(const LotListView& v, SDL_FPoint c);  // "row:N", "buy", "close", "up", "down", "-" (the board), "" outside
+
 // Paper tags (news) that slide in on the right edge: the place, its icon, one line. slide 0 = out, 1 = fully in.
 struct TagView {
     std::string place, icon, line;
