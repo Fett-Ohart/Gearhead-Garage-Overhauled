@@ -283,7 +283,7 @@ TEST(career_extra_paints) {
                 CHECK(h == "christmas" || !gh::talk::visitor_cars(h).empty());
                 continue;
             }
-            if (std::string(e.source) == "trade") continue;  // trade-only colors: a customer trades them (trades.cpp)
+            if (std::string(e.source) == "trade" || std::string(e.source) == "owner") continue;  // trade-only and Owner reward colors: a customer trades them (trades.cpp)
             if (std::string(e.source) == "diag:hard") continue;  // diagnose job rare rewards (test_diagnose.inc)
             if (*e.source) {  // badge colors (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);

@@ -7,6 +7,8 @@
 #include "office.h"
 #include "flips.h"
 #include "wallpaper.h"
+#include "unlocks.h"
+#include "paint.h"
 #include <set>
 
 TEST(shopbays_one_bay_unless_enhanced) {
@@ -531,9 +533,9 @@ TEST(shopplans_looks_dress_the_bay) {
     auto nodes = [](const gh::Model& b) { std::set<std::string> n; for (const auto& p : b.parts) n.insert(p.node); return n; };
     const auto plain = nodes(gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0));
     gh::BayLooks all;
-    all.radio = all.coffee = all.fridge = all.posters = all.floor_paint = all.lights = all.trophies = true;
+    all.radio = all.coffee = all.fridge = all.posters = all.floor_paint = all.lights = all.trophies = all.store_door = true;
     const auto dressed = nodes(gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0, {}, nullptr, "", nullptr, all));
-    for (const char* n : {"bay:right:radio", "bay:right:coffee", "bay:left:fridge", "bay:left:poster0", "bay:ceiling:extralight0", "bay:back:cups"}) {
+    for (const char* n : {"bay:right:radio", "bay:right:coffee", "bay:left:fridge", "bay:left:poster0", "bay:ceiling:extralight0", "bay:back:cups", "bay:left:storedoor"}) {
         CHECK(!plain.count(n));
         CHECK(dressed.count(n));
     }
@@ -711,4 +713,59 @@ TEST(flips_buy_fix_and_sell_with_real_risk) {
     // a hire leaving sells their flip as it stands
     gh::crew::leave(m, "crew_1", "moved on", 5);
     CHECK(!gh::flips::of(m, "crew_1") && m.cash > 50000 - paid);
+}
+
+TEST(owner_mode_goal_rewards_titles_and_collection) {
+    gh::Mechanic m;
+    m.owner = true;
+    CHECK(!gh::unlocks::owner_goal(m, 0).met() && gh::unlocks::owner_progress(m, 0) == "0 of 4 goals");
+    for (const char* b : {"chapter_one", "every_last_job", "two_wheel_legend", "mud_season_champion", "king_of_the_road"})
+        m.dates[std::string("badge:") + b] = "2026-12-14";
+    m.random_done = gh::unlocks::kOwnerJobs;
+    m.bays = 4;
+    CHECK(gh::unlocks::owner_progress(m, 3) == "3 of 4 goals");
+    CHECK(!gh::unlocks::mark_owner_beaten(m, gh::unlocks::kOwnerPeople - 1, "d"));
+    gh::Mechanic standard = m;
+    standard.owner = false;  // only Owner mode counts
+    CHECK(!gh::unlocks::mark_owner_beaten(standard, gh::unlocks::kOwnerPeople, "d"));
+    CHECK(gh::unlocks::mark_owner_beaten(m, gh::unlocks::kOwnerPeople, "d") && gh::unlocks::owner_beaten(m));
+    CHECK(!gh::unlocks::mark_owner_beaten(m, gh::unlocks::kOwnerPeople, "d"));  // once
+    CHECK(std::find(m.titles.begin(), m.titles.end(), "Proprietor") != m.titles.end() && gh::unlocks::owner_progress(m, 0) == "Beaten");
+    // K2/K4: another career on the same computer gets looks only, never money or rank
+    gh::Mechanic other;
+    other.cash = 1000;
+    const auto mc = gh::unlocks::machine({&m, &other});
+    CHECK(mc.owner && !mc.grand);
+    const auto got = gh::unlocks::carry(other, mc, "d");
+    CHECK(got.size() == 2 && other.cash == 1000 && other.skill == 0);
+    CHECK(std::find(other.paints.begin(), other.paints.end(), std::string(gh::unlocks::kOwnersGold)) != other.paints.end());
+    CHECK(gh::unlocks::carry(other, mc, "d").empty());  // nothing twice
+    CHECK(gh::unlocks::grand_fee_factor(other) == 1.0f);
+    // U14: shop titles are earned once and kept
+    gh::Mechanic t;
+    t.bays = 2;
+    auto titles = gh::unlocks::award_titles(t, "d");
+    CHECK(titles.size() == 1 && titles[0] == "Shop Owner");
+    CHECK(gh::unlocks::award_titles(t, "d").empty());
+    t.bays = 1;
+    CHECK(std::find(t.titles.begin(), t.titles.end(), "Shop Owner") != t.titles.end());  // never taken away
+    gh::Mechanic sb;
+    sb.sandbox = true;
+    sb.bays = 4;
+    CHECK(gh::unlocks::award_titles(sb, "d").empty());
+    // U15: the Collection lists paints, shop steps, titles, wallpapers and Owner rewards; secrets stay hidden
+    const auto col = gh::unlocks::collection(t, gh::unlocks::Machine{});
+    std::set<std::string> groups;
+    bool secret_hidden = false, gold_locked = false;
+    for (const auto& c : col) {
+        groups.insert(c.group);
+        CHECK(!c.name.empty() && (c.open || !c.hint.empty()));
+        if (c.group == "Titles" && c.name == "???") secret_hidden = true;
+        if (c.name == "Owner's Gold paint") gold_locked = !c.open;
+    }
+    CHECK(groups.count("Plans") && groups.count("Titles") && groups.count("Wallpaper") && groups.count("Owner"));
+    CHECK(secret_hidden && gold_locked && col.size() > 40);
+    bool listed = false;
+    for (const auto& p : gh::extra_paints()) listed = listed || std::string(p.key) == gh::unlocks::kOwnersGold;
+    CHECK(listed);
 }

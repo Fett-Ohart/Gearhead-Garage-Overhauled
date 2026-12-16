@@ -337,6 +337,22 @@ void paint_into(Canvas& c, const std::string& id) {
                 const float s = std::sin((v + 0.06f * std::sin(u * 9)) * 40);
                 c.put(x, y, mix(rgb(20, 120, 140), rgb(200, 90, 160), 0.5f + 0.5f * s));
             }
+    } else if (id == "owner") {  // Owner mode reward: a gold crest on deep green
+        c.vgrad({{0, rgb(16, 52, 36)}, {1, rgb(6, 26, 18)}});
+        const C gold = rgb(212, 170, 52), dark = rgb(120, 90, 20);
+        for (int i = 0; i < 24; ++i) {  // soft rays
+            const float a0 = float(i) / 24.0f * 2 * kPi;
+            c.line(0.5f, 0.48f, 0.5f + std::cos(a0) * 0.9f * ax, 0.48f + std::sin(a0) * 0.9f, 0.02f, gold, 0.08f);
+        }
+        auto S = [&](float u, float v) { return std::pair<float, float>{0.5f + u * ax, v}; };
+        c.poly({S(-0.2f, 0.22f), S(0.2f, 0.22f), S(0.2f, 0.5f), S(0.0f, 0.74f), S(-0.2f, 0.5f)}, dark);
+        c.poly({S(-0.18f, 0.24f), S(0.18f, 0.24f), S(0.18f, 0.49f), S(0.0f, 0.71f), S(-0.18f, 0.49f)}, gold);
+        c.poly({S(-0.15f, 0.27f), S(0.15f, 0.27f), S(0.15f, 0.48f), S(0.0f, 0.67f), S(-0.15f, 0.48f)}, rgb(18, 60, 40));
+        gear(c, 0.5f, 0.43f, 0.1f, 10, 0.2f, gold, rgb(18, 60, 40));
+        c.line(0.5f - 0.09f * ax, 0.56f, 0.5f + 0.09f * ax, 0.56f, 0.02f, gold);
+        c.rect(0.5f - 0.3f * ax, 0.78f, 0.5f + 0.3f * ax, 0.84f, gold);  // ribbon
+        c.rect(0.5f - 0.29f * ax, 0.79f, 0.5f + 0.29f * ax, 0.83f, dark, 0.5f);
+        for (float u : {-0.36f, 0.36f}) c.disc(0.5f + u * ax, 0.48f, 0.035f, gold, 0.9f);
     } else if (id == "pipes") {
         c.vgrad({{0, rgb(0, 0, 0)}, {1, rgb(0, 0, 0)}});
         for (int p = 0; p < 6; ++p) {
@@ -363,7 +379,7 @@ const std::vector<Info>& all() {
         {"flames", "Hot Rod Flames"}, {"hotrod", "Red Coupe"}, {"blueprint", "Blueprint"}, {"checkers", "Checkered Flag"},
         {"cat", "Window Cat"}, {"puppy", "Puppy"}, {"paws", "Paw Prints"}, {"desert", "Desert Road"}, {"aquarium", "Aquarium"},
         {"planet", "Ringed Planet"}, {"lake", "Mountain Lake"}, {"tiles", "Tiles"}, {"bricks", "Bricks"}, {"gears", "Gears"},
-        {"waves", "Waves"}, {"pipes", "Pipes"},
+        {"waves", "Waves"}, {"pipes", "Pipes"}, {"owner", "Owner Crest"},
     };
     return v;
 }
