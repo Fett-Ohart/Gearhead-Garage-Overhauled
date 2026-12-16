@@ -14926,7 +14926,12 @@ int main(int argc, char** argv) {
         if (a == "back" || a == "menu") pad_push_key(SDLK_ESCAPE);
         else if (a == "scroll_up") pad_push_key(SDLK_PAGEUP);
         else if (a == "scroll_down") pad_push_key(SDLK_PAGEDOWN);
-        else if (a == "tab_prev" || a == "tab_next") {
+        else if ((a == "tab_prev" || a == "tab_next") && stock_open && !dlg.open() && !menu.open()) {  // H7: bumpers flip the stock sheet's tabs
+            stock_tab = (stock_tab + (a == "tab_next" ? 1 : gh::kStockTabs - 1)) % gh::kStockTabs;
+            stock_scroll = 0; stock_pick = -1; wish_pick = -1;
+            stock_build();
+            sounds.play(ui.click_sound());
+        } else if (a == "tab_prev" || a == "tab_next") {
             static const char* tabs[] = {"tab_complete", "tab_engine", "tab_body", "tab_gear", "tab_interior"};
             if (ui.current_name() == "workshop" && !dlg.open() && !menu.open())
                 for (int tries = 0; tries < 5; ++tries) {
@@ -15848,10 +15853,11 @@ int main(int argc, char** argv) {
                     if (stock_open && !menu.open() && !dlg.open()) {  // the stock sheet: Esc or its key closes, arrows pick
                         const SDL_Keycode k = ev.key.key;
                         if (k == SDLK_ESCAPE || gh::key_action(settings, k) == "stock_sheet") { stock_open = false; break; }
-                        if ((k == SDLK_UP || k == SDLK_DOWN) && !stock_rows.empty()) {
+                        if ((k == SDLK_UP || k == SDLK_DOWN || k == SDLK_PAGEUP || k == SDLK_PAGEDOWN) && !stock_rows.empty()) {  // D-pad sends Page keys (H7)
+                            const bool up = k == SDLK_UP || k == SDLK_PAGEUP;
                             int at = 0;
                             int& pick = stock_tab == int(gh::StockTab::wish) ? wish_pick : stock_pick;
-                            for (size_t r = 0; r < stock_rows.size(); ++r) if (int(stock_rows[r].index) == pick) at = int(r) + (k == SDLK_UP ? -1 : 1);
+                            for (size_t r = 0; r < stock_rows.size(); ++r) if (int(stock_rows[r].index) == pick) at = int(r) + (up ? -1 : 1);
                             at = std::clamp(at, 0, int(stock_rows.size()) - 1);
                             pick = int(stock_rows[size_t(at)].index);
                             stock_scroll = std::clamp(stock_scroll, std::max(0, at - gh::kStockRows + 1), at);
