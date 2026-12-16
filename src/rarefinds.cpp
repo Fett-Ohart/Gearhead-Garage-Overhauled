@@ -88,8 +88,8 @@ const std::vector<Find>& finds() {
          "\"Harold drove me to every dance in this Model A,\" Mrs. Pickett says softly. \"I'd like to see it run again.\"",
          "A week later Mrs. Pickett is back with the keys. \"I can't drive it anymore, dear. Harold would want it with someone who cares.\"",
          "ford_model_a_1930", 0, {}},
-        // V3: the travelling collector, two visits
-        {"collector_1", "tbird", R::visit, "skill:2+jobs:30", "Walt Quinlan", "collector_2", "A Travelling Collector",
+        // V3: the traveling collector, two visits
+        {"collector_1", "tbird", R::visit, "skill:2+jobs:30", "Walt Quinlan", "collector_2", "A Traveling Collector",
          "\"I collect the odd ones,\" says a man in a camel coat. \"Passing through. This one needs a firm hand before the next show.\"",
          "\"You'll do,\" he says. \"I'll be back through in a few months with something special.\"", "", 0, {}},
         {"collector_2", "cord_810_1936", R::visit, "find:collector_1+gap:collector_1:25", "Walt Quinlan", "collector_2", "The Collector Is Back",
