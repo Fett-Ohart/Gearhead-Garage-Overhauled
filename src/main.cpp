@@ -10681,6 +10681,12 @@ int main(int argc, char** argv) {
             later.erase(later.begin());
         }
     };
+    // New Design: Body Paint's controls move into the PAINT CAN card in the right column (and its lists pop out into
+    // the view). Their rects then live in a far-off space (canvas x + kNdOff) that no 640 button reaches; to_view
+    // sends pointer points over the card there, and the kit draws them back at x - kNdOff.
+    bool nd_paint = false;
+    constexpr float kNdOff = 5000;
+    auto ndp = [&](float x, float y, float w, float h) { return SDL_FRect{x + kNdOff, y, w, h}; };
     // Colors on the chart: the 27 of the original, then (Enhanced) any extra colors this mechanic unlocked.
     auto chart_colors = [&]() {
         std::vector<int> out;
@@ -10701,6 +10707,20 @@ int main(int argc, char** argv) {
     };
     // The paint chart over the 3D view: 9 x 3 swatches; extra colors in more columns on the right, top down.
     auto paint_swatch = [&](int i) {
+        if (nd_paint) {  // 9 a row on the chart card; extra colors a row of 9 under the 27, paged
+            int pos = i;
+            if (i >= int(gh::kChartColors)) {
+                const auto shown = chart_colors();
+                pos = 0;
+                for (size_t k = gh::kChartColors; k < shown.size(); ++k) if (shown[k] == i) pos = int(k - gh::kChartColors);
+                const int pages = (int(shown.size() - gh::kChartColors) + 8) / 9;
+                const int page = std::clamp(extra_page, 0, std::max(0, pages - 1));
+                pos -= page * 9;
+                if (pos < 0 || pos >= 9) return SDL_FRect{-1000, -1000, 0, 0};
+                return ndp(636 + float(pos) * 21, 138, 19, 17);
+            }
+            return ndp(636 + float(pos % 9) * 21, 75 + float(pos / 9) * 21, 19, 19);
+        }
         const SDL_Rect& v = ui.current().view3d;
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8;
         int pos = i;
@@ -10723,6 +10743,11 @@ int main(int argc, char** argv) {
     };
     // The page arrows for extra colors (when they don't all fit): 0 up/back, 1 down/next; w = 0 when not needed.
     auto extra_arrow_rect = [&](int a) {
+        if (nd_paint) {
+            const int n = int(chart_colors().size()) - int(gh::kChartColors);
+            if (n <= 9) return SDL_FRect{0, 0, 0, 0};
+            return ndp(827, 136 + float(a) * 11, 13, 10);
+        }
         const SDL_Rect& v = ui.current().view3d;
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8;
         const int n = int(chart_colors().size()) - int(gh::kChartColors);
@@ -10732,12 +10757,14 @@ int main(int argc, char** argv) {
     };
     // Brush buttons above the chart: Small, Medium, Large, Part, Car.
     auto brush_rect = [&](int i) {
+        if (nd_paint) return ndp(630 + float(i) * 43, 262, 41, 16);
         const SDL_Rect& v = ui.current().view3d;
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8 - 22;
         return SDL_FRect{x0 + float(i) * 44, y0, 40, 18};
     };
     // Enhanced: the finish button left of the brushes cycles Gloss / Worn / Weathered / Rusty / Metallic / Pearl / Matte.
     auto finish_rect = [&]() {
+        if (nd_paint) return ndp(672, 218, 172, 17);
         const SDL_Rect& v = ui.current().view3d;
         return SDL_FRect{float(v.x) + 6, brush_rect(0).y, 62, 18};
     };
@@ -10746,6 +10773,10 @@ int main(int argc, char** argv) {
     auto is_bike = [&]() { return car_def.kind == gh::VehicleKind::bike; };
     auto tone_count = [&]() { return is_bike() ? 4 : 2; };
     auto tone_rect = [&](int i) {  // 0 Roof, 1 Lower (bikes: 0 Stripe, 1 Scallops, 2 Tank Top, 3 Frame)
+        if (nd_paint) {
+            const float w = 214.0f / float(tone_count());
+            return ndp(630 + float(i) * w, 240, w - 3, 16);
+        }
         const SDL_Rect& v = ui.current().view3d;
         if (is_bike()) return SDL_FRect{float(v.x) + 6, paint_swatch(0).y - 4 + float(i) * 18, 62, 16};
         return SDL_FRect{float(v.x) + 6, paint_swatch(0).y + float(i) * 24, 62, 20};
@@ -10753,20 +10784,30 @@ int main(int argc, char** argv) {
     // Enhanced color slots above the finish button (1 car color, 2 stripe, 3 outline), the Mirror toggle right of
     // the brushes, and the last colors picked after it.
     auto slot_rect = [&](int s) {
+        if (nd_paint) return ndp(690 + float(s) * 52, 183, 44, 18);
         const SDL_FRect f = finish_rect();
         return SDL_FRect{f.x + float(s) * 22, f.y - 24, 18, 18};
     };
     // Enhanced tool row over the brushes, on the same grid: Mirror, Styles, Tape, Extras, Mix. The last five colors
     // picked sit above the color slots.
-    auto tool_rect = [&](int i) { const SDL_FRect b = brush_rect(i); return SDL_FRect{b.x, b.y - 22, b.w, b.h}; };
+    auto tool_rect = [&](int i) {
+        if (nd_paint) return ndp(630 + float(i % 3) * 72, 284 + float(i / 3) * 20, 70, 17);
+        const SDL_FRect b = brush_rect(i);
+        return SDL_FRect{b.x, b.y - 22, b.w, b.h};
+    };
     auto mirror_rect = [&]() { return tool_rect(0); };
-    auto recent_rect = [&](int k) { const SDL_FRect f = finish_rect(); return SDL_FRect{f.x + float(k) * 18, f.y - 44, 16, 16}; };
+    auto recent_rect = [&](int k) {
+        if (nd_paint) return ndp(676 + float(k) * 17, 159, 14, 14);
+        const SDL_FRect f = finish_rect();
+        return SDL_FRect{f.x + float(k) * 18, f.y - 44, 16, 16};
+    };
     auto style_btn_rect = [&]() { return tool_rect(1); };
     auto tape_rect = [&]() { return tool_rect(2); };
     auto style_item_rect = [&](int n) {
         const SDL_FRect b = style_btn_rect();
         const int count = int(gh::PaintTex::Style::count) + 1;  // + Donor Panels
         const int rows = (count + 1) / 2;  // two columns rising above the button
+        if (nd_paint) return ndp(424 + float(n / rows) * 98, b.y + b.h - float(rows - n % rows) * 17, 96, 16);  // out into the view
         return SDL_FRect{tool_rect(0).x + float(n / rows) * 98, b.y - 3 - float(rows - n % rows) * 17, 96, 16};
     };
     auto styles_shown = [&]() { return settings.updated(); };
@@ -10781,6 +10822,7 @@ int main(int argc, char** argv) {
     auto layers_panel = [&]() {
         const SDL_Rect& v = ui.current().view3d;
         const int rows = std::min(kLayerRows, int(layers.steps.size()));
+        if (nd_paint) return ndp(440, 46, 172, 26 + float(std::max(rows, 1)) * 17);
         return SDL_FRect{float(v.x + v.w) - 178, float(v.y) + 30, 172, 26 + float(std::max(rows, 1)) * 17};
     };
     auto layers_undo_rect = [&]() { const SDL_FRect pn = layers_panel(); return SDL_FRect{pn.x + 4, pn.y + 4, 56, 16}; };
@@ -10792,7 +10834,11 @@ int main(int argc, char** argv) {
         save_paint();
         sounds.play(ui.click_sound());
     };
-    auto mix_panel = [&]() { const SDL_Rect& v = ui.current().view3d; return SDL_FRect{float(v.x) + 6, float(v.y) + 30, 216, 94}; };
+    auto mix_panel = [&]() {
+        if (nd_paint) return ndp(layers_open ? 218 : 396, 46, 216, 94);
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x) + 6, float(v.y) + 30, 216, 94};
+    };
     auto mix_bar = [&](int r) { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 66, pn.y + 8 + float(r) * 20, 100, 12}; };
     auto mix_swatch = [&]() { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 176, pn.y + 8, 32, 52}; };
     auto mix_keep_rect = [&]() { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 66, pn.y + 72, 60, 16}; };
@@ -10856,6 +10902,7 @@ int main(int argc, char** argv) {
     auto extras_item_rect = [&](int n, int count) {
         const SDL_FRect b = style_btn_rect();
         const int rows = (count + 1) / 2;
+        if (nd_paint) return ndp(398 + float(n / rows) * 112, b.y + b.h - float(rows - n % rows) * 17, 110, 16);
         return SDL_FRect{tool_rect(0).x + float(n / rows) * 112, b.y - 3 - float(rows - n % rows) * 17, 110, 16};
     };
     auto apply_extra = [&](int id) {
@@ -10902,6 +10949,7 @@ int main(int argc, char** argv) {
     auto finish_item_rect = [&](int n, int count) {  // two columns rising above the color slots
         const SDL_FRect f = finish_rect();
         const int rows = (count + 1) / 2;
+        if (nd_paint) return ndp(456 + float(n / rows) * 84, f.y + f.h - float(rows - n % rows) * 17, 82, 16);
         return SDL_FRect{f.x + float(n / rows) * 82, f.y - 48 - float(rows - n % rows) * 17, 80, 16};
     };
     auto in_picker = [&](SDL_FPoint p) {
@@ -11133,10 +11181,211 @@ int main(int argc, char** argv) {
     bool decal_flip_h = false, decal_flip_v = false;
     const SDL_FPoint db{120, 90};  // the browser box (400x300) on screen
     auto decals_button = [&]() {
+        if (nd_paint) return ndp(630, 326, 70, 17);
         const SDL_Rect& v = ui.current().view3d;
         return SDL_FRect{float(v.x) + 4, float(v.y + v.h) - 24, 80, 20};
     };
     auto db_rect = [&](float x, float y, float w, float h) { return SDL_FRect{db.x + x, db.y + y, w, h}; };
+    auto ndb = [&](SDL_FRect r) { return SDL_FRect{r.x - kNdOff, r.y, r.w, r.h}; };  // a PAINT CAN rect on the canvas
+    auto nd_paint_zone = [&](SDL_FPoint c) {  // the card, and whichever of its lists and panels are open
+        auto in = [&](SDL_FRect r) { r = ndb(r); return c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h; };
+        if (in(ndp(623, 36, 226, 321))) return true;
+        if (finish_menu) {
+            const auto items = finish_menu_items();
+            for (int n = 0; n < int(items.size()); ++n) if (in(finish_item_rect(n, int(items.size())))) return true;
+        }
+        if (style_menu)
+            for (int n = 0; n <= int(gh::PaintTex::Style::count); ++n) if (in(style_item_rect(n))) return true;
+        if (extras_menu) {
+            const auto items = extras_items();
+            for (int n = 0; n < int(items.size()); ++n) if (in(extras_item_rect(n, int(items.size())))) return true;
+        }
+        if (mix_open && mix_shown() && in(mix_panel())) return true;
+        if (layers_open && layers_shown() && in(layers_panel())) return true;
+        return false;
+    };
+    auto nd_paint_draw = [&]() {
+        using gh::nd::Face; using gh::nd::Align; using gh::nd::PlateKind;
+        gh::nd::Kit& k = ndkit;
+        auto hot = [&](SDL_FRect r) { return in_rect(r, mouse); };
+        auto rgb = [&](int ci) {
+            const auto& c = paint_colors[size_t(ci) % paint_colors.size()];
+            return SDL_Color{Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255};
+        };
+        auto plate = [&](SDL_FRect r, const std::string& t, bool on, float size = 7.5f) {
+            k.plate(ndb(r), t, on ? PlateKind::gold : PlateKind::gray, hot(r), false, false, size);
+        };
+        const SDL_FRect P{626, 40, 222, 314};
+        k.shadow(P, 4, 4, 120);
+        k.steel(P, 4);
+        k.round_frame(P, 4, {10, 10, 10, 255}, 1);
+        k.round_fill({P.x, P.y, P.w, 18}, 3, {22, 22, 22, 255});
+        k.text(Face::plate, 10, P.x + 7, P.y + 3.5f, "PAINT CAN", gh::nd::kGold);
+        static const char* bn[5] = {"Small", "Medium", "Large", "Part", "Car"};
+        k.text(Face::label, 9, P.x + P.w - 7, P.y + 4, std::string(bn[std::clamp(brush, 0, 4)]) + " brush", gh::nd::kWhite, Align::right);
+        if (paint_colors.empty()) return;
+        // the color chart
+        k.paper({630, 61, 214, 117}, false);
+        k.text(Face::type, 8, 636, 63.5f, "COLOR CHART", gh::nd::kInk);
+        for (int i : chart_colors()) {
+            const SDL_FRect r = ndb(paint_swatch(i));
+            if (r.x < 0) continue;
+            if (i == car_paint_index) k.round_fill({r.x - 1.5f, r.y - 1.5f, r.w + 3, r.h + 3}, 3, gh::nd::kInk);
+            k.round_fill(r, 2, rgb(i));
+            k.round_frame(r, 2, {0, 0, 0, 70}, 0.8f);
+            if (std::find(car_def.factory_colors.begin(), car_def.factory_colors.end(), i) != car_def.factory_colors.end()) {
+                k.fill({r.x + r.w - 5, r.y, 5, 5}, {20, 20, 20, 255});
+                k.fill({r.x + r.w - 4, r.y + 1, 3, 3}, {230, 230, 236, 255});
+            }
+        }
+        for (int a = 0; a < 2; ++a) {
+            const SDL_FRect ar = extra_arrow_rect(a);
+            if (ar.w <= 0) continue;
+            const SDL_FRect r = ndb(ar);
+            k.round_fill(r, 2, hot(ar) ? SDL_Color{90, 84, 74, 255} : SDL_Color{60, 56, 50, 255});
+            const float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+            if (a == 0) k.poly({{cx, cy - 3}, {cx + 3.5f, cy + 2.5f}, {cx - 3.5f, cy + 2.5f}}, gh::nd::kCream);
+            else k.poly({{cx, cy + 3}, {cx - 3.5f, cy - 2.5f}, {cx + 3.5f, cy - 2.5f}}, gh::nd::kCream);
+        }
+        k.text(Face::type, 8, 636, 161, "Recent:", gh::nd::kInk);
+        for (int i = 0; i < int(recent_colors.size()) && i < 5; ++i) {
+            const SDL_FRect r = ndb(recent_rect(i));
+            k.disc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 + 0.8f, {40, 34, 28, 255});
+            k.disc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, rgb(recent_colors[size_t(i)]));
+        }
+        int over = -1;  // the color under the pointer, by name
+        for (int i : chart_colors()) if (in_rect(paint_swatch(i), mouse)) over = i;
+        for (int i = 0; i < int(recent_colors.size()); ++i) if (in_rect(recent_rect(i), mouse)) over = recent_colors[size_t(i)];
+        for (int sl = 0; sl < 3; ++sl) if (in_rect(slot_rect(sl), mouse)) over = slot_index(sl);
+        if (over >= 0) {
+            std::string n = gh::paint_name(size_t(over));
+            if (!n.empty() && std::find(car_def.factory_colors.begin(), car_def.factory_colors.end(), over) != car_def.factory_colors.end()) n += " (factory)";
+            if (!n.empty()) k.text_fit(Face::hand, 10, 764, 158, 78, n, gh::nd::kBlue);
+        }
+        // your three colors
+        k.text(Face::label, 9, 630, 187, "Your colors", gh::nd::kWhite);
+        static const char* sn[3] = {"Body", "Stripe", "Outline"};
+        for (int sl = 0; sl < 3; ++sl) {
+            const SDL_FRect r = ndb(slot_rect(sl));
+            if (sl == paint_slot) k.round_fill({r.x - 2, r.y - 2, r.w + 4, r.h + 4}, 4, gh::nd::kGold);
+            k.round_fill(r, 3, rgb(slot_index(sl)));
+            k.round_frame(r, 3, {0, 0, 0, 120}, 0.8f);
+            k.text(Face::label, 7.5f, r.x + r.w / 2, r.y + r.h + 2, sn[sl], gh::nd::kSteelText, Align::center);
+        }
+        // finish, two-tone, brushes, tools
+        k.text(Face::label, 9, 630, 221, "Finish", gh::nd::kWhite);
+        {
+            const gh::Mechanic* pm = mech();
+            const bool booth = pm && gh::paint_booth_in_game() && gh::has_paint_booth(*pm);
+            const int cost = paint_finish >= 4 && !(pm && pm->sandbox) ? gh::finish_cost(paint_finish - 3, booth) : 0;
+            std::string t = kFinishNames[paint_finish];
+            for (auto& ch : t) ch = char(std::toupper(static_cast<unsigned char>(ch)));
+            if (cost > 0) t += "  +$" + std::to_string(cost);
+            k.plate(ndb(finish_rect()), t + (finish_menu ? "  ^" : "  v"), PlateKind::gold, hot(finish_rect()), finish_menu, false, 8);
+        }
+        for (int i = 0; i < tone_count(); ++i) plate(tone_rect(i), is_bike() ? kBikeToneNames[i] : kToneNames[i], false);
+        for (int i = 0; i < 5; ++i) plate(brush_rect(i), bn[i], i == brush);
+        plate(mirror_rect(), "Mirror", mirror_brush);
+        plate(style_btn_rect(), "Styles", style_menu);
+        plate(tape_rect(), taped.empty() ? std::string("Tape") : "Tape " + std::to_string(taped.size()), tape_mode);
+        plate(extras_rect(), "Extras", extras_menu);
+        if (mix_shown()) plate(mix_rect(), "Mix", mix_open);
+        if (layers_shown()) plate(layers_rect(), "Layers", layers_open);
+        if (mech()) plate(decals_button(), "Decals", decal_mode != 0);
+        // the lists and panels, out over the view
+        auto list = [&](const std::vector<std::pair<SDL_FRect, std::string>>& rows, int on) {
+            if (rows.empty()) return;
+            SDL_FRect b = ndb(rows[0].first);
+            for (const auto& [r0, t] : rows) {
+                const SDL_FRect r = ndb(r0);
+                const float x1 = std::max(b.x + b.w, r.x + r.w), y1 = std::max(b.y + b.h, r.y + r.h);
+                b.x = std::min(b.x, r.x); b.y = std::min(b.y, r.y); b.w = x1 - b.x; b.h = y1 - b.y;
+            }
+            const SDL_FRect bg{b.x - 4, b.y - 4, b.w + 8, b.h + 8};
+            k.shadow(bg, 4, 4, 130);
+            k.round_fill(bg, 4, {28, 28, 30, 245});
+            k.round_frame(bg, 4, gh::nd::kGold, 1);
+            for (size_t n = 0; n < rows.size(); ++n) {
+                const SDL_FRect r = ndb(rows[n].first);
+                if (int(n) == on) k.round_fill(r, 2, gh::nd::kGold);
+                else if (hot(rows[n].first)) k.round_fill(r, 2, {80, 76, 70, 255});
+                k.text_fit(Face::label, 8.5f, r.x + 5, r.y + 2.5f, r.w - 8, rows[n].second, int(n) == on ? gh::nd::kInk : gh::nd::kWhite);
+            }
+        };
+        if (finish_menu) {
+            const auto items = finish_menu_items();
+            const gh::Mechanic* pm = mech();
+            const bool booth = pm && gh::paint_booth_in_game() && gh::has_paint_booth(*pm);
+            std::vector<std::pair<SDL_FRect, std::string>> rows;
+            int on = -1;
+            for (int n = 0; n < int(items.size()); ++n) {
+                const int f = items[size_t(n)];
+                const int cost = f >= 4 && !(pm && pm->sandbox) ? gh::finish_cost(f - 3, booth) : 0;
+                rows.push_back({finish_item_rect(n, int(items.size())), std::string(kFinishNames[f]) + (cost > 0 ? "  $" + std::to_string(cost) : "")});
+                if (f == paint_finish) on = n;
+            }
+            list(rows, on);
+        }
+        if (style_menu) {
+            std::vector<std::pair<SDL_FRect, std::string>> rows;
+            for (int n = 0; n <= int(gh::PaintTex::Style::count); ++n)
+                rows.push_back({style_item_rect(n), n == int(gh::PaintTex::Style::count) ? "Donor Panels" : gh::PaintTex::style_name(gh::PaintTex::Style(n))});
+            list(rows, -1);
+        }
+        if (extras_menu) {
+            const auto items = extras_items();
+            std::vector<std::pair<SDL_FRect, std::string>> rows;
+            for (int n = 0; n < int(items.size()); ++n) rows.push_back({extras_item_rect(n, int(items.size())), items[size_t(n)].label});
+            list(rows, -1);
+        }
+        if (layers_open && layers_shown()) {
+            const SDL_FRect pn = ndb(layers_panel());
+            k.shadow(pn, 4, 4, 130);
+            k.steel(pn, 4);
+            k.round_frame(pn, 4, gh::nd::kGold, 1);
+            plate(layers_undo_rect(), "Undo", false);
+            plate(layers_close_rect(), "Close", false);
+            if (layers.steps.empty()) k.text(Face::label, 8.5f, pn.x + 8, pn.y + 27, "No paint steps yet", gh::nd::kSteelText);
+            for (int r = 0; r < kLayerRows && r < int(layers.steps.size()); ++r) {
+                const int st_i = layer_step(r);
+                const gh::PaintStep& st = layers.steps[size_t(st_i)];
+                const SDL_FRect row = ndb(layer_row(r));
+                if (st_i == layer_pick) k.round_fill(row, 2, gh::nd::kGold);
+                else if (hot(layer_row(r))) k.round_fill(row, 2, {80, 76, 70, 255});
+                if (st.recolorable()) {
+                    const gh::Rgb& kc = st.key_color();
+                    k.round_fill({row.x + 2, row.y + 2, 12, 12}, 2, {Uint8(kc[0] * 255), Uint8(kc[1] * 255), Uint8(kc[2] * 255), 255});
+                }
+                const SDL_Color ink = st_i == layer_pick ? gh::nd::kInk : gh::nd::kWhite;
+                k.text_fit(Face::label, 8.5f, row.x + 18, row.y + 2, row.w - 40, st.label(), ink);
+                k.text(Face::label, 8.5f, row.x + row.w - 8, row.y + 2, "x", ink, Align::center);
+            }
+        }
+        if (mix_open && mix_shown()) {
+            const SDL_FRect pn = ndb(mix_panel());
+            k.shadow(pn, 4, 4, 130);
+            k.steel(pn, 4);
+            k.round_frame(pn, 4, gh::nd::kGold, 1);
+            static const char* kBars[3] = {"Hue", "Strength", "Brightness"};
+            for (int r = 0; r < 3; ++r) {
+                const SDL_FRect b = ndb(mix_bar(r));
+                k.text(Face::label, 8.5f, pn.x + 8, b.y, kBars[r], gh::nd::kWhite);
+                for (int x = 0; x < int(b.w); x += 2) {
+                    const float t = (float(x) + 1) / b.w;
+                    const gh::Rgb c = r == 0 ? hsv_rgb(t, 0.9f, 0.95f) : r == 1 ? hsv_rgb(mix_hsv[0], t, mix_hsv[2]) : hsv_rgb(mix_hsv[0], mix_hsv[1], t);
+                    k.fill({b.x + float(x), b.y, 2, b.h}, {Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255});
+                }
+                const float kx = b.x + mix_hsv[r] * b.w;
+                k.poly({{kx, b.y - 1}, {kx - 3.5f, b.y - 6}, {kx + 3.5f, b.y - 6}}, gh::nd::kGold);
+            }
+            const gh::Rgb mc = hsv_rgb(mix_hsv[0], mix_hsv[1], mix_hsv[2]);
+            const SDL_FRect sw = ndb(mix_swatch());
+            k.round_fill(sw, 3, {Uint8(mc[0] * 255), Uint8(mc[1] * 255), Uint8(mc[2] * 255), 255});
+            k.round_frame(sw, 3, {0, 0, 0, 160}, 1);
+            k.plate(ndb(mix_keep_rect()), "KEEP", PlateKind::gold, hot(mix_keep_rect()), false, false, 7.5f);
+            k.plate(ndb(mix_close_rect()), "CLOSE", PlateKind::gray, hot(mix_close_rect()), false, false, 7.5f);
+        }
+    };
     const int kDecalRows = 5;
     auto decal_row_rect = [&](int r) { return db_rect(12, 52 + float(r) * 40, 352, 38); };
     // Answers a click while the browser is open or a decal is being placed; true when it was used.
@@ -13718,6 +13967,7 @@ int main(int argc, char** argv) {
     auto nd_pm_open = [&]() { return nd_pm_idx >= 0; };
     auto nd_pm_close = [&]() { nd_pm_idx = -1; nd_pm_id = -1; };
     auto nd_click = [&](SDL_FPoint c) {
+        if (nd_paint && nd_paint_zone(c)) return false;  // Body Paint's card: the paint code takes it (to_view)
         if (lot_list_open && nd_lot() && !dlg.open() && !menu.open()) {  // the Lot List clipboard
             nd_ll_build();
             const std::string h = gh::nd::lot_list_hit(nd_llv, c);
@@ -14498,12 +14748,15 @@ int main(int argc, char** argv) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
         if (keypic.is_open()) return c;  // the keyboard picture is laid out on the whole canvas
         const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open && !modeler.picker_beside()) ||
-                             (ui.current_name() == "carlot" && lot_list_open) || stock_open || haul_map_open;
+                             (ui.current_name() == "carlot" && lot_list_open) || stock_open || haul_map_open ||
+                             (nd_ws() && (decal_mode == 1 || decal_mode == 2));  // the New Design decal browser
         if (dlg.open() || menu.open() || manual.is_open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
+        if (nd_paint && nd_paint_zone(c)) return SDL_FPoint{c.x + kNdOff, c.y};  // the New Design PAINT CAN card
         return draw.layout.to_classic(c);
     };
     for (int n = 0; running; ++n) {
         sounds.update();
+        nd_paint = nd_ws() && paint_picker && settings.updated() && car_state;
         if (lot_photo_wanted) { lot_photo_wanted = false; run_shortcut("photo"); }
         if (ui.current_name() == "signin")  // Sandbox buttons follow the badge (and the game mode)
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
@@ -17514,7 +17767,7 @@ int main(int argc, char** argv) {
                                                             : "Use the left mouse button to attach the bolts.",
                                box.x + 6, box.y + 21);
             }
-            if (paint_picker) {
+            if (paint_picker && !nd_paint) {  // (New Design: the PAINT CAN card, nd_paint_draw)
                 static const char* names[5] = {"Small", "Medium", "Large", "Part", "Car"};
                 if (settings.updated()) {
                     SDL_FRect r = finish_rect();
@@ -18243,10 +18496,12 @@ int main(int argc, char** argv) {
                     fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
             }
         }
-        if (ui.current_name() == "workshop" && paint_picker && mech()) {
+        if (ui.current_name() == "workshop" && paint_picker && mech() && !nd_paint) {
             SDL_FRect r = decals_button();
             draw.draw(decal_mode ? "gfx/Gfx24/overlays/decalsdn.png" : "gfx/Gfx24/overlays/decalsup.png", r.x, r.y);
         }
+        const bool nd_decal_box = nd_ws() && (decal_mode == 1 || decal_mode == 2);  // New Design: the browser in the middle
+        if (nd_decal_box) draw.layout.push(draw.layout.centre_dx());
         if (ui.current_name() == "workshop" && decal_mode == 1 && mech()) {
             draw.draw("gfx/Gfx24/dbrowser1.png", db.x, db.y);
             const auto& have = mech()->decals;
@@ -18275,6 +18530,7 @@ int main(int argc, char** argv) {
                     SDL_RenderTextureRotated(ren, t, nullptr, &dst, 90.0 * decal_turns, nullptr, SDL_FlipMode(flip));
                 }
         }
+        if (nd_decal_box) draw.layout.pop();
         if (ui.current_name() == "workshop" && decal_mode == 3)
             if (const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick)) draw.draw_fit(d->image, mouse.x + 10, mouse.y + 10, 24, 24);
         if (photo_mode && (!photo_room() || !car_state || dlg.open())) photo_mode = false;
@@ -18918,6 +19174,7 @@ int main(int argc, char** argv) {
                 const SDL_FRect& w = gh::nd::kWallMap;
                 gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h);
             }
+            if (nd_paint) nd_paint_draw();  // Body Paint: the PAINT CAN card over the right column
         }
         if (nd_lot_now && nd_lot()) {
             gh::nd::draw_lot_front(ndkit, nd_lot_view);
@@ -18971,7 +19228,7 @@ int main(int argc, char** argv) {
             gh::nd::draw_tags(ndkit, tv);
             nd_tags.erase(std::remove_if(nd_tags.begin(), nd_tags.end(), [&](const NdTag& g) { return t - g.at > 7400; }), nd_tags.end());
         }
-        if (nd_ws() && nd_free() && !nd_pm_open() && !nd_history.empty()) {  // the Today board lights up: it opens the messages
+        if (nd_ws() && nd_free() && !nd_pm_open() && !nd_paint && !nd_history.empty()) {  // the Today board lights up: it opens the messages
             const SDL_FRect& tb = gh::nd::kToday;
             if (mouse_c.x >= tb.x && mouse_c.y >= tb.y && mouse_c.x < tb.x + tb.w && mouse_c.y < tb.y + tb.h)
                 ndkit.round_frame({tb.x - 2, tb.y - 2, tb.w + 4, tb.h + 4}, 4, gh::nd::kGold, 1.5f);
