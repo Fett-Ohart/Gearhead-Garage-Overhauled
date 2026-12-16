@@ -172,6 +172,8 @@ struct DialogView {
     bool skip_on = false;
 };
 void draw_dialog(Kit& k, const DialogView& v);
+// The Esc menu in the New Design: a steel panel, PAUSED, the buttons as plates (the menu's own places)
+void draw_pause(Kit& k, SDL_FRect frame, const std::vector<ButtonView>& buttons);
 
 // Card buttons the old screen code draws, as plates (canvas rects)
 void draw_captured(Kit& k, const std::vector<ButtonView>& b);

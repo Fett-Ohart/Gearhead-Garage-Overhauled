@@ -18519,7 +18519,25 @@ int main(int argc, char** argv) {
             dlg.draw(draw, fonts);
         }
         manual.draw(draw, fonts, SDL_GetTicks());
-        menu.draw(draw, fonts, settings);
+        if (menu.open() && menu.page() == gh::GameMenu::Page::menu && nd_any()) {  // New Design: the Esc menu as plates
+            const float dx = draw.layout.centre_dx();
+            auto cv = [&](SDL_FRect r) { return SDL_FRect{r.x + dx, r.y, r.w, r.h}; };
+            std::vector<gh::nd::ButtonView> bs;
+            static const std::map<std::string, std::string> names = {{"resume", "BACK TO WORK"}, {"settings", "SETTINGS"}, {"saves", "SAVES"},
+                {"records", "RECORDS"}, {"manual", "SHOP MANUAL"}, {"keys", "KEYS AND MOUSE"}, {"quit", "QUIT"}};
+            for (const auto& sp : menu.spots()) {
+                gh::nd::ButtonView b;
+                b.r = cv(sp.rect);
+                auto it = names.find(sp.id);
+                b.label = it != names.end() ? it->second : nd_upper(sp.id);
+                b.hot = mouse_c.x >= b.r.x && mouse_c.y >= b.r.y && mouse_c.x < b.r.x + b.r.w && mouse_c.y < b.r.y + b.r.h;
+                b.down = menu.pressed() == sp.id;
+                bs.push_back(b);
+            }
+            gh::nd::draw_pause(ndkit, cv(menu.frame()), bs);
+        } else {
+            menu.draw(draw, fonts, settings);
+        }
         { gh::Draw2D::RawScope raw(draw); keypic.draw(draw, fonts, settings, float(draw.layout.width()), SDL_GetTicks()); }
         if (static bool recap_env = false; !recap_env && mech() && std::getenv("GH_RECAP")) {  // screenshots
             recap_env = true;

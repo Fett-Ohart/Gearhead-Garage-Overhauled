@@ -602,6 +602,17 @@ void draw_dialog(Kit& k, const DialogView& v) {
     }
 }
 
+void draw_pause(Kit& k, SDL_FRect f, const std::vector<ButtonView>& bs) {
+    k.shadow(f, 6, 8, 150);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+    k.steel(f, 5, {120, 118, 114, 255});
+    k.round_fill({f.x + 4, f.y + 4, f.w - 8, 24}, 4, {22, 22, 22, 255});
+    k.text(Face::plate, 13, f.x + 14, f.y + 9, "PAUSED", kGold);
+    for (size_t i = 0; i < bs.size(); ++i)
+        k.plate(bs[i].r, bs[i].label, i == 0 ? PlateKind::gold : PlateKind::gray, bs[i].hot, bs[i].down, false, std::min(11.0f, bs[i].r.h * 0.42f));
+    for (float x : {f.x + 6, f.x + f.w - 6}) k.disc(x, f.y + f.h - 6, 1.6f, {150, 150, 150, 255});
+}
+
 void draw_captured(Kit& k, const std::vector<ButtonView>& bs) {
     for (const auto& b : bs) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, false, b.disabled, std::min(8.0f, b.r.h * 0.5f));
 }
