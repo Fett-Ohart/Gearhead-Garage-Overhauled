@@ -105,7 +105,8 @@ IDS = {
     "pontiac_firebird_2002": 277,
     "plymouth_prowler_2002": 278,
     "mazda_mx5_2006": 279,
-    "ford_gt_2005": 280
+    "ford_gt_2005": 280,
+    "pontiac_firebird_ttop": 281,
 }
 
 # Shipped folders where the model's file name is longer than the 24 letters MAKE CAR keeps.

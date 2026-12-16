@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_trailer_toolbox",
+ "name": "Underbody Tool Box",
+ "tab": "running_gear",
+ "price": [
+  80.0,
+  520.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_box",
+ "size": [
+  70.0,
+  24.0,
+  30.0
+ ],
+ "scale": "uniform",
+ "mesh": "^acc_trailer_toolbox",
+ "id_hint": 1283,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -31.5,
+   12.55,
+   -7.5
+  ],
+  [
+   -31.5,
+   12.55,
+   7.5
+  ],
+  [
+   31.5,
+   12.55,
+   -7.5
+  ],
+  [
+   31.5,
+   12.55,
+   7.5
+  ]
+ ],
+ "classes": [
+  "work_trailer"
+ ]
+}
