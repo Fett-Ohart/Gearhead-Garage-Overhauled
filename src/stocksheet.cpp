@@ -16,6 +16,11 @@ const char* stock_tab_name(int i) {
     return i >= 0 && i < kStockTabs ? names[i] : "";
 }
 
+const char* stock_sort_name(int i) {
+    static const char* names[kStockSorts] = {"Sort: By Vehicle", "Sort: By Name", "Sort: Best First", "Sort: Most Worth", "Sort: Newest"};
+    return i >= 0 && i < kStockSorts ? names[i] : names[0];
+}
+
 SDL_FRect stock_board() { return {64, 24, 512, 440}; }
 SDL_FRect stock_paper() { return {76, 46, 488, 408}; }
 
@@ -46,6 +51,7 @@ SDL_FRect stock_btn_rect(StockBtn b) {
         case StockBtn::walk: return {406, 426, 76, 20};
         case StockBtn::plan: return {84, 404, 100, 18};
         case StockBtn::spares: return {190, 404, 104, 18};
+        case StockBtn::sort: return {236, 50, 132, 16};
         default: return {0, 0, 0, 0};
     }
 }

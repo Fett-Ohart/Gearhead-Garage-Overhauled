@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <map>
+#include <set>
 
 #include "autocar.h"
 #include "records.h"
@@ -101,6 +103,7 @@ std::string put(const DefFor& def, Mechanic& m, OwnedPart p, const std::string& 
     StoredPart s;
     s.part = p;
     s.stored_at = jobs_paid(m);
+    s.cars = m.career_cars;
     s.from = from.empty() ? "bin" : from;
     m.store.push_back(s);
     add_stat(m, "parts_stored");
@@ -268,6 +271,220 @@ int restart_job(Mechanic& m, int job_id) {
 
 void job_ended(Mechanic& m) {
     for (StoredPart& s : m.store) s.job = -1;
+}
+
+int match_model(const DefFor& def, const Mechanic& m) {
+    if (!open(m)) return -1;
+    std::map<int, std::set<int>> have;
+    for (const StoredPart& s : m.store) have[s.part.car_id].insert(s.part.id);
+    int best = -1;
+    float best_f = 0.75f - 1e-4f;
+    for (const auto& [car_id, ids] : have) {
+        if (m.stats.count("store_match:" + std::to_string(car_id))) continue;
+        const CarDef* d = def(car_id);
+        if (!d) continue;
+        int stock = 0, got = 0;
+        for (const PartDef& p : d->parts) {
+            if (p.custom) continue;
+            ++stock;
+            got += ids.count(p.id) ? 1 : 0;
+        }
+        if (stock < 4) continue;
+        const float f = float(got) / float(stock);
+        if (f > best_f) { best_f = f; best = car_id; }
+    }
+    return best;
+}
+
+void match_seen(Mechanic& m, int car_id) {
+    if (open(m)) m.stats["store_match:" + std::to_string(car_id)] = 1;
+}
+
+bool bare_metal(const PartDef& d) {
+    const std::string n = lower(d.name);
+    if (has(n, "seat") || has(n, "glass") || has(n, "window") || has(n, "tire") || has(n, "rubber") || has(n, "chrome"))
+        return false;
+    return has(n, "frame") || has(n, "fender") || has(n, "hood") || has(n, "door") || has(n, "trunk") || has(n, "tailgate") ||
+           has(n, "quarter panel") || has(n, "bumper") || has(n, "panel") || has(n, "bed") || has(n, "rocker");
+}
+
+std::vector<size_t> rust_shelf(const DefFor& def, Mechanic& m, const std::function<float()>& rnd) {
+    std::vector<size_t> out;
+    if (!open(m)) return out;
+    const int now = jobs_paid(m);
+    for (size_t i = 0; i < m.store.size(); ++i) {
+        StoredPart& s = m.store[i];
+        if (s.rusted || s.keep || s.part.condition <= 1 || now - s.stored_at < kRustJobs) continue;
+        const PartDef* d = part_def(def, s.part);
+        if (!d || !bare_metal(*d) || kept(def, m, i)) continue;
+        if (rnd() >= kRustChance) continue;
+        s.rusted = true;
+        s.part.condition -= 1;
+        out.push_back(i);
+    }
+    return out;
+}
+
+namespace {
+std::vector<size_t> for_sale_rows(const DefFor& def, const Mechanic& m) {
+    std::vector<size_t> v;
+    for (size_t i = 0; i < m.store.size(); ++i)
+        if (part_def(def, m.store[i].part) && !kept(def, m, i) && !fits_mine(m, m.store[i].part)) v.push_back(i);
+    return v;
+}
+}  // namespace
+
+int sale_candidates(const DefFor& def, const Mechanic& m) { return open(m) ? int(for_sale_rows(def, m).size()) : 0; }
+
+int yard_sale(const DefFor& def, Mechanic& m, const std::function<float()>& rnd, float* paid) {
+    if (paid) *paid = 0;
+    if (!open(m)) return 0;
+    std::vector<size_t> rows = for_sale_rows(def, m);
+    if (rows.empty()) return 0;
+    for (size_t k = rows.size(); k > 1; --k) std::swap(rows[k - 1], rows[std::min(k - 1, size_t(rnd() * float(k)))]);
+    const int want = std::min(int(rows.size()), 2 + int(rnd() * float(kSaleMax - 1)));
+    rows.resize(size_t(std::min(want, kSaleMax)));
+    std::sort(rows.begin(), rows.end(), std::greater<size_t>());
+    float total = 0;
+    for (size_t i : rows) {
+        const PartDef* d = part_def(def, m.store[i].part);
+        total += std::round(part_value(*d, m.store[i].part.condition, m.store[i].part.wiggle) * (0.7f + 0.2f * rnd()));
+        m.store.erase(m.store.begin() + long(i));
+    }
+    m.cash += total;
+    add_stat(m, "earned", total);
+    add_stat(m, "yard_sale_parts", float(rows.size()));
+    if (paid) *paid = total;
+    return int(rows.size());
+}
+
+namespace {
+const std::string& pick_line(const std::vector<std::string>& v, const std::function<float()>& rnd, std::string& last) {
+    size_t k = std::min(v.size() - 1, size_t(rnd() * float(v.size())));
+    if (v.size() > 1 && v[k] == last) k = (k + 1) % v.size();
+    last = v[k];
+    return v[k];
+}
+std::string fill_in(std::string t, const std::string& part, const std::string& model, int price) {
+    auto put = [&](const std::string& key, const std::string& val) {
+        for (size_t p = t.find(key); p != std::string::npos; p = t.find(key, p + val.size())) t.replace(p, key.size(), val);
+    };
+    put("{part}", part);
+    put("{model}", model);
+    put("{price}", "$" + std::to_string(price));
+    return t;
+}
+}  // namespace
+
+std::string add_tip(Mechanic& m, const std::string& who, int car_id, int part_id, const std::string& part,
+                    const std::string& model, const std::function<float()>& rnd) {
+    static const std::vector<std::string> lines = {
+        "Say, I have a {part} off a {model} sitting in my garage. Give me a ring if you ever need it.",
+        "My brother pulled a {part} out of his old {model}. He would let it go cheap.",
+        "There is a {model} {part} under a tarp in my shed. Yours if the price is right.",
+        "If you ever want a {part} for a {model}, I know where one is. Just call.",
+        "I kept the {part} when I sold my {model}. No use to me now.",
+        "Got a spare {part} for a {model} out back. Holler if you need it.",
+    };
+    static std::string last;
+    const std::string text = fill_in(pick_line(lines, rnd, last), part, model, 0);
+    const size_t before = m.store_notes.size();
+    add_note(m, who, text, part + " (" + model + ")");
+    if (m.store_notes.size() == before && (m.store_notes.empty() || m.store_notes.back().text != text)) return {};
+    StoreNote& n = m.store_notes.back();
+    n.car_id = car_id;
+    n.part_id = part_id;
+    return text;
+}
+
+bool ask(Mechanic& m, size_t note) {
+    if (note >= m.store_notes.size() || m.store_notes[note].state != 0) return false;
+    m.store_notes[note].state = 1;
+    m.store_notes[note].asked = jobs_paid(m);
+    return true;
+}
+
+std::vector<size_t> answer_notes(const DefFor& def, Mechanic& m, const std::function<float()>& rnd) {
+    static const std::vector<std::string> deal = {
+        "Sure thing. The {part} is yours for {price}.",
+        "Still have it. {price} and you can come get it.",
+        "Glad you called. How about {price} for the {part}?",
+        "It is sitting right here. {price} and it is yours.",
+    };
+    static const std::vector<std::string> counter = {
+        "My wife says it is worth more than I thought. {price}, take it or leave it.",
+        "Somebody else asked about it, so {price} now.",
+        "I looked it over and it is in better shape than I said. {price}.",
+    };
+    static const std::vector<std::string> gift = {
+        "Just take it, it was cluttering up the garage. I dropped the {part} off at your shop.",
+        "No charge. You did right by me. The {part} is by your back door.",
+    };
+    static const std::vector<std::string> sold = {
+        "Sorry, a fellow from the swap meet bought the {part} last weekend.",
+        "Ah, too late. It went in the scrap pile.",
+        "Sold it to my neighbor, sorry about that.",
+    };
+    static const std::vector<std::string> nope = {
+        "I thought it over and I am going to hang on to it.",
+        "Turns out my son wants the {part} for his own project.",
+    };
+    static std::string last;
+    std::vector<size_t> out;
+    const int now = jobs_paid(m);
+    for (size_t i = 0; i < m.store_notes.size(); ++i) {
+        StoreNote& n = m.store_notes[i];
+        if (n.state != 1 || now - n.asked < 1) continue;
+        const CarDef* cd = n.car_id >= 0 ? def(n.car_id) : nullptr;
+        const PartDef* d = cd ? cd->part(n.part_id) : nullptr;
+        const std::string part = d ? d->name : "part";
+        const float worth = d ? part_value(*d, 2, 0) : 100.0f;
+        const float r = rnd();
+        if (r < 0.10f) continue;  // no answer yet: try again after the next job (fade_notes ends it in time)
+        out.push_back(i);
+        n.fresh = true;
+        if (!d || r < 0.25f) {
+            n.reply = fill_in(pick_line(r < 0.18f ? sold : nope, rnd, last), part, "", 0);
+            n.state = 5;
+        } else if (r < 0.31f && room_for(def, m, *d).empty()) {
+            n.reply = fill_in(pick_line(gift, rnd, last), part, "", 0);
+            OwnedPart p;
+            p.id = n.part_id; p.car_id = n.car_id; p.condition = 2;
+            put(def, m, p, "tip");
+            n.state = 2;
+        } else {
+            const bool more = r > 0.85f;
+            n.price = std::max(10, int(std::round(worth * (more ? 0.9f + 0.15f * rnd() : 0.55f + 0.25f * rnd()))));
+            n.reply = fill_in(pick_line(more ? counter : deal, rnd, last), part, "", n.price);
+            n.state = 4;
+        }
+    }
+    return out;
+}
+
+std::string accept(const DefFor& def, Mechanic& m, size_t note) {
+    if (note >= m.store_notes.size() || m.store_notes[note].state != 4) return "That offer is gone.";
+    StoreNote& n = m.store_notes[note];
+    const CarDef* cd = def(n.car_id);
+    const PartDef* d = cd ? cd->part(n.part_id) : nullptr;
+    if (!d) return "That part is gone.";
+    if (m.cash < float(n.price)) return "You don't have the cash!";
+    if (std::string why = room_for(def, m, *d); !why.empty()) return why;
+    OwnedPart p;
+    p.id = n.part_id; p.car_id = n.car_id; p.condition = 2;
+    if (std::string why = put(def, m, p, "tip"); !why.empty()) return why;
+    m.cash -= float(n.price);
+    add_stat(m, "spent", float(n.price));
+    n.state = 2;
+    n.fresh = false;
+    return "";
+}
+
+void decline(Mechanic& m, size_t note) {
+    if (note < m.store_notes.size() && m.store_notes[note].state == 4) {
+        m.store_notes[note].state = 5;
+        m.store_notes[note].fresh = false;
+    }
 }
 
 }  // namespace gh::storeroom

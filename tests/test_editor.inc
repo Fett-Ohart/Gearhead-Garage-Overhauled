@@ -90,6 +90,10 @@ TEST(editor_changes_save_and_undo) {
     ed.set_special(2, 3);
     ed.set_custom(2, true);
     CHECK(ed.def().parts[2].region == gh::Region::body && ed.def().parts[2].special == 3 && ed.def().parts[2].custom);
+    ed.set_store_size(2, 2);  // StoreRoom M2: shelf spots
+    CHECK(ed.def().parts[2].store_size == 2);
+    ed.set_store_size(2, 0);
+    CHECK(ed.def().parts[2].store_size == 0);
     using R = gh::CarEditor::Relation;
     const bool had = ed.related(2, R::needs_first, 0);
     ed.toggle(2, R::needs_first, 0);

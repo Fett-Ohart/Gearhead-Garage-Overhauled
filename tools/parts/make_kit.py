@@ -19,6 +19,9 @@ import kitlib, textures                                 # noqa: E402
 import fitlib, wheels                                   # noqa: E402
 import interior                                         # noqa: E402
 import service_parts                                    # noqa: E402
+import period_parts                                     # noqa: E402
+import duty_era_parts                                   # noqa: E402
+import theme_parts                                      # noqa: E402
 import holiday_parts                                    # noqa: E402
 
 TOUCH = 0.8    # a part counts as touching its mount within this distance (units; 64 = 1 m)
@@ -114,7 +117,7 @@ def check(kit, ctx):
         if T is None:
             print('  no mesh', p['mesh']); ok = False; continue
         msg = []
-        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200 or 2300 <= p['id'] < 2310):
+        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200 or 2300 <= p['id'] < 2360):
             msg.append('BAD ID'); ok = False
         V = T.reshape(-1, 3)
         if len(V) > 4000: V = V[np.random.default_rng(1).choice(len(V), 4000, replace=False)]
@@ -165,15 +168,22 @@ def main():
     spec = importlib.util.spec_from_file_location('spec', spec_path); mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     kit = Kit(car, out)
+    ctx.hide = list(getattr(mod, 'HIDE', []))
     mod.build(kit, ctx)
     lib_ids = getattr(mod, 'LIBRARY', None)
     fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
     service_parts.add(kit, ctx)   # oil filter, engine oil, coolant, brake pads (service_parts.py)
+    made = period_parts.add(kit, ctx)   # N1 period speed parts: copies of the stock part (period_parts.py)
+    if made: print(f'period: {", ".join(made)}')
     interior.add(kit, ctx, getattr(mod, 'CABIN', None))   # the INTERIOR tab parts (interior.py)
     mpath = os.path.join(out, 'mounts.json')
     if os.path.exists(mpath):   # holiday picks P1-P6: after everything else, so earlier ids and swap bits stay put
         made = holiday_parts.add(kit, ctx, json.load(open(mpath)))
         if made: print(f'holiday: {len(made)} parts ({", ".join(made)})')
+        made = duty_era_parts.add(kit, ctx, json.load(open(mpath)))   # K2/K3 duty and era kits (duty_era_parts.py)
+        if made: print(f'duty/era: {", ".join(made)}')
+        made = theme_parts.add(kit, ctx, json.load(open(mpath)))   # K4 themed kits, story unlocks (theme_parts.py)
+        if made: print(f'theme: {", ".join(made)}')
     tris = kit.write()
     interior.prune(out)
     import kit_bolt_pass

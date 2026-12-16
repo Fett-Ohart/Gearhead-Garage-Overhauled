@@ -51,14 +51,19 @@ struct StoredPart {
     int stored_at = 0;
     std::string from = "bin";
     bool keep = false;
+    bool rusted = false;  // E3: picked up rust on the shelf (once)
+    int cars = 0;  // H4: Mechanic::career_cars when shelved (a car bought later has a higher career number)
     int job = -1;  // B10: stored from the job car's Parts Bin during this job (Restart takes it back), else -1
 };
 // A StoreRoom note (K3b): something a customer really said in a box the player read ("got a 302 block if you
-// trade"). state: 0 open, 1 asked (by phone or Shop Mail), 2 done, 3 faded. job: jobs paid when it was heard.
+// trade"). state: 0 open, 1 asked (by phone or Shop Mail), 2 done, 3 faded, 4 an offer waiting (price), 5 no deal.
+// job: jobs paid when it was heard; asked: jobs paid when the player phoned or wrote. car_id/part_id: the part.
 struct StoreNote {
     std::string who, text, part;
     int job = 0, state = 0;
     std::string reply;
+    int car_id = -1, part_id = -1, asked = 0, price = 0;
+    bool fresh = false;  // a reply came in that the player hasn't seen on the sheet yet
 };
 
 // Enhanced parts wishlist (wishlist.h): a part the player starred, any car model. told: where it was last

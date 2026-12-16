@@ -90,6 +90,17 @@ bool trails(const Mechanic& m) { return get<bool>(m, "trails", false); }
 bool news_popups(const Mechanic& m) { return get<bool>(m, "popups", false); }
 void set_flag(Mechanic& m, const char* key, bool on) { state(m)[key] = on; }
 
+const std::vector<std::string>& screensavers() {
+    static const std::vector<std::string> v = {"off", "stars", "wrenches", "pipes"};
+    return v;
+}
+std::string screensaver(const Mechanic& m) {
+    const std::string s = get<std::string>(m, "saver", std::string("stars"));
+    const auto& v = screensavers();
+    return std::find(v.begin(), v.end(), s) == v.end() ? std::string("stars") : s;
+}
+void set_screensaver(Mechanic& m, const std::string& id) { state(m)["saver"] = id; }
+
 Listing listing(const Mechanic& m) {
     Listing l;
     if (!m.office.is_object() || !m.office.contains("listing") || !m.office["listing"].is_object()) return l;
