@@ -4,3 +4,8 @@ build/
 *.tmp
 __pycache__/
 /assets
+*.pyc
+# stray screenshots/renders in the repo root
+/*.png
+/*.jpg
+/*.bmp
