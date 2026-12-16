@@ -1,4 +1,5 @@
 #include "crew.h"
+#include "rarehires.h"
 
 #include <algorithm>
 #include <cmath>
@@ -263,7 +264,7 @@ float job_seconds(const Staff& s, float fee, int parts, int bolts) {
                         : std::clamp(fee * 0.5f, 300.0f, 2400.0f) * (1.6f - s.skill);
     if (has_trait(s, "fast")) t *= 0.8f;
     if (has_trait(s, "careful")) t *= 1.1f;
-    return t;
+    return t * rarehires::speed_factor(s);  // N3 slow old-timer, N5 fast prodigy
 }
 
 JobSize job_size(const Job& j, const CarDef& def) {
@@ -294,7 +295,7 @@ void start_work(Mechanic& m, int bay, float fee, const JobSize& size) {
 float botch_chance(const Staff& s) {
     float c = std::max(0.02f, 0.25f * (1.0f - s.skill) - 0.03f * float(s.rank));
     if (has_trait(s, "careful")) c *= 0.5f;
-    return c;
+    return std::min(0.6f, c * rarehires::botch_factor(s));  // N2/N5: the teen early on and the prodigy slip up more
 }
 
 std::vector<Step> tick(Mechanic& m, int player_bay, const Rng& rnd) {
@@ -326,11 +327,12 @@ Paid job_paid(Mechanic& m, int bay, float fee) {
     clear_work(m, bay);
     if (!s) { p.yours = fee; return p; }
     p.name = s->name;
+    fee *= rarehires::fee_factor(m, *s, m.cal_day);  // N4: a few customers grumble at first
     p.theirs = std::round(fee * s->share);
     p.yours = fee - p.theirs;
     ++s->jobs;
     // R1: steps inside a rank; higher ranks take more jobs per step. Three steps make the next rank (Mekada caps crew).
-    const int per_step = 2 + 2 * s->rank;
+    const int per_step = std::max(2, int(float(2 + 2 * s->rank) * rarehires::learn_factor(m, *s) + 0.5f));
     if (s->jobs % per_step == 0 && s->rank < 4) {
         if (++s->steps >= 3) {
             s->steps = 0;
@@ -343,7 +345,7 @@ Paid job_paid(Mechanic& m, int bay, float fee) {
         }
     }
     // C10: at most once per rank, and only when paid under the market.
-    if (!s->raise_asked && s->share + 0.01f < fair_share(s->rank) && s->jobs >= 3) {
+    if (!s->raise_asked && s->share + 0.01f < fair_share(s->rank) && s->jobs >= 3 && s->loyalty < 0.8f) {  // N8: loyal hires don't ask
         s->raise_asked = true;
         p.asks_raise = true;
     }
@@ -354,7 +356,10 @@ std::vector<std::string> weekly(Mechanic& m, int day, const Rng& rnd) {
     std::vector<std::string> going;
     for (Staff* s : crew(m)) {
         staff::week_loyalty(*s, s->share, fair_share(s->rank));
+        s->loyalty = std::min(1.0f, s->loyalty + rarehires::loyalty_boost(*s));  // N8
         if (day - s->hired_day < 14) continue;
+        if (const float pc = rarehires::poach_chance(*s); pc > 0 && r01(rnd) < pc) { going.push_back(s->id); continue; }  // N5
+        if (s->loyalty >= 0.8f) continue;  // N8: high loyalty, no leaving
         // C1: leaving is rare and mostly the ambitious ones at Expert or better who don't feel tied to the shop.
         float chance = 0;
         if (s->nature == StaffNature::ambitious && s->rank >= 3) chance = 0.05f * (1.0f - s->loyalty);
@@ -368,7 +373,9 @@ std::vector<std::string> weekly(Mechanic& m, int day, const Rng& rnd) {
 std::vector<std::string> retiring(Mechanic& m, int day) {
     std::vector<std::string> v;
     for (Staff* s : crew(m))
-        if (s->nature == StaffNature::lifer && s->rank >= 4 && day - s->hired_day >= 336) v.push_back(s->id);
+        if ((s->nature == StaffNature::lifer && s->rank >= 4 && day - s->hired_day >= 336 && rarehires::kind_of(*s) != "teen") ||
+            rarehires::retires(*s, day))  // N3: the old-timer after about four months; the teen stays
+            v.push_back(s->id);
     return v;
 }
 

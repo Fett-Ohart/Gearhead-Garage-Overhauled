@@ -1,0 +1,74 @@
+{
+ "format": 1,
+ "id": "acc_trailer_hubcaps",
+ "name": "Chrome Hub Caps",
+ "tab": "running_gear",
+ "price": [
+  60.0,
+  480.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheels",
+ "size": [
+  220.0,
+  50.0,
+  140.0
+ ],
+ "scale": "axles",
+ "mesh": "^acc_trailer_hubcaps",
+ "id_hint": 1278,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -102.5,
+   0.0,
+   71.0
+  ],
+  [
+   -117.5,
+   0.0,
+   71.0
+  ],
+  [
+   117.5,
+   0.0,
+   71.0
+  ],
+  [
+   102.5,
+   0.0,
+   71.0
+  ],
+  [
+   -102.5,
+   0.0,
+   -71.0
+  ],
+  [
+   -117.5,
+   0.0,
+   -71.0
+  ],
+  [
+   117.5,
+   0.0,
+   -71.0
+  ],
+  [
+   102.5,
+   0.0,
+   -71.0
+  ]
+ ],
+ "classes": [
+  "semi_trailer"
+ ]
+}

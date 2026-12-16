@@ -167,6 +167,13 @@ def main():
             shutil.copy(os.path.join(r, f), dst)
             n += 1
     print(f'manual: 4 pictures made, {n} files copied, ' + skins(pack, std))
+    # The Overhauled crest intro art (intro/), made here in build_assets' "shop manual" step so that adding it did
+    # not change build_assets.py, which every shared-pack vehicles entry depends on.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('make_intro_art', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_intro_art.py'))
+    mia = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mia)
+    mia.main(pack)
 
 
 if __name__ == '__main__':

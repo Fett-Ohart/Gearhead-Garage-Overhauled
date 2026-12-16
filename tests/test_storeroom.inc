@@ -270,3 +270,97 @@ TEST(storeroom_restart_takes_back_parts_stored_during_the_job) {
     st::job_ended(m);
     CHECK(st::restart_job(m, 7) == 0 && m.store.size() == 2);
 }
+
+TEST(storeroom_car_to_go_with_your_parts) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();  // 5 stock parts, 1 custom
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    m.store_level = 3;
+    gh::StoredPart s;
+    for (int id : {200, 201, 202}) { s.part = storeroom_part(id); m.store.push_back(s); }
+    CHECK(st::match_model(def, m) == -1);  // 3 of 5: not yet
+    s.part = storeroom_part(202);
+    m.store.push_back(s);  // a second copy counts once
+    CHECK(st::match_model(def, m) == -1);
+    s.part = storeroom_part(203);
+    m.store.push_back(s);  // 4 of 5
+    CHECK(st::match_model(def, m) == 9);
+    st::match_seen(m, 9);
+    CHECK(st::match_model(def, m) == -1);  // once only
+    CHECK(st::kMatchBoost <= 0.25f);
+}
+
+TEST(storeroom_bare_metal_rusts_rarely_and_once) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();  // 203 Hood, 204 Frame: bare metal; 200 Carburetor not
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    CHECK(st::bare_metal(*car.part(204)) && st::bare_metal(*car.part(203)) && !st::bare_metal(*car.part(200)));
+    gh::Mechanic m;
+    m.store_level = 3;
+    gh::StoredPart s;
+    for (int id : {200, 203, 204}) { s.part = storeroom_part(id, 3); m.store.push_back(s); }
+    m.store[1].keep = true;  // keep-safe: never
+    auto always = [] { return 0.0f; };
+    CHECK(st::rust_shelf(def, m, always).empty());  // too fresh
+    m.random_done = st::kRustJobs + 5;
+    const auto got = st::rust_shelf(def, m, always);
+    CHECK(got.size() == 1 && got[0] == 2 && m.store[2].part.condition == 2 && m.store[2].rusted);
+    CHECK(st::rust_shelf(def, m, always).empty());  // once
+    CHECK(st::kRustChance <= 0.05f);
+}
+
+TEST(storeroom_yard_sale_on_sale_day) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    CHECK(st::sale_candidates(def, m) == 0);
+    m.store_level = 3;
+    gh::StoredPart s;
+    for (int id : {200, 201, 202, 203, 204, 200, 201}) { s.part = storeroom_part(id); m.store.push_back(s); }
+    m.store[0].keep = true;  // pinned: stays
+    CHECK(st::sale_candidates(def, m) == 6);
+    float paid = 0;
+    const float cash = m.cash;
+    int calls = 0;
+    const int n = st::yard_sale(def, m, [&] { return float((calls++ * 37) % 100) / 100.0f; }, &paid);
+    CHECK(n >= 2 && n <= st::kSaleMax && int(m.store.size()) == 7 - n && m.store[0].keep);
+    CHECK(paid > 0 && std::fabs(m.cash - cash - paid) < 0.01f);
+}
+
+TEST(storeroom_tips_phone_and_replies) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    m.store_level = 2;
+    m.cash = 1000;
+    auto at = [](float v) { return [v] { return v; }; };
+    const std::string t = st::add_tip(m, "Hank", 9, 202, "Engine Block", "Test", at(0.0f));
+    CHECK(!t.empty() && t.find("Engine Block") != std::string::npos && m.store_notes.size() == 1 && m.store_notes[0].part_id == 202);
+    CHECK(st::add_tip(m, "Hank", 9, 202, "Engine Block", "Test", at(0.5f)).empty());  // already noted
+    CHECK(st::ask(m, 0) && m.store_notes[0].state == 1 && !st::ask(m, 0));
+    CHECK(st::answer_notes(def, m, at(0.5f)).empty());  // not before the next job
+    m.random_done += 1;
+    CHECK(st::answer_notes(def, m, at(0.05f)).empty());  // no answer yet
+    const auto got = st::answer_notes(def, m, at(0.5f));  // an offer
+    CHECK(got.size() == 1 && m.store_notes[0].state == 4 && m.store_notes[0].price > 0 && m.store_notes[0].fresh);
+    CHECK(m.store_notes[0].reply.find("$" + std::to_string(m.store_notes[0].price)) != std::string::npos);
+    const float before = m.cash;
+    CHECK(st::accept(def, m, 0).empty() && m.store_notes[0].state == 2 && m.store.size() == 1 && m.store[0].from == "tip");
+    CHECK(std::fabs(before - m.cash - float(m.store_notes[0].price)) < 0.01f);
+    // sold already / a gift
+    st::add_tip(m, "Rita", 9, 203, "Hood", "Test", at(0.2f));
+    st::ask(m, 1);
+    m.random_done += 1;
+    st::answer_notes(def, m, at(0.15f));
+    CHECK(m.store_notes[1].state == 5 && !m.store_notes[1].reply.empty());
+    st::add_tip(m, "Earl", 9, 200, "Carburetor", "Test", at(0.4f));
+    st::ask(m, 2);
+    m.random_done += 1;
+    st::answer_notes(def, m, at(0.28f));
+    CHECK(m.store_notes[2].state == 2 && m.store.size() == 2);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->store_notes.size() == 3 && back->store_notes[0].part_id == 202 && back->store_notes[1].state == 5);
+}

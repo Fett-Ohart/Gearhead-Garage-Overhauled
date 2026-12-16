@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_aero_tail",
+ "name": "Rear Aero Tail",
+ "tab": "body",
+ "price": [
+  300.0,
+  1400.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_tail",
+ "size": [
+  40.0,
+  240.0,
+  150.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_aero_tail",
+ "id_hint": 1282,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -21.55,
+   -80.0,
+   -75.0
+  ],
+  [
+   -21.55,
+   100.0,
+   -75.0
+  ],
+  [
+   -21.55,
+   -80.0,
+   75.0
+  ],
+  [
+   -21.55,
+   100.0,
+   75.0
+  ]
+ ],
+ "classes": [
+  "long_van"
+ ]
+}

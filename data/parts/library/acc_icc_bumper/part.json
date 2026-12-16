@@ -1,0 +1,56 @@
+{
+ "format": 1,
+ "id": "acc_icc_bumper",
+ "name": "Chrome ICC Bumper",
+ "tab": "running_gear",
+ "price": [
+  90.0,
+  650.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_bumper",
+ "size": [
+  10.0,
+  40.0,
+  140.0
+ ],
+ "scale": "fit",
+ "mesh": "^acc_icc_bumper",
+ "id_hint": 1275,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Rear Bumper"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   1.0,
+   20.55,
+   -35.4
+  ],
+  [
+   1.0,
+   20.55,
+   -31.8
+  ],
+  [
+   1.0,
+   20.55,
+   31.8
+  ],
+  [
+   1.0,
+   20.55,
+   35.4
+  ]
+ ],
+ "classes": [
+  "semi_trailer"
+ ]
+}
