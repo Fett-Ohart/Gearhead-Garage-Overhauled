@@ -279,4 +279,26 @@ void draw_workshop_back(Kit& k, const WorkshopView& v);
 void draw_workshop_front(Kit& k, const WorkshopView& v);
 std::vector<NdHit> workshop_hits(const WorkshopView& v);
 
+// Photo mode (New Design): the view over the whole canvas, a camera bar along the bottom (dials, weather and film
+// plates, SNAP, the newest saved shots), a tag top left and viewfinder corners. Hidden with Tab.
+struct PhotoDial {
+    std::string name, value;
+    float frac = 0;  // needle 0..1
+    bool disabled = false;
+};
+struct PhotoView {
+    std::string place, day;
+    PhotoDial dials[4];
+    std::vector<ButtonView> weather, film;  // selected = on; disabled weather off indoors
+    ButtonView snap;
+    std::vector<SDL_Texture*> shots;  // newest first, up to 4
+    bool bar = true, pad = false, flash = false;
+};
+constexpr float kPhotoBarY = 392;
+void layout_photo(PhotoView& v);
+void draw_photo(Kit& k, const PhotoView& v);
+// "dial:N:-" / "dial:N:+", "weather:N", "film:N", "snap", "-" (on the bar), or "" (the view)
+std::string photo_hit(const PhotoView& v, SDL_FPoint c);
+SDL_FRect photo_dial_rect(int i);
+
 }  // namespace gh::nd

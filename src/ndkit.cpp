@@ -370,6 +370,13 @@ void Kit::geometry(const std::vector<SDL_Vertex>& v, const std::vector<int>& idx
     SDL_RenderGeometry(r_, t, v.data(), int(v.size()), idx.empty() ? nullptr : idx.data(), int(idx.size()));
 }
 
+void Kit::image(SDL_Texture* t, SDL_FRect r, Uint8 alpha) {
+    if (!t) return;
+    SDL_SetTextureAlphaMod(t, alpha);
+    SDL_RenderTexture(r_, t, nullptr, &r);
+    SDL_SetTextureAlphaMod(t, 255);
+}
+
 void Kit::fill(SDL_FRect r, SDL_Color c) {
     SDL_SetRenderDrawBlendMode(r_, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(r_, c.r, c.g, c.b, c.a);

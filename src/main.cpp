@@ -28,6 +28,7 @@
 #include "ndkit.h"
 #include "ndlayout.h"
 #include "ndmap.h"
+#include "photofilm.h"
 #include "ndscreens.h"
 #include "model.h"
 #include "options.h"
@@ -1647,6 +1648,13 @@ int main(int argc, char** argv) {
         return ui.current_name() == "workshop" || (ui.current_name() == "carlot" && settings.lot_updated());
     };
     SDL_Texture* photo_view = nullptr;  // that full-screen view, drawn last
+    // New Design camera bar: film look, background blur, the lot's time and weather (-1: as it is), the bar shown
+    int photo_film = 0, photo_blur = 0, photo_weather = -1;
+    float photo_hour = -1, photo_fov0 = 0.75f;
+    bool photo_bar = true, photo_was = false, photo_thumbs_stale = true;
+    SDL_Texture* photo_fx = nullptr;  // the view with the film and blur, when either is on
+    int photo_fx_w = 0, photo_fx_h = 0;
+    std::vector<SDL_Texture*> photo_thumbs;  // the newest saved shots, newest first
     int photo_view_w = 0, photo_view_h = 0;
     bool paint_picker = false;      // Body Paint: the color chart is open over the 3D view
     int brush = 1;                  // 0 small, 1 medium, 2 large, 3 a whole part, 4 the whole car
@@ -12624,6 +12632,94 @@ int main(int argc, char** argv) {
     };
     // New Design sign-in (part 5): time cards (ndscreens.h SignInView); every click goes through nd_click
     auto nd_si = [&]() { return settings.new_design() && ndkit.ready() && !photo_mode && ui.current_name() == "signin"; };
+    auto nd_photo = [&]() { return settings.new_design() && ndkit.ready() && settings.updated() && photo_mode && photo_room(); };
+    const float kLenses[7] = {18, 24, 28, 35, 50, 85, 135};
+    auto photo_lens = [&]() {  // the lens the view's angle matches best (24 mm film height)
+        const float mm = 12.0f / std::tan(cam.fov_y / 2);
+        int best = 0;
+        for (int i = 1; i < 7; ++i) if (std::abs(kLenses[i] - mm) < std::abs(kLenses[best] - mm)) best = i;
+        return best;
+    };
+    auto photo_now_hour = [&]() { return photo_hour >= 0 ? photo_hour : clock_hour; };
+    auto photo_now_weather = [&]() {  // 0 clear, 1 cloudy, 2 rain, 3 snow
+        if (photo_weather >= 0) return photo_weather;
+        return gh::season_snow(clock_month) > 0 ? 3 : weather_today ? 2 : 0;
+    };
+    gh::nd::PhotoView nd_phv;
+    auto nd_photo_act = [&](const std::string& h) {
+        const bool lot = ui.current_name() == "carlot";
+        if (h == "snap") { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; return; }
+        if (h.rfind("film:", 0) == 0) { photo_film = std::atoi(h.c_str() + 5); sounds.play(ui.click_sound()); return; }
+        if (h.rfind("weather:", 0) == 0) { if (lot) { photo_weather = std::atoi(h.c_str() + 8); sounds.play(ui.click_sound()); } return; }
+        if (h.rfind("dial:", 0) != 0 || h.size() < 8) return;
+        const int d = h[5] - '0', step = h[7] == '+' ? 1 : -1;
+        if (d == 0) cam.fov_y = 2 * std::atan(12.0f / kLenses[std::clamp(photo_lens() + step, 0, 6)]);
+        else if (d == 1) cam.pitch = std::clamp(cam.pitch - float(step) * 3.0f * 3.14159265f / 180.0f, cam.min_pitch, gh::Camera::kMaxPitch);
+        else if (d == 2 && lot) photo_hour = std::fmod(std::round(photo_now_hour() * 2) / 2 + 0.5f * float(step) + 24.0f, 24.0f);
+        else if (d == 3) photo_blur = std::clamp(photo_blur + step, 0, 2);
+        sounds.play(ui.click_sound());
+    };
+    auto nd_photo_build = [&]() {
+        nd_phv = {};
+        const bool lot = ui.current_name() == "carlot";
+        nd_phv.place = lot ? "Car Lot" : "Workshop";
+        if (gh::Mechanic* m = mech()) nd_phv.day = "Day " + std::to_string(gh::cal::day(*m));
+        char b[32];
+        const int lens = photo_lens();
+        std::snprintf(b, sizeof b, "%d mm", int(kLenses[lens]));
+        nd_phv.dials[0] = {"ZOOM", b, float(lens) / 6.0f, false};
+        std::snprintf(b, sizeof b, "%+d\u00b0", int(std::lround(-cam.pitch * 180.0f / 3.14159265f)));
+        nd_phv.dials[1] = {"TILT", b, (gh::Camera::kMaxPitch - cam.pitch) / std::max(0.01f, gh::Camera::kMaxPitch - cam.min_pitch), false};
+        const float hr = lot ? photo_now_hour() : clock_hour;
+        const int hh = int(hr) % 24, mm = int((hr - float(int(hr))) * 60);
+        std::snprintf(b, sizeof b, "%d:%02d %s", hh % 12 == 0 ? 12 : hh % 12, mm, hh < 12 ? "AM" : "PM");
+        nd_phv.dials[2] = {"TIME", b, hr / 24.0f, !lot};
+        static const char* blurs[3] = {"Off", "Low", "High"};
+        nd_phv.dials[3] = {"BLUR", blurs[photo_blur], float(photo_blur) / 2.0f, false};
+        static const char* wn[4] = {"Clear", "Cloudy", "Rain", "Snow"};
+        const int w = photo_now_weather();
+        for (int i = 0; i < 4; ++i) {
+            gh::nd::ButtonView bv;
+            bv.id = "weather:" + std::to_string(i);
+            bv.label = wn[i];
+            bv.selected = lot && w == i;
+            bv.disabled = !lot;
+            nd_phv.weather.push_back(bv);
+        }
+        for (int i = 0; i < gh::photo::kFilms; ++i) {
+            gh::nd::ButtonView bv;
+            bv.id = "film:" + std::to_string(i);
+            bv.label = gh::photo::film_name(i);
+            bv.selected = photo_film == i;
+            nd_phv.film.push_back(bv);
+        }
+        gh::nd::layout_photo(nd_phv);
+        const SDL_FPoint mc = mouse_c;
+        const std::string hot = gh::nd::photo_hit(nd_phv, mc);
+        for (auto& bv : nd_phv.weather) bv.hot = !bv.disabled && hot == bv.id;
+        for (auto& bv : nd_phv.film) bv.hot = hot == bv.id;
+        nd_phv.snap.hot = hot == "snap";
+        if (photo_thumbs_stale) {
+            photo_thumbs_stale = false;
+            for (SDL_Texture* t : photo_thumbs) if (t) SDL_DestroyTexture(t);
+            photo_thumbs.clear();
+            std::error_code ec;
+            const std::filesystem::path dir = gh::u8path(gh::photo_dir(userdir, mech() ? mech()->name : ""));
+            std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> files;
+            for (const auto& e : std::filesystem::directory_iterator(dir, ec))
+                if (e.is_regular_file(ec) && e.path().extension() == ".png") files.emplace_back(e.last_write_time(ec), e.path());
+            std::sort(files.begin(), files.end(), [](const auto& a, const auto& c) { return a.first > c.first; });
+            for (size_t i = 0; i < files.size() && i < 4; ++i)
+                if (SDL_Surface* sf = SDL_LoadPNG(gh::u8str(files[i].second).c_str())) {
+                    SDL_Texture* t = SDL_CreateTextureFromSurface(ren, sf);
+                    SDL_DestroySurface(sf);
+                    if (t) { SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR); photo_thumbs.push_back(t); }
+                }
+        }
+        nd_phv.shots = photo_thumbs;
+        nd_phv.bar = photo_bar;
+        nd_phv.flash = SDL_GetTicks() < flash_until;
+    };
     auto nd_any = [&]() { return nd_ws() || nd_lot() || nd_yard() || nd_auc() || nd_cat() || nd_si(); };
     int nd_si_sel = -1;
     gh::nd::SignInView nd_siv;
@@ -14979,12 +15075,22 @@ int main(int argc, char** argv) {
                     }
                     else if (ui.current_name() == "carlot" && lot_overview) {}  // no zooming in the overview
                     else if (walk_in_view(p) && !stock_open) store_cam.zoom(ev.wheel.y);
+                    else if (photo_mode && nd_photo() && photo_bar && draw.window_to_canvas(ev.wheel.mouse_x, ev.wheel.mouse_y).y >= gh::nd::kPhotoBarY) {
+                        const SDL_FPoint c = draw.window_to_canvas(ev.wheel.mouse_x, ev.wheel.mouse_y);
+                        for (int i = 0; i < 4; ++i) {
+                            const SDL_FRect r = gh::nd::photo_dial_rect(i);
+                            if (ev.wheel.y != 0 && c.x >= r.x && c.x < r.x + r.w && !nd_phv.dials[i].disabled)
+                                nd_photo_act(std::string("dial:") + char('0' + i) + (ev.wheel.y > 0 ? ":+" : ":-"));
+                        }
+                    }
                     else if ((in_view3d(p) || photo_mode) && mouse_camera()) cam.zoom(ev.wheel.y);
                     break;
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                     if (photo_mode && !menu.open()) {  // no buttons: left takes a photo, right turns, middle zooms in
-                        if (ev.button.button == SDL_BUTTON_LEFT) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
+                        const std::string ph = ev.button.button == SDL_BUTTON_LEFT && nd_photo() ? gh::nd::photo_hit(nd_phv, draw.window_to_canvas(ev.button.x, ev.button.y)) : std::string();
+                        if (!ph.empty()) { if (ph != "-") nd_photo_act(ph); }  // the New Design camera bar
+                        else if (ev.button.button == SDL_BUTTON_LEFT) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
                         else if (ev.button.button == SDL_BUTTON_RIGHT) turning = true;
                     } else if (ev.button.button == SDL_BUTTON_LEFT) {
                         if (nd_click(draw.window_to_canvas(ev.button.x, ev.button.y))) { nd_ate_down = true; break; }  // the New Design's own controls
@@ -15056,6 +15162,7 @@ int main(int argc, char** argv) {
                         break;
                     }
                     if (nd_pm_open() && ev.key.key == SDLK_ESCAPE && !dlg.open()) { nd_pm_close(); break; }  // the New Design part menu
+                    if (nd_photo() && ev.key.key == SDLK_TAB && !ev.key.repeat && !dlg.open()) { photo_bar = !photo_bar; break; }  // hide the camera bar
                     if (nd_hist_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { nd_hist_open = false; break; }  // the message history
                     if (plans_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { plans_open = false; break; }  // the Shop Plans sheet
                     if (pc_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) {  // the office PC: the window, the SHOP list, then the PC
@@ -15430,6 +15537,7 @@ int main(int argc, char** argv) {
                 ui.set_view3d("workshop", bin_folded() ? SDL_Rect{int(t.x), int(t.y), int(t.w), int(t.h)} : gh::kWorkshopView);
             }
             shop.set_columns(settings.updated() ? std::clamp(int(std::lround(draw.place(bin_rect).w / 94.5f)), 4, 8) : 4);
+            if (nd_photo()) draw.layout.set_extra(gh::Layout::kFull);  // New Design photo mode: the whole 16:9 canvas
         }
         draw.begin_frame();
         if (SDL_GetTicks() < splash_until || pending_signin >= 0) {
@@ -15639,7 +15747,8 @@ int main(int argc, char** argv) {
                 if (const gh::Mechanic* sm = mech(); sm && sm->job >= 0)
                     if (const gh::Job* sj = job_by_id(sm->job); sj && sj->car_id == car_def.id)  // B4: a winter job car comes in snowy; it melts in the warm shop
                         items[0].snow = gh::season_snow(clock_month) * std::clamp(1.0f - float(sm->work_time - sm->job_start_time) / 240.0f, 0.0f, 1.0f);
-            if (settings.updated() && settings.lot_updated() && ui.current_name() == "carlot") items[0].snow = gh::season_snow(clock_month) * 0.8f;
+            if (settings.updated() && settings.lot_updated() && ui.current_name() == "carlot")
+                items[0].snow = nd_photo() ? (photo_now_weather() == 3 ? 0.8f : 0.0f) : gh::season_snow(clock_month) * 0.8f;
             set_paint2(items[0].paint2);
             sync_my_colors();
             std::map<std::string, int> worn_inside;  // G1: worn inside parts look faded and grimy
@@ -16176,14 +16285,16 @@ int main(int argc, char** argv) {
                 if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
                 // the auction hall is lit the same day and night (its own lights); the lot follows the clock
                 const bool hall = ui.current_name() == "auction" && std::getenv("GH_STAGE_STYLE") == nullptr;
-                const bool grey_day = weather_today && ui.current_name() == "carlot";
-                const gh::OutdoorLight light = grey_day ? gh::overcast(gh::outdoor_light(clock_hour)) : gh::outdoor_light(hall ? 13.0f : clock_hour);
+                const bool photo_sky = nd_photo() && ui.current_name() == "carlot";  // the camera bar's time and weather
+                const float sky_hour = photo_sky ? photo_now_hour() : clock_hour;
+                const bool grey_day = (photo_sky ? photo_now_weather() > 0 : weather_today) && ui.current_name() == "carlot";
+                const gh::OutdoorLight light = grey_day ? gh::overcast(gh::outdoor_light(sky_hour)) : gh::outdoor_light(hall ? 13.0f : sky_hour);
                 std::copy(std::begin(light.sun), std::end(light.sun), std::begin(env.sun));
                 env.lamp_strength = light.lamps * 0.85f;
                 if (hall) env.lamp_strength = 0.22f;
                 // the clouds picture tinted to match, made again when the light has moved on a little
                 char kb[64];
-                snprintf(kb, sizeof kb, "%s|%d|%.2f|%d", ui.current().sky.c_str(), int(draw.upscaled()), std::round(clock_hour * 4) / 4, int(grey_day));
+                snprintf(kb, sizeof kb, "%s|%d|%.2f|%d", ui.current().sky.c_str(), int(draw.upscaled()), std::round(sky_hour * 4) / 4, int(grey_day));
                 if (sky_tinted_key != kb && !ui.current().sky.empty()) {
                     sky_tinted_key = kb;
                     sky_tinted.reset();
@@ -16311,6 +16422,11 @@ int main(int argc, char** argv) {
                 }
                 env.snow = gh::season_snow(clock_month);
                 env.wet = weather_today && env.snow <= 0 ? 1.0f : 0.0f;
+                if (nd_photo()) {  // the camera bar's weather
+                    const int w = photo_now_weather();
+                    env.snow = w == 3 ? std::max(env.snow, 0.8f) : 0.0f;
+                    env.wet = w == 2 ? 1.0f : 0.0f;
+                }
                 if (lotdress_gpu) {
                     gh::lot_dressing_hidden(lotdress_model, cam.eye(), lotdress_hide);
                     static const char* kPorts[3] = {"lot:carport:", "lot:carport2:", "lot:carport3:"};
@@ -16784,7 +16900,7 @@ int main(int argc, char** argv) {
             }
             if (photo_mode && photo_room()) {  // the whole screen, kept for the end of the frame
                 const float k = std::max(1.0f, scale);
-                const int pw = int(std::lround(640 * k)), ph = int(std::lround(480 * k));
+                const int pw = int(std::lround((nd_photo() ? 854 : 640) * k)), ph = int(std::lround(480 * k));
                 if (!photo_view || photo_view_w != pw || photo_view_h != ph) {
                     if (photo_view) SDL_DestroyTexture(photo_view);
                     photo_view = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, pw, ph);
@@ -16936,7 +17052,7 @@ int main(int argc, char** argv) {
                 photo_pending = false;
                 flash_until = SDL_GetTicks() + 250;
                 float k = std::max(1.0f, scale);
-                int pw = int(std::lround(640 * k)), ph = int(std::lround(480 * k));
+                int pw = int(std::lround((nd_photo() ? 854 : 640) * k)), ph = int(std::lround(480 * k));
                 SDL_Texture* shot = r3d.draw(pw, ph, cam, items, bg, sky, sky ? float(ph - 10) / float(ph) : 1);
                 SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, pw, ph) : nullptr;
                 if (frame) {
@@ -16950,6 +17066,14 @@ int main(int argc, char** argv) {
                     SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr);
                     SDL_SetRenderTarget(ren, before);
                     SDL_DestroyTexture(frame);
+                    if (pix && nd_photo() && (photo_film || photo_blur)) {  // the camera bar's film and blur
+                        if (SDL_Surface* c = SDL_ConvertSurface(pix, SDL_PIXELFORMAT_RGBA32)) {
+                            gh::photo::apply(static_cast<uint8_t*>(c->pixels), c->w, c->h, c->pitch, photo_film, photo_blur);
+                            SDL_DestroySurface(pix);
+                            pix = c;
+                        }
+                    }
+                    photo_thumbs_stale = true;
                     std::filesystem::path dir = gh::u8path(gh::photo_dir(userdir, mech() ? mech()->name : ""));
                     std::error_code ec;
                     std::filesystem::create_directories(dir, ec);
@@ -18160,7 +18284,35 @@ int main(int argc, char** argv) {
         if (plan_open && (!mech() || !settings.updated() || ui.current_name() == "signin" || ui.current_name() == "editor" || ui.current_name() == "modeler"))
             plan_open = false;
         if (store_walk && !store_walk_on()) { store_walk = false; store_draws.clear(); store_draw_key.clear(); }
-        if (photo_mode && photo_view) {
+        if (photo_mode && !photo_was) { photo_fov0 = cam.fov_y; photo_thumbs_stale = true; photo_bar = true; }
+        if (!photo_mode && photo_was) { cam.fov_y = photo_fov0; photo_hour = -1; photo_weather = -1; }
+        photo_was = photo_mode;
+        if (photo_mode && photo_view && nd_photo()) {  // New Design: the view over the canvas and the camera bar
+            ndkit.begin(nd_px());
+            SDL_Texture* show = photo_view;
+            if (photo_film || photo_blur) {  // the film and blur on the preview too, so it matches the saved photo
+                SDL_Texture* before = SDL_GetRenderTarget(ren);
+                SDL_SetRenderTarget(ren, photo_view);
+                SDL_Surface* raw = SDL_RenderReadPixels(ren, nullptr);
+                SDL_SetRenderTarget(ren, before);
+                if (SDL_Surface* c = raw ? SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32) : nullptr) {
+                    gh::photo::apply(static_cast<uint8_t*>(c->pixels), c->w, c->h, c->pitch, photo_film, photo_blur);
+                    if (!photo_fx || photo_fx_w != c->w || photo_fx_h != c->h) {
+                        if (photo_fx) SDL_DestroyTexture(photo_fx);
+                        photo_fx = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, c->w, c->h);
+                        if (photo_fx) SDL_SetTextureScaleMode(photo_fx, SDL_SCALEMODE_LINEAR);
+                        photo_fx_w = c->w;
+                        photo_fx_h = c->h;
+                    }
+                    if (photo_fx && SDL_UpdateTexture(photo_fx, nullptr, c->pixels, c->pitch)) show = photo_fx;
+                    SDL_DestroySurface(c);
+                }
+                if (raw) SDL_DestroySurface(raw);
+            }
+            ndkit.image(show, {0, 0, 854, 480});
+            nd_photo_build();
+            gh::nd::draw_photo(ndkit, nd_phv);
+        } else if (photo_mode && photo_view) {
             SDL_FRect all{0, 0, 640, 480};
             tex_at(ren, draw, photo_view, nullptr, all);
             if (SDL_GetTicks() - photo_mode_since < 3000) {
@@ -19119,6 +19271,8 @@ int main(int argc, char** argv) {
     save_mech();
     if (size_changed) save_settings();
     if (photo_view) SDL_DestroyTexture(photo_view);
+    if (photo_fx) SDL_DestroyTexture(photo_fx);
+    for (SDL_Texture* t : photo_thumbs) if (t) SDL_DestroyTexture(t);
     sounds.close();
     car_gpu.reset();
     scene_gpu.reset();

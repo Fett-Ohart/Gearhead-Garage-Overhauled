@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 namespace gh::nd {
 
@@ -972,6 +973,123 @@ void draw_settings(Kit& k, const SettingsView& v) {
 
 void draw_captured(Kit& k, const std::vector<ButtonView>& bs) {
     for (const auto& b : bs) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, false, b.disabled, std::min(8.0f, b.r.h * 0.5f));
+}
+
+}  // namespace gh::nd
+
+namespace gh::nd {
+
+namespace {
+constexpr float kDialX[4] = {40, 98, 156, 213}, kDialY = 434, kDialR = 19;
+constexpr SDL_FPoint kSnap{508, 434};
+constexpr float kSnapR = 25;
+constexpr SDL_FRect kStrip{552, 400, 290, 72};
+}  // namespace
+
+SDL_FRect photo_dial_rect(int i) { return {kDialX[i] - 27, kPhotoBarY + 6, 54, 82}; }
+
+void layout_photo(PhotoView& v) {
+    for (size_t i = 0; i < v.weather.size(); ++i) v.weather[i].r = {267 + float(i) * 46, 410, 42, 15};
+    for (size_t i = 0; i < v.film.size(); ++i) v.film[i].r = {267 + float(i) * 46, 444, 42, 15};
+    v.snap.r = {kSnap.x - kSnapR, kSnap.y - kSnapR, kSnapR * 2, kSnapR * 2};
+}
+
+void draw_photo(Kit& k, const PhotoView& v) {
+    if (v.bar) {
+        // viewfinder: thirds and corners
+        const SDL_Color faint{255, 255, 255, 40}, corner{255, 255, 255, 200};
+        for (int i = 1; i < 3; ++i) {
+            k.fill({854.0f * float(i) / 3, 0, 0.6f, kPhotoBarY}, faint);
+            k.fill({0, kPhotoBarY * float(i) / 3, 854, 0.6f}, faint);
+        }
+        const float x0 = 27, y0 = 26, x1 = 827, y1 = 378, L = 30;
+        for (const auto& [cx, cy, sx, sy] : {std::tuple{x0, y0, 1.f, 1.f}, {x1, y0, -1.f, 1.f}, {x0, y1, 1.f, -1.f}, {x1, y1, -1.f, -1.f}}) {
+            k.fill({sx > 0 ? cx : cx - L, cy - (sy > 0 ? 0 : 1.2f), L, 1.2f}, corner);
+            k.fill({cx - (sx > 0 ? 0 : 1.2f), sy > 0 ? cy : cy - L, 1.2f, L}, corner);
+        }
+        // the tag
+        const float tw = 74 + k.text_w(Face::label, 10, v.place + "  ·  " + v.day);
+        const SDL_FRect tag{13, 11, tw, 22};
+        k.round_fill(tag, 4, {20, 20, 20, 215});
+        k.text(Face::plate, 11, tag.x + 8, tag.y + 4.5f, "PHOTO", kGold);
+        k.text(Face::label, 10, tag.x + 66, tag.y + 5, v.place + "  ·  " + v.day, kWhite);
+        // hints over the bar's right end
+        const char* hints[2][5][2] = {{{"Click", "Snap"}, {"Right-drag", "Turn"}, {"Wheel", "Move in"}, {"Tab", "Hide bar"}, {"P / Esc", "Back"}},
+                                      {{"A", "Snap"}, {"B", "Back"}, {"Y", "Hide bar"}, {"Stick", "Turn"}, {"", ""}}};
+        float w = 0;
+        for (const auto& h : hints[v.pad ? 1 : 0])
+            if (*h[0]) w += k.text_w(Face::plate, 6.5f, h[0]) + 10 + 4 + k.text_w(Face::label, 9, h[1]) + 12;
+        float x = 845 - w;
+        for (const auto& h : hints[v.pad ? 1 : 0]) {
+            if (!*h[0]) continue;
+            const float kw = k.text_w(Face::plate, 6.5f, h[0]) + 10;
+            k.round_fill({x - 3, 374, kw + 6 + k.text_w(Face::label, 9, h[1]) + 6, 14}, 7, {0, 0, 0, 110});
+            k.round_fill({x, 375.5f, kw, 11}, 5, {226, 222, 214, 255});
+            k.text(Face::plate, 6.5f, x + kw / 2, 377.1f, h[0], kInk, Align::center);
+            k.text(Face::label, 9, x + kw + 4, 375.5f, h[1], kWhite);
+            x += kw + 4 + k.text_w(Face::label, 9, h[1]) + 12;
+        }
+        // the bar
+        const SDL_FRect bar{0, kPhotoBarY, 854, 480 - kPhotoBarY};
+        k.steel(bar, 0);
+        k.fill({0, kPhotoBarY, 854, 1.5f}, kGold);
+        for (int i = 0; i < 4; ++i) {
+            const PhotoDial& d = v.dials[i];
+            const float cx = kDialX[i], cy = kDialY;
+            const SDL_Color txt = d.disabled ? SDL_Color{120, 120, 120, 255} : kWhite;
+            k.text(Face::label, 9, cx, kPhotoBarY + 9, d.value, txt, Align::center);
+            k.disc(cx, cy, kDialR + 1.5f, {14, 14, 14, 255});
+            k.disc(cx, cy, kDialR, {44, 42, 40, 255});
+            k.ring(cx, cy, kDialR, 1.4f, d.disabled ? SDL_Color{90, 84, 70, 255} : SDL_Color{170, 132, 50, 255});
+            for (int t = 0; t <= 10; ++t) {  // ticks over 270 degrees
+                const float a = (-225.0f + 27.0f * float(t)) * 3.14159265f / 180.0f;
+                const float r0 = kDialR - (t % 5 == 0 ? 5 : 3);
+                k.line(cx + std::cos(a) * r0, cy + std::sin(a) * r0, cx + std::cos(a) * (kDialR - 1.5f), cy + std::sin(a) * (kDialR - 1.5f), 0.9f, {200, 196, 188, 200});
+            }
+            const float a = (-225.0f + 270.0f * std::clamp(d.frac, 0.0f, 1.0f)) * 3.14159265f / 180.0f;
+            k.line(cx, cy, cx + std::cos(a) * (kDialR - 4), cy + std::sin(a) * (kDialR - 4), 2.2f, d.disabled ? SDL_Color{130, 120, 100, 255} : kGold);
+            k.disc(cx, cy, 3.2f, {20, 20, 20, 255});
+            k.disc(cx, cy, 2.2f, d.disabled ? SDL_Color{130, 120, 100, 255} : kGold);
+            k.text(Face::plate, 7.5f, cx, cy + kDialR + 4, d.name, d.disabled ? SDL_Color{110, 106, 98, 255} : kGold, Align::center);
+        }
+        k.text(Face::label, 9, 267, 399, "Weather", kWhite);
+        for (const auto& b : v.weather) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, b.down, b.disabled, 7);
+        k.text(Face::label, 9, 267, 432, "Film", kWhite);
+        for (const auto& b : v.film) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, b.down, false, 7);
+        // SNAP
+        k.disc(kSnap.x, kSnap.y, kSnapR + 2, {14, 14, 14, 255});
+        k.ring(kSnap.x, kSnap.y, kSnapR, 3, kGold);
+        k.disc(kSnap.x, kSnap.y, kSnapR - 5, v.snap.hot ? SDL_Color{230, 70, 58, 255} : SDL_Color{200, 46, 38, 255});
+        k.text(Face::plate, 10, kSnap.x, kSnap.y - 6.5f, "SNAP", kCream, Align::center);
+        // the film strip of saved shots
+        k.text(Face::label, 8.5f, kStrip.x + 4, kPhotoBarY + 4, "Saved shots", kWhite);
+        const SDL_FRect st{kStrip.x, kStrip.y + 10, kStrip.w, kStrip.h - 12};
+        k.fill(st, {18, 18, 18, 255});
+        for (float hx = st.x + 3; hx < st.x + st.w - 4; hx += 9) {
+            k.fill({hx, st.y + 2, 4, 3}, {70, 66, 60, 255});
+            k.fill({hx, st.y + st.h - 5, 4, 3}, {70, 66, 60, 255});
+        }
+        for (int i = 0; i < 4; ++i) {
+            const SDL_FRect f{st.x + 4 + float(i) * 71.5f, st.y + 8, 67, st.h - 16};
+            k.fill(f, {40, 40, 40, 255});
+            if (size_t(i) < v.shots.size()) k.image(v.shots[size_t(i)], f);
+            if (i == 0 && !v.shots.empty()) k.frame({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, kGold, 1.2f);
+        }
+    }
+    if (v.flash) k.fill({0, 0, 854, 480}, {255, 255, 255, 200});
+}
+
+std::string photo_hit(const PhotoView& v, SDL_FPoint c) {
+    if (!v.bar) return {};
+    for (int i = 0; i < 4; ++i)
+        if (in_r(photo_dial_rect(i), c)) return v.dials[i].disabled ? "-" : std::string("dial:") + char('0' + i) + (c.x < kDialX[i] ? ":-" : ":+");
+    for (size_t i = 0; i < v.weather.size(); ++i)
+        if (in_r(v.weather[i].r, c)) return v.weather[i].disabled ? "-" : "weather:" + std::to_string(i);
+    for (size_t i = 0; i < v.film.size(); ++i)
+        if (in_r(v.film[i].r, c)) return "film:" + std::to_string(i);
+    const float dx = c.x - kSnap.x, dy = c.y - kSnap.y;
+    if (dx * dx + dy * dy <= kSnapR * kSnapR) return "snap";
+    return c.y >= kPhotoBarY ? "-" : "";
 }
 
 }  // namespace gh::nd
