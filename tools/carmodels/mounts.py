@@ -12,7 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "parts"))
 
-TOUCH = 1.5     # a part closer than this to something else touches it (check_car allows 2: a margin for the made mesh)
+TOUCH = 0.8     # closer than this touches (check_car allows 2; rounded edges come out up to ~1 smaller in the made mesh)
 REACH = 40.0    # farther than this is a placement bug, not a missing bracket: left for check_car to report
 DARK = (0.16, 0.16, 0.17)
 
