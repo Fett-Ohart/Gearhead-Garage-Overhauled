@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "id": "acc_kingpin_lock",
+ "name": "Kingpin Lock",
+ "tab": "running_gear",
+ "price": [
+  30.0,
+  180.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_kingpin",
+ "size": [
+  16.0,
+  8.0,
+  16.0
+ ],
+ "scale": "uniform",
+ "mesh": "^acc_kingpin_lock",
+ "id_hint": 1280,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -4.8,
+   4.55,
+   -3.2
+  ],
+  [
+   -4.8,
+   4.55,
+   3.2
+  ]
+ ],
+ "classes": [
+  "semi_trailer"
+ ]
+}
