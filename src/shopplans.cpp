@@ -31,6 +31,12 @@ std::vector<Step> steps(const Mechanic& m) {
     else if (storeroom::open(m))
         v.push_back({"storeroom", "StoreRoom", "The full shed: 160 spots.", 0, 0});
     v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. RVs come in, and Chapter 5's semis.", 40000, 3});
+    if (m.truck_bays < 10)  // the Truck Yard (truckyard.h): 4 bays to start, 2 more at a time up to 10
+        v.push_back({"yard_bays", "Truck Yard Bays " + std::to_string(m.truck_bays + 1) + "-" + std::to_string(m.truck_bays + 2),
+                     "Two more gold bays in the Truck Yard for your semis and trailers.", 6000 + 2000 * ((m.truck_bays - 4) / 2), 3});
+    else
+        v.push_back({"yard_bays", "Truck Yard Bays", "The Truck Yard has all ten bays.", 0, 0});
+    v.push_back({"showroom", "Showroom", "A glass showroom off the lot: your best vehicles on turntables, for visitors and offers.", 30000, 3});
     // Shop looks (E7, money page W4): looks only, shown in the bay
     v.push_back({"posters", "Posters", "A hot rod sunset and a tire ad for the wall over the chest.", 300, 0, "looks"});
     v.push_back({"radio", "Shop Radio", "An old radio on the bench, antenna up.", 400, 0, "looks"});
@@ -51,6 +57,7 @@ bool has(const Mechanic& m, const std::string& id) {
     if (id == "bay") return bays::build_price(bays::full(m)) <= 0;
     if (id == "bike_bay") return bays::has_bike_bay(m);
     if (id == "storeroom") return storeroom::open(m) && !storeroom::next_step(m);
+    if (id == "yard_bays") return m.truck_bays >= 10;
     return unlocked(m, "equip:" + id);
 }
 
@@ -75,6 +82,12 @@ bool buy(Mechanic& m, const std::string& id) {
         m.store_level = storeroom::level(m) + 1;
         return true;
     }
+    if (id == "yard_bays") {
+        const auto all = steps(m);
+        m.cash -= float(find(all, id)->cost);
+        m.truck_bays = std::min(10, m.truck_bays + 2);
+        return true;
+    }
     const auto all = steps(m);
     m.cash -= float(find(all, id)->cost);
     m.unlocks.push_back("equip:" + id);
@@ -84,6 +97,7 @@ bool buy(Mechanic& m, const std::string& id) {
 bool heavy_bay(const Mechanic& m) { return unlocked(m, "equip:heavy_bay"); }
 bool air_tools(const Mechanic& m) { return unlocked(m, "equip:air_tools"); }
 bool lift(const Mechanic& m) { return unlocked(m, "equip:lift"); }
+bool showroom(const Mechanic& m) { return unlocked(m, "equip:showroom") || m.sandbox; }
 bool look(const Mechanic& m, const std::string& id) { return unlocked(m, "equip:" + id); }
 
 }  // namespace gh::plans

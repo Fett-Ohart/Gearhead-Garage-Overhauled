@@ -5107,6 +5107,13 @@ int main(int argc, char** argv) {
     Uint64 ty_glide_at = 0;  // the ticks it was last moved on
     int ty_bay = -1;     // the bay the camera is on, -1 = the overview
     bool ty_walk = false;  // Walk Around: the side view along the rig in that bay
+    // Truck Yard people (crowd kit): now and then a driver or two walks round a rig, stopping at its corners
+    struct TyWalker { size_t draw = 0; uint32_t seed = 0; gh::PersonLook look; };
+    std::vector<TyWalker> ty_walkers;
+    std::shared_ptr<gh::GpuModel> ty_people_gpu;
+    std::map<std::string, gh::Mat4> ty_people_xf;
+    Uint64 ty_people_since = 0;
+    std::vector<gh::Vec3> ty_people_at;  // where they are this frame (for their shadows)
     std::vector<std::string> yard_hidden;  // every node except the part on show
     auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
     // Enhanced (yardstock.h): the yard is rows of wrecks of any model; what's on offer for the workshop car is the
@@ -5836,7 +5843,34 @@ int main(int argc, char** argv) {
                 if (sc.for_sale && ty_draws.size() > at) { ty_draws[at].sale_stall = ty::stall_id(row, k); ty_draws[at].sale_car = ri.id; }
                 if (sc.kind == 1 && len > 0) add_van(row, k, len, sc.van, true);
             }
-        SDL_Log("truck yard: %d bays, %zu draws, %zu rig models", m->truck_bays, ty_draws.size(), rigs.size());
+        // people: none on about a third of visits, one or two otherwise, each round a different rig or trailer
+        ty_walkers.clear();
+        ty_people_gpu.reset();
+        {
+            const float roll = std::getenv("GH_BROWSER") ? 0.99f : SDL_randf();
+            const int n = roll < 0.35f ? 0 : roll < 0.8f ? 1 : 2;
+            std::vector<size_t> big;
+            for (size_t i = 0; i < ty_draws.size(); ++i)
+                if (ty_draws[i].mx.x - ty_draws[i].mn.x > 300) big.push_back(i);
+            gh::Model pm;
+            pm.name = "typeople";
+            for (int w = 0; w < n && !big.empty(); ++w) {
+                size_t at = std::min(big.size() - 1, size_t(SDL_randf() * float(big.size())));
+                if (w == 0)  // the first one is often round one of yours (a driver checking it over)
+                    for (size_t b = 0; b < big.size(); ++b)
+                        if (ty_draws[big[b]].bay >= 0 && (std::getenv("GH_BROWSER") || SDL_randf() < 0.6f)) { at = b; break; }
+                TyWalker tw;
+                tw.draw = big[at];
+                tw.seed = uint32_t(SDL_rand(1 << 30));
+                tw.look = gh::person_look(tw.seed);
+                gh::add_person(pm, tw.look, "tw" + std::to_string(w));
+                ty_walkers.push_back(tw);
+                big.erase(big.begin() + long(at));
+            }
+            if (!ty_walkers.empty()) ty_people_gpu = r3d.upload(pm);
+            ty_people_since = SDL_GetTicks();
+        }
+        SDL_Log("truck yard: %d bays, %zu draws, %zu rig models, %zu people", m->truck_bays, ty_draws.size(), rigs.size(), ty_walkers.size());
     };
     // Truck Yard actions on the bay the camera is on: the vehicle there, glides, hitching and moving it to the Workshop.
     auto ty_car = [&]() -> gh::OwnedCar* {
@@ -9490,6 +9524,8 @@ int main(int argc, char** argv) {
                 std::string note = "Done: " + name + ".";
                 if (id == "heavy_bay") note += " Word will get around to the truckers.";
                 if (id == "bike_bay") note += " Bikes, ATVs and karts only. Use the BIKE plate over the view, or [ and ], to step in.";
+                if (id == "yard_bays") note += " The new bays are painted gold in the Truck Yard.";
+                if (id == "showroom") note += " Find the Showroom button on the Car Lot.";
                 if (id == "office_pc") {
                     gh::office::welcome(*m, gh::cal::day(*m));
                     save_mech();
@@ -13591,6 +13627,26 @@ int main(int argc, char** argv) {
                     it.grime = d.grime;
                     items.push_back(it);
                 }
+                ty_people_at.clear();
+                if (ty_people_gpu) {  // drivers walking round a rig
+                    ty_people_xf.clear();
+                    const float t = float(SDL_GetTicks() - ty_people_since) / 1000.0f;
+                    for (size_t w = 0; w < ty_walkers.size(); ++w) {
+                        const TyWalker& tw = ty_walkers[w];
+                        if (tw.draw >= ty_draws.size()) continue;
+                        const TyDraw& d = ty_draws[tw.draw];
+                        const gh::LotWalk lw = gh::lot_browser_walk(gh::lot_footprint(d.mn, d.mx, d.place), tw.look, t, tw.seed);
+                        std::map<std::string, gh::Mat4> one;
+                        gh::person_pose_nodes(tw.look, "tw" + std::to_string(w), lw.pose, one);
+                        const gh::Mat4 place = gh::person_place(lw.at, lw.yaw);
+                        for (auto& [node, mx] : one) ty_people_xf[node] = place * mx;
+                        ty_people_at.push_back(lw.at);
+                    }
+                    gh::Renderer3D::Item it;
+                    it.model = ty_people_gpu;
+                    it.node_xf = &ty_people_xf;
+                    items.push_back(it);
+                }
             }
             if (yard_rows) {  // the yard's dressing and every wreck in place of the workshop car
                 items.clear();
@@ -13647,6 +13703,8 @@ int main(int argc, char** argv) {
                 }
                 if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
                 if (car_gpu && !yard_rows && !ty_on) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (ty_on)  // the walking drivers' soft shadows
+                    for (const gh::Vec3& at : ty_people_at) env.shadows.push_back({at.x, at.z, 16, 12, at.y, 0, 0.35f, 10});
                 if (ty_on) {  // the rigs nearest the camera cast the renderer's 16 shadows
                     std::vector<const TyDraw*> near;
                     for (const auto& d : ty_draws) near.push_back(&d);
@@ -16157,6 +16215,7 @@ int main(int argc, char** argv) {
     yard_draws.clear();
     yard_dress_gpu.reset();
     ty_dress_gpu.reset();
+    ty_people_gpu.reset();
     ty_vans.clear();
     yard_tex.clear();
     salesign_gpu.reset();
