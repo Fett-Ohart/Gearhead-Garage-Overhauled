@@ -241,6 +241,18 @@ def make_pointer(st, im):
     return res
 
 
+def load_keyed(src, rel):
+    """Pointer art at 4x with its see-through part: the upscaled copy has alpha already; the original (no hd copy
+    in the pack) is see-through where it is pure black, like the game draws it."""
+    if os.path.exists(os.path.join(src, 'hd', rel)):
+        return load(src, rel)
+    o = Image.open(os.path.join(src, rel)).convert('RGB')
+    a = np.array(o)
+    alpha = np.where((a[..., 0] == 0) & (a[..., 1] == 0) & (a[..., 2] == 0), 0, 255).astype('uint8')
+    im = Image.fromarray(np.concatenate([a, alpha[..., None]], 2), 'RGBA')
+    return im.resize((o.width * S, o.height * S), Image.NEAREST)
+
+
 def box(r):  # screens.json rect [x0, y0, x1, y1] -> 4x pixels
     return (r[0] * S, r[1] * S, r[2] * S, r[3] * S)
 
@@ -440,7 +452,7 @@ def make_style(st, src, out, screens):
     for p in POINTERS:  # the style's own pointers (same size and hot spot as the originals)
         rel = 'gfx/Gfx24/pointers/%s.png' % p
         if os.path.exists(os.path.join(src, rel)):
-            save(rel, make_pointer(st, load(src, rel)))
+            save(rel, make_pointer(st, load_keyed(src, rel)))
     lp = os.path.join(out, 'skins', st.id, 'layout.json')
     if layouts:
         json.dump(layouts, open(lp, 'w'), indent=1)

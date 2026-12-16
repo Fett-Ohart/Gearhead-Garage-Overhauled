@@ -85,4 +85,133 @@ WorkshopPlan workshop_plan(const WorkshopState& st) {
     return p;
 }
 
+LotPlan lot_plan(const LotState& st) {
+    LotPlan p;
+    auto& mv = p.moves.wide;
+    p.moves.strict = true;
+    auto move = [&](SDL_FRect from, SDL_FRect to) { mv.push_back({from, to}); };
+    for (size_t i = 0; i < st.badge_ids.size() && i < st.badge_rects.size(); ++i) {
+        Badge b = badge_at(int(i), st.badge_ids[i]);
+        move(st.badge_rects[i], b.hit);
+        p.badges.push_back(b);
+    }
+    if (!p.badges.empty()) {
+        const Badge& last = p.badges.back();
+        p.badge_panel = {kView.x + 4, last.cy - last.r - 9, last.cx + 33 - kView.x - 4, 2 * last.r + 33};
+    }
+    p.prev = {kView.x + 6, kView.y + kView.h / 2 - 22, 22, 44};
+    p.next = {kView.x + kView.w - 28, kView.y + kView.h / 2 - 22, 22, 44};
+    move(st.prev, p.prev);
+    move(st.next, p.next);
+    float x = kView.x + 96;  // after the SPACE n OF m plate
+    for (const auto& r : st.plates) {
+        const SDL_FRect to{x, kView.y + 6, std::max(70.0f, r.w * 0.9f), 16};
+        p.plates.push_back(to);
+        move(r, to);
+        x += to.w + 6;
+    }
+    // the tray: the lot strip, then WORKSHOP and AUCTION slots at the right
+    float sx = kW - 5 - kSlotW;
+    p.slot_auction = {sx, kSlotY, kSlotW, kSlotH};
+    sx -= kSlotW + kSlotGap;
+    p.slot_workshop = {sx, kSlotY, kSlotW, kSlotH};
+    move(st.back, p.slot_workshop);
+    const float right = sx - 8;
+    p.strip_left = {kTray.x + 6, kSlotY + 30, 16, 44};
+    p.strip_right = {right - 20, kSlotY + 30, 16, 44};
+    p.strip = {p.strip_left.x + p.strip_left.w + 4, kSlotY + 14, p.strip_right.x - 4 - (p.strip_left.x + p.strip_left.w + 4), kSlotH - 14};
+    const SDL_FRect v640{float(kPlaceView640.x), float(kPlaceView640.y), float(kPlaceView640.w), float(kPlaceView640.h)};
+    move(v640, kView);
+    // the rest of the old screen (the title line, the four boxes, the sides) is not used
+    move({0, 0, 640, 92}, kGone);
+    move({0, 381, 640, 99}, kGone);
+    move({0, 92, 40, 289}, kGone);
+    move({600, 92, 40, 289}, kGone);
+    return p;
+}
+
+YardPlan yard_plan(const YardState& st) {
+    YardPlan p;
+    auto& mv = p.moves.wide;
+    p.moves.strict = true;
+    auto move = [&](SDL_FRect from, SDL_FRect to) { mv.push_back({from, to}); };
+    p.prev = {kView.x + 6, kView.y + kView.h / 2 - 22, 22, 44};
+    p.next = {kView.x + kView.w - 28, kView.y + kView.h / 2 - 22, 22, 44};
+    move(st.prev, p.prev);
+    move(st.next, p.next);
+    float x = kView.x + 6;
+    for (const auto& r : st.areas) {
+        const SDL_FRect to{x, kView.y + 6, 92, 16};
+        p.areas.push_back(to);
+        move(r, to);
+        x += to.w + 6;
+    }
+    p.slot_workshop = {kW - 5 - kSlotW, kSlotY, kSlotW, kSlotH};
+    move(st.back, p.slot_workshop);
+    const float right = p.slot_workshop.x - 8;
+    p.bin_up = {right - 20, kSlotY + 16, 18, 40};
+    p.bin_down = {right - 20, kSlotY + 60, 18, 40};
+    move(st.bin_up, p.bin_up);
+    move(st.bin_down, p.bin_down);
+    p.cells = {kTray.x + 8, kSlotY + 16, p.bin_up.x - 6 - kTray.x - 8, kSlotH - 18};
+    move(st.bin, p.cells);
+    const SDL_FRect v640{float(kPlaceView640.x), float(kPlaceView640.y), float(kPlaceView640.w), float(kPlaceView640.h)};
+    move(v640, kView);
+    move({0, 0, 640, 92}, kGone);
+    move({0, 381, 640, 99}, kGone);
+    move({0, 92, 40, 289}, kGone);
+    move({600, 92, 40, 289}, kGone);
+    return p;
+}
+
+AucPlan auction_plan(const AucState& st) {
+    AucPlan p;
+    auto& mv = p.moves.wide;
+    p.moves.strict = true;
+    auto move = [&](SDL_FRect from, SDL_FRect to) { mv.push_back({from, to}); };
+    int n = 0;
+    if (st.inspect) p.badges.push_back(badge_at(n++, "inspect"));
+    if (st.skip.w > 0) {
+        p.badges.push_back(badge_at(n++, "skip_car"));
+        move(st.skip, p.badges.back().hit);
+    }
+    if (!p.badges.empty()) {
+        const Badge& last = p.badges.back();
+        p.badge_panel = {kView.x + 4, last.cy - last.r - 9, last.cx + 33 - kView.x - 4, 2 * last.r + 33};
+    }
+    p.bid = {kBidCard.x, kBidCard.y + kBidCard.h + 6, kBidCard.w, 30};
+    if (st.bid.w > 0) move(st.bid, p.bid);
+    p.slot_workshop = {kW - 5 - kSlotW, kSlotY, kSlotW, kSlotH};
+    move(st.back, p.slot_workshop);
+    p.strip = {kTray.x + 8, kSlotY + 14, p.slot_workshop.x - 14 - kTray.x - 8, kSlotH - 16};
+    // the stage view and the painted hall with its chairs under it, at one scale, cut to the design view's shape
+    const SDL_FRect h = st.hall;
+    const SDL_FRect from{h.x, h.y, h.w, h.w * kView.h / kView.w};
+    move(from, kView);
+    move({0, 0, 640, from.y}, kGone);
+    move({0, from.y + from.h, 640, 480 - from.y - from.h}, kGone);
+    move({0, from.y, from.x, from.h}, kGone);
+    move({from.x + from.w, from.y, 640 - from.x - from.w, from.h}, kGone);
+    return p;
+}
+
+CatPlan catalog_plan(SDL_FRect back640) {
+    CatPlan p;
+    auto& mv = p.moves.wide;
+    p.moves.strict = true;
+    auto move = [&](SDL_FRect from, SDL_FRect to) { mv.push_back({from, to}); };
+    p.slot_workshop = {kW - 5 - kSlotW, kSlotY, kSlotW, kSlotH};
+    move(back640, p.slot_workshop);
+    const SDL_FRect f = kCatalogBook640;
+    const float k = std::min((kView.w - 8) / f.w, (kView.h - 4) / f.h);
+    p.book = {kView.x + (kView.w - f.w * k) / 2, kView.y + (kView.h - f.h * k) / 2, f.w * k, f.h * k};
+    move(f, p.book);
+    move({0, 0, 640, f.y}, kGone);
+    move({0, f.y + f.h, 640, 480 - f.y - f.h}, kGone);
+    move({0, f.y, f.x, f.h}, kGone);
+    move({f.x + f.w, f.y, 640 - f.x - f.w, f.h}, kGone);
+    p.strip = {kTray.x + 8, kSlotY + 14, p.slot_workshop.x - 14 - kTray.x - 8, kSlotH - 16};
+    return p;
+}
+
 }  // namespace gh::nd

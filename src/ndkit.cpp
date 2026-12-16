@@ -71,8 +71,10 @@ Kit::Kit() = default;
 Kit::~Kit() { release(); }
 
 void Kit::release() {
-    for (auto& [k, g] : glyphs_) if (g.t) SDL_DestroyTexture(g.t);
     glyphs_.clear();
+    for (SDL_Texture* t : pages_) SDL_DestroyTexture(t);
+    pages_.clear();
+    page_x_ = page_y_ = page_row_ = 0;
     for (auto& [k, t] : icons_) if (t) SDL_DestroyTexture(t);
     icons_.clear();
     for (SDL_Texture** t : {&steel_, &paper_, &chalk_, &wood_})
@@ -220,13 +222,36 @@ Kit::Glyph& Kit::glyph(Face f, int px, unsigned cp) {
         g.advance = float(adv) * s;
         int w = 0, h = 0, xo = 0, yo = 0;
         unsigned char* bm = stbtt_GetCodepointBitmap(&fd.info, s, s, int(cp), &w, &h, &xo, &yo);
-        if (bm && w > 0 && h > 0) {
-            std::vector<uint8_t> rgba(size_t(w) * size_t(h) * 4);
-            for (int i = 0; i < w * h; ++i) {
-                rgba[size_t(i) * 4 + 0] = rgba[size_t(i) * 4 + 1] = rgba[size_t(i) * 4 + 2] = 255;
-                rgba[size_t(i) * 4 + 3] = bm[i];
+        if (bm && w > 0 && h > 0 && w + 2 <= kPage && h + 2 <= kPage) {
+            // a 1 pixel clear border round each glyph so linear filtering never picks up its neighbor
+            const int bw = w + 2, bh = h + 2;
+            std::vector<uint8_t> rgba(size_t(bw) * size_t(bh) * 4, 0);
+            for (int yy = 0; yy < h; ++yy)
+                for (int xx = 0; xx < w; ++xx) {
+                    uint8_t* o = &rgba[(size_t(yy + 1) * size_t(bw) + size_t(xx + 1)) * 4];
+                    o[0] = o[1] = o[2] = 255;
+                    o[3] = bm[yy * w + xx];
+                }
+            if (page_x_ + bw > kPage) { page_x_ = 0; page_y_ += page_row_; page_row_ = 0; }
+            if (pages_.empty() || page_y_ + bh > kPage) {
+                SDL_Texture* t = SDL_CreateTexture(r_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, kPage, kPage);
+                if (t) {
+                    std::vector<uint8_t> clear(size_t(kPage) * kPage * 4, 0);
+                    SDL_UpdateTexture(t, nullptr, clear.data(), kPage * 4);
+                    SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+                    SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR);
+                    pages_.push_back(t);
+                }
+                page_x_ = page_y_ = page_row_ = 0;
             }
-            g.t = make_texture(w, h, rgba, true);
+            if (!pages_.empty()) {
+                const SDL_Rect at{page_x_, page_y_, bw, bh};
+                SDL_UpdateTexture(pages_.back(), &at, rgba.data(), bw * 4);
+                g.t = pages_.back();
+                g.src = {float(page_x_ + 1), float(page_y_ + 1), float(w), float(h)};
+                page_x_ += bw;
+                page_row_ = std::max(page_row_, bh);
+            }
             g.w = w; g.h = h; g.xoff = xo; g.yoff = yo;
         }
         if (bm) stbtt_FreeBitmap(bm, nullptr);
@@ -267,7 +292,7 @@ void Kit::text(Face f, float size, float x, float y, const std::string& s, SDL_C
             SDL_SetTextureColorMod(g.t, c.r, c.g, c.b);
             SDL_SetTextureAlphaMod(g.t, c.a);
             SDL_FRect d{(std::round(pen) + float(g.xoff)) / px_, (std::round(base) + float(g.yoff)) / px_, float(g.w) / px_, float(g.h) / px_};
-            SDL_RenderTexture(r_, g.t, nullptr, &d);
+            SDL_RenderTexture(r_, g.t, &g.src, &d);
         }
         pen += g.advance;
         prev = cp;
@@ -303,7 +328,7 @@ void Kit::arc_text(Face f, float size, float cx, float cy, float r, const std::s
             // upright, the line's top at (gx, gy); then turned about that point
             const SDL_FRect d{gx - adv / 2 + float(g.xoff) / px_, gy + asc + float(g.yoff) / px_, float(g.w) / px_, float(g.h) / px_};
             const SDL_FPoint pivot{gx - d.x, gy - d.y};
-            SDL_RenderTextureRotated(r_, g.t, nullptr, &d, double(-th * 180.0f / 3.14159265f), &pivot, SDL_FLIP_NONE);
+            SDL_RenderTextureRotated(r_, g.t, &g.src, &d, double(-th * 180.0f / 3.14159265f), &pivot, SDL_FLIP_NONE);
         }
         at += adv;
         prev = cp;

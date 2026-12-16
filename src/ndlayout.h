@@ -68,6 +68,70 @@ struct WorkshopPlan {
 // The 640 view of the Workshop in the New Design (the bin and tools are unchanged; see kWorkshopView640).
 WorkshopPlan workshop_plan(const WorkshopState& st);
 
+// The Car Lot (and later the other places): the 640 view is made the design's shape and moved over kView; the
+// lot's buttons become badges (Photo, For Sale, Lot List, Hitch) and plates (Truck Yard, Showroom) on the view.
+constexpr SDL_Rect kPlaceView640{40, 92, 560, 289};
+struct LotState {
+    SDL_FRect prev{}, next{}, back{};           // the arrows and Go Back To Workshop (640)
+    std::vector<std::string> badge_ids;         // shown badges, left to right
+    std::vector<SDL_FRect> badge_rects;         // their 640 rects
+    std::vector<SDL_FRect> plates;              // view-top plates (Truck Yard, Showroom, Put On Show), 640
+};
+struct LotPlan {
+    SkinScreen moves;
+    std::vector<Badge> badges;
+    SDL_FRect badge_panel{};
+    SDL_FRect prev{}, next{};                   // the arrows on the view's sides (canvas)
+    std::vector<SDL_FRect> plates;              // canvas
+    SDL_FRect strip{};                          // the lot strip in the tray
+    SDL_FRect strip_left{}, strip_right{};      // its page arrows
+    SDL_FRect slot_workshop{}, slot_auction{};
+};
+LotPlan lot_plan(const LotState& st);
+constexpr int kLotStripCards = 6;               // lot cars shown in the tray at once
+
+// The JunkYard: the view like the lot's, the area signs as plates on the view, the Purchase Bin in the tray.
+struct YardState {
+    SDL_FRect prev{}, next{}, back{}, bin_up{}, bin_down{}, bin{};  // 640
+    std::vector<SDL_FRect> areas;                                  // the area signs (640)
+};
+struct YardPlan {
+    SkinScreen moves;
+    SDL_FRect prev{}, next{};
+    std::vector<SDL_FRect> areas;   // canvas
+    SDL_FRect cells{}, bin_up{}, bin_down{}, slot_workshop{};
+};
+YardPlan yard_plan(const YardState& st);
+
+// The Auction: the hall in the view, Inspect and Skip Car as badges on it, the bid card and BID plate on the right,
+// the cars coming up as cards in the tray, WORKSHOP in its slot.
+struct AucState {
+    SDL_FRect back{}, bid{}, skip{};  // 640 (empty w: hidden)
+    SDL_FRect hall{};                 // the auction's own 3D view (640): it and the hall under it fill the design's view
+    bool inspect = false;             // Inspect shows (a New Design badge, not a screen button)
+};
+struct AucPlan {
+    SkinScreen moves;
+    std::vector<Badge> badges;        // "inspect", "skip_car"
+    SDL_FRect badge_panel{};
+    SDL_FRect bid{};                  // the BID plate under the bid card (canvas)
+    SDL_FRect slot_workshop{};
+    SDL_FRect strip{};                // the Coming Up cards in the tray
+};
+AucPlan auction_plan(const AucState& st);
+constexpr int kAucStripCards = 5;
+// The Catalog: the book (its 640 place, tabs and Find strip) at one scale in the view, on the desk.
+struct CatPlan {
+    SkinScreen moves;
+    SDL_FRect book{};                 // where the book shows (canvas)
+    SDL_FRect slot_workshop{};
+    SDL_FRect strip{};                // the wishlist cards in the tray
+};
+constexpr SDL_FRect kCatalogBook640{12, 86, 624, 386};
+CatPlan catalog_plan(SDL_FRect back640);
+constexpr SDL_FRect kBidCard{626, 40, 222, 150};
+constexpr SDL_FRect kBlockCard{626, 232, 222, 124};
+
 // Where a tool badge sits: i of n along the bottom left of the view.
 Badge badge_at(int i, const std::string& id);
 

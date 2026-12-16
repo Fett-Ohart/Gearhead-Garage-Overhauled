@@ -88,7 +88,8 @@ public:
 
 private:
     struct Glyph {
-        SDL_Texture* t = nullptr;
+        SDL_Texture* t = nullptr;  // the atlas page it sits on
+        SDL_FRect src{};
         int w = 0, h = 0, xoff = 0, yoff = 0;
         float advance = 0;  // pixels
     };
@@ -105,6 +106,10 @@ private:
     float px_ = 1;
     std::vector<std::unique_ptr<FontData>> fonts_;
     std::map<std::tuple<int, int, unsigned>, Glyph> glyphs_;
+    // Glyphs share atlas pages: one GPU texture per glyph ran out of the driver's allocations (crash on lavapipe).
+    std::vector<SDL_Texture*> pages_;
+    int page_x_ = 0, page_y_ = 0, page_row_ = 0;
+    static constexpr int kPage = 1024;
     std::map<std::string, SDL_Texture*> icons_;
     SDL_Texture *steel_ = nullptr, *paper_ = nullptr, *chalk_ = nullptr, *wood_ = nullptr;
 };

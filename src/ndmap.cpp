@@ -233,8 +233,7 @@ std::string map_hit(const MapView& v, SDL_FPoint p) {
     return {};
 }
 
-void draw_wall_map(Kit& k, bool hot) {
-    const SDL_FRect r = kWallMap;
+void draw_wall_map(Kit& k, bool hot, SDL_FRect r) {
     k.shadow(r, 1, 3, 110);
     k.wood(r);
     const SDL_FRect in{r.x + 5, r.y + 5, r.w - 10, r.h - 10};

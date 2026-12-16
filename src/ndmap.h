@@ -14,6 +14,7 @@ namespace gh::nd {
 constexpr SDL_FRect kMapBoard{27, 43, 800, 420};   // the wood board
 constexpr SDL_FRect kMapPaper{40, 56, 774, 394};   // the map inside it
 constexpr SDL_FRect kWallMap{406, 91, 80, 59};     // the framed map on the Workshop wall (in the view)
+constexpr SDL_FRect kWallMapLot{516, 72, 80, 59};  // on the Car Lot: the lot office's map, top right of the view
 
 struct MapPlace {
     std::string id;       // "workshop", "catalog", "carlot", "truckyard", "junkyard", "auction", "storeroom"
@@ -48,6 +49,6 @@ void draw_map(Kit& k, const MapView& v);
 std::string map_hit(const MapView& v, SDL_FPoint p);
 
 // The framed map on the Workshop wall (hot = pointed at).
-void draw_wall_map(Kit& k, bool hot);
+void draw_wall_map(Kit& k, bool hot, SDL_FRect r = kWallMap);
 
 }  // namespace gh::nd
