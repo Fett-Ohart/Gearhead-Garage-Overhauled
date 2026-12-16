@@ -640,6 +640,141 @@ std::string part_menu_hit(const PartMenuView& v, SDL_FPoint c) {
     return "-";
 }
 
+namespace {
+constexpr SDL_FRect kSiHeader{205, 10, 444, 74}, kSiLeft{34, 94, 512, 362}, kSiRight{562, 94, 258, 362};
+bool in_r(SDL_FRect r, SDL_FPoint c) { return c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h; }
+}  // namespace
+
+static SDL_FRect rack_slot(size_t i) {  // the rack's ten pockets, five a row
+    constexpr float kCardW = 90, kCardH = 106, kGapX = 8, kGapY = 8;
+    const float x0 = kSiLeft.x + (kSiLeft.w - (5 * kCardW + 4 * kGapX)) / 2, y0 = kSiLeft.y + 34;
+    return {x0 + float(i % 5) * (kCardW + kGapX), y0 + float(i / 5) * (kCardH + kGapY), kCardW, kCardH};
+}
+
+void layout_signin(SignInView& v) {
+    for (size_t i = 0; i < v.cards.size(); ++i) {
+        TimeCardView& c = v.cards[i];
+        c.r = rack_slot(i);
+        c.sandbox_r = {c.r.x + 8, c.r.y + c.r.h - 15, c.r.w - 16, 12};
+    }
+    const float by = kSiLeft.y + kSiLeft.h - 38;
+    v.punch.r = {kSiLeft.x + 12, by, 170, 28};
+    v.cont.r = {kSiLeft.x + 192, by, 150, 28};
+    v.del.r = {kSiLeft.x + kSiLeft.w - 12 - 140, by, 140, 28};
+    for (size_t i = 0; i < v.side.size(); ++i) v.side[i].r = {kSiRight.x + 26, 262 + float(i) * 28, kSiRight.w - 52, 23};
+    v.overhauled.r = {kSiRight.x + 26, kSiRight.y + kSiRight.h - 34, (kSiRight.w - 58) / 2, 22};
+    v.classic.r = {v.overhauled.r.x + v.overhauled.r.w + 6, v.overhauled.r.y, v.overhauled.r.w, 22};
+}
+
+void draw_signin(Kit& k, const SignInView& v) {
+    k.steel({0, 0, 854, 480}, 0, {70, 68, 66, 255});
+    // the header plate: the crest wordmark on steel
+    k.panel(kSiHeader);
+    if (!k.fit_icon("logo_header", {kSiHeader.x + 22, kSiHeader.y + 10, kSiHeader.w - 44, 38}, Align::center))
+        k.text_fit(Face::plate, 22, kSiHeader.x + kSiHeader.w / 2, kSiHeader.y + 14, kSiHeader.w - 40, "GEARHEAD GARAGE: OVERHAULED", kGold, Align::center);
+    k.text(Face::label, 9.5f, kSiHeader.x + kSiHeader.w / 2, kSiHeader.y + 54, "THE VIRTUAL CAR MECHANIC", kSteelText, Align::center);
+    // the time card rack
+    const SDL_FRect L = kSiLeft;
+    k.shadow(L, 5, 7, 130);
+    k.panel(L);
+    k.round_fill({L.x + 5, L.y + 5, L.w - 10, 22}, 3, {20, 20, 20, 255});
+    k.text(Face::plate, 12, L.x + 14, L.y + 9.5f, "TIME CARDS", kGold);
+    k.text(Face::label, 9.5f, L.x + L.w - 14, L.y + 10, "Pick your mechanic", kWhite, Align::right);
+    for (size_t i = 0; i < 10; ++i) {  // the empty pockets of the rack
+        const SDL_FRect r = rack_slot(i);
+        k.inset({r.x - 3, r.y + r.h * 0.5f, r.w + 6, r.h * 0.5f + 4}, 2);
+    }
+    for (const TimeCardView& c : v.cards) {
+        const SDL_FRect r = c.r;
+        if (c.empty) {
+            const SDL_Color dash = c.hot ? kGold : SDL_Color{170, 166, 156, 255};
+            for (float x = r.x; x < r.x + r.w; x += 8) {
+                k.fill({x, r.y, std::min(4.0f, r.x + r.w - x), 1.2f}, dash);
+                k.fill({x, r.y + r.h - 1.2f, std::min(4.0f, r.x + r.w - x), 1.2f}, dash);
+            }
+            for (float y = r.y; y < r.y + r.h; y += 8) {
+                k.fill({r.x, y, 1.2f, std::min(4.0f, r.y + r.h - y)}, dash);
+                k.fill({r.x + r.w - 1.2f, y, 1.2f, std::min(4.0f, r.y + r.h - y)}, dash);
+            }
+            k.text(Face::plate, 20, r.x + r.w / 2, r.y + 30, "+", dash, Align::center);
+            k.text_fit(Face::plate, 8.5f, r.x + r.w / 2, r.y + 58, r.w - 10, "NEW MECHANIC", dash, Align::center);
+            continue;
+        }
+        if (c.selected) k.round_fill({r.x - 3, r.y - 3, r.w + 6, r.h + 6}, 3, kGold);
+        k.shadow(r, 2, 3, 100);
+        k.fill(r, kPaper);
+        k.fill({r.x, r.y, r.w, 13}, c.selected ? kRed : SDL_Color{118, 116, 112, 255});
+        k.text(Face::plate, 7.5f, r.x + r.w / 2, r.y + 3, "TIME CARD", kWhite, Align::center);
+        if (c.hot && !c.selected) k.frame(r, kGold, 1.2f);
+        k.text_fit(Face::hand, 15, r.x + 6, r.y + 16, r.w - 12, c.name, c.gold ? SDL_Color{170, 120, 20, 255} : kBlue);
+        const std::pair<const char*, const std::string*> rows[] = {{"Skill", &c.skill}, {"Time", &c.time}, {"Cars", &c.cars}, {"Cash", &c.cash}};
+        float y = r.y + 36;
+        for (const auto& [lab, val] : rows) {
+            k.text(Face::label, 7, r.x + 5, y + 2, lab, {110, 100, 84, 255});
+            k.text_fit(Face::hand, 10, r.x + r.w - 5, y, r.w - 34, *val, kBlue, Align::right);
+            k.line(r.x + 4, y + 12, r.x + r.w - 4, y + 12, 0.5f, {200, 188, 164, 255});
+            y += 13;
+        }
+        if (c.sandbox) k.plate(c.sandbox_r, "SANDBOX", PlateKind::gray, c.sandbox_hot, false, false, 6.5f);
+        else k.text(Face::label, 6, r.x + r.w / 2, r.y + r.h - 11, "IN   OUT   IN   OUT", {190, 60, 50, 255}, Align::center);
+    }
+    // the chosen mechanic's shop
+    const SDL_FRect sh{L.x + 12, L.y + L.h - 96, L.w - 24, 52};
+    k.round_fill(sh, 3, {16, 16, 16, 255});
+    k.round_frame(sh, 3, {90, 74, 30, 255}, 1);
+    if (!v.shop_title.empty()) {
+        k.text_fit(Face::plate, 10, sh.x + 10, sh.y + 6, sh.w - 20, v.shop_title, kGold);
+        for (size_t i = 0; i < v.shop_lines.size() && i < 2; ++i)
+            k.text_fit(Face::label, 9.5f, sh.x + 10, sh.y + 21 + float(i) * 13, sh.w - 20, v.shop_lines[i], kWhite);
+    } else {
+        k.text(Face::label, 10, sh.x + sh.w / 2, sh.y + 20, "Make a new mechanic to start.", kWhite, Align::center);
+    }
+    k.plate(v.punch.r, "PUNCH IN", PlateKind::gold, v.punch.hot, v.punch.down, v.punch.disabled, 12);
+    if (!v.cont.label.empty()) k.plate(v.cont.r, v.cont.label, PlateKind::gray, v.cont.hot, v.cont.down, false, 9);
+    k.plate(v.del.r, "DELETE", PlateKind::gray, v.del.hot, v.del.down, v.del.disabled, 10);
+    // the red board: clock, slot, the doors out
+    const SDL_FRect R = kSiRight;
+    k.shadow(R, 5, 7, 130);
+    k.round_fill(R, 4, {176, 36, 30, 255}, {140, 26, 22, 255});
+    k.round_frame(R, 4, {70, 12, 10, 255}, 1.5f);
+    for (float bx : {R.x + 7, R.x + R.w - 7}) for (float by : {R.y + 7, R.y + R.h - 7}) k.bolt(bx, by);
+    const float cx = R.x + R.w / 2, cy = R.y + 78, rad = 58;
+    k.disc(cx, cy + 2, rad + 5, {60, 10, 8, 120});
+    k.disc(cx, cy, rad + 4, {200, 202, 206, 255});
+    k.disc(cx, cy, rad, kCream);
+    for (int i = 1; i <= 12; ++i) {
+        const float a = float(i) * 0.5235988f;
+        k.text(Face::label, 11, cx + std::sin(a) * (rad - 12), cy - std::cos(a) * (rad - 12) - 6.5f, std::to_string(i), kInk, Align::center);
+    }
+    const float h = std::fmod(v.hours, 12.0f), mi = std::fmod(v.hours * 60.0f, 60.0f);
+    const float ha = h * 0.5235988f, ma = mi * 0.1047198f;
+    k.line(cx, cy, cx + std::sin(ha) * rad * 0.5f, cy - std::cos(ha) * rad * 0.5f, 3, kInk);
+    k.line(cx, cy, cx + std::sin(ma) * rad * 0.78f, cy - std::cos(ma) * rad * 0.78f, 2, kInk);
+    k.disc(cx, cy, 3.5f, kRed);
+    const SDL_FRect slot{cx - 52, R.y + 146, 104, 16};
+    k.fill(slot, {14, 14, 14, 255});
+    k.text(Face::plate, 7.5f, cx, slot.y + 4, "INSERT CARD", kGold, Align::center);
+    for (const ButtonView& b : v.side) k.plate(b.r, b.label, PlateKind::gray, b.hot, b.down, b.disabled, 9);
+    k.text(Face::label, 8, cx, v.overhauled.r.y - 12, "GAME", {250, 220, 210, 255}, Align::center);
+    k.plate(v.overhauled.r, "OVERHAULED", v.overhauled.selected ? PlateKind::gold : PlateKind::dark, v.overhauled.hot, false, false, 8);
+    k.plate(v.classic.r, "CLASSIC", v.classic.selected ? PlateKind::gold : PlateKind::dark, v.classic.hot, false, false, 8);
+    if (!v.footer.empty()) k.text(Face::label, 8, 846, 466, v.footer, {200, 200, 200, 255}, Align::right);
+}
+
+std::string signin_hit(const SignInView& v, SDL_FPoint c) {
+    for (const TimeCardView& t : v.cards) {
+        if (t.sandbox && in_r(t.sandbox_r, c)) return "sandbox:" + std::to_string(t.slot);
+        if (in_r(t.r, c)) return (t.empty ? "new:" : "card:") + std::to_string(t.slot);
+    }
+    if (in_r(v.punch.r, c) && !v.punch.disabled) return "punch";
+    if (!v.cont.label.empty() && in_r(v.cont.r, c)) return "continue";
+    if (in_r(v.del.r, c) && !v.del.disabled) return "delete";
+    for (const ButtonView& b : v.side) if (in_r(b.r, c) && !b.disabled) return b.id;
+    if (in_r(v.overhauled.r, c)) return "overhauled";
+    if (in_r(v.classic.r, c)) return "classic";
+    return "";
+}
+
 void draw_tags(Kit& k, const std::vector<TagView>& tags) {
     constexpr float kW = 196, kH = 40, kGap = 6;
     for (size_t i = 0; i < tags.size(); ++i) {

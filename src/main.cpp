@@ -12622,7 +12622,14 @@ int main(int argc, char** argv) {
     auto nd_cat = [&]() {  // not on yet: the book's background art still needs its own move (part 3b)
         return kNdCatalogReady && settings.new_design() && ndkit.ready() && !photo_mode && settings.updated() && ui.current_name() == "catalog" && mech() && car_state;
     };
-    auto nd_any = [&]() { return nd_ws() || nd_lot() || nd_yard() || nd_auc() || nd_cat(); };
+    // New Design sign-in (part 5): time cards (ndscreens.h SignInView); every click goes through nd_click
+    auto nd_si = [&]() { return settings.new_design() && ndkit.ready() && !photo_mode && ui.current_name() == "signin"; };
+    auto nd_any = [&]() { return nd_ws() || nd_lot() || nd_yard() || nd_auc() || nd_cat() || nd_si(); };
+    int nd_si_sel = -1;
+    gh::nd::SignInView nd_siv;
+    gh::SkinScreen nd_si_moves;
+    nd_si_moves.strict = true;
+    nd_si_moves.wide.push_back({{0, 0, 640, 480}, gh::nd::kGone});  // no classic place shows through
     auto draw_bin = [&]() {
         const bool nd_bin = nd_ws() || nd_yard();  // New Design: the bin is a dark well in the tray, not plain black
         if (nd_bin) SDL_SetRenderDrawColor(ren, 30, 28, 26, 255);
@@ -13020,6 +13027,66 @@ int main(int argc, char** argv) {
         int ow = 0, oh = 0;
         SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
         return std::min(float(ow) / float(draw.layout.width()), float(oh) / 480.0f);
+    };
+    auto nd_si_build = [&]() {
+        auto filled = [&](int r) { return r >= 0 && r < gh::Mechanic::kMaxSlots && roster.at(r).has_value(); };
+        if (!filled(nd_si_sel)) {
+            nd_si_sel = filled(settings.last_mechanic) ? settings.last_mechanic : -1;
+            for (int r = 0; r < gh::Mechanic::kMaxSlots && nd_si_sel < 0; ++r) if (filled(r)) nd_si_sel = r;
+        }
+        nd_siv = {};
+        int first_empty = -1;
+        for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {
+            auto c = signin.cells(r);
+            if (!c) { if (first_empty < 0) first_empty = r; continue; }
+            gh::nd::TimeCardView t;
+            t.slot = r;
+            t.name = c->name;
+            t.skill = settings.updated() && !c->title.empty() ? c->title : settings.updated() && !c->rank.empty() ? c->rank : c->skill;
+            t.time = c->time;
+            t.cars = c->cars;
+            t.cash = c->cash;
+            t.selected = r == nd_si_sel;
+            t.gold = machine_unlocks.owner;
+            const gh::Button* sb = ui.find_in("signin", "sandbox_" + std::to_string(r));
+            t.sandbox = sb && !sb->hidden;
+            nd_siv.cards.push_back(t);
+        }
+        if (first_empty >= 0) { gh::nd::TimeCardView t; t.slot = first_empty; t.empty = true; nd_siv.cards.push_back(t); }
+        if (auto c = signin.cells(nd_si_sel)) {
+            nd_siv.shop_title = nd_upper(c->name) + "'S SHOP";
+            const std::string sk = settings.updated() && !c->rank.empty() ? c->rank : c->skill;
+            nd_siv.shop_lines.push_back("Skill: " + sk + "    Time in the garage: " + c->time);
+            nd_siv.shop_lines.push_back("Cars: " + c->cars + "    Cash: " + c->cash);
+        }
+        nd_siv.punch.disabled = nd_si_sel < 0;
+        nd_siv.del.disabled = nd_si_sel < 0;
+        for (const char* id : {"settings", "manual", "car_editor", "credits", "exit"}) {
+            const gh::Button* b = ui.find_in("signin", id);
+            if (!b || b->hidden) continue;
+            gh::nd::ButtonView bv;
+            bv.id = b->action;
+            bv.label = std::string(id) == "manual" ? "SHOP MANUAL" : std::string(id) == "exit" ? "QUIT" : nd_upper(b->label.empty() ? id : b->label);
+            nd_siv.side.push_back(bv);
+        }
+        nd_siv.overhauled.selected = settings.updated();
+        nd_siv.classic.selected = !settings.updated();
+        {
+            const std::time_t tt = std::time(nullptr);
+            std::tm lt{};
+#ifdef _WIN32
+            localtime_s(&lt, &tt);
+#else
+            localtime_r(&tt, &lt);
+#endif
+            nd_siv.hours = float(lt.tm_hour) + float(lt.tm_min) / 60.0f;
+        }
+        nd_siv.footer = "Overhauled - New Design";
+        gh::nd::layout_signin(nd_siv);
+        auto hot = [&](const SDL_FRect& r) { return mouse_c.x >= r.x && mouse_c.y >= r.y && mouse_c.x < r.x + r.w && mouse_c.y < r.y + r.h; };
+        for (auto& t : nd_siv.cards) { t.hot = hot(t.r); t.sandbox_hot = t.sandbox && hot(t.sandbox_r); }
+        for (gh::nd::ButtonView* b : {&nd_siv.punch, &nd_siv.del, &nd_siv.overhauled, &nd_siv.classic}) b->hot = !b->disabled && hot(b->r);
+        for (auto& b : nd_siv.side) b.hot = hot(b.r);
     };
     // The Car Lot in the New Design (ndlayout.h lot_plan, ndscreens.h LotView)
     gh::nd::LotPlan nd_lot_plan;
@@ -13505,6 +13572,42 @@ int main(int argc, char** argv) {
     auto nd_pm_open = [&]() { return nd_pm_idx >= 0; };
     auto nd_pm_close = [&]() { nd_pm_idx = -1; nd_pm_id = -1; };
     auto nd_click = [&](SDL_FPoint c) {
+        if (nd_si() && !dlg.open() && !menu.open() && !manual.is_open() && pending_signin < 0) {  // the sign-in time cards
+            nd_si_build();
+            const std::string h = gh::nd::signin_hit(nd_siv, c);
+            if (h.empty()) return true;
+            auto slot_of = [&](const std::string& x) { return std::atoi(x.c_str() + x.find(':') + 1); };
+            if (h.rfind("card:", 0) == 0) {
+                const int r = slot_of(h);
+                sounds.play(ui.click_sound());
+                if (r == nd_si_sel) { in_sandbox = false; in_practice = false; pending_signin = r; }  // a second click punches in
+                else nd_si_sel = r;
+            } else if (h.rfind("new:", 0) == 0) {
+                sounds.play(ui.click_sound());
+                act("new_mechanic:" + std::to_string(slot_of(h)));
+            } else if (h.rfind("sandbox:", 0) == 0) {
+                act(h);
+            } else if (h == "punch" && nd_si_sel >= 0) {
+                sounds.play(ui.click_sound());
+                in_sandbox = false;
+                in_practice = false;
+                pending_signin = nd_si_sel;
+            } else if (h == "delete" && nd_si_sel >= 0) {
+                sounds.play(ui.click_sound());
+                act("delete_mechanic:" + std::to_string(nd_si_sel));
+            } else if (h == "overhauled" || h == "classic") {
+                if ((h == "classic") == settings.updated()) {  // like the classic screen's tick box
+                    sounds.play(ui.click_sound());
+                    settings.original_game = !settings.original_game;
+                    settings.game_chosen = true;
+                    menu_result("game");
+                }
+            } else {
+                sounds.play(ui.click_sound());
+                act(h);
+            }
+            return true;
+        }
         if (nd_hist_open) {
             nd_hist_build();
             auto in = [&](SDL_FRect r) { return c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h; };
@@ -15234,6 +15337,10 @@ int main(int argc, char** argv) {
                     draw.layout.use_skin(&nd_auc_plan.moves);
                 }
             }
+            if (nd_si()) {  // New Design: the sign-in time cards on the 854 canvas
+                draw.layout.set_extra(gh::Layout::kFull);
+                draw.layout.use_skin(&nd_si_moves);
+            }
             if (nd_ws()) {  // New Design: the 854 design canvas, the Workbench layout (ndlayout.h)
                 draw.layout.set_extra(gh::Layout::kFull);
                 store_rect = gh::nd::kStoreSlot640;
@@ -15336,6 +15443,10 @@ int main(int argc, char** argv) {
                 const int st = ui.state(b);
                 art_part(st == 1 ? cs.dn : st == 2 ? cs.background : cs.up, SDL_FRect{float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
             }
+        } else if (nd_si()) {
+            ndkit.begin(nd_px());
+            nd_si_build();
+            gh::nd::draw_signin(ndkit, nd_siv);
         } else if (nd_auc_now) {
             ndkit.begin(nd_px());
             nd_auc_build();
@@ -17449,7 +17560,7 @@ int main(int argc, char** argv) {
             update_hover();
             draw_hover();
         }
-        if (ui.current_name() == "signin") {
+        if (ui.current_name() == "signin" && !nd_si()) {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {
                 auto c = signin.cells(r);
                 if (!c) continue;
@@ -17486,7 +17597,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        if (ui.current_name() == "signin") {  // the Overhauled tick box (ticked: Overhauled, empty: Classic)
+        if (ui.current_name() == "signin" && !nd_si()) {  // the Overhauled tick box (ticked: Overhauled, empty: Classic)
             const SDL_FRect b{kModeTick.x, kModeTick.y + 1, 12, 12};
             draw.fill_rect(b, {255, 255, 255, 255});
             draw.frame_rect(b, {24, 24, 32, 255});

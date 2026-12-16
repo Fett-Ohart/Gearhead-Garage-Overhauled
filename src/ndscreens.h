@@ -199,6 +199,29 @@ void layout_part_menu(PartMenuView& v, SDL_FPoint at);
 void draw_part_menu(Kit& k, const PartMenuView& v);
 std::string part_menu_hit(const PartMenuView& v, SDL_FPoint c);  // a row's id, "" outside the card, "-" on the card but no row
 
+// Sign-in (part 5): time cards in a rack, the selected mechanic's shop, PUNCH IN; the red board with the clock.
+struct TimeCardView {
+    int slot = -1;
+    bool empty = false;  // the NEW MECHANIC card
+    std::string name, skill, time, cars, cash;
+    bool selected = false, hot = false, gold = false, sandbox = false, sandbox_hot = false;
+    SDL_FRect r{}, sandbox_r{};
+};
+struct SignInView {
+    std::vector<TimeCardView> cards;
+    std::string shop_title;
+    std::vector<std::string> shop_lines;
+    ButtonView punch, del, cont;
+    std::vector<ButtonView> side;  // SETTINGS, SHOP MANUAL, EDITORS, CREDITS, QUIT (id = the button's action)
+    ButtonView overhauled, classic;
+    float hours = 0;  // the clock: hours since midnight (fraction)
+    std::string footer;
+};
+void layout_signin(SignInView& v);
+void draw_signin(Kit& k, const SignInView& v);
+// "card:N", "new:N", "sandbox:N", "punch", "delete", "continue", "overhauled", "classic", a side button's id, "" nothing
+std::string signin_hit(const SignInView& v, SDL_FPoint c);
+
 // Paper tags (news) that slide in on the right edge: the place, its icon, one line. slide 0 = out, 1 = fully in.
 struct TagView {
     std::string place, icon, line;
