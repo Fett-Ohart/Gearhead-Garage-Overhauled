@@ -5,6 +5,7 @@
 #include <set>
 
 #include "autocar.h"
+#include "flips.h"
 #include "personmaker.h"
 #include "shopbays.h"
 
@@ -202,6 +203,7 @@ void leave(Mechanic& m, const std::string& id, const std::string& why, int day) 
     auto it = std::find_if(m.staff.begin(), m.staff.end(), [&](const Staff& s) { return s.id == id; });
     if (it == m.staff.end()) return;
     if (it->bay >= 0) clear_work(m, it->bay);
+    flips::drop(m, id);  // a flip they had going is sold as it stands
     json& f = state(m)["former"];
     if (!f.is_array()) f = json::array();
     f.push_back({{"name", it->name}, {"person", it->person}, {"why", why}, {"rank", it->rank}, {"jobs", it->jobs}, {"day", day}});
@@ -356,6 +358,7 @@ std::vector<std::string> weekly(Mechanic& m, int day, const Rng& rnd) {
         // C1: leaving is rare and mostly the ambitious ones at Expert or better who don't feel tied to the shop.
         float chance = 0;
         if (s->nature == StaffNature::ambitious && s->rank >= 3) chance = 0.05f * (1.0f - s->loyalty);
+        if (s->nature == StaffNature::ambitious) chance += 0.02f * float(std::min(3, flips::scores(m, s->id)));  // F7: good flippers get ideas
         else if (s->nature == StaffNature::steady && s->rank >= 2 && s->loyalty < 0.25f) chance = 0.03f;
         if (chance > 0 && r01(rnd) < chance) going.push_back(s->id);
     }

@@ -229,6 +229,73 @@
      ]
     }
    }
+  },
+  "office": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "bays": 3,
+     "unlocks": [
+      "equip:office_pc"
+     ],
+     "office": {
+      "wallpaper": "lighthouse",
+      "mail": [
+       {
+        "day": 3,
+        "from": "Bits and Bytes Computers",
+        "subject": "Your new office PC",
+        "body": "Thanks for shopping with us!",
+        "read": false
+       },
+       {
+        "day": 4,
+        "from": "Shop Floor",
+        "subject": "Help Wanted: 2 replies to your ad",
+        "body": "Help Wanted: 2 replies to your ad.",
+        "read": false
+       }
+      ]
+     }
+    }
+   }
+  },
+  "rank_test": {
+   "from": "owned",
+   "settings": {
+    "holidays": "off"
+   },
+   "edit": {
+    "set": {
+     "skill": 1,
+     "random_done": 6,
+     "stats": {
+      "rank_tier": 1,
+      "rank_step": 2,
+      "rank_at": 60
+     }
+    }
+   }
+  },
+  "collection": {
+   "from": "office",
+   "edit": {
+    "set": {
+     "bays": 4,
+     "owner": true,
+     "random_done": 60,
+     "titles": [
+      "Shop Owner",
+      "Garage Boss"
+     ],
+     "dates": {
+      "title:Shop Owner": "Dec 3",
+      "title:Garage Boss": "Dec 9",
+      "title_how:Shop Owner": "Built a second bay",
+      "title_how:Garage Boss": "Built all four bays"
+     }
+    }
+   }
   }
  },
  "shots": [
@@ -573,13 +640,14 @@
     257
    ]
   },
+  {"id": "storeroom_plan", "setup": "storeroom", "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1500;key:y;wait:800;134,413;wait:800;423,148>341,148;wait:600;key:R;wait:600", "frames": 500, "crop": [80, 66, 480, 388]},
   {
-    "id": "shop_looks",
-    "setup": "looks",
-    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
-    "frames": 400
-   },
-   {
+   "id": "shop_looks",
+   "setup": "looks",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
+   "frames": 400
+  },
+  {
    "id": "wishlist",
    "setup": "wishlist",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,293;wait:1500",
@@ -630,6 +698,36 @@
     100,
     36
    ]
+  },
+  {
+   "id": "office_desk",
+   "setup": "office",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1300;162,140;wait:2000",
+   "frames": 400
+  },
+  {
+   "id": "ranks",
+   "setup": "rank_test",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1500;580,205;wait:2000",
+   "frames": 500
+  },
+  {
+   "id": "paint_mix",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,200;wait:800;280,225;wait:900",
+   "frames": 600,
+   "crop": [
+    5,
+    85,
+    336,
+    252
+   ]
+  },
+  {
+   "id": "collection",
+   "setup": "collection",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:r;wait:1000;511,63;wait:800",
+   "frames": 450
   }
  ]
 }

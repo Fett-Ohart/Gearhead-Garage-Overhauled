@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "cardef.h"
+#include "jobs.h"
 #include "mechanic.h"
 
 namespace gh::storeroom {
@@ -88,6 +89,16 @@ std::vector<Project> projects(const Mechanic& m);
 constexpr int kNoteJobs = 7;
 void add_note(Mechanic& m, const std::string& who, const std::string& text, const std::string& part);
 void fade_notes(Mechanic& m);  // after each paid job: old open notes fade (state 3)
+
+// B10: Restart puts the Parts Bin back as it was at the start, so parts stored from it during the job leave the
+// shelves again (no copies). Returns how many. job_ended clears the marks when a job is paid or dropped.
+int restart_job(Mechanic& m, int job_id);
+void job_ended(Mechanic& m);
+
+// B8: the Job Request's StoreRoom line: a part the job asks for that sits on the shelves ("A spare Holley 4-Barrel
+// for this car is in your StoreRoom."), else how many spares of the job's model are stored; "" when none.
+// def: the job car's definition (nullptr: count only).
+std::string job_note(const Mechanic& m, const Job& j, const CarDef* def);
 
 // "22 jobs ago" / "this job" for the part card.
 std::string age_text(const Mechanic& m, const StoredPart& s);

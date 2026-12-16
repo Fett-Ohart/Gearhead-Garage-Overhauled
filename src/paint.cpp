@@ -85,6 +85,8 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"lucky_green", "Lucky Green", {20 / 256.0f, 168 / 256.0f, 72 / 256.0f}},
         {"sweetheart_red", "Sweetheart Red", {200 / 256.0f, 30 / 256.0f, 70 / 256.0f}},
         {"easter_lilac", "Easter Lilac", {190 / 256.0f, 160 / 256.0f, 220 / 256.0f}},
+        // shop growth K2: a career on this computer beat Owner mode (unlocks.h carries it to every career)
+        {"owners_gold", "Owner's Gold", {212 / 256.0f, 170 / 256.0f, 52 / 256.0f}, "owner"},
     };
     return list;
 }

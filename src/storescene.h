@@ -5,6 +5,7 @@
 // a spot from store_layout; this file only says where the spots are and which part goes where.
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -29,13 +30,26 @@ struct StoreLayout {
     int bays = 1;             // rack sets (8 spots each)
     float width = 360, depth = 300, height = 280;  // the room: x -width/2..width/2, z 0 (door wall)..depth, y 0..height
     std::vector<ShelfSpot> spots;  // every upper and low shelf spot, then the tire stacks
+    // The floor plan (S2): per rack set its middle in plan cells (kPlanCell units, x across the room, z from the
+    // door) and its turn 0..3 (0 faces the door, 1 faces +x, 2 faces the back wall, 3 faces -x).
+    std::vector<std::array<int, 3>> racks;
 };
 
 inline constexpr float kRackBay = 100.0f;    // a rack set's width
 inline constexpr float kRackDepth = 44.0f;
 inline constexpr int kTireStack = 4;         // tires to a floor stack
+inline constexpr float kPlanCell = 5.0f;     // the floor plan's snap (5 units)
 
-StoreLayout store_layout(int level);
+// The room for a level with the player's racks (Mechanic::store_racks): saved racks that still fit stay where they
+// are, racks added by a shelving step go to their usual place (or the first free one).
+StoreLayout store_layout(int level, const std::vector<std::array<int, 3>>& racks = {});
+// The usual places (along the back wall, then down the sides) and the fitting described above.
+std::vector<std::array<int, 3>> store_default_racks(const StoreLayout& lay);
+std::vector<std::array<int, 3>> store_fit_racks(const StoreLayout& lay, const std::vector<std::array<int, 3>>& saved);
+// Rack i stands inside the walls, clear of the doorway, the tire stacks and the other racks.
+bool store_rack_ok(const StoreLayout& lay, const std::vector<std::array<int, 3>>& racks, size_t i);
+// Where the tire stacks stand (by the door; more from the loft step).
+std::vector<Vec3> tire_stacks(const StoreLayout& lay);
 // The room's model (node groups "store:*").
 Model make_store_room(const StoreLayout& lay);
 

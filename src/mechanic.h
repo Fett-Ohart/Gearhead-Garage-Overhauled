@@ -51,6 +51,7 @@ struct StoredPart {
     int stored_at = 0;
     std::string from = "bin";
     bool keep = false;
+    int job = -1;  // B10: stored from the job car's Parts Bin during this job (Restart takes it back), else -1
 };
 // A StoreRoom note (K3b): something a customer really said in a box the player read ("got a 302 block if you
 // trade"). state: 0 open, 1 asked (by phone or Shop Mail), 2 done, 3 faded. job: jobs paid when it was heard.
@@ -230,6 +231,7 @@ struct Mechanic {
     nlohmann::json crew;       // crew.h: Help Wanted replies, hires' bay work, former crew
     nlohmann::json money;      // economy.h: the weekly In and Out sheets (Records)
     nlohmann::json haul;       // haul.h: the Haul Board, rigs on the road, who drives what, the week's tally
+    nlohmann::json office;     // office.h: the office PC's Inbox, Control Panel and auction listing
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;

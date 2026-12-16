@@ -200,6 +200,7 @@ json Mechanic::to_json() const {
             e["stored_at"] = it.stored_at;
             if (it.from != "bin") e["from"] = it.from;
             if (it.keep) e["keep"] = true;
+            if (it.job >= 0) e["job"] = it.job;
             j["store"].push_back(e);
         }
         if (!store_racks.empty()) j["store_racks"] = store_racks;
@@ -236,6 +237,7 @@ json Mechanic::to_json() const {
     if (crew.is_object() && !crew.empty()) j["crew"] = crew;
     if (money.is_object() && !money.empty()) j["money"] = money;
     if (haul.is_object() && !haul.empty()) j["haul"] = haul;
+    if (office.is_object() && !office.empty()) j["office"] = office;
     {
         const ShopBills& b = bills;
         if (b.owed > 0 || b.late_since || b.last_chance_used || b.loan > 0 || b.over || b.fresh_starts || b.power_cut)
@@ -396,12 +398,13 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 it.stored_at = std::max(0, e.value("stored_at", 0));
                 it.from = e.value("from", std::string("bin"));
                 it.keep = e.value("keep", false);
+                it.job = e.value("job", -1);
                 if (it.part.id >= 0 && it.part.car_id >= 0) m.store.push_back(it);
             }
         if (j.contains("store_racks") && j["store_racks"].is_array())
             for (const auto& e : j["store_racks"])
                 if (e.is_array() && e.size() == 3 && e[0].is_number_integer() && e[1].is_number_integer() && e[2].is_number_integer())
-                    m.store_racks.push_back({e[0].get<int>(), e[1].get<int>(), e[2].get<int>() & 1});
+                    m.store_racks.push_back({e[0].get<int>(), e[1].get<int>(), e[2].get<int>() & 3});
         if (j.contains("store_notes") && j["store_notes"].is_array())
             for (const auto& e : j["store_notes"]) {
                 if (!e.is_object()) continue;
@@ -462,6 +465,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("crew") && j["crew"].is_object()) m.crew = j["crew"];
         if (j.contains("money") && j["money"].is_object()) m.money = j["money"];
         if (j.contains("haul") && j["haul"].is_object()) m.haul = j["haul"];
+        if (j.contains("office") && j["office"].is_object()) m.office = j["office"];
         if (j.contains("staff") && j["staff"].is_array())
             for (const auto& sj : j["staff"]) {
                 Staff st = Staff::from_json(sj);

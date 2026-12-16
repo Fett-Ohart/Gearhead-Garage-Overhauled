@@ -588,3 +588,15 @@ TEST(kinds_share_by_month_moves_the_pick) {
     CHECK(gh::pick_vehicle(pool, 0.04f, 0.5f)->id == 950 && gh::pick_vehicle(pool, 0.06f, 0.5f)->id == 1);
     gh::reset_kind_profiles();
 }
+
+TEST(kinds_campground_season) {  // semis big-ideas G1: campers and RVs busy in summer, few in winter; semis all year
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    for (const char* id : {"camper", "rv"}) {
+        const gh::KindProfile& k = gh::kind_profile(id);
+        CHECK(k.share_by_month.size() == 12 && k.share_in(7) > 3 * k.share_in(1) && k.share_in(12) < k.share);
+    }
+    CHECK(gh::kind_profile("rig").share_by_month.empty());
+    gh::reset_kind_profiles();
+}
