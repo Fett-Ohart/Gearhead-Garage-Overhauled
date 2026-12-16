@@ -1,6 +1,6 @@
 {
  "id": "rv", "label": "RV", "noun": "RV", "base": "car",
- "lean": 0, "labor": [1, 1, 1, 1, 1], "share": 0.05,
+ "lean": 0, "labor": [1, 1, 1, 1, 1], "share": 0.05, "share_by_month": [0.02, 0.02, 0.035, 0.06, 0.075, 0.085, 0.085, 0.075, 0.06, 0.04, 0.025, 0.02],
  "id_first": 850, "id_last": 899,
  "parts": [55, 90], "bolts": [90, 180],
  "tires": "car", "prices": "car", "size": "large", "length": 470,

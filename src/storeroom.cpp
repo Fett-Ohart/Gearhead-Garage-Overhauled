@@ -240,4 +240,34 @@ std::string age_text(const Mechanic& m, const StoredPart& s) {
     return std::to_string(ago) + " jobs ago";
 }
 
+std::string job_note(const Mechanic& m, const Job& j, const CarDef* def) {
+    if (!open(m) || j.car_id < 0) return {};
+    int n = 0;
+    for (const StoredPart& s : m.store) n += s.part.car_id == j.car_id;
+    if (n == 0) return {};
+    if (def)
+        for (const Job::Extra& e : j.extras) {
+            std::vector<int> want = e.parts;
+            if (e.kind == Job::Extra::upgrade && e.a >= 0) want.push_back(e.a);
+            for (int id : want)
+                for (const StoredPart& s : m.store)
+                    if (s.part.car_id == j.car_id && s.part.id == id)
+                        for (const PartDef& d : def->parts)
+                            if (d.id == id) return "A spare " + d.name + " for this one is in your StoreRoom.";
+        }
+    return n == 1 ? "You have a spare part for this one in your StoreRoom."
+                  : "You have " + std::to_string(n) + " spare parts for this one in your StoreRoom.";
+}
+
+int restart_job(Mechanic& m, int job_id) {
+    const size_t was = m.store.size();
+    if (job_id >= 0)
+        m.store.erase(std::remove_if(m.store.begin(), m.store.end(), [&](const StoredPart& s) { return s.job == job_id; }), m.store.end());
+    return int(was - m.store.size());
+}
+
+void job_ended(Mechanic& m) {
+    for (StoredPart& s : m.store) s.job = -1;
+}
+
 }  // namespace gh::storeroom

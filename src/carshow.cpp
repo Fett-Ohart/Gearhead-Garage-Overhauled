@@ -6,6 +6,7 @@
 
 #include "autocar.h"
 #include "cardef.h"
+#include "economy.h"
 #include "mechanic.h"
 #include "records.h"
 #include "upgrades.h"
@@ -107,7 +108,7 @@ int holiday_part(const std::string& part_name) {
         if (n.find(k) != std::string::npos) return 1;
     for (const char* k : {"pumpkin", "bat wing", "cobweb", "skull"})
         if (n.find(k) != std::string::npos) return 2;
-    for (const char* k : {"bunny", "cupid", "heart lights", "parade flag", "shamrock"})
+    for (const char* k : {"bunny", "cupid", "heart lights", "parade flag", "parade streamer", "shamrock"})
         if (n.find(k) != std::string::npos) return 3;
     return 0;
 }
@@ -272,6 +273,7 @@ Result record(Mechanic& m, const Plan& p, const std::vector<Entrant>& all) {
     r.sweep = r.entries >= 3 && r.wins == r.entries;
     if (r.entries == 0) return r;
     m.cash += float(r.prize);
+    econ::book(m, econ::line::shows, float(r.prize));
     add_stat(m, "earned", r.prize);
     add_stat(m, "shows_entered");
     add_stat(m, "show_entries", r.entries);

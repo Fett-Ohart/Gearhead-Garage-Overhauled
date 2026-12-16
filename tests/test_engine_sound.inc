@@ -66,6 +66,7 @@ TEST(engine_sound_picks) {
     CHECK(v8no.size() == 4 && v8no.count("sound/engine/big_false_a.wav") == 1);
     CHECK(smallno.size() == 3 && smallno.count("sound/engine/any_false_a.wav") == 1);
     CHECK(gh::sound_takes(p, "engine", "sleigh_start").size() == 6);
+    CHECK(gh::sound_takes(p, "extra", "ice_cream_jingle").size() == 3);  // the ice-cream truck's jingle horn
     CHECK(gh::sound_takes(p, "engine", "v8_start").size() == 4 && gh::sound_takes(p, "engine", "truck_start").size() == 3);
     // Every engine type has starts through its group, the bike ones too (Fett's approved bike takes).
     for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", gh::engine_group(t) + "_start").empty());

@@ -21,7 +21,7 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
     // lugged treads stand on a lower carcass: mud 0.95, farm bar 0.9, pulling 0.88, steel spade 0.84 (the steel band)
     const TireTread td = spec.tread;
     const float tr = td == TireTread::mud ? 0.95f : td == TireTread::bar ? 0.9f : td == TireTread::pull ? 0.88f
-                   : td == TireTread::spade ? 0.84f : td == TireTread::turf ? 0.97f : 1.0f;
+                   : td == TireTread::spade ? 0.84f : td == TireTread::turf ? 0.97f : td == TireTread::winter ? 0.96f : 1.0f;
     const P prof[] = {{0.6f, -0.86f}, {0.78f, -0.98f}, {0.9f, -1.0f}, {0.96f * tr, -0.92f}, {tr, -0.72f},
                       {tr, 0.72f}, {0.96f * tr, 0.92f}, {0.9f, 1.0f}, {0.78f, 0.98f}, {0.6f, 0.86f}};
     const int np = int(sizeof(prof) / sizeof(prof[0]));
@@ -101,6 +101,16 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
             for (int row = 0; row < 3; ++row)
                 lug(two_pi * (float(s) + (row == 1 ? 0.5f : 0.0f)) / lugs, two_pi * 0.3f / lugs, -0.75f + row * 0.52f, -0.29f + row * 0.52f,
                     tr * r - 0.2f, r, 0);
+    } else if (td == TireTread::winter) {  // a snow tire: four staggered rows of small blocks, angled like a V, and
+        // big shoulder blocks that stand out past the wall's top (what shows from the side)
+        const int lugs = 30;
+        for (int s = 0; s < lugs; ++s) {
+            const float a = two_pi * float(s) / lugs, da = two_pi * 0.28f / lugs;
+            lug(a, da, -0.56f, -0.1f, tr * r - 0.2f, r, two_pi * 0.12f / lugs);
+            lug(a + two_pi * 0.5f / lugs, da, 0.1f, 0.56f, tr * r - 0.2f, r, -two_pi * 0.12f / lugs);
+            lug(a + two_pi * 0.5f / lugs, two_pi * 0.34f / lugs, -0.98f, -0.64f, tr * r - 0.25f, r * 0.995f, 0);
+            lug(a, two_pi * 0.34f / lugs, 0.64f, 0.98f, tr * r - 0.25f, r * 0.995f, 0);
+        }
     }
     out.push_back(std::move(rubber));
     // the stripe rings, just proud of the outer wall
@@ -133,7 +143,7 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
 }
 
 const char* tire_tread_name(TireTread t) {
-    static const char* n[kTireTreads] = {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade"};
+    static const char* n[kTireTreads] = {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade", "Winter"};
     const int i = int(t);
     return i >= 0 && i < kTireTreads ? n[i] : "Street";
 }
@@ -183,6 +193,7 @@ bool tire_spec_from_json(const nlohmann::json& j, TireSpec& out, std::string& er
     else if (tread == "turf") t.tread = TireTread::turf;
     else if (tread == "pull") t.tread = TireTread::pull;
     else if (tread == "spade") t.tread = TireTread::spade;
+    else if (tread == "winter") t.tread = TireTread::winter;
     else { error = "tire: unknown tread '" + tread + "'"; return false; }
     if (j.contains("rubber") && !rgb_from(j["rubber"], t.rubber)) { error = "tire: rubber is [r, g, b]"; return false; }
     if (j.contains("rings")) {
@@ -205,7 +216,7 @@ bool tire_spec_from_json(const nlohmann::json& j, TireSpec& out, std::string& er
 
 nlohmann::json tire_spec_to_json(const TireSpec& t) {
     nlohmann::json j;
-    static const char* ids[kTireTreads] = {"smooth", "street", "mud", "bar", "rib", "turf", "pull", "spade"};
+    static const char* ids[kTireTreads] = {"smooth", "street", "mud", "bar", "rib", "turf", "pull", "spade", "winter"};
     j["tread"] = ids[std::clamp(int(t.tread), 0, kTireTreads - 1)];
     j["rubber"] = {t.rubber[0], t.rubber[1], t.rubber[2]};
     j["rings"] = nlohmann::json::array();
