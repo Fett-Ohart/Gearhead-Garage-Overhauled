@@ -2380,6 +2380,12 @@ int main(int argc, char** argv) {
         refresh_hidden();
     };
     std::vector<std::pair<Uint64, std::string>> later_sounds;  // Enhanced: sounds that follow another (a semi's air brake after its start)
+    // Enhanced: the ice-cream truck (holiday vehicle) plays one of its jingles (tools/sound/make_ice_cream_jingle.py)
+    auto jingle_take = [&](const gh::CarDef& d) -> std::string {
+        if (!settings.updated() || d.folder != "ice_cream_truck") return {};
+        const auto t = gh::sound_takes(pack, "extra", "ice_cream_jingle");
+        return t.empty() ? std::string() : t[size_t(SDL_rand(Sint32(t.size())))];
+    };
     auto rig_take = [&](const char* stem) -> std::string {  // one take of hd/sound/rig/<stem>_a..h
         const auto t = gh::sound_takes(pack, "rig", stem);
         return t.empty() ? std::string() : t[size_t(SDL_rand(Sint32(t.size())))];
@@ -4847,6 +4853,11 @@ int main(int argc, char** argv) {
                 (current_month() == 9 || current_month() == 10) && SDL_randf() < 0.6f) {
                 for (const auto* ci : pool) if (gh::tractor_vehicle(*ci)) liked.push_back(ci);
                 if (!liked.empty()) m->stats["harvest_rush"] -= 1;
+            }
+            // hauling G2: a fleet customer whose load you ran on time sends one of their semis in
+            if (settings.updated() && liked.empty() && visitor.empty() && gh::haul::fleet_job_due(*m)) {
+                for (const auto* ci : pool) if (ci->kind_id == "rig") liked.push_back(ci);
+                if (!liked.empty()) gh::haul::take_fleet_job(*m);
             }
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
                 const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
@@ -9239,6 +9250,9 @@ int main(int argc, char** argv) {
                 if (SDL_rand(3) == 0) if (auto d = rig_take("air_dryer"); !d.empty()) later_sounds.push_back({t0 + 2500, d});
                 if (SDL_rand(8) == 0) if (auto h = rig_take("air_horn"); !h.empty()) later_sounds.push_back({t0 + 1400, h});
             }
+            if (r == gh::EngineStart::runs && SDL_rand(2) == 0)  // the ice-cream truck: its jingle once it runs, now and then
+                if (auto j = jingle_take(car_state->def()); !j.empty())
+                    later_sounds.push_back({SDL_GetTicks() + Uint64(std::max(secs - 0.4f, 0.8f) * 1000), j});
             if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind == gh::VehicleKind::bike) {  // Kick Start badge
                 bool starter = false;
                 for (const auto& p : car_state->def().parts) starter |= p.name == "Starter Motor";
@@ -12050,6 +12064,7 @@ int main(int argc, char** argv) {
         // B5 ranks, moving on, retiring; F3 the dispatcher's wage and replies (3+ rigs)
         if (gh::haul::dispatcher(m)) { m.cash -= gh::haul::kDispatcherWeek; gh::add_stat(m, "spent", gh::haul::kDispatcherWeek); }
         for (const auto& line : gh::haul::weekly_people(m, d, [] { return SDL_randf(); })) crew_news.push_back(line);
+        for (const auto& line : gh::haul::weekly_fleet(m, d, [] { return SDL_randf(); })) crew_news.push_back(line);
         {
             std::vector<std::pair<std::string, std::string>> dsp;
             for (const auto& p : talk_lib.cast)
@@ -12403,8 +12418,9 @@ int main(int argc, char** argv) {
                     engine_until = now + kDriveStyles[drive_style].roll_from;
                 }
                 const Uint64 roll = kDriveStyles[drive_style].roll_from;
-                if (drive_style == 0) {  // beep beep
-                    later_sounds.push_back({now + 1250, "sound/Sound16/job/bepbeep.wav"});
+                if (drive_style == 0) {  // beep beep (the ice-cream truck plays its jingle)
+                    const std::string j = car_state ? jingle_take(car_state->def()) : std::string();
+                    later_sounds.push_back({now + 1250, j.empty() ? std::string("sound/Sound16/job/bepbeep.wav") : j});
                     later_sounds.push_back({now + roll - 150, "sound/Sound16/ambient/cardepart.wav"});
                 } else if (drive_style == 1) {
                     later_sounds.push_back({now + roll - 250, "sound/Sound16/misc/zoom2.wav"});
