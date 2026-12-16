@@ -109,6 +109,12 @@
    "looks": 58,
    "comfort": 54
   },
+  "trailer": {
+   "hp": -1,
+   "handling": 48,
+   "looks": 50,
+   "comfort": -1
+  },
   "atv": {
    "hp": 30,
    "handling": 50,
@@ -460,6 +466,13 @@
    "looks": 44,
    "comfort": -1
   },
+  "cottrell_car_hauler": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 42,
+   "looks": 54,
+   "comfort": -1
+  },
   "crown_victoria_police": {
    "class": "luxury",
    "hp": 244,
@@ -565,6 +578,13 @@
    "looks": 66,
    "comfort": 64
   },
+  "dry_bulk_tanker": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 44,
+   "looks": 60,
+   "comfort": -1
+  },
   "ducati_monster_696": {
    "class": "bike_mid",
    "hp": 80,
@@ -627,6 +647,13 @@
    "handling": 50,
    "looks": 42,
    "comfort": 60
+  },
+  "fontaine_flatbed": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 56,
+   "looks": 48,
+   "comfort": -1
   },
   "ford_e150_van": {
    "class": "van",
@@ -795,6 +822,13 @@
    "handling": 18,
    "looks": 48,
    "comfort": 34
+  },
+  "fruehauf_40ft_van": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 50,
+   "looks": 56,
+   "comfort": -1
   },
   "gas_class_a": {
    "class": "rv",
@@ -1123,6 +1157,13 @@
    "hp": 78,
    "handling": 34,
    "looks": 66,
+   "comfort": -1
+  },
+  "heil_fuel_tanker": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 46,
+   "looks": 64,
    "comfort": -1
   },
   "hilo_trailer": {
@@ -1503,6 +1544,13 @@
    "looks": 66,
    "comfort": -1
   },
+  "mac_end_dump": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 40,
+   "looks": 58,
+   "comfort": -1
+  },
   "mack_b61": {
    "class": "semi",
    "hp": 205,
@@ -1664,6 +1712,13 @@
    "looks": 66,
    "comfort": 40
   },
+  "pontiac_firebird_ttop": {
+   "class": "muscle",
+   "hp": 310,
+   "handling": 64,
+   "looks": 69,
+   "comfort": 42
+  },
   "pontiac_gto_2004": {
    "class": "muscle",
    "hp": 350,
@@ -1690,6 +1745,13 @@
    "hp": 52,
    "handling": 20,
    "looks": 58,
+   "comfort": -1
+  },
+  "pup_trailer": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 58,
+   "looks": 40,
    "comfort": -1
   },
   "roadtrek_190": {
@@ -1846,6 +1908,13 @@
    "looks": 72,
    "comfort": 36
   },
+  "timpte_hopper": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 46,
+   "looks": 50,
+   "comfort": -1
+  },
   "torino": {
    "class": "muscle",
    "hp": 0,
@@ -1937,6 +2006,20 @@
    "looks": 50,
    "comfort": 56
   },
+  "trail_king_lowboy": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 44,
+   "looks": 52,
+   "comfort": -1
+  },
+  "transcraft_step_deck": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 54,
+   "looks": 46,
+   "comfort": -1
+  },
   "triumph_bonneville": {
    "class": "bike_mid",
    "hp": 46,
@@ -1963,6 +2046,13 @@
    "hp": 41,
    "handling": 30,
    "looks": 62,
+   "comfort": -1
+  },
+  "utility_reefer": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 50,
+   "looks": 50,
    "comfort": -1
   },
   "vespa_gts250": {
@@ -2007,12 +2097,26 @@
    "looks": 70,
    "comfort": 60
   },
+  "wabash_dry_van": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 52,
+   "looks": 44,
+   "comfort": -1
+  },
   "western_star_4900": {
    "class": "semi",
    "hp": 515,
    "handling": 18,
    "looks": 64,
    "comfort": 56
+  },
+  "wilson_livestock": {
+   "class": "trailer",
+   "hp": -1,
+   "handling": 48,
+   "looks": 42,
+   "comfort": -1
   },
   "winnebago_brave": {
    "class": "rv",
@@ -2097,13 +2201,6 @@
    "handling": 60,
    "looks": 56,
    "comfort": -1
-  },
-  "pontiac_firebird_ttop": {
-   "class": "muscle",
-   "hp": 310,
-   "handling": 64,
-   "looks": 69,
-   "comfort": 42
   }
  }
 }

@@ -21,6 +21,7 @@ import bikestyle  # noqa: E402
 import bikeart  # noqa: E402
 import holiday_bike  # noqa: E402
 import partlib_bike  # noqa: E402
+import bike_upgrades  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
 import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
@@ -48,6 +49,7 @@ def main(out, gh_remodel, only=()):
         for folder, bid, skill, fn in [b for b in SHIPPED if b in rebuilt]:
             assert 500 <= bid <= 599 and bid not in ids, (folder, bid)
             m = fn()
+            bike_upgrades.complete(m)  # the full parts range: every standard upgrade the bike lacks (data/kinds/bike.json)
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
             if os.environ.get("GH_BIKE_ART", "1") != "0":
@@ -72,6 +74,8 @@ def main(out, gh_remodel, only=()):
             cj.update({"id": bid, "name": real_name, "min_skill": skill})
             if folder in UPRIGHT:
                 cj["upright"] = True
+            if getattr(m, "kit_skip", None):
+                cj["kit_skip"] = m.kit_skip  # standard items this bike can't sensibly have, with the reason
             if folder in bikes_rare.SECRET:   # story events and one-off characters bring them, never random
                 cj["unlock"] = "secret"
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)

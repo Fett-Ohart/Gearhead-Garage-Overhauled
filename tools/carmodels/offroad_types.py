@@ -518,14 +518,34 @@ def atv_upgrades(m, *, utility=True):
             q["part"] = "Big-Bore Kit"
             m.pieces.append(q)
         ups.append("Big-Bore Kit")
-    mf = [p for p in m.pieces if p.get("part") == "Muffler"]
+    mf = [p for p in m.pieces if p.get("part") == "Muffler"] or [p for p in m.pieces if p.get("part") == "Mufflers"]
     if mf:
-        m0 = mf[0]
-        m.rnd("Slip-on Can", (m0["pos"][0] - 2 * k, m0["pos"][1] + 1 * k, m0["pos"][2]), 6 * k, 22 * k, (0.12, 0.12, 0.13), axis="x",
-              region=ENGINE, finish=12, part="Slip-on Exhaust")
-        m.rnd("Slip-on Tip", (m0["pos"][0] - 14 * k, m0["pos"][1] + 1 * k, m0["pos"][2]), 3.4 * k, 3 * k, (0.7, 0.7, 0.72), axis="x",
-              region=ENGINE, part="Slip-on Exhaust")
+        for j, m0 in enumerate(mf[:2]):  # one can per muffler (the Banshee has two)
+            sfx = f" {j + 1}" if len(mf) > 1 else ""
+            m.rnd(f"Slip-on Can{sfx}", (m0["pos"][0] - 2 * k, m0["pos"][1] + 1 * k, m0["pos"][2]), 6 * k, 22 * k, (0.12, 0.12, 0.13), axis="x",
+                  region=ENGINE, finish=12, part="Slip-on Exhaust")
+            m.rnd(f"Slip-on Tip{sfx}", (m0["pos"][0] - 14 * k, m0["pos"][1] + 1 * k, m0["pos"][2]), 3.4 * k, 3 * k, (0.7, 0.7, 0.72), axis="x",
+                  region=ENGINE, part="Slip-on Exhaust")
         ups.append("Slip-on Exhaust")
+    seat = [p for p in m.pieces if p.get("part") == "Seat"]
+    if seat:  # every quad: a padded seat cover over the stock seat (camo on work quads, black and red on sport quads)
+        for j, p in enumerate(seat):
+            q = dict(p)
+            q["name"] = f"Seat Cover {j + 1}" if len(seat) > 1 else "Seat Cover"
+            q["size"] = [round(v * 1.05, 2) for v in p["size"]]
+            q["pos"] = [p["pos"][0], round(p["pos"][1] + 0.3 * k, 2), p["pos"][2]]
+            q["color"] = list((0.30, 0.32, 0.20) if utility else (0.12, 0.12, 0.13))
+            q["paint"] = False
+            q["part"] = "Seat Cover"
+            q.pop("node", None)
+            m.pieces.append(q)
+        ups.append("Seat Cover")
+    if not utility:  # sport quads: an LED pod on the bars and a rear grab bar
+        m.box("LED Light Pod Body", (bx + 3 * k, by + 3 * k, 0), (3 * k, 3 * k, 8 * k), BLACK, region=BODY, edge=0.8, part="LED Light Pod")
+        m.box("LED Light Pod Lens", (bx + 4.6 * k, by + 3 * k, 0), (0.4, 2 * k, 6.5 * k), LAMP, region=BODY, finish=LIGHT, part="LED Light Pod")
+        m.tube("Rear Grab Bar", [(xr - R * 0.2, top_f + 2 * k, 10 * k), (xr - R - 2 * k, top_f + 4 * k, 9 * k), (xr - R - 2 * k, top_f + 4 * k, -9 * k),
+                                 (xr - R * 0.2, top_f + 2 * k, -10 * k)], 2.2 * k, SILVER, region=BODY, part="Rear Grab Bar")
+        ups += ["LED Light Pod", "Rear Grab Bar"]
     m.box("Alloy Skid Front", (s["axf"] - 4 * k, G + 9 * k, 0), (30 * k, 1.4 * k, 26 * k), (0.72, 0.74, 0.78), region=GEAR, finish=13,
           part="Aluminum Skid Plates")
     m.box("Alloy Skid Middle", (-4 * k, G + 8.6 * k, 0), (50 * k, 1.4 * k, 22 * k), (0.72, 0.74, 0.78), region=GEAR, finish=13,
@@ -533,7 +553,7 @@ def atv_upgrades(m, *, utility=True):
     m.box("Alloy Skid Rear", (s["axr"] + 4 * k, G + 9 * k, 0), (28 * k, 1.4 * k, 22 * k), (0.72, 0.74, 0.78), region=GEAR, finish=13,
           part="Aluminum Skid Plates")
     ups.append("Aluminum Skid Plates")
-    ab = [p for p in m.pieces if p.get("part") == "Air Cleaner"]
+    ab = [p for p in m.pieces if (p.get("part") or p["name"]) == "Air Cleaner"]
     if ab:
         p0 = ab[0]
         m.rnd("Pod Filter", (p0["pos"][0] + 2 * k, p0["pos"][1], p0["pos"][2] - 6 * k), 5 * k, 7 * k, (0.75, 0.12, 0.10), axis="z",
@@ -598,6 +618,9 @@ def atv_rules(m, ups, extra_swaps=(), extra_deps=()):
         ("Brush Guard", "remove", ["Winch", "Snow Plow"]),
         ("Radiator", "remove", ["Front Fenders", "Coolant Hoses"]), ("Coolant Hoses", "attach", ["Radiator"]),
         ("Sprockets", "remove", ["Chain"]), ("Chain", "attach", ["Sprockets"]), ("Rear Axle", "remove", ["Sprockets", "Chain"]),
+        ("Seat Cover", "attach", ["Seat"]), ("Seat", "remove", ["Seat Cover"]),
+        ("LED Light Pod", "attach", ["Handlebars"]), ("Handlebars", "remove", ["LED Light Pod"]),
+        ("Rear Grab Bar", "attach", ["Rear Fenders"]), ("Rear Fenders", "remove", ["Rear Grab Bar"]),
     ] + list(extra_deps)
     deps = [d for d in deps if isinstance(d, tuple)]
     return add_rules(m, swaps, deps, set(ups), bolts=ATV_BOLTS)
@@ -898,11 +921,17 @@ def sxs_upgrades(m, *, sport=False):
         m.rnd("Slip-on Can", (m0["pos"][0] - 2, m0["pos"][1] + 1, m0["pos"][2]), 6.5, 22, (0.12, 0.12, 0.13), axis="x", region=ENGINE, finish=12,
               part="Slip-on Exhaust")
         ups.append("Slip-on Exhaust")
+    ab = [p for p in m.pieces if (p.get("part") or p["name"]) == "Air Cleaner"]
+    if ab:  # a red pod filter in place of the airbox, as the quads
+        p0 = ab[0]
+        m.rnd("Pod Filter", (p0["pos"][0] + 2, p0["pos"][1], p0["pos"][2] - 6), 5.5, 8, (0.75, 0.12, 0.10), axis="z", region=ENGINE, finish=1,
+              part="Performance Air Filter")
+        ups.append("Performance Air Filter")
     return ups
 
 
 def sxs_rules(m, ups):
-    swaps = [("Muffler", ["Slip-on Exhaust"]), ("Front Bumper", ["Brush Guard"]), ("Bench Seat", ["Racing Seats"]),
+    swaps = [("Muffler", ["Slip-on Exhaust"]), ("Air Cleaner", ["Performance Air Filter"]), ("Front Bumper", ["Brush Guard"]), ("Bench Seat", ["Racing Seats"]),
              ("Seat Backs", ["Racing Seats"]), ("Skid Plate", ["Aluminum Skid Plates"])] + \
         [(f"{c} Tire", [f"{c} Mud Tire"]) for c in CORNERS]
     corners = CORNERS + (("Left Middle", "Right Middle") if m.s["six_wheel"] else ())
@@ -925,7 +954,8 @@ def sxs_rules(m, ups):
         ("Cylinder", "attach", ["Crankcase"]), ("Cylinder", "remove", ["Cylinder Head"]), ("Cylinder Head", "attach", ["Cylinder"]),
         ("Cylinder Head", "remove", ["Valve Cover", "Spark Plugs", "Exhaust Headers", "Carburetor", "Cargo Bed"]),
         ("Valve Cover", "attach", ["Cylinder Head"]), ("Spark Plugs", "attach", ["Cylinder Head"]),
-        ("Carburetor", "remove", ["Air Cleaner"]), ("Air Cleaner", "attach", ["Carburetor"]), ("Air Cleaner", "remove", ["Cargo Bed"]),
+        ("Carburetor", "remove", ["Air Cleaner", "Performance Air Filter"]), ("Air Cleaner", "attach", ["Carburetor"]), ("Air Cleaner", "remove", ["Cargo Bed"]),
+        ("Performance Air Filter", "attach", ["Carburetor"]), ("Performance Air Filter", "remove", ["Cargo Bed"]),
         ("Muffler", "attach", ["Exhaust Headers"]), ("Slip-on Exhaust", "attach", ["Exhaust Headers"]),
         ("Exhaust Headers", "remove", ["Muffler", "Slip-on Exhaust"]),
         ("CVT Cover", "remove", ["Cargo Bed"]),

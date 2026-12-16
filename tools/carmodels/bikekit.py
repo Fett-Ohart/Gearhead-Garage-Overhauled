@@ -401,6 +401,9 @@ def seat(m, s, style=None, name="Seat", part=None):
     elif style == "dirt":
         m.shell(name, (sx, sy + 4, 0), [(-24, -3, 3, 6, 5, 0.85), (-6, -3, 3, 7, 6, 0.85), (10, -4, 4, 7, 6, 0.85),
                                         (24, -5, 6, 5, 4, 0.9)], **kw)
+    elif style == "touring":  # big stepped two-up seat: deep rider bucket, raised passenger pad
+        m.shell(name, (sx - 4, sy + 4, 0), [(-22, -3, 9, 11, 10, 0.9), (-12, -4, 8, 12, 11, 0.9), (-4, -4, 3, 13, 12, 0.9),
+                                            (10, -4, 3, 12, 10, 0.9), (20, -4, 6, 8, 6, 0.9)], **kw)
 
 
 def fender(m, name, x, y, r, w, a0, a1, thick=1.9, gap=1.6, paint=True, color=PAINT, part=None, n=16):

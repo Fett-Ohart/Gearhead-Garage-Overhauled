@@ -96,9 +96,9 @@ float auction_pace();
 // A deadline's minutes as they play now. Random jobs (kRandomJobId) got their minutes when they were made; a story
 // job's fixed minutes grow x1.5 on Relaxed (to the nearest 5) and are 0 (no deadline) on Off.
 int deadline_minutes(const Job& j, const Job::Extra& e);
-// Vehicle types whose shipped vehicles must pass tools/kitcheck.py (data/kinds "standard"); the rest only report gaps
-// until their parts are in.
-inline constexpr const char* kKitEnforced = "rig";
+// Vehicle types whose shipped vehicles must pass tools/kitcheck.py (data/kinds "standard"). "all" (vehicle audit,
+// Dec 14 2026): every type, and a shipped type with no standard list fails too.
+inline constexpr const char* kKitEnforced = "all";
 
 // Random jobs needed before the next story customer turns up (Enhanced): none for the first three story
 // jobs, then 1-2 in Chapter 1 and 2-4 in Chapter 2 (1 before a job placed "after" another). The roll is kept on the

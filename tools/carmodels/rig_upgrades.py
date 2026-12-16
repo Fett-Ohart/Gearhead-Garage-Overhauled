@@ -27,7 +27,7 @@ PERF = {
     "Air-Ride Seats": (0, 1, 2), "LED Headlights": (0, 1, 2),
     "Solar Panel": (0, 0, 1), "Roof Air Conditioner": (0, 0, 2), "Power Awning": (0, 0, 2), "LED Tail Lights": (0, 0, 1),
     "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Electric Stabilizer Jacks": (0, 0, 1),
-    "Electric Landing Jacks": (0, 0, 1), "Electric Camper Jacks": (0, 0, 1), "Hydraulic Leveling Jacks": (0, 1, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1),
+    "Electric Landing Jacks": (0, 0, 1), "Electric Camper Jacks": (0, 0, 1), "Hydraulic Leveling Jacks": (0, 1, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1), "Portable Generator": (0, 0, 1),
     "Retro Fridge": (0, 0, 4), "Wood Cabinets": (0, 0, 5), "Off-Road Axle": (0, 3, 2),
     "Tow Bar": (0, 0, 1), "Satellite Dish": (0, 0, 1), "Solar Panels": (0, 0, 1), "Chrome Wheel Liners": (0, 0, 3),
     "Roof Cargo Box": (0, -1, 1), "Performance Exhaust": (0.05, 0, 1),
@@ -52,7 +52,7 @@ PRICES = {
     "Solar Panel": (60, 500), "Roof Air Conditioner": (150, 900), "Power Awning": (150, 900),
     "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300), "Electric Stabilizer Jacks": (60, 450),
     "Electric Landing Jacks": (120, 900), "Electric Camper Jacks": (150, 1100), "Hydraulic Leveling Jacks": (300, 2200),
-    "Bike Rack": (30, 220), "Generator": (150, 1100), "Retro Fridge": (120, 800), "Wood Cabinets": (150, 1000),
+    "Bike Rack": (30, 220), "Generator": (150, 1100), "Portable Generator": (150, 1000), "Retro Fridge": (120, 800), "Wood Cabinets": (150, 1000),
     "Off-Road Axle": (250, 1500), "Tow Bar": (100, 700), "Satellite Dish": (80, 600), "Solar Panels": (150, 1000),
     "Chrome Wheel Liners": (60, 400), "Roof Cargo Box": (60, 450), "Performance Exhaust": (200, 1200),
     "Lug Nut Covers": (40, 260), "Hub Caps": (60, 400), "Bug Deflector": (60, 380), "CB Antennas": (30, 220),
@@ -500,15 +500,19 @@ def _roof_items(u, kind):
             u.addons["Roof Air Conditioner"] = 4
     zs = 0.42 * half
     name = "Solar Panels" if kind == "rv" else "Solar Panel"
-    n = 2 if kind == "rv" else 1
-    s = roof_spot(m, xs, zs, 34 * n + 2, 26)
-    if s:
-        x, y = s
-        for i in range(n):
-            xi = x + (i - (n - 1) / 2) * 35
-            u.add(f"Solar Frame {i + 1}", "Box", (xi, y + 2, zs), (34, 2, 26), (0.75, 0.76, 0.78), name)
-            u.add(f"Solar Cells {i + 1}", "Box", (xi, y + 3.2, zs), (32, 1, 24), SOLAR, name, finish=GLASSF)
-        u.addons[name] = 2 * n
+    # two panels on an RV, one on a camper; a busy roof (pop-top, vents, AC) takes one, or one small panel
+    for n, pw, pd, zz in ((2, 34, 26, zs), (1, 34, 26, zs), (1, 34, 26, -zs), (1, 24, 18, zs), (1, 24, 18, -zs), (1, 24, 18, 0)):
+        if kind != "rv" and n == 2:
+            continue
+        s = roof_spot(m, xs, zz, (pw + 1) * n + 1, pd)
+        if s:
+            x, y = s
+            for i in range(n):
+                xi = x + (i - (n - 1) / 2) * (pw + 1)
+                u.add(f"Solar Frame {i + 1}", "Box", (xi, y + 2, zz), (pw, 2, pd), (0.75, 0.76, 0.78), name)
+                u.add(f"Solar Cells {i + 1}", "Box", (xi, y + 3.2, zz), (pw - 2, 1, pd - 2), SOLAR, name, finish=GLASSF)
+            u.addons[name] = 2 * n
+            break
     if kind == "rv" and not has_part(m, "Pop-top"):
         s = roof_spot(m, list(reversed(xs)), -zs, 26, 26)
         if s:
@@ -681,6 +685,15 @@ def _power_awning(u):
 def rv(u):
     m = u.m
     _roof_items(u, "rv")
+    if "Solar Panels" not in u.addons and pieces_of(m, "Rear Bumper"):
+        # no room for panels (a pop-top or a rounded roof): a portable generator on a rear bumper tray instead
+        lo, hi = box(pieces_of(m, "Rear Bumper"))
+        zg = -(hi[2] - lo[2]) * 0.25
+        u.add("Generator Tray", "Box", (lo[0] - 6, hi[1] + 0.8, zg), (14, 1.6, 24), BLACK, "Portable Generator", region=ENGINE)
+        u.add("Portable Generator Case", "Box", (lo[0] - 6, hi[1] + 9, zg), (12, 15, 20), GEN_RED, "Portable Generator", region=ENGINE,
+              edge=3, steps=2, smooth=True)
+        u.add("Portable Generator Handle", "Box", (lo[0] - 6, hi[1] + 17.5, zg), (3, 2, 14), BLACK, "Portable Generator", region=ENGINE)
+        u.addons["Portable Generator"] = 2
     if has_part(m, "Awning"):
         _power_awning(u)
     if has_part(m, "Headlights"):
