@@ -417,9 +417,10 @@ TEST(decal_extra_pack) {
     std::vector<gh::Job> story;
     std::string err;
     CHECK(gh::load_story(p, gh::list_cars(p), story, err));
-    int unlocks = 0, special_unlocks = 0, farm_unlocks = 0;
+    int unlocks = 0, special_unlocks = 0, farm_unlocks = 0, kit_unlocks = 0;
     for (const auto& j : story) {
         if (j.reward_unlock.empty()) continue;
+        if (j.reward_unlock.rfind("kit:", 0) == 0) { ++kit_unlocks; continue; }  // K4 themed kits (parts, not decals)
         if (j.special && j.id >= 300 && j.id <= 310) ++farm_unlocks;  // Farmer Earl and the farm specials
         else ++(j.special ? special_unlocks : unlocks);
         bool found = j.reward_unlock.rfind("finish:", 0) == 0;
@@ -429,7 +430,8 @@ TEST(decal_extra_pack) {
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
     const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals, 1 special
     CHECK(unlocks == (ch3 ? 9 : 5) + (ch4 ? 4 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));  // + Chapter 2's Candy finish
-    CHECK(farm_unlocks == 0 || farm_unlocks == 3);  // best in show, full pull champ, parade star
+    CHECK(farm_unlocks == 0 || farm_unlocks == 3);
+    CHECK(kit_unlocks == 0 || kit_unlocks == 4);  // surf, hot rod, rally, mail  // best in show, full pull champ, parade star
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
