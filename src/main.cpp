@@ -14043,11 +14043,11 @@ int main(int argc, char** argv) {
         nd_pmv.title = nd_upper(d->name);
         const bool fixable = f->condition > 0 && f->condition < 3;
         nd_pmv.rows.push_back({"repair", fixable ? "Repair  ($" + money(gh::repair_cost(*d, f->condition, f->wiggle)) + ")" :
-                                                  f->condition >= 3 ? "Repair  (like new)" : "Repair  (too far gone)", {}, false, !fixable});
-        nd_pmv.rows.push_back({"scrap", "Scrap  ($" + money(gh::junk_value(*d, f->condition, f->wiggle)) + ")", {}, false, false});
-        nd_pmv.rows.push_back({"puton", "Put on car", {}, false, shop.ratchet_on()});
-        if (store_shown()) nd_pmv.rows.push_back({"store", "Send to StoreRoom", {}, false, false});
-        nd_pmv.rows.push_back({"pile", "Put on the sell pile", {}, false, false});
+                                                  f->condition >= 3 ? "Repair  (like new)" : "Repair  (too far gone)", "R", {}, false, !fixable});
+        nd_pmv.rows.push_back({"scrap", "Scrap  ($" + money(gh::junk_value(*d, f->condition, f->wiggle)) + ")", "S", {}, false, false});
+        nd_pmv.rows.push_back({"puton", "Put on car", "Enter", {}, false, shop.ratchet_on()});
+        if (store_shown()) nd_pmv.rows.push_back({"store", "Send to StoreRoom", "T", {}, false, false});
+        nd_pmv.rows.push_back({"pile", "Put on the sell pile", "L", {}, false, false});
         gh::nd::layout_part_menu(nd_pmv, nd_pm_at);
         for (auto& r : nd_pmv.rows)
             r.hot = mouse_c.x >= r.r.x && mouse_c.y >= r.r.y && mouse_c.x < r.r.x + r.r.w && mouse_c.y < r.r.y + r.r.h;
@@ -14055,6 +14055,17 @@ int main(int argc, char** argv) {
     };
     auto nd_pm_open = [&]() { return nd_pm_idx >= 0; };
     auto nd_pm_close = [&]() { nd_pm_idx = -1; nd_pm_id = -1; };
+    auto nd_pm_do = [&](const std::string& h) {  // a part menu row, by click or its letter; closes the menu
+        const int idx = nd_pm_idx, row = nd_pm_idx - shop.bin_scroll;
+        nd_pm_close();
+        if (h.empty()) return;
+        sounds.play(ui.click_sound());
+        if (h == "repair" && row >= 0) drop_on_square(row, true);
+        else if (h == "scrap" && row >= 0) drop_on_square(row, false);
+        else if (h == "puton" && row >= 0) put_on(row);
+        else if (h == "store") store_from_bin({idx});
+        else if (h == "pile") pile_from_bin({idx});
+    };
     auto nd_click = [&](SDL_FPoint c) {
         if (nd_paint && nd_paint_zone(c)) return false;  // Body Paint's card: the paint code takes it (to_view)
         if (lot_list_open && nd_lot() && !dlg.open() && !menu.open()) {  // the Lot List clipboard
@@ -14137,15 +14148,7 @@ int main(int argc, char** argv) {
         if (nd_pm_open()) {  // the part menu takes the click: a row does its thing, anywhere else closes it
             const std::string h = nd_pm_build() ? gh::nd::part_menu_hit(nd_pmv, c) : std::string();
             if (h == "-") return true;
-            const int idx = nd_pm_idx, row = nd_pm_idx - shop.bin_scroll;
-            nd_pm_close();
-            if (h.empty()) return true;
-            sounds.play(ui.click_sound());
-            if (h == "repair" && row >= 0) drop_on_square(row, true);
-            else if (h == "scrap" && row >= 0) drop_on_square(row, false);
-            else if (h == "puton" && row >= 0) put_on(row);
-            else if (h == "store") store_from_bin({idx});
-            else if (h == "pile") pile_from_bin({idx});
+            nd_pm_do(h);
             return true;
         }
         if (nd_map_open) {
@@ -15522,7 +15525,17 @@ int main(int argc, char** argv) {
                         if (ev.key.key == SDLK_ESCAPE || gh::key_action(settings, ev.key.key) == "map") nd_map_open = false;
                         break;
                     }
-                    if (nd_pm_open() && ev.key.key == SDLK_ESCAPE && !dlg.open()) { nd_pm_close(); break; }  // the New Design part menu
+                    if (nd_pm_open() && !dlg.open()) {  // the New Design part menu: Esc closes it, a row's letter does that row
+                        if (ev.key.key == SDLK_ESCAPE) { nd_pm_close(); break; }
+                        const SDL_Keycode k = ev.key.key;
+                        const char* id = k == SDLK_R ? "repair" : k == SDLK_S ? "scrap" : k == SDLK_RETURN || k == SDLK_KP_ENTER ? "puton"
+                                       : k == SDLK_T ? "store" : k == SDLK_L ? "pile" : nullptr;
+                        if (id && !ev.key.repeat && nd_pm_build()) {
+                            for (const auto& r : nd_pmv.rows)
+                                if (r.id == id && !r.disabled) { nd_pm_do(id); break; }
+                            break;
+                        }
+                    }
                     if (nd_photo() && ev.key.key == SDLK_TAB && !ev.key.repeat && !dlg.open()) { photo_bar = !photo_bar; break; }  // hide the camera bar
                     if (nd_hist_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { nd_hist_open = false; break; }  // the message history
                     if (plans_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { plans_open = false; break; }  // the Shop Plans sheet

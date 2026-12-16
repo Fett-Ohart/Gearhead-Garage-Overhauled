@@ -613,7 +613,7 @@ void draw_dialog(Kit& k, const DialogView& v) {
 }
 
 void layout_part_menu(PartMenuView& v, SDL_FPoint at) {
-    constexpr float kW = 168, kTitle = 22, kRow = 19;
+    constexpr float kW = 190, kTitle = 22, kRow = 19;
     const float h = kTitle + kRow * float(v.rows.size()) + 6;
     float x = at.x + 4, y = at.y - 6;
     if (x + kW > 850) x = at.x - kW - 4;
@@ -637,8 +637,11 @@ void draw_part_menu(Kit& k, const PartMenuView& v) {
             k.round_frame(r.r, 3, kGold, 1.2f);
         }
         if (i > 0) k.line(r.r.x + 4, r.r.y - 1, r.r.x + r.r.w - 4, r.r.y - 1, 0.6f, {70, 70, 70, 255});
-        k.text_fit(Face::label, 10.5f, r.r.x + 8, r.r.y + 2.5f, r.r.w - 14, r.label,
+        const float kw = r.key.empty() ? 0.0f : 30.0f;
+        k.text_fit(Face::label, 10.5f, r.r.x + 8, r.r.y + 2.5f, r.r.w - 14 - kw, r.label,
                    r.disabled ? SDL_Color{120, 118, 112, 255} : (r.hot ? kCream : kWhite));
+        if (!r.key.empty())
+            k.text_fit(Face::label, 8.5f, r.r.x + r.r.w - 6 - kw, r.r.y + 3.5f, kw, r.key, {150, 146, 136, 255}, Align::right);
     }
 }
 

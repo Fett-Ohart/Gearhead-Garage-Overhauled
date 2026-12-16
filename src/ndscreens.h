@@ -187,6 +187,8 @@ void draw_settings(Kit& k, const SettingsView& v);
 // The right-click menu on a Parts Bin part (menus mock): a steel card, the part's name, one row per thing to do.
 struct PartMenuRow {
     std::string id, label;
+    std::string key;  // its key letter, shown at the row's right end
+
     SDL_FRect r{};
     bool hot = false, disabled = false;
 };
