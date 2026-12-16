@@ -364,8 +364,92 @@ def dodge_power_wagon():
     return old_finish(finish_car(m, g, d, shell=shl, parts=parts))
 
 
+def moonshiner_coupe():
+    """1940 moonshiner's coupe (made up, after the late-30s / 1940 American coupes): a one-off from a visitor's
+    family story. A long rounded hood falling to a pointed prow with a tall chrome bar grille, lamps set into the tops
+    of the pontoon front fenders, a two-piece V windshield, a short coupe roof falling into a round trunk, rear
+    fenders over the wheels, short running boards; souped up for the back roads: a big V8 with twin carbs, heavy
+    springs in back (the tail sits high), dual pipes, and the hidden whiskey tank where the trunk floor should be."""
+    L, W = 306, 98
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 104, -78, 23.0, 12
+    track = 96
+    ys, yb, yr = G + 30, G + 76, G + 108
+    xa, xc = 22, -58
+    m, g, d, shl, parts, prof, info = prewar(
+        "1940 Moonshiner Coupe", L=L, W=W, track=track, axf=axf, axr=axr, R=R, tw=tw, ys=ys, yb=yb, yr=yr, xa=xa,
+        xrf=4, xrr=-46, xc=xc, doors=[("Door", -40, 16)], hood_hw=30, x_rad=142, cowl_len=14, eng_dx=-34,
+        cab_x=-22, seat_dy=10, seat_z=20, exhaust_z=26, eng_scale=0.66, rwd=True, crown=6, hood_rise=1.0, belt_rise=1,
+        nose_drop=0, tail_drop=26, nose_r=4, nose_flat=0.9, tail_r=34, tail_flat=0.35, lean=2.4, round_ends=True,
+        body_line=None, spoiler=None, deck_curve=1.5, hood_rnd=0.85,
+        glass=dict(tumble=7, roof_arc=1.4, ws_bow=0.12, rw_bow=0.06, inset=3, c_thick=9, roof_crown=5, roof_fall=6))
+    m.engine = "v8_classic"
+    hw, zw = W / 2, info["zw"]
+    shl += ladder_frame(m, axr - 20, info["x_rad"] - 4, ys, hw - 18)
+    # the prow: the hood's front rounded down into a tall pointed grille of chrome bars
+    yh = info["yh"]
+    xg = info["x_rad"]
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Grille Half", "Box", (xg + 2.5, (ys + yh) / 2 - 2, sz * 10), (2.0, yh - ys - 6, 22),
+              color=(0.10, 0.10, 0.11), finish=GRILLE, rot=(0, sz * 22, 0), part="Grille")
+        for k in range(6):
+            zb = 2.5 + k * 3.4
+            m.add(f"{side} Grille Bar {k + 1}", "Box", (xg + 5.2 - zb * 0.42, (ys + yh) / 2 - 2 - k * 0.6, sz * zb),
+                  (1.2, yh - ys - 8 - k * 1.2, 1.1), color=CHROME, part="Grille")
+    m.add("Grille", "Box", (xg + 5.6, (ys + yh) / 2 - 2, 0), (1.6, yh - ys - 4, 2.4), color=CHROME)
+    m.add("Hood Ornament", "Box", (xg - 4, yh + 1.2, 0), (10, 2.2, 1.6), color=CHROME, rot=(0, 0, -6), part="Hood",
+          edge=0.6, steps=1, smooth=True)
+    # fenders: long pontoon fronts with the lamps in their tops, rear fenders over the wheels, short running boards
+    yrb = G + 22
+    x_rb0, x_rb1 = axr + R + 8, axf - R - 30
+    shl += fenders_boards(m, info, axf=axf, axr=axr, R=R, ys=ys, yrb=yrb, x_rb0=x_rb0, x_rb1=x_rb1, width=24,
+                          inset=15, front=dict(gap=4, a0=10, a1=160, x_front=axf + R + 24, y_front=G + R - 6),
+                          rear=dict(gap=4, a0=40, a1=172, x_back=axr - R - 12, y_back=G + R - 6), thick=2.6, crown=5.0)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        z = sz * (zw - 3)
+        m.add(f"{side} Headlight", "Round", (axf + R + 9.5, G + 2 * R + 5, z), (11, 1.0, 11), color=WHITE, finish=LIGHT,
+              rot=(0, 0, 62))
+        m.add(f"{side} Headlight Ring", "Round", (axf + R + 9.2, G + 2 * R + 5, z), (12.6, 1.2, 12.6), color=CHROME,
+              rot=(0, 0, 62), part="Headlights")
+        m.add(f"{side} Headlight Bucket", "Ball", (axf + R + 6.8, G + 2 * R + 3.6, z), (7, 11, 11), paint=True,
+              rot=(0, 0, 62), part="Headlights")
+        if not hasattr(m, "lib_bolts"):
+            m.lib_bolts = {}
+        m.lib_bolts.setdefault("Headlights", []).extend([[axf + R + 4.5, G + 2 * R + 1, z], [axf + R + 4.5, G + 2 * R + 6, z]])
+        # the tail lamps: teardrops on the rear fenders
+        m.add(f"{side} Tail Light", "Ball", (axr - R + 2, G + 2 * R + 4, sz * (zw - 2)), (8, 4, 4), color=RED,
+              finish=LIGHT, rot=(0, 0, -40))
+    # bumpers: chrome blades with guards
+    for where, x, sg in (("Front", xf - 4, 1), ("Rear", xr + 4, -1)):
+        m.span(f"{where} Bumper", "Box", x - 2, x + 2, G + 20, G + 26, -(zw + 6), zw + 6, color=CHROME, edge=1.6,
+               steps=2, smooth=True)
+        for z in (-22, 22):
+            m.add(f"{where} Bumper Guard {z + 30}", "Box", (x + sg * 1.5, G + 25, z), (3, 10, 2.4), color=CHROME,
+                  edge=0.8, steps=1, smooth=True, part=f"{where} Bumper")
+    # the hidden tank: under the trunk lid, a copper tank where the floor should be (a stock part, its own bolts)
+    m.span("Hidden Tank", "Box", xr + 22, xc - 6, ys + 2, ys + 14, -(hw - 16), hw - 16, color=(0.72, 0.42, 0.22),
+           edge=2.4, steps=2, smooth=True, region=GEAR)
+    m.add("Hidden Tank Filler", "Round", (xc - 14, ys + 15, hw - 22), (4, 3, 4), color=(0.72, 0.42, 0.22),
+          part="Hidden Tank", region=GEAR)
+    # dual pipes and the twin carbs show it means business
+    for p in m.pieces:
+        if p["name"] in ("Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back"):
+            p["color"] = [0.42, 0.26, 0.16]
+    for w in ("Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"):
+        piece(m, w)["color"] = [0.05, 0.05, 0.06]
+        x, y, z = piece(m, w)["pos"]
+        sz_ = 1 if z > 0 else -1
+        m.add(f"{w} Cap", "Round", (x, y, z + sz_ * 6.3), (14, 1.4, 14), color=CHROME, rot=(90, 0, 0), region=GEAR,
+              part=w)
+    g.update(classic=True, spoiler=None, prewar=True, side_pipes=False,
+             bolted_panels=["Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"],
+             cb=(xr + 28, prof.top(xr + 28) - 0.3, hw - 16))
+    return old_finish(finish_car(m, g, d, shell=shl, parts=parts))
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
-        ("dodge_power_wagon_1946", dodge_power_wagon)]
+        ("dodge_power_wagon_1946", dodge_power_wagon),
+        ("moonshiner_coupe_1940", moonshiner_coupe)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
