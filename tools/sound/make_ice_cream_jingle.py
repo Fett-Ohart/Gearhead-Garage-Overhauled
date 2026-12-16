@@ -1,6 +1,6 @@
-"""The ice-cream truck's jingle horn (holiday vehicle V3, holiday thread): three short original tunes, each played on
-a music-box chime through a tinny roof loudspeaker, like the trucks that crawl through a neighborhood in July.
-Synthesized only (no recordings, no borrowed melodies). Written to data/sound/extra/ice_cream_jingle_a..c.wav, which
+"""The ice-cream truck's jingle horn (holiday vehicle V3, holiday thread): three short original tunes on a music-box
+chime, a glockenspiel or a steam calliope through a tinny roof loudspeaker, like the trucks that crawl through a neighborhood in July.
+Synthesized only (no recordings, no borrowed melodies). Written to data/sound/extra/ice_cream_jingle_a..h.wav (the SHIP takes), which
 build_assets copies into the pack (hd/sound/extra/); main.cpp plays one when the truck starts or drives out.
 usage: make_ice_cream_jingle.py [out dir] [--all]   (--all: every voice for the listening page)"""
 import os, sys
@@ -144,17 +144,21 @@ def write(path, x):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(x.tobytes())
 
 
-SHIP = 'musicbox'   # the voice the game uses (Fett picks on the listening page)
+# the takes the game plays, in order a..h (Fett's Keep picks on the listening page, Dec 16)
+SHIP = [('musicbox', 'a'), ('musicbox', 'b'), ('musicbox', 'c'), ('glock', 'b'), ('glock', 'c'),
+        ('calliope', 'a'), ('calliope', 'b'), ('calliope', 'c')]
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    every = '--all' in sys.argv   # every voice x tune, for the listening page: <out>/<voice>_<tune>.wav
-    for vi, voice in enumerate(VOICES if every else [SHIP]):
-        for i, (k, notes) in enumerate(sorted(TUNES.items())):
-            name = f'{voice}_{k}' if every else f'ice_cream_jingle_{k}'
-            write(os.path.join(OUT, name + '.wav'), tune(notes, 31 + i, voice))
-            print(name)
+    seed = {k: 31 + i for i, k in enumerate(sorted(TUNES))}
+    if '--all' in sys.argv:   # every voice x tune, for the listening page: <out>/<voice>_<tune>.wav
+        takes = [(v, k, f'{v}_{k}') for v in VOICES for k in sorted(TUNES)]
+    else:
+        takes = [(v, k, 'ice_cream_jingle_' + 'abcdefgh'[i]) for i, (v, k) in enumerate(SHIP)]
+    for voice, k, name in takes:
+        write(os.path.join(OUT, name + '.wav'), tune(TUNES[k], seed[k], voice))
+        print(name)
 
 
 if __name__ == '__main__':

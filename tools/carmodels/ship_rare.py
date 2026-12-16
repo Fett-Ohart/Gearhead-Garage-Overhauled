@@ -1,0 +1,61 @@
+"""Builds the rare vehicles' cars (rare_cars.py, shop growth Phase 7 V1-V30) into an asset pack the way ship_cars.py
+ships the 2002-2010 cars (MAKE CAR, check_car, kit), with their own save ids (420-449), set "rare", unlock "secret"
+(never a random job, auction lot or yard find: story events and one-off characters bring them, see career.cpp) and
+their factory colors. Enhanced only. Run: python3 -I ship_rare.py <assets out> <gh_remodel> [folder ...]"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ship_cars  # noqa: E402
+
+# save ids never change once shipped (saves refer to them)
+IDS = {"ford_model_t_1915": 420, "ford_model_a_1930": 421, "ford_model_aa_1930": 422, "tucker_48_1948": 423,
+       "bmw_isetta_1955": 424, "delorean_dmc12_1981": 425, "dodge_power_wagon_1946": 426, "moonshiner_coupe_1940": 427,
+       "cord_810_1936": 428, "duesenberg_j_1930": 429, "chrysler_airflow_1934": 430, "auburn_boattail_1935": 431,
+       "davis_divan_1948": 432, "crosley_hotshot_1949": 433, "messerschmitt_kr200": 434, "amphicar_770_1961": 435,
+       "chrysler_turbine_1963": 436, "studebaker_avanti_1963": 437, "plymouth_superbird_1970": 438,
+       "bricklin_sv1_1974": 439, "divco_milk_truck_1955": 440, "willys_mb_1943": 441, "land_rover_series1_1950": 442,
+       "dream_car_1950s": 443}
+# factory colors (paint chart indexes): Black 0, Royal Blue 2, Rust Brown 3, Forest Green 15, Yellow 24, Cream 25, White 26
+FACTORY = {"ford_model_t_1915": [0], "ford_model_a_1930": [25, 15, 2, 3, 0], "ford_model_aa_1930": [15, 0, 3],
+           "dodge_power_wagon_1946": [15, 0],
+           "moonshiner_coupe_1940": [0, 15, 3]}
+# standard-list items an old car can't sensibly have (kitcheck "kit_skip")
+OPEN = {"Glass": "an open car: no side or back glass to tint"}
+SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
+        "ford_model_a_1930": {"Aero": "a 1930 roadster takes no wing", **OPEN},
+        "ford_model_aa_1930": {"Aero": "a 1930 farm truck takes no wing"},
+        "dodge_power_wagon_1946": {"Aero": "a 1946 work truck takes no wing"},
+        "moonshiner_coupe_1940": {"Aero": "a 1940 coupe takes no wing"}}
+
+
+def main(out, gh_remodel, only=()):
+    ship_cars.MODULES = ["rare_cars"]
+    ship_cars.SET = "rare"
+    ship_cars.FIRST_ID, ship_cars.LAST_ID = 420, 449
+    import rare_cars
+    ship_cars.IDS = {f: i for f, i in IDS.items() if f in dict(rare_cars.CARS)}
+    saved = (ship_cars.MODULES, ship_cars.SET, ship_cars.FIRST_ID, ship_cars.LAST_ID, ship_cars.IDS)
+    try:
+        ship_cars.main(out, gh_remodel, only)
+    finally:
+        ship_cars.MODULES, ship_cars.SET, ship_cars.FIRST_ID, ship_cars.LAST_ID, ship_cars.IDS = saved
+    index_path = os.path.join(out, "cars", "index.json")
+    index = json.load(open(index_path))
+    for row in index:
+        if row.get("folder") in IDS and 420 <= row.get("id", -1) <= 449:
+            row["unlock"] = "secret"
+            cj_path = os.path.join(out, "cars", row["folder"], "car.json")
+            cj = json.load(open(cj_path))
+            cj["unlock"] = "secret"
+            cj["factory_colors"] = FACTORY.get(row["folder"], [])
+            if row["folder"] in SKIP:
+                cj["kit_skip"] = {**cj.get("kit_skip", {}), **SKIP[row["folder"]]}
+            json.dump(cj, open(cj_path, "w"), indent=1)
+    json.dump(index, open(index_path, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], set(sys.argv[3:]))

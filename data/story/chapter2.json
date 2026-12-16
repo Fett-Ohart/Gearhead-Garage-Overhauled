@@ -359,7 +359,11 @@
    ],
    "fit": [
     "SurfBoard"
-   ]
+   ],
+   "reward": {
+    "unlock": "kit:rally",
+    "note": "The surfer's cousin runs the forest rally. He left a Rally set for the Escort, and it's in the Catalog now."
+   }
   },
   {
    "id": 113,
@@ -398,7 +402,11 @@
      "part": "Crankshaft",
      "cond": 1
     }
-   ]
+   ],
+   "reward": {
+    "unlock": "kit:surf",
+    "note": "Houston sent a postcard from the beach. A Surf Wagon set for the Fairmont is in the Catalog now."
+   }
   },
   {
    "id": 114,
@@ -1153,7 +1161,11 @@
     "Front Right All-Terrain Tire",
     "Back Left All-Terrain Tire",
     "Back Right All-Terrain Tire"
-   ]
+   ],
+   "reward": {
+    "unlock": "kit:hotrod",
+    "note": "Max's crew left their spare hot-rod pickup parts. The F-150 Hot Rod set is in the Catalog now."
+   }
   },
  {
   "id": 137,
@@ -1255,7 +1267,11 @@
    "Plush Carpet",
    "Suede Headliner",
    "Subwoofer Box"
-  ]
+  ],
+  "reward": {
+   "unlock": "kit:mail",
+   "note": "The kids' grandpa drove a mail route for thirty years. His Mail Truck set for the Ecoline is in the Catalog now."
+  }
  },
   {
    "id": 140,

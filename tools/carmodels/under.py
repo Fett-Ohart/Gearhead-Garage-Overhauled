@@ -252,7 +252,7 @@ def running_gear(m, g):
                     pts.append((x + r * math.cos(a), y - h * 0.35 + h * 0.7 * i / n, z + r * math.sin(a)))
                 tube(m, f"{side} {where} Coil Spring", pts, 1.1, (0.75, 0.15, 0.10), region=GEAR, **on)
             sp = _get(m, f"{side} {where} Spindle")
-            if sp is not None:
+            if sp is not None and not g.get("solid_axle"):   # (old cars: beam axles, rarekit.py)
                 x, y, z = sp["pos"]
                 zi = g["core"] - 8
                 zo = abs(z) + sp["size"][1] / 2 - 3
@@ -263,7 +263,7 @@ def running_gear(m, g):
                          node=FRAME)
     # catalytic converter and hangers on the exhaust
     pipe = _get(m, "Exhaust Pipe")
-    if pipe is not None:
+    if pipe is not None and not g.get("solid_axle"):   # (no converter on the prewar cars)
         on = _on(pipe)
         x, y, z = pipe["pos"]
         ln = pipe["size"][1]

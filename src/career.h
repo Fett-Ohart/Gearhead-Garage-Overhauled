@@ -155,6 +155,17 @@ bool random_car_due(const Mechanic& m, float roll);
 inline constexpr int kSpecialOdds = 40, kSpecialGap = 10;
 bool special_due(const Mechanic& m, float roll);
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
+// Shop growth U13: secret customers (story/farm.json 320-324), special customers who only come once a hidden
+// condition is met (sandbox: always). The line says how many of them the career has met.
+struct SecretCustomer {
+    int id;
+    const char* name;
+    const char* how;
+};
+const std::vector<SecretCustomer>& secret_customers();
+bool secret_customer(int id);
+bool secret_customer_open(int id, const Mechanic& m);
+std::string secret_customer_line(const Mechanic& m);
 // Why a customer would hand over a car (picked by roll), and the question that follows.
 std::string car_offer_text(const std::string& car_name, float fee, float roll);
 // The cars a random customer may bring (0x44f98d): those the skill allows. Original: the original game's own cars only
@@ -168,6 +179,12 @@ std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int s
 // G3: a vehicle with months set comes up by itself only in those months (month 0: unknown, always).
 bool vehicle_in_season(const CarInfo& c, int month);
 bool vehicle_open(const CarInfo& c, const Mechanic& m);
+// Shop growth U1: vehicles with no car.json unlock that still wait for a rank or a finished chapter (goal ids as above).
+struct ProgressVehicle {
+    std::string folder, name, goal;
+};
+const std::vector<ProgressVehicle>& progress_vehicles();
+const std::string& vehicle_progress_goal(const std::string& folder);
 // The goals offered in the Car Editor's Unlock setting (styleunlock.h ids), and what each asks.
 const std::vector<std::string>& vehicle_unlock_goals();
 std::string vehicle_unlock_text(const std::string& unlock);
