@@ -824,6 +824,41 @@
    "looks": 72,
    "comfort": 70
   },
+  "ford_model_t_1915": {
+   "class": "special",
+   "hp": 20,
+   "handling": 28,
+   "looks": 70,
+   "comfort": 18
+  },
+  "ford_model_a_1930": {
+   "class": "special",
+   "hp": 40,
+   "handling": 40,
+   "looks": 74,
+   "comfort": 28
+  },
+  "ford_model_aa_1930": {
+   "class": "special",
+   "hp": 41,
+   "handling": 30,
+   "looks": 66,
+   "comfort": 20
+  },
+  "dodge_power_wagon_1946": {
+   "class": "special",
+   "hp": 94,
+   "handling": 45,
+   "looks": 70,
+   "comfort": 30
+  },
+  "moonshiner_coupe_1940": {
+   "class": "special",
+   "hp": 137,
+   "handling": 62,
+   "looks": 74,
+   "comfort": 35
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

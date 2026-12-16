@@ -15,7 +15,7 @@ namespace {
 std::vector<gh::CarInfo> new_cars(const std::vector<gh::CarInfo>& all) {
     std::vector<gh::CarInfo> out;
     for (const auto& ci : all)
-        if (!ci.set.empty() && !gh::holiday_car_id(ci.id)) out.push_back(ci);  // the holiday cars have their own set
+        if (!ci.set.empty() && !gh::holiday_car_id(ci.id) && ci.set != "rare") out.push_back(ci);  // the holiday cars and rare vehicles have their own sets
     return out;
 }
 }  // namespace

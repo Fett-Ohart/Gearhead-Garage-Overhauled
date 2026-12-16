@@ -2059,6 +2059,22 @@
    ]
   },
   {
+   "id": "rare_vehicles",
+   "tab": "lot",
+   "section": "More Vehicles",
+   "title": "Rare Vehicles",
+   "basics": [
+    "Real rarities, like the 1915 Ford Model T, never turn up as random jobs.",
+    "Story events and rare visitors bring them in. Some you get to keep."
+   ],
+   "depth": [
+    "Each has its own parts and bolts like any other car, with old-style parts: wooden or wire spoke wheels, running boards, separate fenders and drum lamps.",
+    "The Collection tab in Garage Records shows which ones you have found."
+   ],
+   "see": ["new_cars", "collection", "customers"],
+   "words": ["rare", "rare vehicles", "model t", "model a", "antique", "vintage", "barn find"]
+  },
+  {
    "id": "tractors",
    "tab": "lot",
    "section": "More Vehicles",
@@ -2719,7 +2735,8 @@
    "depth": [
     "They work on it only while their bay has no customer job. A quick flip is faster; a full redo earns more.",
     "Some cars hide trouble, some turn out better than they looked. Hires drop hints as they go.",
-    "You OK each sale. They get a share of a profit and none of a loss. Some ask to buy their flip."
+    "You OK each sale. They get a share of a profit and none of a loss. Some ask to buy their flip.",
+    "A crew project puts every free hire on one of your lot cars until it is like new."
    ],
    "see": [
     "office_pc",
@@ -2961,6 +2978,7 @@
   }
  ],
  "covers": {
+  "Rare vehicles": "rare_vehicles",
   "Overhauled name": "welcome",
   "Crest intro": "welcome",
   "JunkYard wrecks": "junkyard",
