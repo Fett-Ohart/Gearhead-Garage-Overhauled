@@ -76,6 +76,12 @@ public:
             std::string net;
         };
         std::vector<MoneyWeek> money;
+        // Collection (U15): everything there is to unlock, what is open, and how to get the rest
+        struct CollectRow {
+            std::string group, name, hint;
+            bool open = false;
+        };
+        std::vector<CollectRow> collection;
     };
     void set_records(Records r, bool on) {
         records_ = std::move(r);
@@ -88,6 +94,8 @@ public:
         const int tpages = (int(records_.titles.size()) + kTitlesPerPage - 1) / kTitlesPerPage;
         if (title_page_ >= tpages) title_page_ = tpages > 0 ? tpages - 1 : 0;
         if (money_page_ >= int(records_.money.size())) money_page_ = 0;
+        const int cpages = (int(records_.collection.size()) + kCollectPerPage - 1) / kCollectPerPage;
+        if (collect_page_ >= cpages) collect_page_ = cpages > 0 ? cpages - 1 : 0;
     }
     void open_records(Look l);  // straight to the Records page (its key)
     // Shop Manual button (Enhanced): the menu closes and choosing it returns "manual"; the caller opens it.
@@ -97,9 +105,9 @@ public:
     bool take_manual_request() { const bool r = manual_after_; manual_after_ = false; return r; }
     int records_tab() const { return rtab_; }
     int photo_shown() const { return photo_big_; }
-    static constexpr int kPhotosPerPage = 6, kBadgesPerPage = 8, kTitlesPerPage = 4;
+    static constexpr int kPhotosPerPage = 6, kBadgesPerPage = 8, kTitlesPerPage = 4, kCollectPerPage = 13;
     // Titles: a click on a title returns "title:<name>" (wear it) or "title:" (it was worn: back to the best earned).
-    enum RecordsTab { kStatsTab, kBadgesTab, kPhotosTab, kTitlesTab, kMoneyTab, kRecordTabs };
+    enum RecordsTab { kStatsTab, kBadgesTab, kPhotosTab, kTitlesTab, kMoneyTab, kCollectTab, kRecordTabs };
 
     // Saves page results: "save:<id>", "load:<id>" (the caller does it, then calls set_saves again).
     // Input in 640x480 coordinates. Each returns what happened: "" nothing; "resume", "quit"; "settings"
@@ -142,6 +150,7 @@ private:
     int badge_page_ = 0;      // Achievements: the page shown
     int title_page_ = 0;      // Titles: the page shown
     int money_page_ = 0;      // Money: the week shown (0 this week)
+    int collect_page_ = 0;    // Collection: the page shown
     int photo_page_ = 0, photo_big_ = -1;  // Photos: the page shown, the photo shown large (-1 none)
     std::vector<std::string> menu_ids() const;  // the Esc menu's buttons, top to bottom
     std::string confirm_;        // Saves page: the button asking "Sure?" (a load, or a save over a used slot)

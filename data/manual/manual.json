@@ -510,7 +510,7 @@
    "depth": [
     "Stats also counts bike, off-road, big rig, holiday and diagnose jobs, your best dyno pull, bays and bills.",
     "Photos is an album of every Camera shot. Achievements lists every badge and when you earned it.",
-    "Titles shows how and when you earned each one. Click one to wear it on the sign-in screen."
+    "Titles shows how and when you earned each one; click one to wear it. Collection lists every unlock."
    ],
    "pic": {
     "file": "manual/pics/records.png",
@@ -518,7 +518,8 @@
    },
    "see": [
     "achievements",
-    "photo_mode"
+    "photo_mode",
+    "collection"
    ],
    "words": [
     "stats",
@@ -526,6 +527,41 @@
     "photos",
     "titles"
    ]
+  },
+  {
+   "id": "collection",
+   "tab": "start",
+   "section": "Records and Badges",
+   "title": "Collection and Owner Goal",
+   "basics": [
+    "Garage Records, Collection tab: every unlock and how to get it."
+   ],
+   "depth": [
+    "New titles come from the shop: more bays, hires, every tool, a big flip, Master and Grand Mekada.",
+    "Owner goal: the whole story, 150 random jobs, 10 special customers and four bays. Records shows how close you are.",
+    "Beat it once and every career here gets gold: paint, a title, tool chest, name frame and office wallpaper."
+   ],
+   "see": [
+    "records",
+    "bills",
+    "ranks"
+   ],
+   "words": [
+    "collection",
+    "unlocks",
+    "unlock",
+    "owner goal",
+    "proprietor",
+    "owners gold",
+    "gold",
+    "titles",
+    "shop owner",
+    "garage boss"
+   ],
+   "pic": {
+    "file": "manual/pics/collection.png",
+    "caption": "The Collection tab in Garage Records."
+   }
   },
   {
    "id": "achievements",
@@ -1625,7 +1661,8 @@
    "depth": [
     "Each shelving step adds rack sets along the walls. Big parts sit on the low shelves.",
     "Tires and rims stack four high by the door.",
-    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part."
+    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part.",
+    "On the Car Lot, a tin shed by the garage grows with each step."
    ],
    "pic": {
     "file": "manual/pics/storeroom_walk.png",
@@ -1635,6 +1672,24 @@
     "storeroom",
     "parts_bin"
    ]
+  },
+  {
+   "id": "storeroom_plan",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Floor Plan",
+   "basics": [
+    "Floor Plan on the stock sheet shows the room from above. Drag a rack to move it.",
+    "Right-click or R turns it. Done saves the layout."
+   ],
+   "depth": [
+    "Racks snap to the grid. A rack cannot block the door, the tire stacks or another rack.",
+    "Low shelves for big parts are set here too, with the minus and plus buttons.",
+    "New shelving keeps your layout and adds racks in free places. Reset Layout puts them all back.",
+    "Shelving steps are on the Shop Plans sheet too."
+   ],
+   "pic": {"file": "manual/pics/storeroom_plan.png", "caption": "A rack moved and turned."},
+   "see": ["storeroom", "storeroom_walk"]
   },
   {
    "id": "wishlist",
@@ -1742,7 +1797,11 @@
     "mix",
     "color",
     "factory"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/paint_mix.png",
+    "caption": "The color mixer over Body Paint."
+   }
   },
   {
    "id": "paint_layers",
@@ -2434,11 +2493,11 @@
     "The shop keeps your computer's calendar. Around a holiday, customers talk about it and a holiday visitor may drop by."
    ],
    "depth": [
-     "Eleven holidays, Groundhog Day to New Year's. Visitors may leave a paint color.",
-     "December brings the Sleigh, elves and holiday cars.",
-     "After Chapter 1, most holidays bring a short story and a badge.",
-     "Easter: click hidden painted eggs for a tip. Winter: snow, salt and battery jobs.",
-     "The Body tab sells holiday bolt-ons. Settings, Holiday Events: Full, Lines Only or Off."
+    "Eleven holidays, Groundhog Day to New Year's. Visitors may leave a paint color.",
+    "December brings the Sleigh, elves and holiday cars.",
+    "After Chapter 1, most holidays bring a short story and a badge.",
+    "Easter: click hidden painted eggs for a tip. Winter: snow, salt and battery jobs.",
+    "The Body tab sells holiday bolt-ons. Settings, Holiday Events: Full, Lines Only or Off."
    ],
    "see": [
     "customers",
@@ -2463,7 +2522,7 @@
    "section": "The Workshop",
    "title": "Bays and Shop Plans",
    "basics": [
-    "PLANS opens the Shop Plans sheet: bays, a Bike Bay (bikes, ATVs and karts only), tools and a Heavy Bay."
+    "PLANS opens the Shop Plans sheet: bays, a Bike Bay (bikes, ATVs and karts only), tools, a Heavy Bay and Truck Yard bays."
    ],
    "depth": [
     "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5.",
@@ -2948,6 +3007,8 @@
   "Ranks": "ranks",
   "Farm tractors": "tractors",
   "Office Computer": "office_pc",
-  "Crew Flips": "flips"
+  "Crew Flips": "flips",
+  "Owner Mode Rewards": "collection",
+  "Collection": "collection"
  }
 }
