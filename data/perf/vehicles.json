@@ -894,6 +894,13 @@
    "looks": 86,
    "comfort": 58
   },
+  "tucker_48_1948": {
+   "class": "special",
+   "hp": 167,
+   "handling": 60,
+   "looks": 88,
+   "comfort": 70
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

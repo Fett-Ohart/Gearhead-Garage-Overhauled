@@ -892,13 +892,78 @@ def delorean_dmc12():
     return m
 
 
+def tucker_48():
+    """1948 Tucker 48: Preston Tucker's rear-engined "car of tomorrow", 51 ever built. A long, low fastback sedan:
+    a smooth nose with the "cyclops" third headlamp in the middle that turns with the wheels, round headlamps out on
+    the front fenders, a wide low bumper-grille band, four doors cut into the roof, the fastback running to a tail
+    with the engine's cooling grille between the six tail lamps. Built rear-engined: the engine cover is the 'Hood'
+    in the workshop, the front lid the trunk."""
+    L, W = 356, 128
+    xf, xr = L / 2, -L / 2
+    ys, yb, yr = G + 20, G + 64, G + 97
+    axf, axr, R = 118, -90, 22
+    m, g, d, shl, parts, prof = sedan(
+        "1948 Tucker 48", L=L, W=W, axf=axf, axr=axr, R=R, tw=14, ys=ys, yb=yb, yr=yr, xa=52, xrf=26, xrr=-62,
+        xc=-104, bx=-12, four_doors=True, rwd=True, eng_dx=-14, cab_x=-10, crown=8, hood_rise=1.8, seat_z=26,
+        seat_dy=14, exhaust_z=28, eng_scale=0.6, body_line=None,
+        belt_rise=2, nose_drop=14, hood_curve=1.8, tail_drop=16, nose_r=22, nose_flat=0.45, tail_r=26,
+        tail_flat=0.5, lean=2.4, round_ends=True,
+        glass=dict(tumble=10, roof_arc=1.6, ws_bow=0.10, rw_bow=0.06, inset=4, c_thick=16, roof_crown=6,
+                   roof_fall=10))
+    m.engine = "six_oldcar"
+    hw = W / 2
+    yt, ytr = prof.top(xf), prof.top(xr)
+    drop(m, *["Engine Block", "Left Cylinder Head", "Right Cylinder Head", "Air Filter", "Fan", "Starter", "Alternator",
+              "Radiator", "Battery", "Water Pump", "Driveshaft", "Rear Axle", "Exhaust Pipe", "Muffler", "Tail Pipe",
+              "Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back", "Steering Wheel"] +
+         [p["name"] for p in m.pieces if p.get("part") in ("Spark Plug Wires", "Exhaust Manifold")])
+    d = m.drivetrain(-94, ys + 2, -185, 24, -10, ys + 14, 26, rwd=False, scale=0.6, x_tail=xr)
+    rename(m, "Hood", "Front Lid")
+    rename(m, "Trunk Lid", "Hood")
+    rename(m, "Front Lid", "Trunk Lid")
+    # the nose: the cyclops lamp in the middle, round lamps on the fender crowns, the wide bar grille band low down
+    round_lamp(m, prof, "Cyclops Light", 0, yt - 10, 13, proud=1.4, depth=2.0, pair=False, part="Headlights")
+    front(m, prof, "Cyclops Ring", -8, 8, yt - 17, yt - 3, proud=0.9, depth=1.2, pair=False, color=CHROME,
+          part="Headlights")
+    round_lamp(m, prof, "Headlight", hw - 16, yt - 6, 13, proud=1.4, depth=2.0)
+    front(m, prof, "Grille", -(hw - 18), hw - 18, ys + 8, ys + 22, proud=0.8, depth=2.0, pair=False,
+          color=(0.08, 0.08, 0.08), finish=GRILLE)
+    grp = grille_bars(m, prof, "Grille Bar", hw - 18, [ys + 10 + 3.2 * k for k in range(4)], h=1.4, proud=1.8)
+    front(m, prof, "Grille Badge Bar", -10, 10, ys + 25, ys + 28, proud=1.6, depth=1.2, pair=False, color=CHROME,
+          part="Grille")
+    bumper_shell(m, "Front Bumper", prof, ys - 2, ys + 7, depth=5, wrap=16, rnd=0.6, out=2.5, color=CHROME)
+    round_lamp(m, prof, "Turn Signal", hw - 26, ys + 15, 5, color=AMBER, finish=LIGHT)
+    # the tail: the engine's cooling grille between six round tail lamps, the bumper, the exhaust
+    back(m, prof, "Engine Grille", -22, 22, ytr - 20, ytr - 4, proud=0.8, depth=2.0, pair=False,
+         color=(0.08, 0.08, 0.08), finish=GRILLE, part="Hood")
+    for k in range(5):
+        back(m, prof, f"Engine Grille Bar {k + 1}", -22, 22, ytr - 18 + 3.2 * k, ytr - 17 + 3.2 * k, proud=1.6,
+             depth=1.0, pair=False, color=CHROME, part="Hood")
+    for i, zz in enumerate((hw - 22, hw - 32, hw - 42)):
+        round_lamp(m, prof, f"Tail Lamp {i + 1}", zz, ytr - 12, 6, front=False, proud=1.0, color=RED,
+                   part="Tail Lights")
+    bumper_shell(m, "Rear Bumper", prof, ys - 2, ys + 7, front=False, depth=5, wrap=14, rnd=0.6, out=2.5,
+                 color=CHROME)
+    zs = prof.side_z(ys + 12)
+    m.pair("Side Trim", "Box", axr + R + 6, axf - R - 6, ys + 10, ys + 12, zs - 0.3, zs + 0.9, color=CHROME)
+    m.pair("Rear Fender Vent", "Box", axr + R + 8, axr + R + 30, yb - 12, yb - 4, prof.side_z(yb - 8) - 0.3,
+           prof.side_z(yb - 8) + 0.6, color=CHROME)
+    g.update(spoiler=None, trunk="Trunk Lid", classic=True, cb=(-40, g["roof"][2] - 0.3, g["roof"][3] - 8))
+    tails = [p["name"] for p in m.pieces if p["name"].startswith("Tail Lamp")]
+    m = finish_car(m, g, d, shell=shl + ["Left Side Trim", "Right Side Trim", "Left Rear Fender Vent",
+                                         "Right Rear Fender Vent"],
+                   parts={**parts, **grp, "Left Turn Signal": "Headlights", "Right Turn Signal": "Headlights"})
+    return old_finish(m)
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
         ("land_rover_series1_1950", land_rover_series1),
         ("divco_milk_truck_1955", divco_milk_truck),
         ("bmw_isetta_1955", bmw_isetta),
-        ("delorean_dmc12_1981", delorean_dmc12)]
+        ("delorean_dmc12_1981", delorean_dmc12),
+        ("tucker_48_1948", tucker_48)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
