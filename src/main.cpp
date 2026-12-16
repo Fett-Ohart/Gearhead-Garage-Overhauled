@@ -15031,7 +15031,7 @@ int main(int argc, char** argv) {
     ui.text_skin = [&](const gh::Button& b, int st) {
         const std::string& sc = ui.current_name();
         if ((sc != "editor" && sc != "modeler") || !settings.new_design() || !settings.updated() || !ndkit.ready()) return false;
-        ndkit.begin(nd_px());
+        ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
         const SDL_FRect r = draw.place({float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
         const bool hot = st == 0 && mouse.x >= float(b.rect.x) && mouse.y >= float(b.rect.y) && mouse.x < float(b.rect.x + b.rect.w) &&
                          mouse.y < float(b.rect.y + b.rect.h);
@@ -16175,19 +16175,19 @@ int main(int argc, char** argv) {
         nd_caps.clear();
         nd_caps_on = nd_now || nd_lot_now || nd_yard_now || nd_auc_now || nd_cat_now;
         if (nd_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_workshop_view();
             gh::nd::draw_workshop_back(ndkit, nd_view);
         } else if (nd_lot_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_lot_build();
             gh::nd::draw_lot_back(ndkit, nd_lot_view);
         } else if (nd_yard_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_yard_build();
             gh::nd::draw_yard_back(ndkit, nd_yard_view);
         } else if (nd_cat_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_cat_build();
             gh::nd::draw_catalog_back(ndkit, nd_cat_view);
             const SDL_FRect bk = draw.place(gh::nd::kCatalogBook640);  // the classic book, clipped to where it lies
@@ -16210,11 +16210,11 @@ int main(int argc, char** argv) {
                 art_part(st == 1 ? cs.dn : st == 2 ? cs.background : cs.up, SDL_FRect{float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
             }
         } else if (nd_si()) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_si_build();
             gh::nd::draw_signin(ndkit, nd_siv);
         } else if (nd_auc_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_auc_build();
             gh::nd::draw_auction_back(ndkit, nd_auc_view);
             if (SDL_Texture* bg = draw.image("gfx/Gfx24/auction.png"); bg && nd_auc_view0) {  // the painted hall under the stage
@@ -18873,7 +18873,7 @@ int main(int argc, char** argv) {
         if (!photo_mode && photo_was) { cam.fov_y = photo_fov0; photo_hour = -1; photo_weather = -1; }
         photo_was = photo_mode;
         if (photo_mode && photo_view && nd_photo()) {  // New Design: the view over the canvas and the camera bar
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             SDL_Texture* show = photo_view;
             if (photo_film || photo_blur) {  // the film and blur on the preview too, so it matches the saved photo
                 SDL_Texture* before = SDL_GetRenderTarget(ren);
@@ -19597,8 +19597,7 @@ int main(int argc, char** argv) {
             nd_dlg_btns.clear();
             nd_dlg_skip = {};
             if (dv.job) {
-                static const int look_env = std::getenv("GH_JOBLOOK") ? std::atoi(std::getenv("GH_JOBLOOK")) : 1;
-                dv.look = std::clamp(look_env, 1, 5);
+                dv.look = 2;  // the manila work slip (Fett's pick)
                 gh::nd::layout_job(ndkit, dv, float(draw.layout.width()), bs.size(), nd_dlg_btns);
                 if (dlg.can_skip()) {
                     const SDL_FRect& lb = nd_dlg_btns.empty() ? dv.frame : nd_dlg_btns.back();

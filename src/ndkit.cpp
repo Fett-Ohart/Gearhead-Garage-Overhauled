@@ -266,6 +266,7 @@ float Kit::kern(Face f, int px, unsigned a, unsigned b) {
 }
 
 float Kit::text_w(Face f, float size, const std::string& s) {
+    size = scaled(f, size);
     const int px = std::max(4, int(std::lround(size * px_)));
     float w = 0;
     unsigned prev = 0;
@@ -279,8 +280,9 @@ float Kit::text_w(Face f, float size, const std::string& s) {
 
 void Kit::text(Face f, float size, float x, float y, const std::string& s, SDL_Color c, Align a) {
     if (s.empty() || !ready_) return;
-    const int px = std::max(4, int(std::lround(size * px_)));
     float w = a == Align::left ? 0 : text_w(f, size, s);
+    size = scaled(f, size);
+    const int px = std::max(4, int(std::lround(size * px_)));
     float pen = (a == Align::left ? x : a == Align::center ? x - w / 2 : x - w) * px_;
     const float base = y * px_ + ascent(f, px);
     unsigned prev = 0;
@@ -358,7 +360,7 @@ float Kit::wrap(Face f, float size, float x, float y, float w, const std::string
             l += "...";
         }
         text(f, size, x, yy, l, c);
-        yy += size * line_gap;
+        yy += scaled(f, size) * line_gap;
     }
     return yy - y;
 }
