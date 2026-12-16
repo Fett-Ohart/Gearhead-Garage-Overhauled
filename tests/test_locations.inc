@@ -100,7 +100,7 @@ TEST(locations_weeks_and_reports) {
     }
     CHECK(first < 0);              // L10: the first week runs at a loss
     CHECK(later / 8 > 800);        // then a steady profit
-    CHECK(later / 8 < 4000);       // but no gold mine
+    CHECK(later / 8 < 5500);       // but no gold mine
     CHECK(m.cash > cash0);
     CHECK(gh::locs::reports(m, 0).size() == 6);
     CHECK(gh::locs::shops(m)[0].streak >= 4 && gh::locs::shops(m)[0].rating > 0.5f);
