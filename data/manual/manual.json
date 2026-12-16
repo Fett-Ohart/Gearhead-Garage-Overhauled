@@ -451,7 +451,7 @@
    ],
    "depth": [
     "Tools are round badges in the view. The gold tab on the right edge slides out the places: jobs, Catalog, Car Lot, JunkYard, Auction, Sign Out.",
-    "Drop a part on REPAIR, SCRAP or SELL PILE in the tray. Layout in Settings brings back Enhanced Screens."
+    "Drop a part on REPAIR, SCRAP or SELL PILE in the tray, or right-click it for a menu. Layout in Settings brings back Enhanced Screens."
    ],
    "pic": {
     "file": "manual/pics/new_design.png",
@@ -666,7 +666,8 @@
    ],
    "depth": [
     "In Photo mode turn and zoom the car, then Space or a click takes a clean photo with no logo. P or Esc goes back. Every photo lands in the Photos album in Garage Records.",
-    "The Car Lot has a Photo button that works the same way."
+    "The Car Lot has a Photo button that works the same way.",
+    "With the New Design a camera bar runs along the bottom: ZOOM picks a lens, TILT the angle, BLUR softens the top and bottom, Film picks None, Old Photo, Polaroid or B&W. On the Car Lot TIME and Weather set the light and the sky. Tab hides the bar."
    ],
    "see": [
     "records",

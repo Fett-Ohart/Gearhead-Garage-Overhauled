@@ -138,6 +138,12 @@ std::vector<Line> GameMenu_lines(bool style_page, int tab, const std::string& fi
     return out;
 }
 
+std::string GameMenu::row_label(const std::string& row) const {
+    for (const auto& l : kLines)
+        if (l.row && row == l.row) return l.label;
+    return row;
+}
+
 std::vector<std::string> GameMenu::rows() const {
     std::vector<std::string> v;
     for (const auto& l : GameMenu_lines(style_page_, tab_, find_))
@@ -816,13 +822,19 @@ void GameMenu::wheel(float dy) {
     scroll_ = std::clamp(scroll_ + (dy > 0 ? -1 : dy < 0 ? 1 : 0), 0, std::max(0, n - kListRows));
 }
 
+std::string GameMenu::title() const {
+    return page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : style_page_ ? "Style Options" : "Settings";
+}
+
 void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     if (!open()) return;
     const bool si = look_ == Look::signin;
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
     BitmapFont::audit_cover(f);
-    if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
+    bare_buttons_.clear();
+    if (bare_) {  // the New Design drew the panel and its title; it draws these buttons as plates too
+    } else if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
         page_ == Page::records || page_ == Page::setup || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
@@ -831,13 +843,13 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const SDL_Color plate_mark = d.signin_ink();
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : style_page_ ? "Style Options" : "Settings";
-    title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
+    if (!bare_) title_font.draw(d, title(), si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
     auto button = [&](const Spot& sp, const std::string& label) {
         const bool down = pressed_ == sp.id;
         const SDL_FRect r = sp.rect;
+        if (bare_) { bare_buttons_.push_back({sp.id, label, r, down}); return; }
         if (si) {
             d.fill_rect(r, down ? hi : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, {24, 24, 32, 255});
@@ -951,7 +963,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         }
         for (const auto& b : sp) if (b.id == "folder") small(b, "Folder");
         const Spot ok = sp.back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::records) {
@@ -1088,16 +1101,19 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;
-            // rows close up as more stats arrive, to stay clear of OK (never tighter than a line)
-            const float step = std::max(kLine, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
+            // rows close up as more stats arrive, to stay clear of OK (down to the letters' own height)
+            // too many for the page font: the small print, as the Manual's
+            const bool crowded = float(half) * kLine > f.h - 118;
+            const BitmapFont& sf = crowded && !si ? fonts.tiny_black : body;
+            const float step = std::max(float(sf.height()) + 3, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
             for (size_t i = 0; i < st.size(); ++i) {
                 const float x = f.x + 22 + (i < half ? 0 : colw + 16);
                 const float y = f.y + 70 + float(i < half ? i : i - half) * step;
-                if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
-                const float ty = std::round(y + (kLine - float(body.height())) / 2);
-                const std::string v = body.fit(st[i].second, int(colw / 2));
-                body.draw(d, body.fit(st[i].first, int(colw) - body.width(v) - 8), x, ty);
-                body.draw(d, v, std::round(x + colw - float(body.width(v))), ty);
+                if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, std::min(kLine, step)}, mark);
+                const float ty = std::round(y + (std::min(kLine, step) - float(sf.height())) / 2);
+                const std::string v = sf.fit(st[i].second, int(colw / 2));
+                sf.draw(d, sf.fit(st[i].first, int(colw) - sf.width(v) - 8), x, ty);
+                sf.draw(d, v, std::round(x + colw - float(sf.width(v))), ty);
             }
         } else {
             const int n = int(records_.photos.size());
@@ -1131,7 +1147,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             }
         }
         const Spot ok = sp.back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::keys) {
@@ -1161,7 +1178,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         button(sp[sp.size() - 3], "Picture");
         button(sp[sp.size() - 2], "Reset");
         const Spot ok = sp.back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::changes) {
@@ -1197,7 +1215,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                 y += float(body.height()) + 2;
             }
         const Spot ok = spots().back();
-        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+        else d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     float y = f.y + 40;
@@ -1249,7 +1268,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             d.draw_fit("gfx/Gfx24/workshopup.png", pr.x, pr.y, pr.w, pr.h);
     }
     const Spot ok = spots().back();
-    d.draw(std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png"), ok.rect.x, ok.rect.y);
+    if (bare_) bare_buttons_.push_back({ok.id, "OK", ok.rect, pressed_ == ok.id});
+    else d.draw(std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png"), ok.rect.x, ok.rect.y);
 }
 
 }  // namespace gh

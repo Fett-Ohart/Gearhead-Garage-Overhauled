@@ -172,7 +172,101 @@ struct DialogView {
     bool skip_on = false;
 };
 void draw_dialog(Kit& k, const DialogView& v);
+// The Settings panel in the New Design (the menu's own places: tabs, rows with < value >, Reset, OK)
+struct SettingsRowView { std::string label, value; SDL_FRect minus{}, plus{}; bool cursor = false, minus_down = false, plus_down = false; };
+struct SettingsView {
+    SDL_FRect frame{};
+    std::vector<ButtonView> tabs;
+    std::vector<SettingsRowView> rows;
+    std::string find;             // the search line
+    std::vector<ButtonView> buttons;  // Reset, OK
+};
+void draw_settings(Kit& k, const SettingsView& v);
 // The Esc menu in the New Design: a steel panel, PAUSED, the buttons as plates (the menu's own places)
+// The right-click menu on a Parts Bin part (menus mock): a steel card, the part's name, one row per thing to do.
+struct PartMenuRow {
+    std::string id, label;
+    SDL_FRect r{};
+    bool hot = false, disabled = false;
+};
+struct PartMenuView {
+    SDL_FRect r{};
+    std::string title;
+    std::vector<PartMenuRow> rows;
+};
+// Places the card at the pointer (kept on the canvas) and the rows inside it.
+void layout_part_menu(PartMenuView& v, SDL_FPoint at);
+void draw_part_menu(Kit& k, const PartMenuView& v);
+std::string part_menu_hit(const PartMenuView& v, SDL_FPoint c);  // a row's id, "" outside the card, "-" on the card but no row
+
+// Sign-in (part 5): time cards in a rack, the selected mechanic's shop, PUNCH IN; the red board with the clock.
+struct TimeCardView {
+    int slot = -1;
+    bool empty = false;  // the NEW MECHANIC card
+    std::string name, skill, time, cars, cash;
+    bool selected = false, hot = false, gold = false, sandbox = false, sandbox_hot = false;
+    SDL_FRect r{}, sandbox_r{};
+};
+struct SignInView {
+    std::vector<TimeCardView> cards;
+    std::string shop_title;
+    std::vector<std::string> shop_lines;
+    ButtonView punch, del, cont;
+    std::vector<ButtonView> side;  // SETTINGS, SHOP MANUAL, EDITORS, CREDITS, QUIT (id = the button's action)
+    ButtonView overhauled, classic;
+    float hours = 0;  // the clock: hours since midnight (fraction)
+    std::string footer;
+};
+void layout_signin(SignInView& v);
+void draw_signin(Kit& k, const SignInView& v);
+// "card:N", "new:N", "sandbox:N", "punch", "delete", "continue", "overhauled", "classic", a side button's id, "" nothing
+std::string signin_hit(const SignInView& v, SDL_FPoint c);
+
+// The Lot List as a clipboard (part 5): a row per lot car, GO TO by clicking it, the bigger lot, CLOSE.
+struct LotListRowView {
+    int index = 0;  // in the lot
+    std::string name, status;
+    int condition = 0, worth = 0;
+    bool current = false, hot = false;
+    SDL_FRect r{};
+};
+struct LotListView {
+    std::vector<LotListRowView> rows;  // the ones shown
+    std::string spaces;                // "8 of 12 spaces"
+    ButtonView buy, close, up, down;   // buy.label empty: no more spaces to buy
+};
+constexpr int kLotListShown = 10;
+void layout_lot_list(LotListView& v);
+void draw_lot_list(Kit& k, const LotListView& v);
+std::string lot_list_hit(const LotListView& v, SDL_FPoint c);  // "row:N", "buy", "close", "up", "down", "-" (the board), "" outside
+
+// Paper tags (news) that slide in on the right edge: the place, its icon, one line. slide 0 = out, 1 = fully in.
+struct TagView {
+    std::string place, icon, line;
+    float slide = 1;
+};
+void draw_tags(Kit& k, const std::vector<TagView>& tags);
+
+// Message history (gap check C7): every box and tag of this session, newest first. Opened from the Today board.
+struct HistoryRow {
+    std::string when, title, text;
+};
+struct HistoryView {
+    std::vector<HistoryRow> rows;
+    int first = 0;  // the top row shown
+    ButtonView up, down, close;
+};
+constexpr SDL_FRect kHistoryFrame{167, 52, 520, 392};
+constexpr int kHistoryRows = 6;
+void layout_history(HistoryView& v);
+void draw_history(Kit& k, const HistoryView& v);
+
+// The Shop Manual as a ring binder (640 book units + dx): blue cover, two paper pages, rings down the middle.
+void draw_binder(Kit& k, float dx);
+
+// Records, Saves, Changes, Keys: the steel panel with its title and a paper body; the page's own words go on top.
+void draw_menu_panel(Kit& k, SDL_FRect frame, const std::string& title);
+
 void draw_pause(Kit& k, SDL_FRect frame, const std::vector<ButtonView>& buttons);
 
 // Card buttons the old screen code draws, as plates (canvas rects)
@@ -184,5 +278,27 @@ void draw_top_bar(Kit& k, const TopBarView& t);
 void draw_workshop_back(Kit& k, const WorkshopView& v);
 void draw_workshop_front(Kit& k, const WorkshopView& v);
 std::vector<NdHit> workshop_hits(const WorkshopView& v);
+
+// Photo mode (New Design): the view over the whole canvas, a camera bar along the bottom (dials, weather and film
+// plates, SNAP, the newest saved shots), a tag top left and viewfinder corners. Hidden with Tab.
+struct PhotoDial {
+    std::string name, value;
+    float frac = 0;  // needle 0..1
+    bool disabled = false;
+};
+struct PhotoView {
+    std::string place, day;
+    PhotoDial dials[4];
+    std::vector<ButtonView> weather, film;  // selected = on; disabled weather off indoors
+    ButtonView snap;
+    std::vector<SDL_Texture*> shots;  // newest first, up to 4
+    bool bar = true, pad = false, flash = false;
+};
+constexpr float kPhotoBarY = 392;
+void layout_photo(PhotoView& v);
+void draw_photo(Kit& k, const PhotoView& v);
+// "dial:N:-" / "dial:N:+", "weather:N", "film:N", "snap", "-" (on the bar), or "" (the view)
+std::string photo_hit(const PhotoView& v, SDL_FPoint c);
+SDL_FRect photo_dial_rect(int i);
 
 }  // namespace gh::nd

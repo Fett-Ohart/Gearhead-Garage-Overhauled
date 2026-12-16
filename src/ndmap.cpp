@@ -20,6 +20,8 @@ const Spot kSpots[] = {
     {"workshop", 151, 267, 62, 402},  {"catalog", 173, 123, 215, 66},   {"carlot", 352, 179, 398, 86},
     {"truckyard", 550, 120, 590, 178}, {"junkyard", 325, 382, 196, 350}, {"auction", 596, 312, 648, 232},
     {"storeroom", 685, 384, 540, 400},
+    // your other shops across town (shop growth X1/L*): the first, second and third extra shop
+    {"shop0", 748, 300, 690, 300}, {"shop1", 505, 392, 420, 300}, {"shop2", 560, 222, 470, 250},
 };
 
 const Spot* spot(const std::string& id) {
@@ -79,6 +81,12 @@ void picture(Kit& k, const std::string& id, float x, float y, bool pencil) {
         box({x - 30, y - 2, 60, 28}, {214, 180, 120, 255});
         if (!pencil) k.poly({{x - 35, y - 1}, {x, y - 16}, {x + 35, y - 1}}, {150, 40, 36, 255});
         k.polyline({{x - 35, y - 1}, {x, y - 16}, {x + 35, y - 1}}, 1.1f, ink);
+    } else if (id.rfind("shop", 0) == 0) {  // one of your other shops: a garage with a blue roof and a sign
+        box({x - 22, y - 2, 44, 26}, {236, 226, 206, 255});
+        if (!pencil) k.poly({{x - 27, y - 1}, {x, y - 18}, {x + 27, y - 1}}, {52, 90, 170, 255});
+        k.polyline({{x - 27, y - 1}, {x, y - 18}, {x + 27, y - 1}}, 1.1f, ink);
+        box({x - 10, y + 7, 20, 17}, {110, 110, 116, 255});
+        if (!pencil) k.fill({x - 14, y - 9, 28, 6}, kGold);
     } else if (id == "storeroom") {  // a shed: the front and its side in perspective
         box({x - 22, y - 14, 30, 28}, {226, 214, 190, 255});
         k.polyline({{x + 8, y - 14}, {x + 22, y - 20}, {x + 22, y + 8}, {x + 8, y + 14}}, pencil ? 0.8f : 1.1f, ink);
