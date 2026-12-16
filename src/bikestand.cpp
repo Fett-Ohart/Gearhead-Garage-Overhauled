@@ -111,7 +111,7 @@ Model make_kart_stand(Vec3 lo, Vec3 hi, float floor_y) {
     return s.m;
 }
 
-Model make_car_lift(Vec3 lo, Vec3 hi, float floor_y) {
+Model make_car_lift(Vec3 lo, Vec3 hi, float floor_y, bool racing) {
     Parts s;
     const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
     const float len = hi.x - lo.x, wid = hi.z - lo.z, tall = std::max(40.0f, hi.y - floor_y);
@@ -119,7 +119,7 @@ Model make_car_lift(Vec3 lo, Vec3 hi, float floor_y) {
     const float pz[2] = {lo.z - gap - post * 0.5f, hi.z + gap + post * 0.5f};
     const float top = floor_y + tall + kLiftRaise + 18;          // tall enough to clear the roof with the car up
     const float sill = floor_y + std::clamp(tall * 0.14f, 7.0f, 30.0f);  // the pads meet the body just over the floor line
-    const float r = 0.16f, g = 0.30f, b = 0.56f;                  // shop-lift blue
+    const float r = racing ? 0.86f : 0.16f, g = racing ? 0.36f : 0.30f, b = racing ? 0.08f : 0.56f;  // shop-lift blue, or the race team's orange
     s.begin("lift:base", 0.22f, 0.22f, 0.24f);                    // steel base plates bolted to the floor
     for (float z : pz) s.box({cx - post * 1.4f, floor_y, z - post * 1.1f}, {cx + post * 1.4f, floor_y + 1.0f, z + post * 1.1f});
     s.begin("lift:posts", r, g, b);

@@ -73,6 +73,10 @@ TYPES = {
     'CB Antenna': ('cb_antenna', 'antenna', 'uniform', 181),
     'Roof Rack': ('roof_rack', 'roof', 'fit', 182),
     'Tow Hitch': ('tow_hitch', 'hitch', 'uniform', 1080),
+    # cab trinkets (parts pick O6): every type with a cab takes them through the library (fits car = any 4-wheel kind)
+    'Bobblehead': ('bobblehead', 'dash', 'uniform', None),
+    'Hula Girl': ('hula_girl', 'dash', 'uniform', None),
+    'Pine Tree Air Freshener': ('air_freshener', 'mirror', 'uniform', None),
     # holiday bolt-ons (holiday picks P1-P6, tools/parts/holiday_parts.py): for the player's own cars too
     'Reindeer Antlers': ('reindeer_antlers', 'roof', 'fit', None),
     'Roof String Lights': ('roof_string_lights', 'roof', 'fit', None),

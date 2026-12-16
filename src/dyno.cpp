@@ -166,6 +166,12 @@ bool dyno_wall_add(std::vector<DynoBest>& wall, const DynoBest& b) {
     return std::any_of(wall.begin(), wall.end(), [&](const DynoBest& w) { return w.car_id == b.car_id; });
 }
 
+bool pull_wall_add(std::vector<DynoBest>& wall, const DynoBest& b) {
+    const bool changed = dyno_wall_add(wall, b);
+    if (wall.size() > kPullWall) wall.resize(kPullWall);  // best first: the rest come down
+    return changed && std::any_of(wall.begin(), wall.end(), [&](const DynoBest& w) { return w.car_id == b.car_id; });
+}
+
 bool dyno_wall_pin(std::vector<DynoBest>& wall, const DynoBest& b) {
     if (!b.sheet.ran()) return false;
     DynoBest p = b;
