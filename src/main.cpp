@@ -20045,6 +20045,10 @@ int main(int argc, char** argv) {
     blocks_cache.clear();
     sky_tinted.reset();
     turntable_gpu.reset();
+    lotpeople_gpu.reset();  // the Car Lot's people: left alive past r3d.release() it corrupted the heap on exit after a lot visit
+    ghost_gpu.reset();
+    glow_gpu.reset();
+    lift_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     sr_cars.clear();
     store_draws.clear(); store_room_gpu.reset();
