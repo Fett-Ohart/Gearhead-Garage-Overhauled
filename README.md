@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/wide_workshop.jpg" alt="The Workshop on a wide screen" width="860">
+  <img src="docs/readme/workshop.jpg" alt="The Workshop" width="860">
 </p>
 
 ## What it is
@@ -28,40 +28,32 @@ Every change can be turned off. Switch the game from **Overhauled** to **Classic
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/workshop.jpg" alt="Workshop"></td>
     <td width="50%"><img src="docs/readme/paint.jpg" alt="Body Paint"></td>
+    <td width="50%"><img src="docs/readme/auction.jpg" alt="Auction"></td>
   </tr>
   <tr>
-    <td align="center">The Workshop</td>
     <td align="center">Body Paint, with finishes, styles and layers</td>
+    <td align="center">A 3D auction hall, here on Bike Day</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/auction.jpg" alt="Auction"></td>
-    <td><img src="docs/readme/car_show.jpg" alt="Car show"></td>
+    <td width="50%"><img src="docs/readme/customer.jpg" alt="A customer"></td>
+    <td width="50%"><img src="docs/readme/town_map.jpg" alt="Town map"></td>
   </tr>
   <tr>
-    <td align="center">A 3D auction hall with a crowd</td>
-    <td align="center">Monthly car shows at the Expo Hall</td>
+    <td align="center">Hand-made felt faces for every customer</td>
+    <td align="center">Get around town from the wall map</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/junkyard.jpg" alt="JunkYard"></td>
-    <td><img src="docs/readme/storeroom.jpg" alt="StoreRoom"></td>
+    <td width="50%"><img src="docs/readme/carlot.jpg" alt="Car Lot"></td>
+    <td width="50%"><img src="docs/readme/storeroom.jpg" alt="StoreRoom"></td>
   </tr>
   <tr>
-    <td align="center">The JunkYard</td>
+    <td align="center">Your Car Lot, dressed up for the holidays</td>
     <td align="center">The parts StoreRoom</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/diagnose.jpg" alt="A customer"></td>
-    <td><img src="docs/readme/holiday_lot.jpg" alt="Car Lot in December"></td>
-  </tr>
-  <tr>
-    <td align="center">New faces and stories for every customer</td>
-    <td align="center">Your Car Lot, dressed up for the holidays</td>
-  </tr>
-  <tr>
-    <td><img src="docs/readme/interior.jpg" alt="Interior tab"></td>
-    <td><img src="docs/readme/catalog.jpg" alt="Catalog"></td>
+    <td width="50%"><img src="docs/readme/interior.jpg" alt="Interior tab"></td>
+    <td width="50%"><img src="docs/readme/catalog.jpg" alt="Catalog"></td>
   </tr>
   <tr>
     <td align="center">A new Interior tab</td>
@@ -89,7 +81,7 @@ Every change can be turned off. Switch the game from **Overhauled** to **Classic
 - About 200 more stickers in the decal catalog.
 
 ### Customers and stories
-- New **hand-painted faces** for every customer, each with 16 moods, plus over 400 one-time visitors.
+- New **felt 3D faces** for every customer, each with its own moods, plus over 400 one-time visitors.
 - Customers with names, moods and reasons for coming in. They haggle, rush you, offer trades instead of cash, and come back as regulars.
 - New story chapters, **diagnose jobs** with hidden faults, quick service jobs, and a finale.
 - **Holidays** all year by your computer's calendar.
@@ -114,7 +106,7 @@ Every change can be turned off. Switch the game from **Overhauled** to **Classic
 - A dyno, photo mode, and an in-game **Shop Manual** with pictures and short clips.
 
 <p align="center">
-  <img src="docs/readme/dyno.gif" alt="A dyno run" width="560">
+  <img src="docs/readme/dyno.gif" alt="A dyno run" width="800">
 </p>
 
 ## Playing
