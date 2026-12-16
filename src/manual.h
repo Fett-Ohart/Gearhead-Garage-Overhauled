@@ -73,6 +73,11 @@ struct ManualTab {
 
 class Manual {
 public:
+    // New Design: draw() leaves out the Catalog book art, the title, the close plate and the TURN PAGE arrows;
+    // the kit draws the binder behind and those plates (bare_spot gives their places, 640 units).
+    void set_bare(bool on) const { bare_ = on; }
+    const std::string& pressed_spot() const { return pressed_; }
+    static SDL_FRect bare_spot(const std::string& id);  // "close", "prev", "next"
     struct Spot {
         std::string id;  // close, prev, next, tab:<id>, page:<id>, see:<id>, find, back, mark, marked, pic, clip, big
         SDL_FRect rect{};
@@ -200,6 +205,7 @@ private:
     std::vector<std::pair<std::string, std::string>> history_;  // (tab, page) to go Back to
     std::vector<std::string> marks_;
     std::string pressed_;
+    mutable bool bare_ = false;
 };
 
 }  // namespace gh

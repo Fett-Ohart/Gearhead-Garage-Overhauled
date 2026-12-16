@@ -602,6 +602,133 @@ void draw_dialog(Kit& k, const DialogView& v) {
     }
 }
 
+void layout_part_menu(PartMenuView& v, SDL_FPoint at) {
+    constexpr float kW = 168, kTitle = 22, kRow = 19;
+    const float h = kTitle + kRow * float(v.rows.size()) + 6;
+    float x = at.x + 4, y = at.y - 6;
+    if (x + kW > 850) x = at.x - kW - 4;
+    if (y + h > 476) y = 476 - h;
+    if (y < 4) y = 4;
+    v.r = {x, y, kW, h};
+    for (size_t i = 0; i < v.rows.size(); ++i) v.rows[i].r = {x + 4, y + kTitle + kRow * float(i) + 1, kW - 8, kRow - 2};
+}
+
+void draw_part_menu(Kit& k, const PartMenuView& v) {
+    const SDL_FRect f = v.r;
+    k.shadow(f, 4, 6, 140);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 4, {8, 8, 8, 255});
+    k.steel(f, 3, {110, 108, 104, 255});
+    k.round_fill({f.x + 3, f.y + 3, f.w - 6, 17}, 3, {22, 22, 22, 255});
+    k.text_fit(Face::plate, 9.5f, f.x + 9, f.y + 6.5f, f.w - 18, v.title, kGold);
+    for (size_t i = 0; i < v.rows.size(); ++i) {
+        const PartMenuRow& r = v.rows[i];
+        if (r.hot && !r.disabled) {
+            k.round_fill(r.r, 3, {64, 52, 26, 255});
+            k.round_frame(r.r, 3, kGold, 1.2f);
+        }
+        if (i > 0) k.line(r.r.x + 4, r.r.y - 1, r.r.x + r.r.w - 4, r.r.y - 1, 0.6f, {70, 70, 70, 255});
+        k.text_fit(Face::label, 10.5f, r.r.x + 8, r.r.y + 2.5f, r.r.w - 14, r.label,
+                   r.disabled ? SDL_Color{120, 118, 112, 255} : (r.hot ? kCream : kWhite));
+    }
+}
+
+std::string part_menu_hit(const PartMenuView& v, SDL_FPoint c) {
+    auto in = [&](SDL_FRect r) { return c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h; };
+    if (!in(v.r)) return "";
+    for (const auto& r : v.rows)
+        if (in(r.r)) return r.disabled ? "-" : r.id;
+    return "-";
+}
+
+void draw_tags(Kit& k, const std::vector<TagView>& tags) {
+    constexpr float kW = 196, kH = 40, kGap = 6;
+    for (size_t i = 0; i < tags.size(); ++i) {
+        const TagView& t = tags[i];
+        const float e = t.slide <= 0 ? 0 : t.slide >= 1 ? 1 : 1 - (1 - t.slide) * (1 - t.slide);
+        const SDL_FRect r{854 + 4 - (kW + 4) * e, 40 + float(i) * (kH + kGap), kW, kH};
+        if (e <= 0) continue;
+        k.shadow(r, 3, 5, 110);
+        k.tag(r);
+        k.fit_icon(t.icon, {r.x + 16, r.y + 7, 26, 26}, Align::center);
+        k.text_fit(Face::plate, 8.5f, r.x + 48, r.y + 6, r.w - 58, t.place, kInk);
+        k.text_fit(Face::hand, 11, r.x + 48, r.y + 19, r.w - 58, t.line, kBlue);
+    }
+}
+
+void layout_history(HistoryView& v) {
+    const SDL_FRect f = kHistoryFrame;
+    v.close.r = {f.x + f.w - 104, f.y + f.h - 34, 92, 24};
+    v.close.label = "CLOSE";
+    v.up.r = {f.x + 12, f.y + f.h - 34, 70, 24};
+    v.up.label = "NEWER";
+    v.down.r = {f.x + 88, f.y + f.h - 34, 70, 24};
+    v.down.label = "OLDER";
+    v.up.disabled = v.first <= 0;
+    v.down.disabled = v.first + kHistoryRows >= int(v.rows.size());
+}
+
+void draw_history(Kit& k, const HistoryView& v) {
+    const SDL_FRect f = kHistoryFrame;
+    k.fill({0, 0, 854, 480}, {0, 0, 0, 110});
+    k.shadow(f, 6, 8, 150);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+    k.steel(f, 5, {120, 118, 114, 255});
+    k.round_fill({f.x + 4, f.y + 4, f.w - 8, 24}, 4, {22, 22, 22, 255});
+    k.text(Face::plate, 13, f.x + 14, f.y + 9, "MESSAGES", kGold);
+    const SDL_FRect body{f.x + 8, f.y + 32, f.w - 16, f.h - 76};
+    k.paper(body, false);
+    if (v.rows.empty()) {
+        k.text(Face::hand, 14, body.x + body.w / 2, body.y + body.h / 2 - 8, "No messages yet.", kBlue, Align::center);
+    } else {
+        const float rh = (body.h - 8) / float(kHistoryRows);
+        for (int i = 0; i < kHistoryRows; ++i) {
+            const int at = v.first + i;
+            if (at >= int(v.rows.size())) break;
+            const HistoryRow& r = v.rows[size_t(at)];
+            const float y = body.y + 4 + rh * float(i);
+            if (i > 0) k.line(body.x + 10, y, body.x + body.w - 10, y, 0.7f, {190, 178, 150, 255});
+            k.text_fit(Face::label, 8.5f, body.x + 12, y + 5, 120, r.when, {120, 100, 70, 255});
+            k.text_fit(Face::plate, 9.5f, body.x + 136, y + 4, body.w - 148, r.title, kInk);
+            k.wrap(Face::hand, 11, body.x + 136, y + 17, body.w - 150, r.text, kBlue, 2, 1.05f);
+        }
+    }
+    for (const ButtonView* b : {&v.up, &v.down})
+        k.plate(b->r, b->label, PlateKind::gray, b->hot, b->down, b->disabled, 9);
+    k.plate(v.close.r, v.close.label, PlateKind::gold, v.close.hot, v.close.down, false, 10);
+}
+
+void draw_binder(Kit& k, float dx) {
+    k.steel({0, 0, 854, 480}, 0, {90, 88, 84, 255});
+    const SDL_FRect cover{dx + 8, 40, 624, 436};
+    k.shadow(cover, 8, 10, 150);
+    k.round_fill(cover, 10, {44, 74, 150, 255}, {30, 54, 118, 255});
+    k.round_frame(cover, 10, {18, 30, 70, 255}, 2);
+    k.round_fill({cover.x + 6, cover.y + 6, cover.w - 12, cover.h - 12}, 7, {38, 66, 138, 255}, {28, 50, 112, 255});
+    k.text(Face::plate, 13, dx + 22, 50, "SHOP MANUAL", kGold);
+    for (const SDL_FRect pg : {SDL_FRect{dx + 52, 92, 262, 358}, SDL_FRect{dx + 326, 92, 262, 358}}) {
+        k.shadow(pg, 2, 4, 90);
+        k.fill(pg, kPaper);
+        k.frame(pg, {200, 188, 160, 255}, 1);
+    }
+    for (int i = 0; i < 7; ++i) {  // the rings
+        const float y = 110 + float(i) * 52;
+        k.round_fill({dx + 306, y - 4, 28, 8}, 4, {200, 202, 206, 255}, {120, 122, 128, 255});
+        k.disc(dx + 309, y, 2.2f, {60, 60, 60, 255});
+        k.disc(dx + 331, y, 2.2f, {60, 60, 60, 255});
+    }
+}
+
+void draw_menu_panel(Kit& k, SDL_FRect f, const std::string& title) {
+    k.shadow(f, 6, 8, 150);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+    k.steel(f, 5, {120, 118, 114, 255});
+    k.round_fill({f.x + 4, f.y + 4, f.w - 8, 24}, 4, {22, 22, 22, 255});
+    std::string t = title;
+    for (auto& c : t) c = char(std::toupper(static_cast<unsigned char>(c)));
+    k.text(Face::plate, 13, f.x + 14, f.y + 9, t, kGold);
+    k.paper({f.x + 8, f.y + 32, f.w - 16, f.h - 40}, false);
+}
+
 void draw_pause(Kit& k, SDL_FRect f, const std::vector<ButtonView>& bs) {
     k.shadow(f, 6, 8, 150);
     k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
