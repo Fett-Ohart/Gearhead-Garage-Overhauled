@@ -67,8 +67,19 @@ WorkshopPlan workshop_plan(const WorkshopState& st) {
     move({0, 42, 640, 40}, scaled({0, 42, 640, 40}, kView.x + 4, kView.y + 4, kt));
     const SDL_FRect v640{float(kWorkshopView640.x), float(kWorkshopView640.y), float(kWorkshopView640.w), float(kWorkshopView640.h)};
     move(v640, kView);
-    const SDL_FRect col{520, 88, 120, 370};  // the side and travel buttons, Job Help
-    move(col, st.rail_open ? scaled(col, kRail.x, kRail.y, kRail.w / col.w) : kGone);
+    // the places rail: each visible place button gets a plate, a little gap between jobs and travel
+    {
+        const float h = 28, gap = 6;
+        float y = kRail.y + 8;
+        for (size_t i = 0; i < st.rail.size(); ++i) {
+            if (int(i) == st.rail_gap) y += 10;
+            const SDL_FRect to{kRail.x + 4, y, kRail.w - 8, h};
+            p.rail.push_back(to);
+            move(st.rail[i], st.rail_open ? to : kGone);
+            y += h + gap;
+        }
+    }
+    move({520, 88, 120, 392}, kGone);  // the rest of the old side column (Show Condition is on the condition card)
     // the old top bar, the Fold Away tab and the rest of the 640 screen are not used
     move({0, 0, 640, 42}, kGone);
     return p;

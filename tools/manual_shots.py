@@ -75,7 +75,7 @@ def main():
         shutil.rmtree(d, ignore_errors=True)
         if name == 'fresh':
             os.makedirs(d)
-            settings_add(d, {'game_chosen': '1'})
+            settings_add(d, {'game_chosen': '1', 'layout': 'screens'})  # Enhanced Screens until the stills are reshot in the New Design
         else:
             s = spec['setups'][name]
             shutil.copytree(setup(s.get('from', 'fresh')), d)

@@ -11325,8 +11325,14 @@ int main(int argc, char** argv) {
                            gh::stock_perf(car_def));
         }
     };
+    // New Design (ndlayout.h) is on for this frame's Workshop
+    auto nd_on = [&]() {
+        return settings.new_design() && ndkit.ready() && !photo_mode && ui.current_name() == "workshop";
+    };
     auto draw_bin = [&]() {
-        SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+        const bool nd_bin = nd_on();  // New Design: the bin is a dark well in the tray, not plain black
+        if (nd_bin) SDL_SetRenderDrawColor(ren, 30, 28, 26, 255);
+        else SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         fill_at(ren, draw, bin_rect);
         if (!car_state) return;
         int ow = 0, oh = 0;
@@ -11387,7 +11393,7 @@ int main(int argc, char** argv) {
                 items.push_back(it);
             }
         if (!items.empty()) {
-            const float black[4] = {0, 0, 0, 1};
+            const float black[4] = {nd_bin ? 30 / 255.0f : 0, nd_bin ? 28 / 255.0f : 0, nd_bin ? 26 / 255.0f : 0, 1};
             const SDL_FRect bc_px = draw.place(bin_rect);
             int tw = int(std::lround(bc_px.w * scale)), th = int(std::lround(bc_px.h * scale));
             if (SDL_Texture* t = r3d.draw(tw, th, bc, items, black, nullptr, 1, 1)) tex_at(ren, draw, t, nullptr, bin_rect);
@@ -11499,9 +11505,6 @@ int main(int argc, char** argv) {
     gh::nd::WorkshopPlan nd_plan;    // this frame's Workshop layout
     gh::nd::WorkshopView nd_view;    // what the kit draws this frame
     struct NdCond { const gh::Auto* car = nullptr; size_t sig = 0; std::array<float, 3> region{}; float worth = 0; } nd_cond;
-    auto nd_on = [&]() {
-        return settings.new_design() && ndkit.ready() && !photo_mode && ui.current_name() == "workshop";
-    };
     // nothing else is over the screen (pop-ups, sheets, the PC), so the New Design's own controls take clicks
     auto nd_free = [&]() {
         return !dlg.open() && !menu.open() && !manual.is_open() && !keypic.is_open() && !stock_open && !plans_open && !pc_open &&
@@ -11555,6 +11558,11 @@ int main(int argc, char** argv) {
         }
         if (!photo_mode) for (const auto& pl : bay_plates()) st.plates.push_back(pl.r);
         st.rail_open = nd_rail;
+        for (const char* id : {"get_a_job", "put_car_in_lot", "auction_car", "catalog", "go_carlot", "go_junkyard", "go_auction", "exit"})
+            if (const gh::Button* b = ui.find(id); b && !b->hidden) {
+                if (st.rail_gap < 0 && std::string(id).rfind("go_", 0) == 0) st.rail_gap = int(st.rail.size());
+                st.rail.push_back({float(b->rect.x), float(b->rect.y), float(b->rect.w), float(b->rect.h)});
+            }
         st.store = store_shown();
         st.sell = mech() != nullptr;
         nd_plan = gh::nd::workshop_plan(st);
@@ -11622,12 +11630,18 @@ int main(int argc, char** argv) {
             if (const gh::Button* b = ui.find("show_condition")) v.cond.show_disabled = b->disabled;
         }
         // today
-        if (!shop.status.empty()) v.today.lines.push_back(shop.status);
+        if (drag_row >= 0 && !shop.status.empty()) v.hint = shop.status;  // what a dragged part is, over the tray
         if (m) {
             const int lot = int(m->lot_cars().size());
             v.today.lines.push_back(std::to_string(lot) + (lot == 1 ? " vehicle" : " vehicles") + " on the lot");
             if (!m->sell_pile.empty()) v.today.lines.push_back(std::to_string(m->sell_pile.size()) + " parts on the sell pile");
             if (const int n = gh::bays::count(*m, true); n > 1) v.today.lines.push_back("Bay " + std::to_string(m->bay + 1) + " of " + std::to_string(n));
+            if (const int u = gh::office::unread(*m); u > 0) v.today.lines.push_back(std::to_string(u) + (u == 1 ? " new message" : " new messages"));
+            if (settings.updated() && !m->sandbox) {
+                const int d = gh::cal::day(*m), sd = gh::carshow::show_day(gh::carshow::next_show(d));
+                if (sd == d) v.today.lines.push_back("Car show today");
+                else if (sd - d <= 7) v.today.lines.push_back("Car show in " + std::to_string(sd - d) + (sd - d == 1 ? " day" : " days"));
+            }
         }
         // tabs along the top of the view: the vehicle type's own names (kinds E1)
         {

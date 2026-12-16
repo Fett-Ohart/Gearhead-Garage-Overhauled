@@ -47,6 +47,8 @@ struct WorkshopState {
     std::vector<std::string> tools;  // visible tool buttons, left to right (their 640 rects come with them)
     std::vector<SDL_FRect> tool_rects;  // each tool's 640 rect
     bool rail_open = false;
+    std::vector<SDL_FRect> rail;  // the visible place buttons' 640 rects, top to bottom (gap before index rail_gap)
+    int rail_gap = -1;
     bool store = false;  // the StoreRoom's STORE slot is shown
     bool sell = true;    // the SELL PILE slot is shown
     std::vector<SDL_FRect> plates;  // shop growth's bay plates (BAY 1.., PLANS, CREW, LIFT, OFFICE), their 640 rects
@@ -60,6 +62,7 @@ struct WorkshopPlan {
     SDL_FRect slot_store{}, slot_repair{}, slot_scrap{}, slot_sell{};  // empty w = not shown
     SDL_FRect bin_up{}, bin_down{};
     std::vector<SDL_FRect> plates;     // where the bay plates show (canvas), under the tabs
+    std::vector<SDL_FRect> rail;       // where the place buttons show when the rail is out (canvas)
 };
 
 // The 640 view of the Workshop in the New Design (the bin and tools are unchanged; see kWorkshopView640).

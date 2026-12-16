@@ -31,8 +31,11 @@ void chevron(Kit& k, SDL_FRect r, bool up, SDL_Color c) {
 void draw_top_bar(Kit& k, const TopBarView& t) {
     k.round_fill(kTopBar, 0, {34, 32, 30, 255}, {16, 16, 16, 255});
     k.fill({0, kTopBar.h - 1.6f, kW, 1.6f}, {200, 150, 40, 255});
-    k.text(Face::plate, 18, 13, 7.6f, "GEARHEAD GARAGE", {0, 0, 0, 200});
-    k.text(Face::plate, 18, 12, 6.6f, "GEARHEAD GARAGE", kGold);
+    if (!k.fit_icon("logo_header", {12, 4, 260, 24})) {  // the wordmark art, or the name in gold
+        const char* name = "GEARHEAD GARAGE: OVERHAULED";
+        k.text_fit(Face::plate, 18, 13, 7.6f, 262, name, {0, 0, 0, 200});
+        k.text_fit(Face::plate, 18, 12, 6.6f, 262, name, kGold);
+    }
     k.text(Face::label, 9, 286, 11, "MECHANIC:", {170, 170, 170, 255});
     k.text_fit(Face::plate, 12, 332, 9, 110, t.mechanic, kWhite);
     if (!t.place.empty()) k.text(Face::label, 10, 463, 10, t.place, {214, 214, 214, 255}, Align::center);

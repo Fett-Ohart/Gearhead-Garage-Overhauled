@@ -108,6 +108,9 @@ bool Kit::init(SDL_Renderer* r, const AssetPack& pack) {
         if (auto img = pack.load_image("ui/nd/icons/" + name))
             icons_[name.substr(0, name.size() - 4)] = make_texture(img->width, img->height, img->rgba, true);
     }
+    for (const char* logo : {"logo_header", "logo_signin"})  // the game's wordmark, when the art ships (else text)
+        if (auto img = pack.load_image(std::string("ui/nd/") + logo + ".png"))
+            icons_[logo] = make_texture(img->width, img->height, img->rgba, true);
     // the kit's textures, made here (seeded, so every run looks the same)
     const int N = 512;
     std::vector<uint8_t> px(size_t(N) * N * 4);
@@ -200,7 +203,7 @@ float Kit::ascent(Face f, int px) {
     int a = 0, d = 0, g = 0;
     stbtt_GetFontVMetrics(&fd.info, &a, &d, &g);
     const float s = stbtt_ScaleForPixelHeight(&fd.info, float(px));
-    // centre the letters' body in the line: the font's ascent less half the slack
+    // center the letters' body in the line: the font's ascent less half the slack
     return float(a) * s - (float(a - d) * s - float(px)) * 0.5f;
 }
 
@@ -475,7 +478,7 @@ void Kit::plate(SDL_FRect r, const std::string& label, PlateKind k, bool hot, bo
     case PlateKind::dark: top = {58, 58, 60, 255}; bot = {34, 34, 36, 255}; edge = {10, 10, 10, 255}; ink = kSteelText; break;
     default: top = {176, 180, 184, 255}; bot = {120, 124, 130, 255}; edge = {50, 52, 56, 255}; ink = {44, 44, 48, 255}; break;
     }
-    if (disabled) { top = mix(top, {70, 70, 72, 255}, 0.6f); bot = mix(bot, {50, 50, 52, 255}, 0.6f); ink = {110, 110, 112, 255}; }
+    if (disabled) { top = mix(top, {58, 58, 60, 255}, 0.75f); bot = mix(bot, {42, 42, 44, 255}, 0.75f); ink = {150, 148, 142, 255}; }
     if (down) std::swap(top, bot);
     round_fill({r.x - 0.6f, r.y - 0.6f, r.w + 1.2f, r.h + 1.8f}, 3, {0, 0, 0, 150});
     round_fill(r, 2.5f, top, bot);
@@ -539,6 +542,20 @@ bool Kit::icon(const std::string& id, SDL_FRect r, Uint8 alpha) {
     auto it = icons_.find(id);
     if (it == icons_.end() || !it->second) return false;
     SDL_SetTextureAlphaMod(it->second, alpha);
+    SDL_RenderTexture(r_, it->second, nullptr, &r);
+    return true;
+}
+
+bool Kit::fit_icon(const std::string& id, SDL_FRect box, Align a) {
+    auto it = icons_.find(id);
+    if (it == icons_.end() || !it->second) return false;
+    float tw = 0, th = 0;
+    SDL_GetTextureSize(it->second, &tw, &th);
+    if (tw <= 0 || th <= 0) return false;
+    const float k = std::min(box.w / tw, box.h / th), w = tw * k, h = th * k;
+    const float x = a == Align::left ? box.x : a == Align::center ? box.x + (box.w - w) / 2 : box.x + box.w - w;
+    const SDL_FRect r{x, box.y + (box.h - h) / 2, w, h};
+    SDL_SetTextureAlphaMod(it->second, 255);
     SDL_RenderTexture(r_, it->second, nullptr, &r);
     return true;
 }

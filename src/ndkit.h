@@ -76,6 +76,7 @@ public:
     void slot(SDL_FRect r, const std::string& icon, const std::string& label, bool hot, bool disabled = false, int count = -1);
     void bar(SDL_FRect r, float frac, SDL_Color c);
     bool icon(const std::string& id, SDL_FRect r, Uint8 alpha = 255);
+    bool fit_icon(const std::string& id, SDL_FRect box, Align a = Align::left);  // keeps the picture's aspect
     bool has_icon(const std::string& id) const { return icons_.count(id) > 0; }
     void gold_edge_tab(SDL_FRect r, bool open, bool hot);  // the thin tab on the right edge that opens the places rail
     void stars(float x, float y, float size, float value, int n = 5);  // value 0..n, halves shown
