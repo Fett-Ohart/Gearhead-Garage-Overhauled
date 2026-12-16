@@ -30,7 +30,7 @@ struct Tuning {
     int rank[kMaxShops] = {3, 4, 4};                // X1: Expert, Mekada, Mekada + Chapter 2 done
     int rent[kMaxShops] = {650, 1050, 1650};        // L10: rent and power a week, per shop (bigger part of town)
     int wages[kMaxShops] = {850, 1300, 1950};       // the shop's own crew, a week
-    int gross[kMaxShops] = {3300, 5100, 7700};      // a week's takings at a good rating, before the town share
+    int gross[kMaxShops] = {5000, 7700, 11500};      // a week's takings at a good rating, before the town share
     int loss_cap[kMaxShops] = {1500, 2500, 4000};   // L6: the most one shop can lose you in a week
     float share[3] = {0.10f, 0.20f, 0.30f};         // L5: low, fair, generous share of the profit
     float town_cut = 0.15f;                         // L11: less per other extra shop you own
