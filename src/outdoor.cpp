@@ -789,6 +789,27 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
 
     add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbor's grass, outside the fence
     if (!holiday.empty()) holidaydeco::add(b, tex, "lot", holiday, lot_holiday_spots(), 7);
+    if (holiday == "christmas") {
+        // the Sleigh's landing (Shafted by Santa): two runner tracks pressed into the lot's snow that start out of
+        // nowhere along the fence aisle, a gentle S on the way in, with reindeer hoofprints out ahead of them
+        b.begin("lot:holiday:sleightracks", 0.60f, 0.64f, 0.72f);
+        const float y = g + 0.6f, z_land = -2550, z_stop = -650;
+        auto mid_x = [&](float z) { return -600.0f + 45.0f * std::sin((z - z_land) / (z_stop - z_land) * 3.14159f); };
+        const int n = 40;
+        for (int i = 0; i < n; ++i) {
+            const float za = z_land + (z_stop - z_land) * float(i) / n, zb = z_land + (z_stop - z_land) * float(i + 1) / n;
+            for (float side : {-46.0f, 46.0f}) {
+                const float xa = mid_x(za) + side, xb = mid_x(zb) + side, w = 4.5f;
+                b.quad({xa - w, y, za}, {xa + w, y, za}, {xb + w, y, zb}, {xb - w, y, zb});
+            }
+        }
+        b.begin("lot:holiday:hoofprints", 0.56f, 0.60f, 0.68f);
+        for (float z = z_land + 260; z < z_stop + 520; z += 46) {  // the team runs a few strides past where the sleigh stops
+            const float x = mid_x(std::min(z, z_stop)), wob = (int(z) / 46 % 2) ? 9.0f : -9.0f;
+            for (float lane : {-30.0f, 30.0f})
+                b.box({x + lane + wob - 5, y, z - 7}, {x + lane + wob + 5, y + 0.2f, z + 7});
+        }
+    }
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;
@@ -1055,7 +1076,7 @@ Image hall_wall_image() {  // a hall's back wall: gray steel panels with ribs
 }
 
 Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_number, const Image* plank,
-                          const std::string& banner) {
+                          const std::string& banner, const std::string& holiday) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(plank && plank->width > 0 ? *plank : plank_image());  // 0
@@ -1188,6 +1209,24 @@ Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_n
             b.begin(std::string("stage:call:") + kStageCalls[k], 1, 1, 1, 3 + k);
             b.quad({px - w, h0, pz + 9}, {px + w, h0, pz + 9}, {px + w, h1, pz + 9}, {px - w, h1, pz + 9}, 0, 1, 1, 0);
         }
+    }
+
+    // D2 holiday dressing (holidaydeco, the hall only): a tree or the holiday's big prop either side of the stage,
+    // bulbs along the banner's rope, cutouts and the words board on the back wall
+    if (!holiday.empty() && style == "hall") {
+        using holidaydeco::Spot;
+        using holidaydeco::SpotKind;
+        const Vec3 out{0, 0, 1};  // toward the seats
+        const float hz0 = bz0 - 260;
+        const std::vector<Spot> spots = {
+            {SpotKind::ground, {cx - radius - 230, y, cz - radius * 0.7f}, out, 170},
+            {SpotKind::ground, {cx + radius + 240, y, cz - radius * 0.6f}, out, 170},
+            {SpotKind::roof_edge, {cx, btop + 3, bz + 2}, out, half * 2},
+            {SpotKind::banner, {cx, btop + 190, hz0 + 2}, out, 420},
+            {SpotKind::wall_in, {cx - 720, y + 210, hz0 + 1}, out, 260},
+            {SpotKind::wall_in, {cx + 720, y + 210, hz0 + 1}, out, 260},
+        };
+        holidaydeco::add(b, tex, "stage", holiday, spots, 21);
     }
 
     Model m = b.finish("stage");

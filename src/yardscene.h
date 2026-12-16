@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <vector>
 
 #include "math3d.h"
@@ -19,7 +20,9 @@ inline constexpr float kYardRowZ0 = -1100.0f;   // z of a row's first wreck
 
 // The yard's dressing (node groups "yard:*"). dirt: the ground picture (nullptr: plain noise); paints: colors for
 // the crushed cars.
-Model make_yard_dressing(const Image* dirt, const std::vector<std::array<float, 3>>& paints);
+// holiday (holidaydeco, Holiday Events Full): the shack's door, sign and roof edge, the crushed-car stacks, the
+// crane's tip, the fences.
+Model make_yard_dressing(const Image* dirt, const std::vector<std::array<float, 3>>& paints, const std::string& holiday = "");
 // Where a wreck in the slot stands: its world place for a model whose center is c and whose wheels (or blocks)
 // rest at y = rest. turn: the yaw used (rows alternate, a little crooked per slot).
 Mat4 yard_slot_place(int slot, Vec3 c, float rest, float* turn = nullptr);

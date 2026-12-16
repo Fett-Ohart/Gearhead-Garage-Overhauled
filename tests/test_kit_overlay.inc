@@ -1,6 +1,7 @@
 // Player overlays for the parts kits (src/kit.*, Car Editor add-on parts): merge rules, taken-out parts, save / load
 // round trip through the editor, the Original switch, own cars, old saves naming a taken-out part, and FIT CARS and
 // the editor writing the same overlay without wiping each other's entries.
+#include "autoparts.h"
 #include "kit.h"
 
 namespace {
@@ -354,7 +355,7 @@ TEST(kit_overlay_editor_round_trip) {
         CHECK(gh::save_overlay(root, oo, err) && own.open(root));
         gh::set_overlay_pack(&own);
         gh::CarDef owned;
-        CHECK(gh::load_cardef(own, folder, owned, err) && owned.parts.size() == 43 && owned.part(61));
+        CHECK(gh::load_cardef(own, folder, owned, err) && owned.parts.size() - (owned.part(gh::kBlockHeaterId) ? 1 : 0) == 43 && owned.part(61));  // B4: with a kit it takes a block heater
         CHECK(std::count_if(owned.parts.begin(), owned.parts.end(), [](const gh::PartDef& q) { return q.id == 61; }) == 1);
         gh::Model om;
         CHECK(!gh::add_overlay_meshes(own, own, "cars/" + folder + "/" + folder + ".gltf", om));

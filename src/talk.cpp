@@ -721,7 +721,7 @@ std::string holiday_part_theme(const std::string& name) {
     static const std::map<std::string, std::string> themes = {
         {"Reindeer Antlers", "christmas"}, {"Reindeer Nose", "christmas"}, {"Roof String Lights", "christmas"},
         {"Grille Wreath", "christmas"}, {"Pumpkin Hood Ornament", "halloween"}, {"Mirror Bat Wings", "halloween"},
-        {"Cobweb", "halloween"}, {"Parade Flags", "july4"}, {"Bunny Ears", "easter"}, {"Bunny Tail", "easter"},
+        {"Cobweb", "halloween"}, {"Fender Pumpkin", "halloween"}, {"Parade Flags", "july4"}, {"Parade Streamers", "july4"}, {"Bunny Ears", "easter"}, {"Bunny Tail", "easter"},
         {"Cupid Hood Ornament", "valentine"}, {"Heart Lights", "valentine"}};
     auto it = themes.find(n);
     return it == themes.end() ? std::string() : it->second;
