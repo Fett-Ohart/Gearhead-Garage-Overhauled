@@ -117,6 +117,8 @@ def main():
     run('install_faces.py', out)
     step('painted customer portraits')  # Enhanced: every person in data/people/people.json, all moods (tools/faces, cached)
     print('  ' + run(os.path.join('faces', 'make_faces.py'), out).splitlines()[-1])
+    step('felt customer faces')  # Overhauled: each person as a live felt bust (tools/felt, Blender bpy, cached)
+    print('  ' + run(os.path.join('felt', 'make_felt.py'), out).splitlines()[-1])
     step('extra dialog buttons')  # CASH / TRADE / KEEP for trades, before the UI styles draw theirs
     run('make_dialog_buttons.py', out)
     step('UI styles')   # Enhanced Settings "UI Style" (tools/skins); run it again after upscale_art.py for crisper art

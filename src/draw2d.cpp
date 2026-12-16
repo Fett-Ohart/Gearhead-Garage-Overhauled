@@ -141,6 +141,13 @@ Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
     const bool no_skin = !rel_in.empty() && rel_in[0] == '!';
     const std::string rel = no_skin ? rel_in.substr(1) : rel_in;
     const bool key_black = keying == Key::black;
+    if (live_art && rel.rfind("faces/people/", 0) == 0)
+        if (SDL_Texture* live = live_art(rel, frame_)) {
+            float tw = 0, th = 0;
+            SDL_GetTextureSize(live, &tw, &th);
+            const auto orig = pack_.image_size(rel);
+            return Tex{live, orig && orig->first > 0 ? tw / float(orig->first) : 2.0f};
+        }
     std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel_in;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     Tex out;
@@ -206,6 +213,7 @@ Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
 }
 
 void Draw2D::begin_frame() {
+    ++frame_;
     SDL_SetRenderLogicalPresentation(r_, layout.width(), kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     SDL_SetRenderDrawColor(r_, 0, 0, 0, 255);
     SDL_RenderClear(r_);
