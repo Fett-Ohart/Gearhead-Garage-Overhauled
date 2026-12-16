@@ -711,8 +711,7 @@
    ],
    "depth": [
     "Vehicle settings: year, class, who brings it in, a surprise owner, the months it comes up, how often, value, sale days, engine, horsepower, factory and interior colors, unlocks.",
-    "Bolt tools mirror, copy, ring, spread or clear bolts. Unlock keeps any part out of the game as a secret or reward until it opens.",
-    "SHELF on a part sets how many StoreRoom spots it takes (A works it out from the name)."
+    "Bolt tools mirror, copy, ring, spread or clear bolts. Unlock keeps any part out of the game as a secret or reward until it opens."
    ],
    "see": [
     "car_editor",
@@ -1704,10 +1703,7 @@
    "depth": [
     "Restart or drop a job and parts you shelved during it go back to the Parts Bin.",
     "Shelve most of one model and a car like it turns up at the Auction a little more often.",
-    "Pack Rat: shelve 100 parts. Called It: take a shelved part to a car you bought later.",
-    "Sort on the sheet orders it. A part card compares it with the one on the car.",
-    "On a Sale Day, a yard sale table sells spares that fit none of your vehicles.",
-    "Bare metal shelved a very long time can, rarely, pick up rust."
+    "Pack Rat: shelve 100 parts. Called It: take a shelved part to a car you bought later."
    ],
    "see": ["storeroom", "storeroom_plan"]
   },
@@ -1717,15 +1713,30 @@
    "section": "StoreRoom",
    "title": "Notes and Calls",
    "basics": [
-    "Customers sometimes mention a spare part they have. It goes on the Notes tab of the stock sheet.",
+    "A customer may mention a spare part. It goes on the Notes tab.",
     "Phone Them asks about it. They call back after your next job."
    ],
    "depth": [
-    "With the office computer, Shop Mail asks instead, and the reply lands in the Inbox.",
-    "Answers vary: a price, a higher price, the part dropped off free, sold already, or a change of heart.",
-    "Buy puts the part on your shelves. No Thanks lets it go. Old notes fade after a few jobs."
+    "With the office computer, Shop Mail asks and replies reach the Inbox.",
+    "Answers vary: a price, more money, free, sold, or no.",
+    "Buy puts it on your shelves. Old notes fade."
    ],
    "pic": {"file": "manual/pics/storeroom_notes.png", "caption": "A tip on the Notes tab."},
+   "see": ["storeroom", "storeroom_more"]
+  },
+  {
+   "id": "storeroom_shelf",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Shelf Life",
+   "basics": [
+    "Sort on the stock sheet orders the parts. A part card compares it with the one on the car."
+   ],
+   "depth": [
+    "On a Sale Day, a yard sale table sells spares that fit none of your vehicles.",
+    "Bare metal shelved a very long time can, rarely, pick up rust.",
+    "In the Car Editor, SHELF on a part sets its StoreRoom spots (A: from its name)."
+   ],
    "see": ["storeroom", "storeroom_more"]
   },
   {
