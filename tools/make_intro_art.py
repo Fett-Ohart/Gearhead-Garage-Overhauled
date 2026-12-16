@@ -153,13 +153,12 @@ def background(w, h):
     lit = np.array([58, 66, 84], float)
     arr = base[None, None, :] + (lit - base)[None, None, :] * t[:, :, None]
     rng = np.random.default_rng(7)
-    grain = rng.normal(0, 3.2, (h, 1)) + rng.normal(0, 1.4, (h, w))
-    arr += grain[:, :, None]
-    # faint floor line and wall planks
-    arr[int(h * .78):, :, :] *= .82
-    for k in range(1, 9):
-        y = int(h * .78 * k / 9)
-        arr[y:y + 2, :, :] *= .9
+    # Fett (Dec 16): the old per-row brushed grain and plank lines read as stripes. Now only a fine, even
+    # grain (also dithers the spotlight so it never bands) and a soft darker floor.
+    arr += rng.normal(0, 1.1, (h, w))[:, :, None]
+    fy = h * .80
+    floor = np.clip((ys - fy) / (h * .06), 0, 1)
+    arr *= (1 - .16 * floor)[:, :, None]
     return Image.fromarray(np.clip(arr, 0, 255).astype('uint8')).convert('RGB')
 
 
