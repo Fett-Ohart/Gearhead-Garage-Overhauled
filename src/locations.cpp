@@ -5,6 +5,7 @@
 
 #include "crew.h"
 #include "economy.h"
+#include "rival.h"
 
 namespace gh::locs {
 
@@ -494,6 +495,8 @@ bool fire(Mechanic& m, int index, int day) {
         if (mg && mg->id == s->id) { json& j = loc(m, sh.site.id); j["streak"] = 0; j["skimmed"] = 0; }  // L12: the count starts over
     }
     const std::string sid = s->id;
+    // C5: a manager let go may come back as the rival down the road (a known rule: loyal ones rarely do)
+    if (s->loyalty < 0.5f) rival::sore_leaver(m, s->name, s->person, day, float((day * 37 + int(s->name.size()) * 11) % 100) / 100.0f);
     manager_leaves(m, sid, "let go", day);
     m.stats["managers_fired"] += 1;
     if (caught) m.stats["caught_skimmer"] += 1;
@@ -758,6 +761,7 @@ Week weekly(Mechanic& m, int day, float own_week, bool owner, const Rng& rnd) {
             out.news.push_back(mg->name + " took a better offer and left " + s.site.name + ". Hire a new manager in Shops on the office PC.");
             out.mail.push_back({mg->name, "Moving on", "I've had an offer I can't turn down. Thank you for the chance. The keys are with the crew."});
             const std::string sid = mg->id;
+            rival::sore_leaver(m, mg->name, mg->person, day, rnd());  // left unhappy (C5)
             manager_leaves(m, sid, "moved on", day);
             continue;
         }

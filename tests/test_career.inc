@@ -2,6 +2,7 @@
 // Enhanced career pacing (career.h).
 #include "achievements.h"
 #include "career.h"
+#include "rarehires.h"
 #include "talk.h"
 #include "upgrades.h"
 
@@ -283,7 +284,7 @@ TEST(career_extra_paints) {
                 CHECK(h == "christmas" || !gh::talk::visitor_cars(h).empty());
                 continue;
             }
-            if (std::string(e.source) == "trade" || std::string(e.source) == "owner") continue;  // trade-only and Owner reward colors: a customer trades them (trades.cpp)
+            if (std::string(e.source) == "trade" || std::string(e.source) == "owner" || std::string(e.source) == "secret") continue;  // trade-only and Owner reward colors: a customer trades them (trades.cpp)
             if (std::string(e.source) == "diag:hard") continue;  // diagnose job rare rewards (test_diagnose.inc)
             if (*e.source) {  // badge colors (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);
@@ -359,7 +360,7 @@ TEST(career_job_extras) {
                     if (e.kind == gh::Job::Extra::paint) { m.job_paint = e.a; m.job_finish = e.b; m.job_style = e.style; }
                     if (e.kind == gh::Job::Extra::rusty) m.job_worn = 3;
                     if (e.kind == gh::Job::Extra::inside) { gh::OwnedCar oc; oc.in_workshop = true; oc.look.inside = e.a; m.cars.push_back(oc); }
-                    if (e.kind == gh::Job::Extra::upgrade) CHECK(gh::fit_upgrades(car, {e.a}));   // a bolt-on, or a swap
+                    if (e.kind == gh::Job::Extra::upgrade) CHECK(gh::fit_upgrades(car, e.parts.empty() ? std::vector<int>{e.a} : e.parts));   // a bolt-on, a swap, or a package (K1)
                     if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(gh::fit_upgrades(car, e.parts));
                     if (e.kind == gh::Job::Extra::remove) CHECK(car.remove(e.a));
                 }
@@ -417,9 +418,10 @@ TEST(decal_extra_pack) {
     std::vector<gh::Job> story;
     std::string err;
     CHECK(gh::load_story(p, gh::list_cars(p), story, err));
-    int unlocks = 0, special_unlocks = 0, farm_unlocks = 0;
+    int unlocks = 0, special_unlocks = 0, farm_unlocks = 0, kit_unlocks = 0;
     for (const auto& j : story) {
         if (j.reward_unlock.empty()) continue;
+        if (j.reward_unlock.rfind("kit:", 0) == 0) { ++kit_unlocks; continue; }  // K4 themed kits (parts, not decals)
         if (j.special && j.id >= 300 && j.id <= 310) ++farm_unlocks;  // Farmer Earl and the farm specials
         else ++(j.special ? special_unlocks : unlocks);
         bool found = j.reward_unlock.rfind("finish:", 0) == 0;
@@ -429,7 +431,8 @@ TEST(decal_extra_pack) {
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
     const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals, 1 special
     CHECK(unlocks == (ch3 ? 9 : 5) + (ch4 ? 4 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));  // + Chapter 2's Candy finish
-    CHECK(farm_unlocks == 0 || farm_unlocks == 3);  // best in show, full pull champ, parade star
+    CHECK(farm_unlocks == 0 || farm_unlocks == 3);
+    CHECK(kit_unlocks == 0 || kit_unlocks == 4);  // surf, hot rod, rally, mail  // best in show, full pull champ, parade star
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -478,17 +481,19 @@ TEST(special_customers) {
     std::string err;
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
-    for (const auto& j : story) specials += j.special;
-    int rig_specials = 0, offroad_specials = 0, farm_specials = 0;  // Chapters 4 and 5 and the farm, when the pack has the vehicles
+    for (const auto& j : story) specials += j.special && j.id != gh::rarehires::kTruckJob;  // Roy's truck: only with the rare hire (rarehires.h)
+    int rig_specials = 0, offroad_specials = 0, farm_specials = 0, secret_specials = 0;  // Chapters 4 and 5 and the farm, when the pack has the vehicles
     for (const auto& j : story) {
         rig_specials += j.special && gh::chapter5_special(j.id);
         offroad_specials += j.special && j.id >= 250 && j.id <= 254;  // Chapter 4 specials
         farm_specials += j.special && j.id >= 300 && j.id <= 310;     // Farmer Earl and the farm specials (story/farm.json)
+        secret_specials += j.special && gh::secret_customer(j.id);    // shop growth U13 (story/farm.json too)
     }
     CHECK(rig_specials == 0 || rig_specials == 5);
     CHECK(offroad_specials == 0 || offroad_specials == 5);
     CHECK(farm_specials == 0 || farm_specials == 11);
-    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + offroad_specials + rig_specials + farm_specials);  // 5 car, 5 bike, 5 off-road and 5 rig special customers
+    CHECK(secret_specials == 0 || secret_specials == 5);
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + offroad_specials + rig_specials + farm_specials + secret_specials);  // 5 car, 5 bike, 5 off-road and 5 rig special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -500,6 +505,8 @@ TEST(special_customers) {
     CHECK(gh::story_next(story, m, cars, true, false) == nullptr);
     CHECK(gh::story_next(story, m, cars, true, true) == nullptr);
     m.chapter5_opened = true;  // the rig specials wait for Chapter 5
+    for (const char* k : {"trades", "rig_jobs", "flip_big_score", "phoenix"}) m.stats[k] = 20;  // and the secret ones for their conditions
+    m.random_done = 250;
     // each one only once, then a 10 random job gap
     std::set<int> seen;
     for (int k = 0; k < specials; ++k) {

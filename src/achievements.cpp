@@ -162,6 +162,12 @@ const std::vector<Badge>& badges() {
         {"luck_of_the_irish", "Luck of the Irish", "Get Seamus to the front row of the St. Patrick's parade", false, 1},
         {"happily_ever_after", "Happily Ever After", "Get Danny and Rosa's car to the wedding with nobody the wiser", false, 1},
         {"egg_cellent", "Egg-cellent", "Get the Easter Bunny's car hopping again before sunrise on Easter morning", false, 1},
+        // StoreRoom (storeroom.h, round 1 H4)
+        {"pack_rat", "Pack Rat", "Put 100 parts on the StoreRoom shelves", false, 1},
+        {"called_it", "Called It", "Take a shelved part to a car you bought after you shelved it", false, 1},
+        // shop growth N10: rare hires (rarehires.h)
+        {"took_a_chance", "Took a Chance", "Take in a stray and see them reach Expert", true, 1},
+        {"family", "Family", "Keep every rare hire you took in for 300 days", true, 2},
         // extra shops (Enhanced, locations.h L8)
         {"absentee_owner", "Absentee Owner", "Your extra shops make you a profit for 24 weeks", false, 1},
         {"good_judge", "Good Judge", "Keep one shop manager for 26 weeks", false, 1},
@@ -216,6 +222,8 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "luck_of_the_irish") return m.job_done(kHolidayFirst + 32);
     if (id == "happily_ever_after") return m.job_done(kHolidayFirst + 42);
     if (id == "egg_cellent") return m.job_done(kHolidayFirst + 52);
+    if (id == "took_a_chance") return stat(m, "rare_teen_expert") >= 1;
+    if (id == "family") return stat(m, "rare_family") >= 1;
     if (id == "every_last_job") return all_done(m, kChapter2First, kDecemberLast);
     if (id == "first_flip") return stat(m, "flips") >= 1;
     if (id == "five_figures") return m.cash >= 10000.0f;
@@ -316,6 +324,8 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "room_to_grow") return m.bays >= 2;
     if (id == "four_bay_garage") return m.bays - (m.bike_bay >= 1 && m.bike_bay < m.bays ? 1 : 0) >= 4;  // full bays (the bike bay is extra)
     if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
+    if (id == "pack_rat") return stat(m, "parts_stored") >= 100;
+    if (id == "called_it") return stat(m, "called_it") >= 1;
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "big_score") return stat(m, "flip_big_score") >= 1;
     if (id == "money_pit") return stat(m, "flip_money_pit") >= 1;

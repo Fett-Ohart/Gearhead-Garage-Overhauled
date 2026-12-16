@@ -1,4 +1,6 @@
 #include "career.h"
+#include "catalog.h"
+#include "rarehires.h"
 
 #include "autoparts.h"
 #include "ranks.h"
@@ -171,17 +173,53 @@ bool story_car_due(const Mechanic& m, const Job& j, float roll) {
 }
 
 bool special_due(const Mechanic& m, float roll) {
+    if (rarehires::truck_open(m) && m.jobs_since_special >= 2) return true;  // N3: Roy's truck comes in soon
     return m.skill >= 2 && m.jobs_since_special >= kSpecialGap && roll < 1.0f / float(kSpecialOdds);
+}
+
+const std::vector<SecretCustomer>& secret_customers() {
+    static const std::vector<SecretCustomer> v = {
+        {320, "Swap Meet Sal", "Trade with 10 customers"},
+        {321, "Night Shift Dusty", "Work 15 big rig jobs"},
+        {322, "Lucky Lou", "A crew flip makes a big score"},
+        {323, "Ash", "Bring a traded junk chassis back to 100%"},
+        {324, "Mrs. Delgado", "Finish 250 random jobs"},
+    };
+    return v;
+}
+bool secret_customer(int id) {
+    for (const auto& s : secret_customers()) if (s.id == id) return true;
+    return false;
+}
+bool secret_customer_open(int id, const Mechanic& m) {
+    if (m.sandbox) return true;
+    auto st = [&](const char* k) { auto it = m.stats.find(k); return it == m.stats.end() ? 0.0 : double(it->second); };
+    switch (id) {
+        case 320: return st("trades") >= 10;
+        case 321: return st("rig_jobs") >= 15;
+        case 322: return st("flip_big_score") >= 1;
+        case 323: return st("phoenix") >= 1;
+        case 324: return m.random_done >= 250;
+        case rarehires::kTruckJob: return rarehires::truck_open(m);  // N3: only once Roy turns up
+        default: return true;  // not a secret customer
+    }
+}
+std::string secret_customer_line(const Mechanic& m) {
+    int met = 0;
+    for (const auto& s : secret_customers()) met += m.job_done(s.id) ? 1 : 0;
+    const int n = int(secret_customers().size());
+    return "Secret customer " + std::to_string(met) + " of " + std::to_string(n) + " met, " + std::to_string(n - met) + " left.";
 }
 
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll) {
     std::vector<const Job*> left;
     for (const auto& j : jobs)
-        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened) &&
+        if (j.special && !m.job_done(j.id) && secret_customer_open(j.id, m) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened) &&
             (j.needs < 0 || m.job_done(j.needs)) && m.skill >= j.min_skill &&
             (j.months.empty() || pick_month() <= 0 || std::find(j.months.begin(), j.months.end(), pick_month()) != j.months.end()))
             left.push_back(&j);  // month 0 = no clock set (tests, Original): any month
     if (left.empty()) return nullptr;
+    for (const Job* j : left) if (j->id == rarehires::kTruckJob) return j;  // Roy doesn't wait behind the others
     return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
 }
 
@@ -349,7 +387,9 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
             if (e.style >= 0) t += std::string(", with ") + PaintTex::style_name(PaintTex::Style(e.style));
             return t;
         }
-        case Job::Extra::upgrade: return "Fit the " + part_name(def, e.a);
+        case Job::Extra::upgrade:
+            if (!e.parts.empty()) return "Fit the " + package_name(e.b);  // K1
+            return "Fit the " + part_name(def, e.a);
         case Job::Extra::remove: return "Take off the " + part_name(def, e.a);
         case Job::Extra::deadline:
             std::snprintf(b, sizeof b, "Back within %d minutes for a $%.0f tip", e.minutes, double(e.pay));
@@ -586,7 +626,44 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 for (int q : off[p->id]) clash = clash || starts_missing(q);
                 if (!clash && (e.kind == Job::Extra::remove || goes_with_asked({p->id}))) free.push_back(p);
             }
-            if (free.empty()) continue;
+            // K1: from Handy up, now and then the full package of this car (every part of it an upgrade that goes on)
+            const std::vector<Package> pks = e.kind == Job::Extra::upgrade && !upgrades_only && !bike ? packages_for(def) : std::vector<Package>{};
+            if (!pks.empty() && rnd() < 0.3f) {  // no roll without a package (the Original cars have none)
+                std::vector<Package> fit;
+                for (const auto& pk : pks) {
+                    bool ok = pk.parts.size() >= 2;
+                    for (int id : pk.parts) {
+                        const PartDef* q = def.part(id);
+                        ok = ok && q && !used(id) && !sits_on_missing(q) && off.count(id);
+                        if (ok) for (int o : off[id]) ok = ok && !starts_missing(o);
+                    }
+                    if (ok && upgrade_route(stock, pk.parts) && goes_with_asked(pk.parts)) fit.push_back(pk);
+                }
+                if (!fit.empty()) {
+                    const Package& pk = fit[pick(fit.size())];
+                    e.a = pk.parts[0];
+                    e.b = pk.index;
+                    e.parts = pk.parts;
+                    float pay = 0;
+                    std::string names;
+                    for (size_t k = 0; k < pk.parts.size(); ++k) {
+                        const PartDef* q = def.part(pk.parts[k]);
+                        pay += q->cost_max * 1.25f + 20.0f * float(off[q->id].size());
+                        names += (k == 0 ? "" : k + 1 == pk.parts.size() ? " and " : ", ") + q->name;
+                        used_parts.push_back(q->id);
+                    }
+                    e.pay = std::round(pay);
+                    static const char* kPkg[3] = {"And give it the full %s: %s.", "While it's here, I want the whole %s. %s, the works.",
+                                                  "My buddy got the %s on his. I want it too: %s."};
+                    char b[400];
+                    std::snprintf(b, sizeof b, kPkg[pick(3)], pk.name.c_str(), names.c_str());
+                    line = b;
+                    job.allow_custom = true;
+                }
+            }
+            if (e.parts.empty() && free.empty()) continue;
+            if (!e.parts.empty()) {
+            } else {
             const PartDef* p = free[pick(free.size())];
             const bool cold = e.kind == Job::Extra::upgrade && heater && rnd() < 0.6f &&
                               std::find(free.begin(), free.end(), heater) != free.end();
@@ -611,6 +688,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             } else {
                 e.pay = 40;
                 line = "Take that " + p->name + " off too. I hate it.";
+            }
             }
         } else if (e.kind == Job::Extra::rusty) {
             if (job.paint >= 0 || kinds[Job::Extra::paint]) continue;  // one paint wish at a time
@@ -750,7 +828,8 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
             const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
             const bool trip_ask = (road_trip || farm_rush) && e.kind == Job::Extra::deadline;  // a road trip or the rain keeps its own words
-            if (!bike_upgrade && !own_paint_ask && !trip_ask && !winter_words) {  // a finish, style or factory color ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+            const bool package_ask = e.kind == Job::Extra::upgrade && !e.parts.empty();  // K1: names the whole package
+            if (!bike_upgrade && !own_paint_ask && !trip_ask && !winter_words && !package_ask) {  // a finish, style or factory color ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
                 std::string own = say(k, sl, line);
                 if (!own.empty()) line = own;
             }
@@ -764,7 +843,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
         }
         kinds[kind] = true;
         if (e.kind == Job::Extra::upgrade) asked.push_back(e.a);
-        if (e.kind == Job::Extra::wheels || e.kind == Job::Extra::perf) asked.insert(asked.end(), e.parts.begin(), e.parts.end());
+        if (e.kind == Job::Extra::wheels || e.kind == Job::Extra::perf || e.kind == Job::Extra::upgrade) asked.insert(asked.end(), e.parts.begin(), e.parts.end());
         if (e.kind != Job::Extra::deadline) job.fee += e.pay;
         job.extras.push_back(e);
         said += " " + line;
@@ -787,7 +866,9 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
             return false;
         case Job::Extra::paint:
             return m.job_paint == e.a && (e.b < 0 || m.job_finish == e.b) && (e.style < 0 || m.job_style == e.style);
-        case Job::Extra::upgrade: return car.is_fitted(e.a);
+        case Job::Extra::upgrade:  // K1: a package wish wants every part of it
+            for (int id : e.parts) if (!car.is_fitted(id)) return false;
+            return car.is_fitted(e.a);
         case Job::Extra::remove: return !car.is_fitted(e.a);
         case Job::Extra::deadline: return true;  // a tip, not a must
         case Job::Extra::rusty: return m.job_worn == 3;

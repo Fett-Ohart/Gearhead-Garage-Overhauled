@@ -87,6 +87,11 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"easter_lilac", "Easter Lilac", {190 / 256.0f, 160 / 256.0f, 220 / 256.0f}},
         // shop growth K2: a career on this computer beat Owner mode (unlocks.h carries it to every career)
         {"owners_gold", "Owner's Gold", {212 / 256.0f, 170 / 256.0f, 52 / 256.0f}, "owner"},
+        // shop growth U13: secret customers' colors (story/farm.json 320-323), off the lists until given
+        {"swap_teal", "Swap Teal", {40 / 256.0f, 150 / 256.0f, 150 / 256.0f}, "secret"},
+        {"graveyard_blue", "Graveyard Shift Blue", {50 / 256.0f, 80 / 256.0f, 150 / 256.0f}, "secret"},
+        {"lucky_lime", "Lucky Lime", {170 / 256.0f, 220 / 256.0f, 40 / 256.0f}, "secret"},
+        {"phoenix_orange", "Phoenix Orange", {255 / 256.0f, 130 / 256.0f, 60 / 256.0f}, "secret"},
     };
     return list;
 }

@@ -409,6 +409,26 @@ void add_dyno_cell(Builder& b, std::vector<Image>& textures, const DynoBay& d, V
             const Vec3 pin = at(0, ph * 0.5f - 2.0f);
             b.box({pin.x - 1.4f, pin.y - 1.4f, pin.z - 1.4f}, {pin.x, pin.y + 1.4f, pin.z + 1.4f});
         }
+        // D4 pull night: the best tractor pulls on a strip under the board, behind a farm-green header
+        const size_t pn = std::min<size_t>(d.pull_sheets.size(), 4);
+        if (pn > 0) {
+            const float sh = ph + 2.0f * gap, sy1 = by0 - 0.06f * M, sy0 = sy1 - sh;
+            b.begin("bay:back:pullboard", 0.30f, 0.32f, 0.35f);
+            b.box({x - 1.2f, sy0, bz0}, {x1, sy1, bz0 + bw});
+            b.begin("bay:back:pullhead", 0.20f, 0.45f, 0.18f);
+            b.box({x - 2.0f, sy1 - 0.02f * M, bz0}, {x1, sy1 + 0.04f * M, bz0 + bw});
+            for (size_t i = 0; i < pn; ++i) {
+                const float zc = bz0 + bw - gap - float(i) * (pw + gap) - pw * 0.5f, yc = sy0 + gap + ph * 0.5f;
+                const float tilt = (float((i * 3) % 5) - 2.0f) * 0.03f, co = std::cos(tilt), si = std::sin(tilt);
+                auto at = [&](float dz, float dy) { return Vec3{x - 1.6f, yc + dz * si + dy * co, zc + dz * co - dy * si}; };
+                b.begin("bay:back:pullsheets", 1, 1, 1, int(textures.size()));
+                textures.push_back(d.pull_sheets[i]);
+                b.quad(at(pw * 0.5f, -ph * 0.5f), at(-pw * 0.5f, -ph * 0.5f), at(-pw * 0.5f, ph * 0.5f), at(pw * 0.5f, ph * 0.5f), 0, 1, 1, 0);
+                b.begin("bay:back:magnets", 0.15f, 0.15f, 0.16f);
+                const Vec3 pin = at(0, ph * 0.5f - 2.0f);
+                b.box({pin.x - 1.4f, pin.y - 1.4f, pin.z - 1.4f}, {pin.x, pin.y + 1.4f, pin.z + 1.4f});
+            }
+        }
     }
 }
 
