@@ -53,6 +53,7 @@
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
+#include "unlocks.h"
 #include "flips.h"
 #include "wallpaper.h"
 #include "sellpile.h"
@@ -913,10 +914,12 @@ int main(int argc, char** argv) {
     }
     // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
     std::set<std::string> styles_locked, style_extras;
+    gh::unlocks::Machine machine_unlocks;  // K2/K4: what any career on this computer has opened for all of them
     auto refresh_style_locks = [&]() {
         std::vector<const gh::Mechanic*> ms;
         for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
             if (roster.at(k)) ms.push_back(&*roster.at(k));
+        machine_unlocks = gh::unlocks::machine(ms);
         styles_locked = gh::locked_styles(style_goals, ms);
         menu.set_locked_styles(styles_locked);
         // story extras for the Style Options page, opened by any mechanic (like the style unlocks)
@@ -1224,9 +1227,28 @@ int main(int argc, char** argv) {
         return n > 0;
     };
     // Shows the skill-up message when the mechanic has just moved up a level.
+    // K1: one-off and one-of-a-kind customers this career has met (talk memory)
+    auto people_met = [&](const gh::Mechanic& pm) {
+        int n = 0;
+        if (!pm.talk.is_object()) return n;
+        for (const auto& [id, log] : gh::talk::State::from_json(pm.talk).people)
+            if (const gh::talk::Person* p = talk_lib.person(id); p && (p->kind == "oneoff" || p->kind == "unique")) ++n;
+        return n;
+    };
     auto check_skill = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
+        if (settings.updated() && !m->sandbox) {  // U14 titles for shop steps, ranks and secrets; K1 Owner mode beaten
+            for (const auto& t : gh::unlocks::award_titles(*m, gh::date_today()))
+                show(gh::Dialog::message(gh::Dialog::Style::game, "New Title", "You've earned the title \"" + t + "\". Pick the one you wear in Garage Records."));
+            if (gh::unlocks::mark_owner_beaten(*m, people_met(*m), gh::date_today())) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Owner Mode Beaten",
+                     "The whole story, a big garage and a shop full of regulars, all in Owner mode. You're a Proprietor now.\n"
+                     "Every career on this computer gets the gold Owner looks: Owner's Gold paint, a gold tool chest, a gold name frame at sign-in and a gold office wallpaper."));
+                save_mech();
+                refresh_style_locks();
+            }
+        }
         // Economy W2: the Mekada test asks for its fee once everything else is done; asked again every 5 jobs if not paid.
         if (settings.updated() && !m->sandbox && gh::mekada_test_ready(*m, jobs) && !gh::econ::mekada_fee_paid(*m)) {
             const int done = m->completed_job_count() + m->random_done;
@@ -1405,6 +1427,15 @@ int main(int argc, char** argv) {
             refresh_secret_parts();
         }
         if (gh::naughty::open(settings) && gh::naughty::grant(*m)) active_roster().save(*m);
+        if (settings.updated() && !m->sandbox) {  // K2/K4: what another career on this computer opened for all
+            const auto got = gh::unlocks::carry(*m, machine_unlocks, gh::date_today());
+            if (!got.empty()) {
+                std::string t;
+                for (size_t i = 0; i < got.size(); ++i) t += (i ? (i + 1 == got.size() ? " and " : ", ") : "") + got[i];
+                active_roster().save(*m);
+                show(gh::Dialog::message(gh::Dialog::Style::game, "From Your Other Careers", "This career gets " + t + "."));
+            }
+        }
         {   // achievements: what the save can't tell
             namespace fs = std::filesystem;
             badge_facts = {};
@@ -4376,7 +4407,8 @@ int main(int argc, char** argv) {
             } else if (pc_app == "panel") {
                 // the wallpapers, then the mechanic's own photos (O8)
                 std::vector<std::string> walls;
-                for (const auto& i : gh::wallpaper::all()) walls.push_back(i.id);
+                for (const auto& i : gh::wallpaper::all())
+                    if (std::string(i.id) != "owner" || machine_unlocks.owner) walls.push_back(i.id);  // K2: the gold Owner wallpaper
                 for (const auto& p : gh::list_photos(gh::photo_dir(userdir, m->name))) walls.push_back("photo:" + gh::u8str(gh::u8path(p).filename()));
                 const std::string cur = gh::office::wallpaper(*m);
                 int at = int(std::find(walls.begin(), walls.end(), cur) - walls.begin());
@@ -4670,6 +4702,7 @@ int main(int argc, char** argv) {
                     }
                 }
                 if (!job_offer) job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                if (job_offer && settings.updated() && !m->sandbox) job_offer->fee = std::round(job_offer->fee * gh::unlocks::grand_fee_factor(*m));  // K4
                 if (job_offer && settings.updated()) {
                     if (ci->id >= 1000) gh::add_stat(*m, "road_test");
                     if (!talk_on()) for (const auto& who : comment_book.customers) {  // one of our added customers (the teen)
@@ -10120,6 +10153,9 @@ int main(int argc, char** argv) {
             row.rare = ti.rare; row.secret = ti.secret; row.shown = *it == worn;
             r.titles.push_back(std::move(row));
         }
+        if (m->owner && !m->sandbox) r.stats.push_back({"Owner goal", gh::unlocks::owner_progress(*m, people_met(*m))});  // K1
+        for (const auto& it : gh::unlocks::collection(*m, machine_unlocks))  // U15
+            r.collection.push_back({it.group, it.name, it.hint, it.open});
         menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
@@ -13236,7 +13272,8 @@ int main(int argc, char** argv) {
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
                 static std::string bay_holiday;  // the holiday the room was dressed for (and the rank certificate, R4)
                 const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day) + "|" +
-                                                (mech() && settings.updated() ? std::to_string(gh::ranks::total_steps(*mech())) : std::string());
+                                                (mech() && settings.updated() ? std::to_string(gh::ranks::total_steps(*mech())) : std::string()) +
+                                                (machine_unlocks.owner ? "|gold" : "");
                 if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {
@@ -13300,6 +13337,7 @@ int main(int argc, char** argv) {
                             looks.trophies = gh::plans::look(*pm, "trophies");
                             looks.certificate = gh::ranks::tier(*pm);  // R4: framed on the bay wall from Novice up
                             looks.cert_step = gh::ranks::step(*pm);
+                            looks.gold_chest = machine_unlocks.owner;  // K2
                         }
                         bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
                                                  gh::holidaydeco::today(), &calendar, looks);
@@ -14843,6 +14881,12 @@ int main(int argc, char** argv) {
                     c->skill = c->rank;  // R1: the rank and its step ("Handy II")
                 if (settings.updated() && !title.empty() &&
                     fonts.signin.width(title) <= int(gh::SignIn::kCols[1][1] - gh::SignIn::kCols[1][0]) - 6) c->skill = title;
+                if (settings.updated() && machine_unlocks.owner) {  // K2: a gold frame around the name
+                    const float l = gh::SignIn::kCols[0][0], w = gh::SignIn::kCols[0][1] - l;
+                    set_rgba(SDL_Color{230, 180, 40, 255}, 255);
+                    SDL_FRect gf{l + 1, y - 2, w - 2, gh::SignIn::kRowHeight};
+                    rect_at(ren, draw, gf);
+                }
                 const std::string* text[5] = {&c->name, &c->skill, &c->time, &c->cars, &c->cash};
                 for (int col = 0; col < 5; ++col) {
                     float l = gh::SignIn::kCols[col][0], w = gh::SignIn::kCols[col][1] - l;
