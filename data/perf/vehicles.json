@@ -985,6 +985,13 @@
    "looks": 78,
    "comfort": 24
   },
+  "dream_car_1950s": {
+   "class": "special",
+   "hp": 301,
+   "handling": 58,
+   "looks": 99,
+   "comfort": 64
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

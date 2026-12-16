@@ -164,3 +164,4 @@ duesenberg_j_1930 | 1930 | luxury | collector rich
 auburn_boattail_1935 | 1935 | luxury | collector rich racer
 davis_divan_1948 | 1948 | family | collector
 messerschmitt_kr200 | 1955 | family | collector
+dream_car_1950s | 1955 | luxury | collector rich

@@ -1660,6 +1660,57 @@ def messerschmitt_kr200():
     return old_finish(m)
 
 
+def dream_car():
+    """1950s dream car (made up, after the motor-show concept cars of the jet age): a one-off show car that toured
+    the auto shows and vanished. Long and low on hidden wheels, a jet-intake nose ring with a chrome bullet in the
+    middle, a clear bubble canopy, tall swept tail fins with jet-exhaust tail lamps between them, chrome spears
+    along the sides, fender skirts all round."""
+    L, W = 352, 124
+    xf, xr = L / 2, -L / 2
+    ys, yb, yr = G + 14, G + 50, G + 80
+    m, g, d, shl, parts, prof = sedan(
+        "1950s Dream Car", L=L, W=W, axf=108, axr=-96, R=20, tw=14, ys=ys, yb=yb, yr=yr, xa=30, xrf=4,
+        xrr=-52, xc=-82, bx=-34, four_doors=False, rwd=True, eng_dx=-18, cab_x=-20, crown=6, hood_rise=1.8,
+        seat_z=24, seat_dy=10, exhaust_z=24, eng_scale=0.55, body_line=None,
+        belt_rise=0, nose_drop=8, hood_curve=1.6, tail_drop=0, nose_r=40, nose_flat=0.25, tail_r=14,
+        tail_flat=0.5, lean=2.8, round_ends=True,
+        glass=dict(tumble=16, roof_arc=3.2, ws_bow=0.36, rw_bow=0.30, inset=4, c_thick=3, roof_crown=12,
+                   roof_color=GLASS, pillar_color=CHROME))
+    m.engine = "v8_classic"
+    hw = W / 2
+    yt, ytr = prof.top(xf), prof.top(xr)
+    for p in m.pieces:   # the clear bubble: the roof glass too
+        if p["name"] == "Roof":
+            p.update(color=list(GLASS), finish=GLASSF, paint=False)
+    # the jet-intake nose: a chrome ring with the bullet in the middle, lamps in pods either side
+    round_lamp(m, prof, "Grille", 0, (ys + yt) / 2, 30, proud=0.6, depth=2.0, pair=False,
+               color=(0.06, 0.06, 0.07), finish=GRILLE)
+    round_lamp(m, prof, "Grille Ring", 0, (ys + yt) / 2, 34, proud=1.2, depth=1.2, pair=False, color=CHROME,
+               finish=0, part="Grille")
+    round_lamp(m, prof, "Grille Badge Bar", 0, (ys + yt) / 2, 10, proud=4.0, depth=6.0, pair=False, color=CHROME,
+               finish=0, part="Grille")
+    round_lamp(m, prof, "Headlight", hw - 18, yt - 6, 10, proud=1.6, depth=1.6)
+    bumper_shell(m, "Front Bumper", prof, ys - 1, ys + 3, depth=3, wrap=18, rnd=0.6, out=2.0, color=CHROME)
+    # tall swept tail fins, jet-nozzle lamps between them, chrome spears along the sides
+    for side, sz in (("Left", 1), ("Right", -1)):
+        zf = prof.side_z(yb) - 6
+        m.add(f"{side} Tail Fin", "Wedge", (xr + 34, yb + 12, sz * zf), (64, 24, 2.4), paint=True,
+              part=f"{side} Rear Quarter Panel")
+        x0, _ = prof.end_x(hw - 22, front=False)
+        m.add(f"{side} Jet Nozzle", "Round", (x0 - 2, ytr - 8, sz * (hw - 22)), (14, 6, 14), color=CHROME,
+              rot=(0, 0, 90), part="Tail Lights")
+        m.add(f"{side} Tail Light", "Round", (x0 - 5.2, ytr - 8, sz * (hw - 22)), (10, 1.0, 10), color=RED,
+              finish=LIGHT, rot=(0, 0, 90))
+        zs = prof.side_z(ys + 22)
+        m.add(f"{side} Side Spear", "Wedge", (0, ys + 22, sz * (zs + 0.4)), (200, 4, 1.2), color=CHROME,
+              rot=(0, 0, 0))
+    bumper_shell(m, "Rear Bumper", prof, ys - 1, ys + 3, front=False, depth=3, wrap=18, rnd=0.6, out=2.0,
+                 color=CHROME)
+    g.update(spoiler=None, classic=True)
+    m = finish_car(m, g, d, shell=shl + ["Left Side Spear", "Right Side Spear"], parts=parts)
+    return old_finish(m)
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
@@ -1673,7 +1724,8 @@ CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a)
         ("chrysler_airflow_1934", chrysler_airflow), ("cord_810_1936", cord_810),
         ("crosley_hotshot_1949", crosley_hotshot), ("amphicar_770_1961", amphicar_770),
         ("duesenberg_j_1930", duesenberg_j), ("auburn_boattail_1935", auburn_boattail),
-        ("davis_divan_1948", davis_divan), ("messerschmitt_kr200", messerschmitt_kr200)]
+        ("davis_divan_1948", davis_divan), ("messerschmitt_kr200", messerschmitt_kr200),
+        ("dream_car_1950s", dream_car)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
