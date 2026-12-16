@@ -319,6 +319,7 @@ class Kit:
                 rec.append({'tag': 313, 'value': {'floats': [round(x, 4) for x in b]}})
             e = {'record': rec}
             if p['stands_for']: e['stands_for'] = p['stands_for']
+            if p.get('unlock'): e['unlock'] = p['unlock']   # kept out of the game until open (story rewards: theme_parts.py)
             out.append(e)
         return out
 

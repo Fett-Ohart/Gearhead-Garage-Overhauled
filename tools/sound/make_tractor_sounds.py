@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Farm tractor engine starts (tractor thread, pick P2/P3): short takes cut from CC0 Freesound recordings, lightly
 cleaned and set to the level of the game's own starts (3.5 s, catch ~1.3 s in, last 0.5 s fades, loud300 ~ -10, like the two-stroke starts: hotter squashes the pops).
-  tractor_twin   old slow-firing two-cylinder "pop-pop" (kyles 637890, 637891)
-  tractor_crank  hand crank turned over, then a slow single/twin catches (kyles 453333 crank + mike_stranks 407396)
+  tractor_twin   old slow-firing two-cylinder "pop-pop" (kyles 637893)
+  tractor_crank  hand crank clunks and compression chuffs, then the old engine catches (13GPanska_Cihala_Vilem 377807, mike_stranks 407396)
   tractor_pony   small pony motor buzzes, then the big diesel catches (ursenfuns 440592 + radwoc 256808)
 Sources and licenses: tools/sound/TRACTOR_SOURCES.md. Dyno pulls come after from make_dyno_pulls.py.
 usage: make_tractor_sounds.py <dir with <id>.mp3 Freesound previews> <out dir (data/sound/engine)>"""
@@ -89,24 +89,35 @@ def write(name, x):
 
 N = int(DUR * SR)
 
-# --- two-cylinder pop: the recordings' own cranks + catch; the faint cranking is lifted so it reads under the catch
-a = load(637890)
-a = clean(a, cut(a, 22.0, 23.5))
-pre, run = cut(a, 11.0, 12.35), cut(a, 12.35, 12.35 + DUR)
-write("tractor_twin_start_a.wav", dark(hp(np.concatenate([pre * 4.0, run]))))
-b = load(637891)
-b = clean(b, cut(b, 0.0, 0.5))
-write("tractor_twin_start_b.wav", dark(hp(cut(b, 0.05, 0.05 + DUR + 0.2))))
+# --- two-cylinder pop (round 2: Fett heard voices in the old 637890/637891 takes, Dec 14 2026; of three new takes he
+# kept the one from kyles 637893: its own start, settling into a steady run)
+b = load(637893)
+b = clean(b, cut(b, 0.0, 0.4))
+write("tractor_twin_start_a.wav", dark(hp(cut(b, 0.25, 0.25 + DUR + 0.2))))
 
-# --- hand crank: two heaves on the crank, then the old engine pops into life
-k = load(453333)
-heave = fade(cut(k, 0.45, 1.3), 0.02, 0.15)
+# --- hand crank (round 2: the old crank groan read as a whistle or a train to Fett, Dec 14 2026). Now the crank's own
+# clunks (a heavy crank handle, 13GPanska_Cihala_Vilem 377807; Fett picked this take, Dec 14 2026) with a soft low
+# chuff for each compression stroke, then the old engine catches (mike_stranks 407396).
+rng = np.random.default_rng(7)
+
+
+def chuff(length=0.16, hz=260):
+    n = int(length * SR)
+    env = np.sin(np.linspace(0, np.pi, n)) ** 2
+    return sosfilt(butter(2, hz, "low", fs=SR, output="sos"), rng.standard_normal(n)) * env * 6
+
+
+k2 = load(377807)
+clunk = fade(cut(k2, 9.3, 9.75), 0.005, 0.1)
 e = load(407396)
 catch = cut(e, 0.15, 0.15 + DUR)
 catch2 = cut(e, 5.0, 5.0 + DUR)
-write("tractor_crank_start_a.wav", dark(hp(place(N, (0.0, heave, 0.22), (0.62, heave, 0.28), (1.3, catch, 1.0)))))
-write("tractor_crank_start_b.wav", dark(hp(place(N, (0.05, heave, 0.25), (0.7, ramp(catch2, 0.15, 1.0)[:int(0.6 * SR)], 1.0),
-                                                (1.3, catch2[int(0.6 * SR):], 1.0)))))
+# Fett picked the clunk take (B) only; the click take is dropped. Draw its chuffs anyway so the
+# random noise for the kept take stays the same.
+chuff(), chuff()
+write("tractor_crank_start_a.wav", dark(hp(place(N, (0.0, clunk, 0.6), (0.2, chuff(0.2), 0.15), (0.62, clunk, 0.6),
+                                                (0.8, chuff(0.2), 0.18), (1.3, ramp(catch2, 0.4, 1.0)[:int(0.4 * SR)], 1.0),
+                                                (1.7, catch2[int(0.4 * SR):], 1.0)))))
 
 # --- pony motor: the little starting engine buzzes, the big diesel turns over and catches, the pony fades away
 p = load(440592)
