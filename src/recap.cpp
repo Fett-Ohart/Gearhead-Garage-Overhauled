@@ -170,7 +170,7 @@ std::vector<Line> lines(const Mechanic& m, const Facts& f) {
     if (f.badges_total > 0) add(Line::text, "Badges: " + std::to_string(f.badges) + " of " + std::to_string(f.badges_total));
     add(Line::gap, "");
     add(Line::gap, "");
-    add(Line::head, "Gearhead Garage");
+    add(Line::head, "Gearhead Garage: Overhauled");
     add(Line::text, "The original game: Ratloop, 1999");
     add(Line::text, "Rebuilt, with five chapters of new stories,");
     add(Line::text, "for one more shift in the garage");

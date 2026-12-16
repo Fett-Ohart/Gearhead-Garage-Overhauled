@@ -48,7 +48,7 @@ def weight(lines):
 def pages(root):
     authors = sound_authors((root / 'data/sound/SOURCES.md').read_text(encoding='utf-8'))
     fonts = sorted(font_name(p.stem) for p in (root / 'tools/skins/fonts').glob('*.ttf'))
-    basics = ['Gearhead Garage Enhanced is a fan rebuild for personal use, made from the 1999 game\'s own files. '
+    basics = ['Gearhead Garage: Overhauled is a fan rebuild for personal use, made from the 1999 game\'s own files. '
               'The original team is on the Credits screen at sign-in.']
     lines = [
         'Engine: SDL3 (zlib License), nlohmann/json (MIT License), stb_image (public domain).',
