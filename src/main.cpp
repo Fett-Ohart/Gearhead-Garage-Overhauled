@@ -5877,11 +5877,11 @@ int main(int argc, char** argv) {
                     show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rigp->career_num)));
                     break;
                 }
-        const int haul_cap = gh::haul::max_out(m, gh::plans::heavy_bays(m));
+        const int haul_cap = gh::haul::max_out(m, gh::plans::haul_slots(m));
         const bool haul_full = int(gh::haul::trips(m).size()) >= haul_cap;
         if (me && rigp && !gh::haul::on_road(m, rigp->career_num) && haul_ready(*rigp) && haul_full)  // F1: rigs out per heavy bay
             show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", std::to_string(haul_cap) + (haul_cap == 1 ? " rig is" : " rigs are") +
-                 " already out, one per Heavy Bay. Another Heavy Bay in Shop Plans sends one more."));
+                 " already out, one per Heavy Bay and store yard. Shop Plans sells more."));
         if (me && rigp && !haul_full && gh::haul::player_picks(m) && !gh::haul::dispatcher(m) && !gh::haul::on_road(m, rigp->career_num) && haul_ready(*rigp)) {
             auto b = gh::haul::board(m);
             const bool sleeper = haul_sleeper(*rigp);
@@ -12339,7 +12339,7 @@ int main(int argc, char** argv) {
         if (!gh::haul::player_picks(m) || gh::haul::dispatcher(m)) {  // drivers pick, or the dispatcher does (F3)
             int out = int(gh::haul::trips(m).size());
             for (auto& c : m.cars) {
-                if (out >= gh::haul::max_out(m, gh::plans::heavy_bays(m))) break;
+                if (out >= gh::haul::max_out(m, gh::plans::haul_slots(m))) break;
                 if (!haul_is_rig(c) || c.in_workshop || c.parked_bay >= 0 || gh::haul::on_road(m, c.career_num) || !haul_ready(c)) continue;
                 const std::string drv = gh::haul::driver_of(m, c.career_num);
                 if (drv.empty()) continue;

@@ -103,7 +103,8 @@
    "classes": [
     "sport",
     "coupe",
-    "tuner"
+    "tuner",
+    "family"
    ]
   },
   "chevrolet_colorado_2004": {
@@ -183,7 +184,8 @@
    "year": 2007,
    "classes": [
     "family",
-    "suv"
+    "suv",
+    "offroad"
    ]
   },
   "chevrolet_traverse_2009": {
@@ -204,7 +206,8 @@
    "year": 2002,
    "classes": [
     "family",
-    "suv"
+    "suv",
+    "offroad"
    ]
   },
   "chrysler_300": {
@@ -219,6 +222,12 @@
    "classes": [
     "family",
     "wagon"
+   ]
+  },
+  "cottrell_car_hauler": {
+   "year": 2005,
+   "classes": [
+    "work_trailer"
    ]
   },
   "crown_victoria_police": {
@@ -297,7 +306,8 @@
    "year": 2004,
    "classes": [
     "family",
-    "suv"
+    "suv",
+    "offroad"
    ]
   },
   "dodge_grand_caravan_2008": {
@@ -321,6 +331,10 @@
     "work",
     "van"
    ]
+  },
+  "dry_bulk_tanker": {
+   "year": 2006,
+   "classes": []
   },
   "ducati_monster_696": {
    "year": 2008,
@@ -359,6 +373,13 @@
     "sedan"
    ]
   },
+  "fontaine_flatbed": {
+   "year": 2006,
+   "classes": [
+    "flatdeck",
+    "work_trailer"
+   ]
+  },
   "ford_e150_van": {
    "year": 2003,
    "classes": [
@@ -384,14 +405,16 @@
    "year": 2003,
    "classes": [
     "family",
-    "suv"
+    "suv",
+    "offroad"
    ]
   },
   "ford_explorer_2002": {
    "year": 2002,
    "classes": [
     "family",
-    "suv"
+    "suv",
+    "offroad"
    ]
   },
   "ford_f150_2004": {
@@ -422,7 +445,8 @@
    "classes": [
     "sport",
     "hatch",
-    "tuner"
+    "tuner",
+    "family"
    ]
   },
   "ford_freestar_2004": {
@@ -490,6 +514,10 @@
     "skirts"
    ]
   },
+  "fruehauf_40ft_van": {
+   "year": 1965,
+   "classes": []
+  },
   "hd_electra_glide": {
    "year": 2005,
    "classes": [
@@ -531,6 +559,10 @@
    "classes": [
     "tourer"
    ]
+  },
+  "heil_fuel_tanker": {
+   "year": 2003,
+   "classes": []
   },
   "honda_accord_2003": {
    "year": 2003,
@@ -739,12 +771,19 @@
     "minivan"
    ]
   },
+  "mac_end_dump": {
+   "year": 2009,
+   "classes": [
+    "work_trailer"
+   ]
+  },
   "mazda3_2004": {
    "year": 2004,
    "classes": [
     "sport",
     "hatch",
-    "tuner"
+    "tuner",
+    "family"
    ]
   },
   "mazda_mx5_2006": {
@@ -821,6 +860,23 @@
     "fastback"
    ]
   },
+  "pontiac_firebird_ttop": {
+   "year": 2002,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback"
+   ],
+   "not": [
+    "acc_crossbars",
+    "acc_cargo_basket",
+    "acc_rooftop_tent",
+    "acc_roof_bike_rack",
+    "acc_kayak_rack",
+    "acc_roof_light_bar",
+    "acc_roof_beacon"
+   ]
+  },
   "pontiac_gto_2004": {
    "year": 2004,
    "classes": [
@@ -833,7 +889,14 @@
    "classes": [
     "sport",
     "coupe",
-    "tuner"
+    "tuner",
+    "family"
+   ]
+  },
+  "pup_trailer": {
+   "year": 2004,
+   "classes": [
+    "aero_van"
    ]
   },
   "santa": {
@@ -909,6 +972,10 @@
     "classiccar",
     "skirts"
    ]
+  },
+  "timpte_hopper": {
+   "year": 2001,
+   "classes": []
   },
   "torino": {
    "year": 1972,
@@ -999,6 +1066,20 @@
     "hd"
    ]
   },
+  "trail_king_lowboy": {
+   "year": 2007,
+   "classes": [
+    "flatdeck",
+    "work_trailer"
+   ]
+  },
+  "transcraft_step_deck": {
+   "year": 2004,
+   "classes": [
+    "flatdeck",
+    "work_trailer"
+   ]
+  },
   "triumph_bonneville": {
    "year": 1969,
    "classes": [
@@ -1017,6 +1098,13 @@
     "standard"
    ]
   },
+  "utility_reefer": {
+   "year": 2008,
+   "classes": [
+    "aero_van",
+    "long_van"
+   ]
+  },
   "vespa_gts250": {
    "year": 2008,
    "classes": [
@@ -1029,6 +1117,19 @@
     "family",
     "sedan",
     "tuner"
+   ]
+  },
+  "wabash_dry_van": {
+   "year": 2005,
+   "classes": [
+    "aero_van",
+    "long_van"
+   ]
+  },
+  "wilson_livestock": {
+   "year": 2002,
+   "classes": [
+    "work_trailer"
    ]
   },
   "yamaha_dt250": {
