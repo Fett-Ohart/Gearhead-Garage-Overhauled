@@ -2,7 +2,7 @@
 # The portable folder: Linux and Windows programs side by side, sharing one assets/ and one userdata/ (settings
 # and mechanics), so it can live on a USB stick and be played on either system. Not a release.
 # Usage: sh tools/package_portable.sh <name> <linux binary> <windows gearhead.exe or -> <asset pack> <out dir>
-# If <out dir>/GearheadGarage-x86_64.AppImage exists (tools/make_appimage.sh), it goes in as well.
+# If <out dir>/GearheadGarage-Overhauled-x86_64.AppImage exists (tools/make_appimage.sh), it goes in as well.
 # GH_TESTS_EXE=<gh_tests.exe> adds the Windows unit tests (run-tests.bat, TESTING-WINDOWS.txt).
 # GH_ZIP=1 also makes <name>.zip (Windows opens zip files itself; .tar.gz needs Windows 10 or newer).
 set -e
@@ -32,7 +32,7 @@ cp "$(dirname "$0")/launchers/Play.sh" "$dst/" && chmod +x "$dst/Play.sh"
 cp "$(dirname "$0")/launchers/launchers.inc" "$dst/.launchers.inc"
 cp "$(dirname "$0")/launchers/Make AppImage.sh" "$dst/" && chmod +x "$dst/Make AppImage.sh"
 python3 -I "$(dirname "$0")/make_icon.py" "$pack" "$dst/.gearhead.png"
-[ -f "$out/GearheadGarage-x86_64.AppImage" ] && cp "$out/GearheadGarage-x86_64.AppImage" "$dst/" && chmod +x "$dst/GearheadGarage-x86_64.AppImage"
+[ -f "$out/GearheadGarage-Overhauled-x86_64.AppImage" ] && cp "$out/GearheadGarage-Overhauled-x86_64.AppImage" "$dst/" && chmod +x "$dst/GearheadGarage-Overhauled-x86_64.AppImage"
 # Everything in the pack the game reads (gap check P9: a fixed list here had fallen behind and left out vehicle
 # types, UI styles, faces, people, talk, dyno data and scene textures). Left out: the original 8-bit art and sound,
 # the raw update files, the original's sample mechanic and caches; MANIFEST.txt is made fresh below.
@@ -42,10 +42,10 @@ python3 -I "$(dirname "$0")/make_icon.py" "$pack" "$dst/.gearhead.png"
 ( cd "$dst/assets" && find . -type f ! -name MANIFEST.txt | sed 's|^\./||' | sort | while read -r f; do
     printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f"; done > MANIFEST.txt )
 cat > "$dst/README.txt" <<TXT
-Gearhead Garage rebuild - $name (not a release)
+Gearhead Garage: Overhauled - $name (not a release)
 
 Linux:    double-click Play.sh (or gearhead, or the .AppImage if there is one);
-          Make AppImage.sh turns the Linux program into GearheadGarage-x86_64.AppImage
+          Make AppImage.sh turns the Linux program into GearheadGarage-Overhauled-x86_64.AppImage
 Windows:  gearhead.exe (needs a graphics driver with Vulkan or Direct3D 12)
 Both use the same assets/ and userdata/ folders here, so mechanics and settings carry over between them.
 

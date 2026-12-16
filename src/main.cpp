@@ -1,4 +1,4 @@
-// Gearhead Garage native rebuild: program entry.
+// Gearhead Garage: Overhauled (native rebuild): program entry.
 // Phase 1: a native window at any resolution on SDL3 GPU (Vulkan on Linux) showing the original screens
 // from the asset pack, fitted 4:3, with working buttons laid out from the game code (data/ui/screens.json).
 #include <SDL3/SDL.h>
@@ -226,13 +226,13 @@ int main(int argc, char** argv) {
         return opt.error == "help" ? 0 : 2;
     }
 
-    SDL_SetAppMetadata("Gearhead Garage", "0.1", "local.gearhead.rebuild");
+    SDL_SetAppMetadata("Gearhead Garage: Overhauled", "0.1", "local.gearhead.rebuild");
 
     // Settings: settings.ini in the player folder, then command-line options on top.
     std::string userdir = gh::find_userdir(opt.userdir);
     std::string settings_path = userdir.empty() ? "" : userdir + "/settings.ini";
     if (!userdir.empty()) gh::start_log_file(userdir + "/gearhead.log");
-    SDL_Log("Gearhead Garage rebuild (%s, SDL %d.%d.%d)", SDL_GetPlatform(), SDL_VERSIONNUM_MAJOR(SDL_GetVersion()),
+    SDL_Log("Gearhead Garage: Overhauled (%s, SDL %d.%d.%d)", SDL_GetPlatform(), SDL_VERSIONNUM_MAJOR(SDL_GetVersion()),
             SDL_VERSIONNUM_MINOR(SDL_GetVersion()), SDL_VERSIONNUM_MICRO(SDL_GetVersion()));
     gh::Settings settings;
     std::vector<std::string> problems;
@@ -267,7 +267,7 @@ int main(int argc, char** argv) {
 
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
-    SDL_Window* win = SDL_CreateWindow("Gearhead Garage", settings.width, settings.height, flags);
+    SDL_Window* win = SDL_CreateWindow(gh::game_title(settings.original_game), settings.width, settings.height, flags);
     if (!win) {
         log_error("SDL_CreateWindow");
         gh::show_problem(std::string("The game could not open its window: ") + SDL_GetError());
@@ -12485,6 +12485,13 @@ int main(int argc, char** argv) {
         if (auction_hold_until && ui.current_name() != "auction") auction_hold_until = 0;
         else if (auction_hold_until && now >= auction_hold_until && !dlg.open()) auction_next();
         last_tick = now;
+        {   // the window title follows the Original switch
+            static bool title_original = settings.original_game;
+            if (title_original != settings.original_game) {
+                title_original = settings.original_game;
+                SDL_SetWindowTitle(win, gh::game_title(title_original));
+            }
+        }
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             if (drive_out_at && (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev.type == SDL_EVENT_KEY_DOWN ||
