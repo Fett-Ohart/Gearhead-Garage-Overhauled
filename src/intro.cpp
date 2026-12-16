@@ -27,7 +27,7 @@ float ease_bounce(float p) {
 }
 
 // Timeline (ms from the start of the intro)
-constexpr float kBgIn = 400;
+constexpr float kBgIn = 700;
 constexpr float kDiscA = 150, kDiscB = 650;
 constexpr float kWrenchA = 450, kWrenchB = 1150;
 constexpr float kGearA = 850, kGearB = 1550;
@@ -64,6 +64,15 @@ bool Intro::load(const AssetPack& pack) {
         if (!q.name.empty() && pack.exists("intro/" + q.name + ".png")) pieces_.push_back(q);
     }
     if (j->contains("crest")) crest_h_ = (*j)["crest"].value("h", 0.0f);
+    credits_.clear();
+    if (j->contains("credits") && (*j)["credits"].is_array())
+        for (const auto& c : (*j)["credits"]) {
+            Piece q;
+            q.name = c.value("name", std::string());
+            q.w = c.value("w", 0.0f);
+            q.h = c.value("h", 0.0f);
+            if (!q.name.empty() && q.h > 0 && pack.exists("intro/" + q.name + ".png")) credits_.push_back(q);
+        }
     loaded_ = find("disc") && find("gear") && find("wrench") && find("ribbon") && pack.exists("intro/bg.jpg");
     return loaded_;
 }
@@ -166,6 +175,23 @@ void Intro::draw(SDL_Renderer* r, Draw2D& d, float t, float alpha) const {
     if (const Piece* p = find("ribbon_text")) {
         const float q = span(t, kRibbonTextA, kRibbonTextB);
         piece(*p, p->x, p->y, 1.35f - 0.35f * ease_out(q), 0, q);
+    }
+    // The 1999 loading screen's logos and credits fade in one at a time, left to right along the bottom,
+    // starting as the wrenches swing in.
+    for (size_t i = 0; i < credits_.size(); ++i) {
+        const Piece& c = credits_[i];
+        SDL_Texture* tx = tex(c.name);
+        const float a0 = kWrenchA + 380.0f * float(i);
+        const float q = span(t, a0, a0 + 500);
+        if (!tx || q <= 0) continue;
+        const float u = H / 480.0f;                                   // screen units
+        const float h = (c.name == "credit_snapon" ? 40.0f : 50.0f) * u, w = c.w / c.h * h;
+        const float x = W * float(i + 1) / float(credits_.size() + 1) - w / 2;
+        const float y = H - 14 * u - h + 8 * u * (1 - ease_out(q));
+        SDL_FRect dst{x, y, w, h};
+        SDL_SetTextureAlphaModFloat(tx, ease_out(q) * 0.92f * alpha);
+        SDL_RenderTexture(r, tx, nullptr, &dst);
+        SDL_SetTextureAlphaModFloat(tx, 1.0f);
     }
     const bool glint1 = t > kGlintA && t < kGlintB, glint2 = t > kGlint2A && t < kGlint2B;
     if (const Piece* rb = find("ribbon"); rb && (glint1 || glint2)) {  // the glint runs over the ribbon

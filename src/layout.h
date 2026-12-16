@@ -29,6 +29,7 @@ struct SkinMove {
 };
 struct SkinScreen {
     std::vector<SkinMove> moves, wide;
+    bool strict = false;  // New Design: a point in none of the moves' new places hits nothing (no 640 place shows through)
 };
 
 struct WidePlan {

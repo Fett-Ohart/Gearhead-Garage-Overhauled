@@ -22,6 +22,15 @@ It writes `MANIFEST.txt` (sha256 of every output file). Note: files written into
 storage get a C2PA provenance block added to JPG/PNG/WAV files afterwards, so their bytes (not their
 pictures or sound) differ from a build on local disk.
 
+## Landing a branch on the shared main
+From your clone, with your branch committed:
+
+    python3 -I tools/land_main.py [--build <build dir>] [--test "<command>"]
+
+It takes the shared merge lock (one lander at a time), merges the shared main into your branch if needed (then the
+American spelling sweep and the optional build/test), moves main, and checks 15 s later that the landing stuck. Every
+landing is logged, and a later landing merges back any commit a race dropped. `--check` lists dropped landings.
+
 ## Building the game (phase 1 onward)
 C++20 + SDL3 (downloaded and built in, linked statically). Needs cmake, ninja and a C++ compiler; the
 Windows build needs mingw-w64.

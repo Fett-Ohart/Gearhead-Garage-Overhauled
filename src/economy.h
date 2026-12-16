@@ -83,6 +83,7 @@ constexpr const char* tips = "Tips and Rewards";
 constexpr const char* crew = "Crew Jobs (Your Share)";
 constexpr const char* sales = "Sales";
 constexpr const char* hauling = "Hauling";
+constexpr const char* shops = "Extra Shops";
 constexpr const char* shows = "Car Shows";
 constexpr const char* parts = "Parts Bought";
 constexpr const char* crew_parts = "Crew Parts";

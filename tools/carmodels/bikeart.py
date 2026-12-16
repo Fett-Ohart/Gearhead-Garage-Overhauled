@@ -31,6 +31,9 @@ MAKES = {
     "Ducati": ((196, 22, 30), (240, 240, 240), CHROME_HI, FONT_BOLD, "DUCATI"),
     "Ural": ((24, 30, 40), (220, 186, 70), (220, 186, 70), FONT_BOLD, "URAL"),
     "Vespa": ((236, 236, 232), (40, 60, 120), CHROME_HI, FONT_SERIF, "Vespa"),
+    "Vincent": ((20, 20, 22), (220, 186, 70), (220, 186, 70), FONT_SERIF, "Vincent"),
+    "Indian": ((150, 24, 28), (240, 232, 200), (220, 186, 70), FONT_SERIF, "Indian"),
+    "Brough": ((24, 24, 26), (236, 236, 232), CHROME_HI, FONT_SERIF, "BROUGH\nSUPERIOR"),
     "Custom": ((18, 18, 20), CHROME_HI, (220, 186, 70), FONT_SERIF, "Custom"),
 }
 
