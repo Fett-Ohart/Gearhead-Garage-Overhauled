@@ -35,6 +35,7 @@ constexpr float kLetterA = 1350, kLetterStep = 75, kLetterLen = 420;
 constexpr float kRibbonA = 2450, kRibbonB = 2850;
 constexpr float kRibbonTextA = 2700, kRibbonTextB = 3000;
 constexpr float kGlintA = 3050, kGlintB = 3550;
+constexpr float kGlint2A = 5400, kGlint2B = 5900;  // a second glint while the finished crest holds
 
 }  // namespace
 
@@ -166,10 +167,11 @@ void Intro::draw(SDL_Renderer* r, Draw2D& d, float t, float alpha) const {
         const float q = span(t, kRibbonTextA, kRibbonTextB);
         piece(*p, p->x, p->y, 1.35f - 0.35f * ease_out(q), 0, q);
     }
-    if (const Piece* rb = find("ribbon"); rb && t > kGlintA && t < kGlintB) {  // the glint runs over the ribbon
+    const bool glint1 = t > kGlintA && t < kGlintB, glint2 = t > kGlint2A && t < kGlint2B;
+    if (const Piece* rb = find("ribbon"); rb && (glint1 || glint2)) {  // the glint runs over the ribbon
         if (const Piece* g = find("glint"); g) {
             if (tex("glint")) {
-                const float q = span(t, kGlintA, kGlintB);
+                const float q = glint1 ? span(t, kGlintA, kGlintB) : span(t, kGlint2A, kGlint2B);
                 SDL_Rect clip{int(cx + (rb->x - rb->w * 0.36f) * k), int(cy + (rb->y - rb->h * 0.5f) * k), int(rb->w * 0.72f * k),
                               int(rb->h * 0.9f * k)};
                 SDL_SetRenderClipRect(r, &clip);

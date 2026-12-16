@@ -16,8 +16,8 @@ class Draw2D;
 class Intro {
 public:
     static constexpr float kBuilt = 3600;   // ms: every piece in place
-    static constexpr float kHold = 4300;    // ms: the fade into the sign-in screen starts
-    static constexpr float kFade = 600;     // ms the fade takes
+    static constexpr float kHold = 6800;    // ms: the fade into the sign-in screen starts (about 3 s on the finished crest)
+    static constexpr float kFade = 900;     // ms the fade takes
     struct Cue { float at; const char* sound; };
     static const std::vector<Cue>& cues();  // sounds at points of the build (ratchet, klunk)
 
