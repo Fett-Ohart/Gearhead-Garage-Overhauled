@@ -6,6 +6,7 @@
 
 #include "autocar.h"
 #include "cardef.h"
+#include "economy.h"
 #include "mechanic.h"
 #include "records.h"
 #include "upgrades.h"
@@ -272,6 +273,7 @@ Result record(Mechanic& m, const Plan& p, const std::vector<Entrant>& all) {
     r.sweep = r.entries >= 3 && r.wins == r.entries;
     if (r.entries == 0) return r;
     m.cash += float(r.prize);
+    econ::book(m, econ::line::shows, float(r.prize));
     add_stat(m, "earned", r.prize);
     add_stat(m, "shows_entered");
     add_stat(m, "show_entries", r.entries);
