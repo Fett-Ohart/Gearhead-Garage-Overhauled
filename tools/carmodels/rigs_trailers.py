@@ -2,6 +2,7 @@
 64 game units a meter, +x front (the kingpin end), +z the left side, y up from the ground G. A 53 ft van is about
 1000 units long: it lives in the Truck Yard, couples to a rig's fifth wheel (src/hitch.h) and is worked on in the
 workshop bay, which sizes itself from the model."""
+import math
 import os
 import sys
 
@@ -53,6 +54,9 @@ def _chassis(m, *, L, W, td, yb, paint, xl=None, axles=2, spread=82, springs=Fal
     m.add("Gladhand Blue", "Round", (xf + 2, yb + 14, 4), (6, 4, 6), (0.10, 0.25, 0.75), region=ENGINE, rot=(0, 0, 90),
           part="Gladhands")
     m.add("Light Plug Box", "Box", (xf + 2, yb + 14, -10), (4, 9, 9), (0.15, 0.45, 0.20), region=ENGINE, part="Light Plug")
+    # the bracket they hang on, off the front of the coupler plate (tankers and tubs have no front wall there)
+    m.span("Gladhand Bracket", "Box", xf - 8, xf + 0.5, yb - 4, yb + 22, -16, 20, color=DARK, region=ENGINE,
+           part="Gladhands")
     xl = xf - 300 if xl is None else xl
     leg_z = hw - 26
     for side, sz in (("Left", 1), ("Right", -1)):
@@ -129,18 +133,23 @@ def _running_gear(m, *, xa0, xa1, hw, td, ys, axles=2, springs=False, color=STEE
                       (16, max(4, ys - 16 - yw - 2), 16), RUBBER, region=GEAR, part="Air Ride", smooth=True)
                 m.add(f"{side} {where} Trailing Arm", "Box", (x + 2, yw + 4, sz * 27), (44, 6, 7), color, region=GEAR,
                       part="Air Ride")
-    m.add("Air Tank", "Round", ((xa0 + xa1) / 2 + (0 if axles == 2 else 40), ys - 26, 0), (14, 44, 14),
+    m.add("Air Tank", "Round", ((xa0 + xa1) / 2 + (0 if axles == 2 else 40), ys - 21, 0), (14, 44, 14),
           (0.75, 0.75, 0.77), region=ENGINE, rot=(90, 0, 0), part="Air Tanks", smooth=True)
     for side, sz in (("Left", 1), ("Right", -1)):
         m.add(f"{side} Mud Flap", "Box", (xa1 - R - 12, G + 30, sz * (hw - 23)), (2, 46, 44), RUBBER, region=GEAR,
               part="Mud Flaps")
-        m.add(f"{side} Mud Flap Hanger", "Box", (xa1 - R - 12, G + 55, sz * (hw - 23)), (4, 4, 46), ALU, region=GEAR,
-              part="Mud Flaps")
+        m.add(f"{side} Mud Flap Hanger", "Box", (xa1 - R - 12, G + 55, sz * (hw + 23) / 2), (4, 4, hw - 23), ALU,
+              region=GEAR, part="Mud Flaps")   # reaches in to the slider rail
+        if ys - 16 > G + 57:
+            m.add(f"{side} Mud Flap Bracket", "Box", (xa1 - R - 12, (G + 55 + ys - 16) / 2, sz * 27), (4, ys - 16 - G - 55, 5),
+                  ALU, region=GEAR, part="Mud Flaps")
 
 
-def _markers(m, *, L, hw, y, y_top=None, color_front=AMBER):
-    """Side marker lights (amber front and middle, red at the back) and the side tape along y."""
+def _markers(m, *, L, hw, y, y_top=None, color_front=AMBER, zm=None):
+    """Side marker lights (amber front and middle, red at the back) and the side tape along y. zm: the side's z
+    where it is not the trailer's full width (a tank, a dump tub)."""
     xf, xr = L / 2, -L / 2
+    hw = hw if zm is None else zm - 0.5
     for side, sz in (("Left", 1), ("Right", -1)):
         m.add(f"{side} Rear Marker", "Box", (xr + 4, y, sz * (hw + 0.8)), (5, 3, 1.5), RED, finish=LIGHT, region=BODY,
               part="Marker Lights")
@@ -296,6 +305,9 @@ def dry_van(name, *, L=1000, W=156, H=252, td=64, paint=VAN_WHITE, posts=26, vin
               rot=(0, 0, 90), part="Reefer Fuel Tank", smooth=True)
         m.add("Reefer Fuel Tank Strap", "Box", (xf - 230, G + 52, -40), (3, 24, 24), DARK, region=ENGINE,
               part="Reefer Fuel Tank")
+        for k, dz in enumerate((8, -8)):   # straps up to the floor crossmembers
+            m.add(f"Reefer Fuel Tank Hanger {k + 1}", "Box", (xf - 230, (G + 62 + yb) / 2, -40 + dz), (4, yb - G - 62, 3),
+                  DARK, region=ENGINE, part="Reefer Fuel Tank")
     if livestock:
         x0, x1, _ = belly
         m.span("Load Gate Panel", "Box", -L / 2 - 2, -L / 2 + 1, yb + 11, yb + 60, -50, 50, color=(0.65, 0.66, 0.68),
@@ -422,7 +434,7 @@ def tanker(name, *, L=880, W=152, td=64, color=ALU, kind="fuel"):
         m.pair("Frame Rail", "Box", xr + 4, xf - 2, yb - 16, yb + 4, 24, 30, color=DARK, region=GEAR,
                part="Main Beams")
         _chassis(m, L=L, W=W, td=td, yb=yb, paint=color, under=True, rear_lights_y=yb - 6)
-        _markers(m, L=L, hw=hw, y=yb + 10, y_top=yb + 30)
+        _markers(m, L=L, hw=hw, y=yb + 84, y_top=yb + 90, zm=hw - 8)
         return _finish(m)
     yc = G + 150 if kind == "fuel" else G + 168
     rh = 66 if kind == "fuel" else 74
@@ -447,16 +459,17 @@ def tanker(name, *, L=880, W=152, td=64, color=ALU, kind="fuel"):
                region=BODY, part="Catwalk")
         m.add("Ladder", "Box", (xr + 60, yc, hw - 6), (4, rh * 2, 14), ALU, region=BODY, part="Catwalk")
         for sz in (1, -1):
-            _hpipe(m, ("Left" if sz > 0 else "Right") + " Hose Tube", xr + 140, xf - 260, G + 87, sz * (hw - 9), 10, ALU,
-                   "Hose Tubes")
+            zt = rh - 14   # tucked under the tank's lower curve
+            _hpipe(m, ("Left" if sz > 0 else "Right") + " Hose Tube", xr + 140, xf - 260,
+                   yc - (W / 2 - 2) * math.sqrt(1 - (zt / rh) ** 2) - 4, sz * zt, 10, ALU, "Hose Tubes")
         for k in range(4):
             x = xr + 220 + k * 90
             m.add(f"Valve {k + 1}", "Round", (x, G + 74, -(hw - 20)), (10, 12, 10), (0.55, 0.30, 0.10), region=BODY,
                   part="Valves", smooth=True)
-        for k, (x, z) in enumerate(((xr + 1, 0), (xf - 1, 0))):
+        for k, (x, z) in enumerate(((xr + 10.6, 0), (xf - 10.6, 0))):
             m.add(f"Placard {k + 1}", "Box", (x, yc - 20, 0), (1, 18, 18), (0.85, 0.30, 0.10), region=BODY,
                   part="Placards", rot=(45, 0, 0))
-        m.pair("Side Placard", "Box", -40, -22, yc - 20, yc - 2, hw + 1, hw + 2, color=(0.85, 0.30, 0.10), region=BODY,
+        m.pair("Side Placard", "Box", -40, -22, yc - 20, yc - 2, rh - 0.5, rh + 0.5, color=(0.85, 0.30, 0.10), region=BODY,
                part="Placards")
     else:  # dry bulk: three hoppers under the tank, a discharge pipe along the bottom
         for k in range(3):
@@ -471,7 +484,7 @@ def tanker(name, *, L=880, W=152, td=64, color=ALU, kind="fuel"):
     m.span("Rear Saddle", "Box", xr + 20, xr + 240, G + 74, yc - rh + 8, -(hw - 24), hw - 24, color=DARK, region=GEAR,
            part="Main Beams")
     _chassis(m, L=L, W=W, td=td, yb=yb, paint=color, under=True, rear_lights_y=G + 74)
-    _markers(m, L=L, hw=hw, y=G + 92, y_top=yc + 20)
+    _markers(m, L=L, hw=hw, y=yc, y_top=yc + 10, zm=rh)
     return _finish(m)
 
 
@@ -491,7 +504,7 @@ def hopper(name, *, L=880, W=156, H=240, td=64, color=ALU):
     for k, x in enumerate((-110, 110)):
         m.add(f"Hopper Chute {k + 1}", "Box", (x, yb + 6, 0), (170, 70, W - 20), color, region=BODY, part="Hoppers",
               edge=20, steps=4)
-        m.add(f"Hopper Gate {k + 1}", "Box", (x, G + 64, 0), (40, 8, 30), DARK, region=BODY, part="Hopper Gates")
+        m.add(f"Hopper Gate {k + 1}", "Box", (x, yb - 31, 0), (40, 8, 30), DARK, region=BODY, part="Hopper Gates")
     m.span("Tarp Cover", "Box", xr + 20, xf - 20, yt, yt + 6, -(hw - 2), hw - 2, color=(0.12, 0.20, 0.12), region=BODY,
            part="Tarp", edge=3, steps=2)
     m.span("Tarp Crank", "Box", xf - 30, xf - 22, yb + 40, yt - 20, hw, hw + 4, color=DARK, region=BODY, part="Tarp")

@@ -123,6 +123,8 @@ std::string kind_words(const std::string& text, const std::string& kind_id, cons
     else if (kind_id == "rv") { a = "RV"; b = "motorhome"; }
     else if (kind_id == "tractor") { a = "tractor"; b = "machine"; }
     else if (kind_id == "semi_trailer") { a = "trailer"; b = "trailer"; }
+    else if (kind_id == "atv") { a = "machine"; b = "ride"; }  // quads and side-by-sides ("an ATV": no a/an trouble)
+    else if (kind_id == "kart") { a = "kart"; b = "kart"; }
     if (!a) return text;
     auto is_word = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '\''; };
     std::string out;

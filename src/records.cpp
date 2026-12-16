@@ -1,5 +1,7 @@
 #include "records.h"
 
+#include "sites.h"
+
 #include "ranks.h"
 
 #include <algorithm>
@@ -100,6 +102,8 @@ std::vector<std::pair<std::string, std::string>> stat_lines(const Mechanic& m, s
         {"Best Dyno Pull", stat(m, "dyno_best") > 0 ? whole(stat(m, "dyno_best")) + " hp" : std::string("None yet")},
         {"Shop Bays", whole(std::max(1, m.bays))},
         {"Bills Paid", dollars(stat(m, "bills_paid"))},
+        {"Extra Shops", whole(sites::count_kind(m, "shop"))},
+        {"Made By Extra Shops", dollars(stat(m, "shop_profit"))},
         {"Car Shows Entered", whole(stat(m, "shows_entered"))},
         {"Show Trophies", whole(stat(m, "show_trophies"))},
         {"Diagnose Jobs Done", whole(stat(m, "diag_jobs"))},

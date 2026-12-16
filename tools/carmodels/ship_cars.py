@@ -205,6 +205,7 @@ def main(out, gh_remodel, only=()):
                 bid = IDS.get(folder)
                 assert bid is not None, f"{folder}: no save id in ship_cars.IDS (add the next free one)"
                 assert bid not in ids, (folder, bid)
+                check_car.snap_made(src)   # bolts onto the made meshes (rounded edges, smooth tubes)
                 chk = check_car.check(src, quiet=True)
                 problems += [f"{folder}: {p}" for p in chk["problems"]]
                 cj = json.load(open(os.path.join(src, "car.json")))

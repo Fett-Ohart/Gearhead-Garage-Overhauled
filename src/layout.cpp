@@ -136,6 +136,7 @@ SDL_FPoint Layout::to_classic(SDL_FPoint c) const {
         for (const auto& m : *ms)
             if (inside(m.to, d.x, d.y))
                 return {m.from.x + (d.x - m.to.x) * m.from.w / m.to.w, m.from.y + (d.y - m.to.y) * m.from.h / m.to.h};
+        if (skin_->strict) return {-10000, d.y};
         for (const auto& m : *ms)
             if (inside(m.from, d.x, d.y)) return {-10000, d.y};  // where a moved thing used to be: nothing now
         return d;

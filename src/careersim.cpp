@@ -1,5 +1,7 @@
 #include "careersim.h"
 
+#include "locations.h"
+
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -117,6 +119,32 @@ Career run(const World& w, const Options& o, unsigned seed) {
             if (ads[k].ask <= crew::fair_share(ads[k].who.rank) + 0.05f && crew::hire(mm, k, d)) { ++c.hires; break; }
         for (const auto& id : crew::weekly(mm, d, rnd)) { crew::leave(mm, id, "moved on", d); ++c.crew_left; }
         for (const auto& id : crew::retiring(mm, d)) { crew::leave(mm, id, "retired", d); ++c.crew_left; }
+    });
+    // Extra shops (Phase 6): opened once the cash is well over the down payment, a fair-asking manager hired, a
+    // manager whose money goes missing let go, questions answered at random; a loss is a bill.
+    double earned_at_week = 0;
+    cal::on_new_week([&](Mechanic& mm, int d) {
+        if (!o.shops) return;
+        double earned = c.crew_yours;  // your own bays' week: fees plus the crew jobs' share
+        for (const auto& lv : c.ledger) for (const auto& k : lv) earned += k.fee;
+        const float own = float(earned - earned_at_week);
+        earned_at_week = earned;
+        const bool ch2 = story_left(mm, 2) == 0 && mm.chapter2_opened;
+        const locs::Next n = locs::next(mm, true, ch2);
+        if (n.index >= 0 && n.waiting.empty() && mm.cash >= 1.3f * float(n.price) && locs::open_next(mm, d, true, ch2)) ++c.shops_opened;
+        locs::weekly_ads(mm, d, rnd);
+        for (int k = 0; k < locs::count(mm); ++k) {
+            const Staff* mg = locs::manager(mm, k);
+            if (mg && d - mg->hired_day > 35 && mg->honesty < 0.5f) { locs::fire(mm, k, d); ++c.managers_fired; mg = nullptr; }
+            if (!mg)
+                for (const auto& a : locs::ads(mm))
+                    if (float(a.ask) <= float(locs::fair_base(a.who.skill)) * 1.2f && locs::hire(mm, a.who.id, k, d)) { ++c.managers_hired; break; }
+            if (locs::question(mm, k)) locs::answer(mm, k, int(U(g) * 2.0f), d);
+        }
+        const auto wk = locs::weekly(mm, d, own, mm.owner, rnd);
+        c.shop_in += wk.cash_in;
+        c.shop_out += wk.cash_out;
+        if (wk.cash_out > 0) bills::charge(mm, d, wk.cash_out, "Shops");
     });
     // A hire's next job: a plain random customer at their rank, parts bought up front.
     auto crew_start = [&](Mechanic& mm, int bay, const Staff& s) {

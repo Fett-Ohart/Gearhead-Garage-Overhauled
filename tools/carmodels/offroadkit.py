@@ -271,6 +271,7 @@ PRICES = {
     "Roll Cage": (80, 420), "Cargo Bed": (90, 480), "Tailgate": (20, 140), "Side Nets": (10, 60), "Floor Panels": (20, 120),
     "Nose Cone": (20, 140), "Side Pods": (25, 160), "Front Panel": (15, 90), "Rear Bumper": (15, 110), "Nerf Bars": (25, 150),
     "License Plate": (4, 25), "Fiberglass Body": (200, 1100), "Body Tub": (200, 1100),
+    "Seat Cover": (15, 90), "LED Light Pod": (15, 110), "Rear Grab Bar": (20, 120),
     # running gear
     "Left Front A-Arms": (30, 180), "Right Front A-Arms": (30, 180), "Left Rear A-Arms": (30, 180), "Right Rear A-Arms": (30, 180),
     "Left Front Shock": (25, 160), "Right Front Shock": (25, 160), "Left Rear Shock": (25, 160), "Right Rear Shock": (25, 160),

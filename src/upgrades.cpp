@@ -156,6 +156,7 @@ const std::map<std::string, VehiclePerf>& builtin_classes() {
         {"bike_mid", {"bike_mid", 60, 60, 60, -1}},  {"bike_sport", {"bike_sport", 130, 84, 66, -1}},
         {"bike_big", {"bike_big", 80, 46, 68, -1}},  {"semi", {"semi", 380, 18, 56, 40}},
         {"rv", {"rv", 180, 30, 58, 64}},             {"camper", {"camper", -1, 50, 58, 54}},
+        {"trailer", {"trailer", -1, 48, 50, -1}},
         {"atv", {"atv", 30, 50, 50, -1}},           {"sxs", {"sxs", 35, 40, 46, 40}},
         {"kart", {"kart", 10, 58, 48, -1}},         {"minibike", {"minibike", 4, 48, 52, -1}},
         {"buggy", {"buggy", 70, 62, 64, -1}},
@@ -192,6 +193,7 @@ std::string class_for(const CarDef& def) {
         }
     }
     if (bike) return "bike_mid";
+    if (k.id == "semi_trailer") return "trailer";  // a semi trailer: no engine and no living area
     if (!k.engine) return "camper";
     if (k.id == "rv") return "rv";  // (cars have an INTERIOR tab too: a living area is the RV type)
     if (k.id == "rig" || k.id == "semi") return "semi";

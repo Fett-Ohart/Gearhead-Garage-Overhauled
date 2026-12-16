@@ -291,7 +291,7 @@ def roll_bar(m, g):
 
 
 def light_bar(m, g):
-    x0, x1, yt, half = g["roof"]
+    x0, x1, yt, half = g.get("light_bar") or g["roof"]   # (open cars give their own spot, e.g. the windshield top)
     xl = x1 - 10
     w = min(half - 8, 38)
     for side, sz in (("Left", 1), ("Right", -1)):

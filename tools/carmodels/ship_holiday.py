@@ -20,6 +20,9 @@ MONTHS = {"coachman_hearse": [10],                # Halloween: October
 # factory colors (paint chart indexes): Black 0, Royal Blue 2, Rust Brown 3, Forest Green 15, Yellow 24, Cream 25, White 26
 FACTORY = {"coachman_hearse": [0, 26, 4], "parade_convertible": [0, 26, 2], "ice_cream_truck": [26, 25],
            "wood_panel_wagon": [25, 3, 12], "gold_roadster": [24, 15]}
+# standard items a holiday vehicle can't sensibly have (tools/kitcheck.py, car.json "kit_skip")
+KIT_SKIP = {"parade_convertible": {"Glass": "an open parade convertible: only a windshield, no windows to tint"},
+            "gold_roadster": {"Glass": "an open roadster: only a low windshield, no windows to tint"}}
 
 
 def main(out, gh_remodel, only=()):
@@ -38,6 +41,8 @@ def main(out, gh_remodel, only=()):
             cj = json.load(open(cj_path))
             cj["months"] = months
             cj["factory_colors"] = FACTORY.get(row["folder"], [])
+            if row["folder"] in KIT_SKIP:
+                cj["kit_skip"] = KIT_SKIP[row["folder"]]
             json.dump(cj, open(cj_path, "w"), indent=1)
     json.dump(index, open(index_path, "w"), indent=1)
     if not only:   # the rare vehicles' cars ride along in this step (no new pack step: tools/sharedpack.py vehicle_cmds)

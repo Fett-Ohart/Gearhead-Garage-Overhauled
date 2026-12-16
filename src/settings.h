@@ -44,6 +44,7 @@ struct Settings {
     }
     bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
+    std::string layout = "new";      // Enhanced: new (the New Design, ndlayout.h) | screens (the Enhanced 640 screens)
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
     std::string holidays = "full";   // Holiday Events (Enhanced): full, lines (customer lines only) or off
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
@@ -66,13 +67,14 @@ struct Settings {
     bool workshop_bay() const { return workshop == "bay" && !original_game; }
     bool lot_updated() const { return carlot == "updated" && !original_game; }
     bool auction_updated() const { return auction == "updated" && !original_game; }
-    bool wide() const { return wide_screen && !original_game; }
+    bool wide() const { return wide_screen; }  // Classic keeps it too (Fett, Dec 16)
+    bool new_design() const { return layout == "new" && !original_game; }  // Layout: New Design (Overhauled only)
     bool big_boxes() const { return big_popups && !original_game; }
     float text_scale() const { return big_text && !original_game ? 1.25f : 1.0f; }
     // The UI style in use: "" = the original art (Classic, or Original game).
     std::string skin() const { return original_game || ui_style == "classic" ? std::string() : ui_style; }
     bool bin_tall() const { return parts_bin == "tall" && !original_game; }
-    bool upscaled_art() const { return art == "upscaled" && !original_game; }
+    bool upscaled_art() const { return art == "upscaled"; }  // Classic keeps the sharper art too (Artwork / F4 switch it)
     bool glow_on() const { return attach_glow && !original_game; }
     // Job Timers in play: Original mode and Owner mode always play Normal ("normal", "relaxed" or "off").
     std::string timers_for(bool owner_mode) const { return original_game || owner_mode ? std::string("normal") : job_timers; }

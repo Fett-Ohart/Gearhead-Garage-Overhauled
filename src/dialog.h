@@ -43,6 +43,15 @@ public:
     const std::string& text() const { return text_; }
     const std::vector<Btn>& buttons() const { return buttons_; }
     SDL_FRect frame() const;
+    // For other looks (the New Design draws the box itself, on the same places)
+    Style style() const { return style_; }
+    const std::string& image() const { return image_; }
+    const std::string& caption() const { return caption_; }
+    const std::string& difficulty() const { return difficulty_; }
+    const std::string& fee() const { return fee_; }
+    bool is_input() const { return input_; }
+    bool can_skip() const { return can_skip_; }
+    int pressed() const { return pressed_; }
 
     // Input. Each returns the id of the button chosen ("" while still open); the box then closes.
     void mouse_down(float x, float y);

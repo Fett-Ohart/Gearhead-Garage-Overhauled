@@ -106,6 +106,14 @@ def main():
     step('screen layouts')
     os.makedirs(os.path.join(out, 'ui'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'ui', 'screens.json'), os.path.join(out, 'ui', 'screens.json'))
+    # Enhanced New Design (src/ndkit.h): its icons (tools/newdesign/make_icons.py) and typefaces (OFL, tools/skins/fonts)
+    nd = os.path.join(out, 'ui', 'nd')
+    shutil.rmtree(nd, ignore_errors=True)
+    shutil.copytree(os.path.join(ROOT, 'data', 'ui', 'nd'), nd)
+    os.makedirs(os.path.join(nd, 'fonts'), exist_ok=True)
+    for f in ('BlackOpsOne-Regular.ttf', 'Oswald.ttf', 'Caveat.ttf', 'SpecialElite-Regular.ttf',
+              'ArchitectsDaughter-Regular.ttf', 'PermanentMarker-Regular.ttf'):
+        shutil.copy(os.path.join(ROOT, 'tools', 'skins', 'fonts', f), os.path.join(nd, 'fonts', f))
 
     step('extra decals')
     run('make_decals.py', out)

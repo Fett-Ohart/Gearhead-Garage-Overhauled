@@ -10,7 +10,7 @@
  "standard": {"min_upgrades": 5, "stock": [
    ["Kingpin and coupler", "kingpin|upper coupler"], ["Landing gear", "landing gear"], ["Air lines", "gladhand|air tank"],
    ["Light cord", "light plug"], ["Axles", "axle"], ["Suspension", "air ride|leaf spring"], ["Slider", "slider"],
-   ["Wheels", "wheel"], ["Brakes", "brake"], ["Mud flaps", "mud flap"], ["Rear bumper", "bumper"],
+   ["Wheels", "^(?!steering wheel).*wheel"], ["Brakes", "brake"], ["Mud flaps", "mud flap"], ["Rear bumper", "bumper"],
    ["Tail lights", "tail ?light"], ["Marker lights", "marker"], ["Reflective tape", "reflective"],
    ["Body or deck", "floor|deck|tank|dump body|hopper|side panel"]],
   "upgrades": [["Wheels", "polished wheel"], ["Brakes", "disc brake"], ["Landing gear", "landing gear"], ["Lights", "light"],

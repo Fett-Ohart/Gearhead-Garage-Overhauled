@@ -21,4 +21,6 @@ for c in $cars; do
   python3 -I "$here/bolt_pass.py" "$work/custom/hd/cars/$c/car.json" "$work/$c-r.json" | sed "s/^/$c: /"
   rm -rf "$assets/remodel/cars/$c"
   mv "$work/custom/hd/cars/$c" "$assets/remodel/cars/$c"
+  # bolts a little off the smoothed meshes (rounded edges, lifted bolts) onto the made mesh
+  python3 -I -c "import sys; sys.path.insert(0, '$here/../carmodels'); import check_car; check_car.snap_made(sys.argv[1], reach=40)" "$assets/remodel/cars/$c"
 done

@@ -20,7 +20,10 @@ import offroad_colors  # noqa: E402
 import bikeart  # noqa: E402
 import holiday_bike  # noqa: E402
 import partlib_bike  # noqa: E402
+import bike_upgrades  # noqa: E402
+import offroad_extras  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
 
 # makers' wordmarks for the off-road line-up (field, letters, edge, font, text), next to the bike makes
@@ -80,6 +83,9 @@ def main(out, gh_remodel, only=()):
             assert vid not in ids, (folder, vid)
             m = fn()
             assert m.kind == kind, (folder, m.kind, kind)
+            if kind == "bike":
+                bike_upgrades.complete(m)  # minibikes: the bikes' full parts range (data/kinds/bike.json)
+            offroad_extras.apply(m, kind)  # beadlocks, clutch kits, snorkels, disc brakes, spare tires, sun tops
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
             offroad_art(m)  # painted picture art: maker badges, lamp lenses, license plates (as the bikes)
@@ -87,6 +93,7 @@ def main(out, gh_remodel, only=()):
                 holiday_bike.add_bike_holiday(m, {"Bunny Ears"} if folder == "bunny_buggy" else ())
             if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
                 partlib_bike.detail_bike(m)
+            mounts.attach_floating(m)   # a bracket for any part that would hang in the air
             if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
                 bolt_standard.enforce(m, kind)
             real_name = m.name
@@ -104,12 +111,15 @@ def main(out, gh_remodel, only=()):
                 cj["factory_colors"] = offroad_colors.COLORS[folder]  # factory paint
             if folder in getattr(offroad_colors, "MONTHS", {}):
                 cj["months"] = offroad_colors.MONTHS[folder]  # a seasonal vehicle (the holiday buggies)
+            if getattr(m, "kit_skip", None):
+                cj["kit_skip"] = m.kit_skip  # standard items it can't sensibly have, with the reason
             if kind == "car":
                 cj["enhanced"] = True  # buggies: Enhanced only, like the other new vehicles
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
+            __import__('check_car').snap_made(dst)   # bolts onto the made meshes (rounded edges)
             row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind}
             if kind == "car":
                 row["enhanced"] = True

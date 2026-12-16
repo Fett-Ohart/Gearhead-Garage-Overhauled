@@ -16,6 +16,7 @@ import bikeart  # noqa: E402
 import tractor_lineup  # noqa: E402
 import partlib_bike  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
 
 # made-up makes (no real brand's look): field, letters, edge, font, text
@@ -31,6 +32,10 @@ bikeart.MAKES.update({
     "Earl": ((24, 24, 26), (246, 200, 40), (200, 30, 30), bikeart.FONT_BOLD, "EARL'S"),
     "Mower Racer": ((24, 24, 26), (246, 200, 40), (246, 200, 40), bikeart.FONT_BOLD, "MOW-RACER"),
 })
+
+
+# Earl's own puller (farm job 302) and the Triple Threat (job 310 reward) only come from the story.
+STORY_ONLY = {"earls_pulling_tractor", "supermod_puller"}
 
 
 def tractor_art(m):
@@ -79,6 +84,7 @@ def main(out, gh_remodel, only=()):
             tractor_art(m)
             if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
                 partlib_bike.detail_bike(m)
+            mounts.attach_floating(m)   # a bracket for any part that would hang in the air
             if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
                 bolt_standard.enforce(m, "tractor")
             real_name = m.name
@@ -93,11 +99,19 @@ def main(out, gh_remodel, only=()):
             assert cj.get("kind") == "tractor", (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             cj["factory_colors"] = tractor_lineup.COLORS[folder]
+            if folder in STORY_ONLY:
+                cj["unlock"] = "secret"  # a story customer's own machine / a reward: never random
+            if getattr(m, "kit_skip", None):
+                cj["kit_skip"] = m.kit_skip  # standard items it can't sensibly have, with the reason
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
-            index.append({"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": "tractor"})
+            __import__('check_car').snap_made(dst)   # bolts onto the made meshes (rounded edges)
+            row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": "tractor"}
+            if folder in STORY_ONLY:
+                row["unlock"] = "secret"
+            index.append(row)
             ids.add(vid)
             print(f"  {folder} ({vid}): {r.stdout.strip().split(': ', 1)[-1]}")
     json.dump(index, open(index_path, "w"), indent=1)
