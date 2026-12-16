@@ -164,3 +164,8 @@ duesenberg_j_1930 | 1930 | luxury | collector rich
 auburn_boattail_1935 | 1935 | luxury | collector rich racer
 davis_divan_1948 | 1948 | family | collector
 messerschmitt_kr200 | 1955 | family | collector
+dream_car_1950s | 1955 | luxury | collector rich
+vincent_black_shadow | 1949 | standard | collector
+indian_chief_1946 | 1946 | cruiser | collector
+brough_superior_ss100 | 1938 | standard | collector rich
+harley_knucklehead_1936 | 1936 | cruiser | collector

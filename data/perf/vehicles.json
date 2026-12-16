@@ -985,6 +985,55 @@
    "looks": 78,
    "comfort": 24
   },
+  "dream_car_1950s": {
+   "class": "special",
+   "hp": 301,
+   "handling": 58,
+   "looks": 99,
+   "comfort": 64
+  },
+  "vincent_black_shadow": {
+   "class": "bike_big",
+   "hp": 56,
+   "handling": 46,
+   "looks": 64,
+   "comfort": -1
+  },
+  "indian_chief_1946": {
+   "class": "bike_big",
+   "hp": 37,
+   "handling": 34,
+   "looks": 62,
+   "comfort": -1
+  },
+  "brough_superior_ss100": {
+   "class": "bike_big",
+   "hp": 47,
+   "handling": 40,
+   "looks": 66,
+   "comfort": -1
+  },
+  "harley_knucklehead_1936": {
+   "class": "bike_big",
+   "hp": 36,
+   "handling": 36,
+   "looks": 60,
+   "comfort": -1
+  },
+  "airstream_clipper_1936": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 48,
+   "looks": 86,
+   "comfort": 46
+  },
+  "gmc_motorhome_1973": {
+   "class": "rv",
+   "hp": 267,
+   "handling": 30,
+   "looks": 72,
+   "comfort": 62
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
