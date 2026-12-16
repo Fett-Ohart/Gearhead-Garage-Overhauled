@@ -2,6 +2,7 @@
 #include "haul.h"
 #include "haulmap.h"
 #include "shopplans.h"
+#include "sites.h"
 
 namespace {
 struct HaulRng {
@@ -272,4 +273,25 @@ TEST(haul_fleet_customers) {
     // the fleet survives a save
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && gh::haul::fleet(*back).size() == 2);
+}
+
+// H2: an extra store (shop growth's sites) can buy its own small truck yard in Shop Plans; each yard lets one more
+// semi out hauling.
+TEST(haul_store_yards) {
+    gh::Mechanic m;
+    m.skill = 3; m.cash = 100000;
+    CHECK(!gh::plans::find(gh::plans::steps(m), "store_yard") && gh::plans::haul_slots(m) == 0);
+    gh::sites::add(m, {"shop_1", "Cedar Falls Garage", "shop", 10, ""});
+    gh::sites::add(m, {"shop_2", "Harlan Garage", "shop", 20, ""});
+    const auto all = gh::plans::steps(m);
+    const gh::plans::Step* st = gh::plans::find(all, "store_yard");
+    CHECK(st && st->name == "Cedar Falls Garage Yard" && gh::plans::can_buy(m, "store_yard") == gh::plans::Can::yes);
+    CHECK(gh::plans::buy(m, "store_yard") && gh::sites::count_kind(m, "yard") == 1 && int(m.cash) == 75000);
+    CHECK(gh::plans::find(gh::plans::steps(m), "store_yard")->name == "Harlan Garage Yard");
+    CHECK(gh::plans::buy(m, "store_yard") && gh::plans::has(m, "store_yard") && !gh::plans::find(gh::plans::steps(m), "store_yard"));
+    CHECK(gh::plans::buy(m, "heavy_bay") && gh::plans::haul_slots(m) == 3 && gh::haul::max_out(m, gh::plans::haul_slots(m)) == 3);
+    const auto ys = gh::sites::list(m);
+    CHECK(ys.size() == 4 && ys[2].kind == "yard" && ys[2].of == "shop_1");
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && gh::sites::count_kind(*back, "yard") == 2);
 }
