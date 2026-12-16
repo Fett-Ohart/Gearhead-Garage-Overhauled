@@ -317,7 +317,8 @@ def t_top(m, bar=9.0, edge=1.5, gap=0.5):
     m.pieces.remove(roof)
     put("Roof Rear Bow", front_ss, paint=True, smooth=True)  # +x is the front: the low-x end is the rear bow
     put("Roof", rear, paint=True, smooth=True)
-    put("T-Bar", [(cx + x, t - 3.5, t, bar + 1.0, bar, 0.35) for x, t in zip(bxs, btops)], paint=True, smooth=True)
+    # the bar sits in car space already (x along the roof, y on the closed roof top): no put() offset
+    shell(m, "T-Bar", [(cx + x, t - 3.5, t, bar + 1.0, bar, 0.35) for x, t in zip(bxs, btops)], paint=True, smooth=True)
     for side, sz in (("Left", 1), ("Right", -1)):
         ss = [(cx + x, t - 1.2, t - 0.1, hz, hz - 0.3, 0.12) for x, t in zip(xs, tops)]
         shell(m, f"{side} T-Top Glass", ss, z=sz * zc, color=GLASS, finish=GLASSF, part=f"{side} T-Top", smooth=True)
