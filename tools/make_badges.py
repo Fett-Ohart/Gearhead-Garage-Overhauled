@@ -53,6 +53,7 @@ BADGES = [
     ('plowed_ahead', 'barn', 0), ('field_day', '10T', 1), ('rain_check', '☂', 1), ('rusty_gold', 'key', 0),
     ('old_iron', 'OLD', 1), ('full_pull', 'FULL', 2), ('old_friend', '♥', 2), ('mower_madness', '#7', 1),  # farm tractors
     ('took_a_chance', 'GO', 1), ('family', 'FAM', 2),  # shop growth N10: rare hires
+    ('absentee_owner', 'AWAY', 1), ('good_judge', '26', 1), ('caught_red_handed', '$?', 0),  # extra shops
     ('legend', '♛', 3),
 ]
 
