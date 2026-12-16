@@ -54,7 +54,7 @@ void show_problem(const std::string& what) {
     SDL_Log("problem: %s", what.c_str());
     std::string text = what;
     if (!g_path.empty()) text += "\n\nDetails are in " + g_path;
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage", text.c_str(), nullptr);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage: Overhauled", text.c_str(), nullptr);
 }
 
 }  // namespace gh

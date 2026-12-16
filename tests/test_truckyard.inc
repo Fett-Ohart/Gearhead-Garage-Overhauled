@@ -74,3 +74,57 @@ TEST(truckyard_bays_take_rigs_off_the_car_lot) {
     CHECK(gh::truckyard::bay_cars(m).size() == 1 && gh::truckyard::free_bays(m) == 0);
     gh::set_yard_car_ids({});
 }
+
+#include "showroom.h"
+#include "shopplans.h"
+
+TEST(showroom_platforms_take_cars_off_the_lot) {
+    namespace sr = gh::showroom;
+    gh::set_yard_car_ids({774});
+    gh::Mechanic m;
+    auto add = [&](int id, int num) { gh::OwnedCar c; c.car_id = id; c.career_num = num; m.cars.push_back(c); };
+    for (int i = 1; i <= 7; ++i) add(1, i);
+    add(774, 8);  // a rig: Truck Yard only
+    CHECK(!gh::plans::showroom(m));
+    CHECK(sr::free_platform(m) == 0);
+    CHECK(sr::put_on(m, m.cars[0]) && sr::put_on(m, m.cars[1]));
+    CHECK(!sr::put_on(m, m.cars[0]));  // already on show
+    CHECK(!sr::put_on(m, m.cars[7]));  // semis stay in the Truck Yard
+    CHECK(m.lot_cars().size() == 5);   // the two on show left the lot
+    auto on = sr::on_show(m);
+    CHECK(on.size() == 2 && on[0].first == 0 && on[0].second->career_num == 1 && on[1].first == 1);
+    m.cars[3].towed_by = 3;  // hitched: stays in the lot
+    CHECK(!sr::put_on(m, m.cars[3]) && !sr::put_on(m, m.cars[2]));
+    m.cars[3].towed_by = 0;
+    for (int i = 2; i < 5; ++i) CHECK(sr::put_on(m, m.cars[size_t(i)]));
+    CHECK(sr::free_platform(m) == -1 && !sr::put_on(m, m.cars[5]));  // five platforms
+    sr::take_off(m, 1);  // platform 0 frees up; the rest keep theirs
+    CHECK(sr::free_platform(m) == 0 && sr::is_on_show(m, 2) && !sr::is_on_show(m, 1));
+    CHECK(sr::put_on(m, m.cars[5]) && m.show_cars[0] == 6);
+    m.cars[1].in_workshop = true;  // into the Workshop: off show
+    CHECK(sr::on_show(m).size() == 4 && !sr::is_on_show(m, 2));
+    m.cars.erase(m.cars.begin() + 4);  // sold: off show
+    CHECK(sr::on_show(m).size() == 3);
+    // saved and loaded
+    const auto j = m.to_json();
+    const auto back = gh::Mechanic::from_json(j);
+    CHECK(back && back->show_cars == m.show_cars);
+    // the Shop Plans step opens it
+    m.unlocks.push_back("equip:showroom");
+    CHECK(gh::plans::showroom(m));
+    // a car on a platform stands centered on it, on its top, and turns about its center
+    const gh::Vec3 mn{-200, 10, -80}, mx{200, 150, 80};
+    for (float ang : {0.0f, 1.0f, 2.5f}) {
+        const gh::Mat4 p = sr::platform_place(2, mn, mx, 10, ang);
+        const gh::Vec3 c = p.point({0, 10, 0}), at = sr::platform_at(2);
+        CHECK(std::fabs(c.x - at.x) < 0.5f && std::fabs(c.z - at.z) < 0.5f && std::fabs(c.y - sr::kTop) < 0.5f);
+    }
+    CHECK(std::fabs(sr::turn_at(0, sr::kTurnSecs) - sr::turn_at(0, 0)) < 0.01f);
+    // platforms keep clear of each other
+    for (int a = 0; a < sr::kPlatforms; ++a)
+        for (int b = a + 1; b < sr::kPlatforms; ++b) CHECK(gh::length(sr::platform_at(a) - sr::platform_at(b)) > 2 * sr::kRadius + 60);
+    std::vector<bool> filled(5, true);
+    const gh::Model room = sr::make_dressing(filled);
+    CHECK(!room.parts.empty() && room.textures.size() == 6);
+    gh::set_yard_car_ids({});
+}
