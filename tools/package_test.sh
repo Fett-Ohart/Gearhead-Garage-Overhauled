@@ -16,7 +16,7 @@ strip "$dst/gearhead" 2>/dev/null || true
 ( cd "$dst/assets" && find . -type f ! -name MANIFEST.txt | sed 's|^\./||' | sort | while read -r f; do
     printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f"; done > MANIFEST.txt )
 cat > "$dst/README.txt" <<TXT
-Gearhead Garage rebuild - $name (test build, not a release)
+Gearhead Garage: Overhauled - $name (test build, not a release)
 
 Run:   ./gearhead
 Mouse: right button + drag in a 3D view   turn around the car

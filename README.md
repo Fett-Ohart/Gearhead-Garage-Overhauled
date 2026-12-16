@@ -1,6 +1,6 @@
-# Gearhead Garage personal rebuild (Plan 2)
+# Gearhead Garage: Overhauled (personal rebuild, Plan 2)
 
-Private, personal-use rebuild of Gearhead Garage as a native Linux game. Never shared or uploaded.
+Gearhead Garage: Overhauled is a private, personal-use rebuild of Gearhead Garage as a native Linux game. Never shared or uploaded.
 Plan: https://claude.ai/artifact/DERavTK4PtVTqPUYqNPiSx
 
 ## Layout
