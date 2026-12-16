@@ -196,6 +196,7 @@ TEST(dyno_pull_night_row_keeps_the_best_four_tractor_pulls) {
         s.hp = 40 + k * 10;
         s.factory = 40;
         s.peak_rpm = 1800;
+        s.curve.assign(size_t(gh::kDynoPoints), 0.8f);  // a full curve, so the sheet survives the save round trip
         if (!s.ran()) { CHECK(false); return; }
         gh::pull_wall_add(wall, {950 + k, "Tractor", s});
     }
