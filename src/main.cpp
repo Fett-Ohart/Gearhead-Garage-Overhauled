@@ -14107,7 +14107,12 @@ int main(int argc, char** argv) {
         else if (h == "pile") pile_from_bin({idx});
     };
     auto nd_click = [&](SDL_FPoint c) {
-        if (nd_paint && nd_paint_zone(c)) return false;  // Body Paint's card: the paint code takes it (to_view)
+        if (nd_paint && nd_paint_zone(c)) return false;
+        if (nd_ws() && store_walk_on() && !stock_open && !plan_open && !dlg.open() && !menu.open()) {  // the walk-in's plates sit in design coords
+            const SDL_FPoint q{c.x - draw.layout.centre_dx(), c.y};
+            for (int b = 0; b < int(WalkBtn::count); ++b)
+                if (in_rect(walk_btn_rect(WalkBtn(b)), q)) { store_walk_click(q); return true; }
+        }  // Body Paint's card: the paint code takes it (to_view)
         if (lot_list_open && nd_lot() && !dlg.open() && !menu.open()) {  // the Lot List clipboard
             nd_ll_build();
             const std::string h = gh::nd::lot_list_hit(nd_llv, c);
@@ -19063,6 +19068,25 @@ int main(int argc, char** argv) {
                 lines.push_back(std::to_string(st::used_spots(store_for, *m)) + " of " + std::to_string(st::spots(*m)) + " spots in use");
                 lines.push_back(m->store.empty() ? "The shelves are empty." : "Click a part or use the arrows.");
             }
+            if (nd_now && nd_ws()) {  // New Design: the tag card on the kit's steel, the plates as kit plates
+                const float pdx = draw.layout.centre_dx();
+                float cw2 = ndkit.text_w(gh::nd::Face::plate, 13, title);
+                for (const auto& l : lines) cw2 = std::max(cw2, ndkit.text_w(gh::nd::Face::label, 11, l));
+                cw2 = std::min(cw2 + 20, float(v.w) - 16);
+                const SDL_FRect card{float(v.x) + 8 + pdx, float(v.y) + 8, cw2, 26 + 15 * float(lines.size())};
+                ndkit.shadow(card, 5, 6, 140);
+                ndkit.steel(card, 4, {120, 118, 114, 255});
+                ndkit.text_fit(gh::nd::Face::plate, 13, card.x + 10, card.y + 7, cw2 - 20, title, {232, 184, 64, 255});
+                for (size_t i = 0; i < lines.size(); ++i)
+                    ndkit.text_fit(gh::nd::Face::label, 11, card.x + 10, card.y + 25 + 15 * float(i), cw2 - 20, lines[i], {226, 220, 204, 255});
+                static const char* pnames[] = {"<", "TAKE TO BIN", "STOCK SHEET", "BACK TO SHOP", ">"};
+                for (int b = 0; b < int(WalkBtn::count); ++b) {
+                    SDL_FRect rr = walk_btn_rect(WalkBtn(b));
+                    const bool hv = in_rect(rr, mouse);
+                    rr.x += pdx;
+                    ndkit.plate(rr, pnames[b], b == int(WalkBtn::leave) ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray, hv, false, false, 9.0f);
+                }
+            } else {
             float w = float(font_std.width(title));
             for (const auto& l : lines) w = std::max(w, float(sf.width(l)));
             w = std::min(w + 14, float(v.w) - 16);
@@ -19088,6 +19112,7 @@ int main(int argc, char** argv) {
                 } else {
                     ink.draw(draw, ink.fit(t, int(r.w) - 6), r.x + (r.w - float(ink.width(ink.fit(t, int(r.w) - 6)))) / 2, r.y + (r.h - float(ink.height())) / 2);
                 }
+            }
             }
         }
         if (stock_open && mech()) {  // the StoreRoom stock sheet: a clipboard with a typed sheet (K2), vehicle tabs (K3)
@@ -19229,7 +19254,7 @@ int main(int argc, char** argv) {
                     ink.draw(draw, "$" + std::to_string(r.worth), cx[3], ty);
                 }
                 if (hov_n == 0)
-                    ink.draw(draw, st::open(*m) ? (m->store.empty() ? "Nothing on the shelves yet. Drag spare parts onto STORE." : "No parts here.")
+                    ink.draw(draw, st::open(*m) ? (m->store.empty() ? "Nothing on the shelves yet. Drag spares onto STORE." : "No parts here.")
                                                 : "", cx[0], gh::stock_row_rect(0).y + 4);
                 if (gh::stock_max_scroll(hov_n) > 0) {
                     const SDL_FRect r0 = gh::stock_row_rect(0);
@@ -19536,7 +19561,7 @@ int main(int argc, char** argv) {
             }
         }
         const bool nd_sheet_up = stock_open || plans_open;  // the stock sheet / Shop Plans sheet already cover the screen
-        if (nd_now && nd_ws() && !nd_sheet_up) {
+        if (nd_now && nd_ws() && !nd_sheet_up && !store_walk_on()) {  // (the walk-in StoreRoom has its own plates)
             gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
             if (nd_wall_map_shown()) {
                 const SDL_FRect& w = gh::nd::kWallMap;
