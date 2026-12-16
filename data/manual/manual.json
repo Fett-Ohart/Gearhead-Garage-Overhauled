@@ -667,7 +667,7 @@
    "depth": [
     "In Photo mode turn and zoom the car, then Space or a click takes a clean photo with no logo. P or Esc goes back. Every photo lands in the Photos album in Garage Records.",
     "The Car Lot has a Photo button that works the same way.",
-    "With the New Design a camera bar runs along the bottom: ZOOM picks a lens, TILT the angle, BLUR softens the top and bottom, Film picks None, Old Photo, Polaroid or B&W. On the Car Lot TIME and Weather set the light and the sky. Tab hides the bar."
+    "New Design: the camera bar picks the lens, tilt, blur and film. On the Car Lot it also sets time and weather. Tab hides it."
    ],
    "see": [
     "records",
