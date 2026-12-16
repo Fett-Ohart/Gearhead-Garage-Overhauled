@@ -10840,7 +10840,7 @@ int main(int argc, char** argv) {
                 }
                 return;
             }
-            if (c && in_rect(lotlist_rect, p)) {  // Take Off Show: back to the lot
+            if (c && in_rect(lotlist_rect, p)) {  // Back to Lot: off show
                 ui.mouse_up(-1, -1);
                 sounds.play(ui.click_sound());
                 if (int(m->lot_cars().size()) >= m->lot_size(settings.updated())) { lot_full_msg(); return; }
@@ -14841,7 +14841,7 @@ int main(int argc, char** argv) {
                     for (int i = 0; i < 4; ++i)
                         font_std.draw(draw, cells[i], centers[i] - float(font_std.width(cells[i])) / 2, 428);
                     card_button(forsale_rect, deal_for(*c) ? "Buyer Waiting" : c->for_sale ? "For Sale" : "Put Up For Sale");
-                    card_button(lotlist_rect, "Take Off Show");
+                    card_button(lotlist_rect, "Back to Lot");
                     const gh::CarInfo* info = gh::find_car(car_infos, c->car_id);
                     LotModel* lm = info ? lot_load(info->folder) : nullptr;
                     const std::string name = lm && lm->def_ok ? lm->def.name : info ? info->name : std::string();
@@ -16230,6 +16230,7 @@ int main(int argc, char** argv) {
     sky_tinted.reset();
     turntable_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
+    sr_cars.clear();
     store_draws.clear(); store_room_gpu.reset();
     lot_models.clear(); yard_draws.clear(); ty_draws.clear(); store_draws.clear(); store_draw_key.clear(); store_room_gpu.reset();
     r3d.release();
