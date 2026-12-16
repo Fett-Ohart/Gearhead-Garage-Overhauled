@@ -21,6 +21,7 @@ import bikeart  # noqa: E402
 import holiday_bike  # noqa: E402
 import partlib_bike  # noqa: E402
 import bike_upgrades  # noqa: E402
+import offroad_extras  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
 import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
@@ -84,6 +85,7 @@ def main(out, gh_remodel, only=()):
             assert m.kind == kind, (folder, m.kind, kind)
             if kind == "bike":
                 bike_upgrades.complete(m)  # minibikes: the bikes' full parts range (data/kinds/bike.json)
+            offroad_extras.apply(m, kind)  # beadlocks, clutch kits, snorkels, disc brakes, spare tires, sun tops
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
             offroad_art(m)  # painted picture art: maker badges, lamp lenses, license plates (as the bikes)
