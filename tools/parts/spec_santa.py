@@ -10,11 +10,12 @@ import kitparts as kp
 from kitlib import tube, cyl, sphere, torus, lathe, rbox
 import spec_santa_naughty as naughty
 import spec_santa_cozy as cozy
+import spec_santa_cabin as cabin
 
 LIBRARY = []    # no wheels: no tires or rims
 
-# INTERIOR tab (interior.py): an open sleigh: the sled lining, seats and dice only, no car trim
-CABIN = {'only_mark': True}
+# INTERIOR tab (interior.py): an open sleigh: the sled lining, seats, dice and the sleigh cabin extras, no car trim
+CABIN = {'only_mark': True, 'mark_words': cabin.MARK_WORDS}
 
 SHOTS = {
     75: {'look': (-10, 6, 0, 80), 'camera': '230,40,0', 'tab': 1},
@@ -157,3 +158,4 @@ def build(k, c):
     # the secret naughty Sleigh sets (Shafted by Santa)
     naughty.build(k, c, m, rims, [(s, rims[s][1]) for s in (-1, 1)])
     cozy.build(k, c)   # the plaid blanket and velvet cushion (INTERIOR tab, full parts rule)
+    cabin.build(k, c)  # fur rug, foot warmer, cocoa mug, Nice List scroll (INTERIOR tab)
