@@ -32,6 +32,7 @@ RANGE = (750, 949)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
 # opens (it adds the "rigs" unlock); kinds "share" sets how often.
 UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": "", "semi_trailer": "rigs"}
+SECRET = {"airstream_clipper_1936", "gmc_motorhome_1973"}  # rare vehicles: only from their rare find
 # factory colors (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
 FACTORY = {
     "rig": [(1969, [6, 3, 24, 26, 0, 15, 2, 9]), (1989, [26, 6, 0, 1, 13, 15, 17, 24]), (9999, [26, 0, 13, 1, 3, 17, 6])],
@@ -111,7 +112,9 @@ def main(out, gh_remodel, only=()):
             shutil.copytree(src, dst)
             __import__('check_car').snap_made(dst)   # bolts onto the made meshes (rounded edges)
             row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind}
-            if UNLOCK[kind]:
+            if folder in SECRET:
+                row["unlock"] = "secret"
+            elif UNLOCK[kind]:
                 row["unlock"] = UNLOCK[kind]
             index.append(row)
             ids.add(vid)

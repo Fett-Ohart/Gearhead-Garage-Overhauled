@@ -131,7 +131,7 @@ Career run(const World& w, const Options& o, unsigned seed) {
         earned_at_week = earned;
         const bool ch2 = story_left(mm, 2) == 0 && mm.chapter2_opened;
         const locs::Next n = locs::next(mm, true, ch2);
-        if (n.index >= 0 && n.waiting.empty() && mm.cash >= 2.0f * float(n.price) && locs::open_next(mm, d, true, ch2)) ++c.shops_opened;
+        if (n.index >= 0 && n.waiting.empty() && mm.cash >= 1.3f * float(n.price) && locs::open_next(mm, d, true, ch2)) ++c.shops_opened;
         locs::weekly_ads(mm, d, rnd);
         for (int k = 0; k < locs::count(mm); ++k) {
             const Staff* mg = locs::manager(mm, k);
