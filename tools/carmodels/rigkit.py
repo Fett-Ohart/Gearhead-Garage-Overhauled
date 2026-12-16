@@ -82,6 +82,8 @@ def save_kind(m, path, kind, interior=()):
             p["interior"] = True
     one_region_per_part(m)
     left_hand_drive(m)
+    import mounts   # a bracket for any part that would hang in the air (after the side swap: final spots)
+    mounts.attach_floating(m)
     if getattr(m, "rules", None) and os.environ.get("GH_BOLT_STANDARD", "1") != "0":
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
         import bolt_standard   # bolts the side swap left on the other side, or on a box face: back onto their part

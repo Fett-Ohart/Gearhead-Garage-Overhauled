@@ -21,6 +21,7 @@ import bikeart  # noqa: E402
 import holiday_bike  # noqa: E402
 import partlib_bike  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
@@ -53,6 +54,7 @@ def main(out, gh_remodel, only=()):
                 holiday_bike.add_bike_holiday(m)
             if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":
                 partlib_bike.detail_bike(m)
+            mounts.attach_floating(m)   # a bracket for any part that would hang in the air
             if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
                 bolt_standard.enforce(m, "bike")
             real_name = m.name
