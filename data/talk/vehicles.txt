@@ -123,6 +123,7 @@ nissan_frontier_2005 | 2005 | work
 nissan_sentra_2007 | 2007 | family
 plymouth_prowler_2002 | 2002 | hotrod
 pontiac_firebird_2002 | 2002 | muscle
+pontiac_firebird_ttop | 2002 | muscle
 pontiac_gto_2004 | 2004 | muscle
 pontiac_sunfire_2003 | 2003 | family
 scion_xb | 2004 | family
