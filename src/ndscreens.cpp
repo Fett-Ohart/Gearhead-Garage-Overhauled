@@ -234,7 +234,11 @@ void draw_lot_back(Kit& k, const LotView& v) {
     const SDL_FRect r = kSaleCard;
     if (sc.red) k.round_fill({r.x - 2, r.y - 2, r.w + 4, r.h + 4}, 2, {190, 40, 36, 255});
     k.paper(r, false);
-    if (v.empty) {
+    if (v.empty && v.yard) {
+        k.text(Face::plate, 12, r.x + r.w / 2, r.y + 7, "TRUCK YARD", kInk, Align::center);
+        k.text(Face::hand, 12, r.x + 12, r.y + 30, "Pick a bay below,", kBlue);
+        k.text(Face::hand, 12, r.x + 12, r.y + 46, "or walk the bays with the arrows.", kBlue);
+    } else if (v.empty) {
         k.text(Face::hand, 14, r.x + 12, r.y + 24, "The lot is empty.", kBlue);
         k.text(Face::hand, 11, r.x + 12, r.y + 44, "Buy at the Auction or the JunkYard,", {80, 90, 120, 255});
         k.text(Face::hand, 11, r.x + 12, r.y + 58, "or put the Workshop car here.", {80, 90, 120, 255});
@@ -252,20 +256,25 @@ void draw_lot_back(Kit& k, const LotView& v) {
     const SDL_FRect tray{kTray.x, kSlotY - 6, p.strip_right.x + p.strip_right.w + 6 - kTray.x, kSlotH + 10};
     k.round_fill({tray.x - 1, tray.y - 1, tray.w + 2, tray.h + 2}, 4, {8, 8, 8, 255});
     k.round_fill(tray, 3, {20, 20, 20, 255}, {12, 12, 12, 255});
-    const std::string title = "Your Lot";
+    const std::string title = v.yard ? "Your Rigs" : "Your Lot";
     const float tw = k.text_w(Face::plate, 10, title) + 22;
     k.round_fill({tray.x, tray.y - 13, tw, 15}, 3, {24, 24, 24, 255});
     k.line(tray.x + tw - 1, tray.y - 12.5f, tray.x + tw + 8, tray.y + 1, 2, {24, 24, 24, 255});
     k.text(Face::plate, 10, tray.x + 8, tray.y - 11.5f, title, kWhite);
     if (v.room > 0)
-        k.text(Face::label, 8.5f, p.strip.x + p.strip.w, tray.y + 3, std::to_string(v.total) + " of " + std::to_string(v.room) + " spaces",
+        k.text(Face::label, 8.5f, p.strip.x + p.strip.w, tray.y + 3, std::to_string(v.total) + " of " + std::to_string(v.room) + (v.yard ? " bays used" : " spaces"),
                {200, 200, 196, 255}, Align::right);
     for (size_t i = 0; i < v.cars.size(); ++i) {
         const LotCarCard& c = v.cars[i];
         const SDL_FRect cr = lot_card_rect(v, int(i));
         k.round_fill(cr, 3, c.selected ? SDL_Color{70, 58, 30, 255} : SDL_Color{38, 38, 38, 255}, c.selected ? SDL_Color{50, 42, 22, 255} : SDL_Color{26, 26, 26, 255});
         k.round_frame(cr, 3, c.selected ? kGold : c.hot ? SDL_Color{200, 200, 200, 255} : SDL_Color{70, 70, 70, 255}, c.selected ? 1.4f : 0.8f);
-        k.icon("carlot", {cr.x + cr.w / 2 - 14, cr.y + 6, 28, 28}, 200);
+        if (v.yard) k.text(Face::plate, 9, cr.x + 6, cr.y + 4, std::to_string(v.first + int(i) + 1), kGold);
+        k.icon(v.yard ? "truckyard" : "carlot", {cr.x + cr.w / 2 - 14, cr.y + 6, 28, 28}, c.name.empty() ? 70 : 200);
+        if (c.name.empty()) {
+            k.text(Face::label, 8.5f, cr.x + cr.w / 2, cr.y + 42, "Empty bay", {150, 150, 146, 255}, Align::center);
+            continue;
+        }
         if (c.for_sale) {
             k.fill({cr.x + 3, cr.y + 3, 30, 8}, kRed);
             k.text(Face::plate, 5, cr.x + 18, cr.y + 4.5f, c.buyer ? "BUYER" : "SALE", kWhite, Align::center);
@@ -274,7 +283,7 @@ void draw_lot_back(Kit& k, const LotView& v) {
         k.text_fit(Face::label, 8.5f, cr.x + cr.w / 2, cr.y + 52, cr.w - 8, c.price, kMoney, Align::center);
         k.bar({cr.x + 8, cr.y + cr.h - 12, cr.w - 16, 4}, c.cond, cond_color(c.cond));
     }
-    if (v.empty) k.text(Face::label, 10, p.strip.x + 10, p.strip.y + 30, "No vehicles on the lot.", {170, 170, 166, 255});
+    if (v.empty && !v.yard) k.text(Face::label, 10, p.strip.x + 10, p.strip.y + 30, "No vehicles on the lot.", {170, 170, 166, 255});
     k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.slot_hot == "workshop");
     k.slot(p.slot_auction, "auction", "AUCTION", v.slot_hot == "auction");
 }

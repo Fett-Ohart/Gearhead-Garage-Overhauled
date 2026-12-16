@@ -95,6 +95,7 @@ struct LotView {
     bool page_left = false, page_right = false;
     std::string slot_hot;     // workshop, auction
     bool empty = false;
+    bool yard = false;        // the Truck Yard: Your Rigs (one card per bay), the overview when no bay is picked
 };
 void draw_lot_back(Kit& k, const LotView& v);
 void draw_lot_front(Kit& k, const LotView& v);
