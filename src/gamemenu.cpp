@@ -8,6 +8,7 @@
 #include "changes.h"
 #include "draw2d.h"
 #include "font.h"
+#include "gamepad.h"
 #include "keys.h"
 #include "settings.h"
 
@@ -48,7 +49,10 @@ const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, 
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"away", "Pause When Away"}, {"ask", "Ask Again"},
     {"holidays", "Holiday Events"}, {"timers", "Job Timers"},
-    {nullptr, "Keys"},  {"keys", "Keys"}, {"drag", "Drag Lock"},
+    {nullptr, "Keys"},  {"keys", "Keys"}, {"drag", "Drag Lock"}, {"pad", "Controller"},
+    {"pad_a", "Pad A"}, {"pad_b", "Pad B"}, {"pad_x", "Pad X"}, {"pad_y", "Pad Y"}, {"pad_lb", "Pad LB"}, {"pad_rb", "Pad RB"},
+    {"pad_view", "Pad View"}, {"pad_start", "Pad Start"}, {"pad_up", "Pad D-pad Up"}, {"pad_down", "Pad D-pad Down"},
+    {"pad_left", "Pad D-pad Left"}, {"pad_right", "Pad D-pad Right"}, {"pad_ls", "Pad Left Stick"}, {"pad_rs", "Pad Right Stick"},
     {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"}, {"glow", "Attach Glow"},
 };
 constexpr int kTabs = 5;
@@ -376,6 +380,9 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
     if (row == "drag") return s.drag_lock ? "On" : "Off";
+    if (row == "pad") return s.controller ? "On" : "Off";
+    if (row.rfind("pad_", 0) == 0)
+        if (const pad::Button* b = pad::find(row.substr(4))) return pad::action_label(pad::action_for(s, *b));
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
     if (row == "glow") return s.attach_glow ? "On" : "Off";
     if (row == "timers") return s.job_timers == "relaxed" ? "Relaxed" : s.job_timers == "off" ? "Off" : "Normal";
@@ -492,6 +499,10 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.tooltips = !s.tooltips;
     } else if (row == "drag") {
         s.drag_lock = !s.drag_lock;
+    } else if (row == "pad") {
+        s.controller = !s.controller;
+    } else if (row.rfind("pad_", 0) == 0) {
+        if (const pad::Button* b = pad::find(row.substr(4))) pad::step(s, *b, dir);
     } else if (row == "holidays") {  // Full, Lines Only, Off
         static const char* order[] = {"full", "lines", "off"};
         int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
@@ -656,7 +667,7 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
         case 2:  // Game (Overhauled or Classic stays)
             s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
-        case 3: reset_keys(s); s.drag_lock = d.drag_lock; break;
+        case 3: reset_keys(s); s.drag_lock = d.drag_lock; s.controller = d.controller; s.pad.clear(); break;
         default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips;
                  s.attach_glow = d.attach_glow; break;
     }

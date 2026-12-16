@@ -56,6 +56,8 @@ struct Settings {
     std::vector<std::string> secrets;       // Enhanced secrets opened on this computer (naughty.h), for every mechanic
     std::vector<std::string> no_ask; // confirm boxes ticked "Don't ask again": buy, repair, scrap
     std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
+    bool controller = true;          // a game controller drives the pointer and keys (gamepad.h)
+    std::map<std::string, std::string> pad;  // controller button id -> action, only those changed from the defaults
 
     // "key = value" lines; '#' starts a comment; unknown keys and bad values are skipped and reported.
     static Settings parse(const std::string& text, std::vector<std::string>* problems = nullptr);

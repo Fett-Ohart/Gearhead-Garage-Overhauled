@@ -172,8 +172,11 @@ struct DialogView {
     std::vector<ButtonView> buttons; // canvas rects
     SDL_FRect skip{};                // "Don't ask again" (w 0: none)
     bool skip_on = false;
+    int look = 0;                    // job box look (1-5, pick page); 0 = the old paper bubble
 };
 void draw_dialog(Kit& k, const DialogView& v);
+// The job box's own compact layouts: sets v.frame and the button rects (canvas) for v.look 1-5.
+void layout_job(Kit& k, DialogView& v, float canvas_w, size_t buttons, std::vector<SDL_FRect>& rects);
 // The Settings panel in the New Design (the menu's own places: tabs, rows with < value >, Reset, OK)
 struct SettingsRowView { std::string label, value; SDL_FRect minus{}, plus{}; bool cursor = false, minus_down = false, plus_down = false; };
 struct SettingsView {
