@@ -17994,6 +17994,12 @@ int main(int argc, char** argv) {
         if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state && nd_ws()) {
             // New Design: the monitor over the work order, the printed sheet under it (the right column, as the dyno mock)
             const float dx = draw.layout.centre_dx();
+            {  // a steel panel behind the monitor and sheet, so the cards under them are covered whole, not cut through
+                const float bottom = dyno_card ? (dyno_start ? 140.0f : 42.0f) + dyno_sheet_size(dyno_live).y : 134.0f;
+                const SDL_FRect pan{620, 36, 232, std::max(bottom + 6, 264.0f) - 36};
+                ndkit.shadow(pan, 5, 6, 140);
+                ndkit.steel(pan, 5, {120, 118, 114, 255});
+            }
             draw.layout.push(dx);
             const float cx = 626 - dx;
             if (dyno_start)
