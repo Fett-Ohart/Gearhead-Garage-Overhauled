@@ -31,6 +31,11 @@ std::vector<Step> steps(const Mechanic& m) {
     else if (storeroom::open(m))
         v.push_back({"storeroom", "StoreRoom", "The full shed: 160 spots.", 0, 0});
     v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. RVs come in, and Chapter 5's semis.", 40000, 3});
+    // hauling F1: one rig on the road per heavy bay; more show up one at a time once the first is built
+    if (unlocked(m, "equip:heavy_bay"))
+        v.push_back({"heavy_bay_2", "Heavy Bay 2", "Another tall bay: one more of your semis can be out hauling at a time.", 30000, 3});
+    if (unlocked(m, "equip:heavy_bay_2"))
+        v.push_back({"heavy_bay_3", "Heavy Bay 3", "A third tall bay: three semis out hauling at once.", 30000, 4});
     if (m.truck_bays < 10)  // the Truck Yard (truckyard.h): 4 bays to start, 2 more at a time up to 10
         v.push_back({"yard_bays", "Truck Yard Bays " + std::to_string(m.truck_bays + 1) + "-" + std::to_string(m.truck_bays + 2),
                      "Two more gold bays in the Truck Yard for your semis and trailers.", 6000 + 2000 * ((m.truck_bays - 4) / 2), 3});
@@ -95,6 +100,9 @@ bool buy(Mechanic& m, const std::string& id) {
 }
 
 bool heavy_bay(const Mechanic& m) { return unlocked(m, "equip:heavy_bay"); }
+int heavy_bays(const Mechanic& m) {
+    return int(unlocked(m, "equip:heavy_bay")) + int(unlocked(m, "equip:heavy_bay_2")) + int(unlocked(m, "equip:heavy_bay_3"));
+}
 bool air_tools(const Mechanic& m) { return unlocked(m, "equip:air_tools"); }
 bool lift(const Mechanic& m) { return unlocked(m, "equip:lift"); }
 bool showroom(const Mechanic& m) { return unlocked(m, "equip:showroom") || m.sandbox; }

@@ -1,6 +1,7 @@
 // Enhanced hauling (src/haul.h): trailer types, the board, money per run, trips, events, the weekly report, save.
 #include "haul.h"
 #include "haulmap.h"
+#include "shopplans.h"
 
 namespace {
 struct HaulRng {
@@ -23,6 +24,14 @@ TEST(haul_types_board_and_money) {
     CHECK(!gh::haul::open(m));
     m.chapter5_opened = true;
     CHECK(gh::haul::open(m) && gh::haul::max_out(m, 0) == 1 && gh::haul::max_out(m, 3) == 3);
+    {  // F1: Heavy Bay 2 and 3 show in Shop Plans one at a time, each one more rig out
+        gh::Mechanic hb;
+        hb.skill = 4; hb.cash = 200000;
+        CHECK(gh::plans::heavy_bays(hb) == 0 && !gh::plans::find(gh::plans::steps(hb), "heavy_bay_2"));
+        CHECK(gh::plans::buy(hb, "heavy_bay") && gh::plans::find(gh::plans::steps(hb), "heavy_bay_2") && !gh::plans::find(gh::plans::steps(hb), "heavy_bay_3"));
+        CHECK(gh::plans::buy(hb, "heavy_bay_2") && gh::plans::buy(hb, "heavy_bay_3") && gh::plans::heavy_bays(hb) == 3);
+        CHECK(gh::haul::max_out(hb, gh::plans::heavy_bays(hb)) == 3);
+    }
     HaulRng rnd;
     for (int d = 1; d <= 30; ++d) gh::haul::daily_board(m, d, 6, [&] { return rnd(); });
     const auto b = gh::haul::board(m);

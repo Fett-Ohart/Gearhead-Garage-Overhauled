@@ -461,6 +461,18 @@ int main(int argc, char** argv) {
             cam.pitch = std::clamp(show_start_view[1], gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
             cam.distance = std::clamp(car.radius() * show_start_view[2], cam.min_distance, cam.max_distance);
         }
+        // S2: the start distances suit a 4:3 view; a view narrower than that (a dragged Workbench viewer, a tall
+        // window) backs off so long rigs, trailers and RVs fit by width too, not only by height.
+        if (settings.updated() && slots.empty()) {
+            const SDL_Rect v3 = ui.current().view3d;
+            const SDL_FRect r3 = draw.place(SDL_FRect{float(v3.x), float(v3.y), float(v3.w), float(v3.h)});
+            const float aspect = r3.h > 0 && r3.w > 0 ? r3.w / r3.h : 4.0f / 3.0f;
+            if (aspect < 4.0f / 3.0f) {
+                const float back = std::min(2.5f, (4.0f / 3.0f) / aspect);
+                cam.max_distance = std::max(cam.max_distance, cam.distance * back);
+                cam.distance *= back;
+            }
+        }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -5721,7 +5733,12 @@ int main(int argc, char** argv) {
                     show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rigp->career_num)));
                     break;
                 }
-        if (me && rigp && gh::haul::player_picks(m) && !gh::haul::dispatcher(m) && !gh::haul::on_road(m, rigp->career_num) && haul_ready(*rigp)) {
+        const int haul_cap = gh::haul::max_out(m, gh::plans::heavy_bays(m));
+        const bool haul_full = int(gh::haul::trips(m).size()) >= haul_cap;
+        if (me && rigp && !gh::haul::on_road(m, rigp->career_num) && haul_ready(*rigp) && haul_full)  // F1: rigs out per heavy bay
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", std::to_string(haul_cap) + (haul_cap == 1 ? " rig is" : " rigs are") +
+                 " already out, one per Heavy Bay. Another Heavy Bay in Shop Plans sends one more."));
+        if (me && rigp && !haul_full && gh::haul::player_picks(m) && !gh::haul::dispatcher(m) && !gh::haul::on_road(m, rigp->career_num) && haul_ready(*rigp)) {
             auto b = gh::haul::board(m);
             const bool sleeper = haul_sleeper(*rigp);
             for (int k = 0; k < 3; ++k) {
@@ -11979,7 +11996,7 @@ int main(int argc, char** argv) {
         if (!gh::haul::player_picks(m) || gh::haul::dispatcher(m)) {  // drivers pick, or the dispatcher does (F3)
             int out = int(gh::haul::trips(m).size());
             for (auto& c : m.cars) {
-                if (out >= gh::haul::max_out(m, 0)) break;
+                if (out >= gh::haul::max_out(m, gh::plans::heavy_bays(m))) break;
                 if (!haul_is_rig(c) || c.in_workshop || c.parked_bay >= 0 || gh::haul::on_road(m, c.career_num) || !haul_ready(c)) continue;
                 const std::string drv = gh::haul::driver_of(m, c.career_num);
                 if (drv.empty()) continue;
