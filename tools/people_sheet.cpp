@@ -6,7 +6,7 @@
 
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -26,7 +26,10 @@ struct Cell {
 
 }  // namespace
 
+int felt_demo_main(int argc, char** argv);  // tools/felt_demo.cpp
+
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "felt") return felt_demo_main(argc - 1, argv + 1);
     if (argc < 2) { std::fprintf(stderr, "usage: %s out.png [crowd|staff|poses] [seed]\n", argv[0]); return 2; }
     const std::string out = argv[1], mode = argc > 2 ? argv[2] : "crowd";
     const uint32_t seed0 = argc > 3 ? uint32_t(std::atoi(argv[3])) : 1;
@@ -40,12 +43,12 @@ int main(int argc, char** argv) {
         if (!r3d.ok()) { std::fprintf(stderr, "3D: %s\n", r3d.error().c_str()); return 1; }
         std::vector<Cell> cells;
         int cols = 6;
+        bool bust = false;
         const float kFront = -1.5708f, kBack = 1.5708f, kSide = 0.35f;
         if (mode == "crowd") {
             for (int k = 0; k < 12; ++k) {
                 Cell c;
                 c.look = gh::person_look(seed0 + uint32_t(k));
-                if (const char* hat = std::getenv("GH_SHEET_HAT")) { c.look.hat = hat; c.look.hat_colour = 0xc8242a; }  // e.g. santa
                 c.pose = gh::pose_standing(0, uint32_t(k));
                 c.yaw = (k / 6) % 2 ? kBack : kFront + 0.3f;
                 cells.push_back(c);
@@ -88,6 +91,19 @@ int main(int argc, char** argv) {
                 if (k == 5) { c.pose = gh::crowd_pose(c.look, 44, 1, 3, 0.8f, 0); c.props.paddle = 312; c.yaw = kFront + 0.4f; }
                 cells.push_back(c);
             }
+        } else if (mode == "busts") {  // head-and-shoulders of named people: argv[3] = people.json, argv[4] = id,id,...
+            cols = 6; bust = true;
+            nlohmann::json all = nlohmann::json::parse(std::ifstream(argv[3]));
+            std::string ids = argv[4];
+            size_t at = 0;
+            while (at <= ids.size()) {
+                size_t e = ids.find(',', at); if (e == std::string::npos) e = ids.size();
+                const std::string id = ids.substr(at, e - at); at = e + 1;
+                for (const auto& j : all) if (j.value("id", "") == id) {
+                    Cell c; c.look = gh::person_look_from_json(j); c.pose = gh::pose_standing(0, 1); c.yaw = kFront + 0.22f;
+                    cells.push_back(c);
+                }
+            }
         } else {
             cols = 6;
             for (int k = 0; k < 6; ++k) {
@@ -98,7 +114,7 @@ int main(int argc, char** argv) {
                 cells.push_back(c);
             }
         }
-        const int cw = 300, ch = 520;
+        const int cw = bust ? 400 : 300, ch = bust ? 400 : 520;
         const int rows = int((cells.size() + size_t(cols) - 1) / size_t(cols));
         SDL_Surface* sheet = SDL_CreateSurface(cw * cols, ch * rows, SDL_PIXELFORMAT_RGBA32);
         SDL_Texture* cell = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, cw, ch);
@@ -118,6 +134,10 @@ int main(int argc, char** argv) {
             cam.distance = 520;
             cam.fov_y = 0.42f;
             cam.target = {0, 92, 0};
+            if (bust) {
+                const float h = gh::person_height(c.look) * 0.75f;  // kPersonScale
+                cam.pitch = 0.05f; cam.distance = 230; cam.fov_y = 0.40f; const char* by = getenv("GH_BUST_Y"); const char* bd = getenv("GH_BUST_D"); cam.target = {0, h * (by ? float(atof(by)) : 0.86f), 0}; if (bd) cam.distance = float(atof(bd)); std::printf("h=%g\n", h);
+            }
             if (SDL_Texture* t = r3d.draw(cw, ch, cam, items, bg)) {
                 SDL_SetRenderTarget(ren, cell);
                 SDL_RenderTexture(ren, t, nullptr, nullptr);

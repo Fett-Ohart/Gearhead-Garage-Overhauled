@@ -9,8 +9,8 @@ namespace gh {
 
 struct DrawPart;
 
-enum class Material : int { plain = 0, paint = 1, chrome = 2, metal = 3, glass = 4, rubber = 5, plastic = 6, glow = 7 };
-constexpr int kMaterialKinds = 8;
+enum class Material : int { plain = 0, paint = 1, chrome = 2, metal = 3, glass = 4, rubber = 5, plastic = 6, glow = 7, felt = 8 };
+constexpr int kMaterialKinds = 9;  // felt: the 3D customer faces (soft fabric sheen, fibers), never guessed
 
 // "plain", "paint", "chrome" ... (the names model files and the Model Creator use); "auto" for none
 const char* material_name(Material m);
