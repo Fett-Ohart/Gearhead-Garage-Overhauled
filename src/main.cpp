@@ -4859,6 +4859,11 @@ int main(int argc, char** argv) {
                 for (const auto* ci : pool) if (gh::tractor_vehicle(*ci)) liked.push_back(ci);
                 if (!liked.empty()) m->stats["harvest_rush"] -= 1;
             }
+            // hauling G2: a fleet customer whose load you ran on time sends one of their semis in
+            if (settings.updated() && liked.empty() && visitor.empty() && gh::haul::fleet_job_due(*m)) {
+                for (const auto* ci : pool) if (ci->kind_id == "rig") liked.push_back(ci);
+                if (!liked.empty()) gh::haul::take_fleet_job(*m);
+            }
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
                 const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
                                                            : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
@@ -12265,6 +12270,7 @@ int main(int argc, char** argv) {
         // B5 ranks, moving on, retiring; F3 the dispatcher's wage and replies (3+ rigs)
         if (gh::haul::dispatcher(m)) { m.cash -= gh::haul::kDispatcherWeek; gh::add_stat(m, "spent", gh::haul::kDispatcherWeek); }
         for (const auto& line : gh::haul::weekly_people(m, d, [] { return SDL_randf(); })) crew_news.push_back(line);
+        for (const auto& line : gh::haul::weekly_fleet(m, d, [] { return SDL_randf(); })) crew_news.push_back(line);
         {
             std::vector<std::pair<std::string, std::string>> dsp;
             for (const auto& p : talk_lib.cast)

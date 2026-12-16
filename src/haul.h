@@ -43,6 +43,7 @@ struct Load {
     float pay = 0;          // gross: the driver's pay and fuel come out of it
     std::string kind;       // "" plain, "rush" (double if on time), "fragile" (hates a rough driver), "holiday", "fleet"
     int until = 0;          // game day it leaves the board
+    std::string client;     // fleet loads: the fleet customer's name
     nlohmann::json to_json() const;
     static Load from_json(const nlohmann::json& j);
 };
@@ -78,8 +79,22 @@ bool player_picks(const Mechanic& m);
 void set_player_picks(Mechanic& m, bool on);
 
 // A day's new loads for the board (0-3), old ones go. `month` the PC month (holiday loads in season, C4),
-// `fleet` names of fleet customers with a standing weekly haul (C5, shop growth's fleet contracts).
+// `fleet` names of fleet customers with a standing weekly haul (C5); empty = the ones signed with you (fleet()).
 void daily_board(Mechanic& m, int day, int month, const Rng& rnd, const std::vector<std::string>& fleet = {});
+
+// C5 + G2 fleet customers: local businesses with their own trucks. Once your rigs have run a few loads, one now and
+// then signs a standing weekly load (at most three at once). Their load pays well and waits on the board for three
+// days; run it on time and they send one of their own semis to your shop for work (fleet_job_due: the next random
+// job is a semi); twice late or left on the board and the contract ends.
+struct FleetClient { const char* name; const char* town; const char* type; const char* cargo; };
+const std::vector<FleetClient>& fleet_roster();
+std::vector<std::string> fleet(const Mechanic& m);  // signed names, oldest first
+// Once a week: maybe a new contract (after `loads_needed` loads home). Returns the news lines.
+constexpr int kFleetLoadsNeeded = 6;
+std::vector<std::string> weekly_fleet(Mechanic& m, int d, const Rng& rnd);
+// G2: a fleet semi is waiting to come in for work; take_fleet_job uses it up and gives the client's name.
+bool fleet_job_due(const Mechanic& m);
+std::string take_fleet_job(Mechanic& m);
 
 // What a run pays the shop: gross minus fuel minus the driver's base and share. `fuel_cut` 0..0.3 from upgrades
 // (D4: fairing, side skirts).
