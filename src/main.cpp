@@ -4419,7 +4419,7 @@ int main(int argc, char** argv) {
     bool pc_drag = false;
     SDL_FPoint pc_drag_at{};
     std::vector<SDL_FPoint> pc_trail;  // mouse trails (Control Panel)
-    Uint64 pc_idle_at = 0;             // U11: when the mouse last moved or clicked on the PC (the screensaver)
+    Uint64 pc_idle_ms = 0, pc_idle_last = 0;  // U11: how long the PC has sat with no mouse (frames capped at 20 ms, so a slow frame rate never starts the screensaver early)
     SDL_FPoint pc_idle_mo{-1, -1};
     std::vector<Uint64> pc_clock_clicks;  // U11: five quick clicks on the clock let Scrap the shop dog out
     Uint64 pc_dog_at = 0;
@@ -4652,12 +4652,13 @@ int main(int argc, char** argv) {
             const Uint64 now_ms = SDL_GetTicks();
             const bool woke = click || std::abs(mo.x - pc_idle_mo.x) + std::abs(mo.y - pc_idle_mo.y) > 2;
             const std::string saver = gh::office::screensaver(*m);
-            const bool saving = saver != "off" && pc_idle_at && now_ms - pc_idle_at > 60000 && !pc_drag;
-            if (woke || !pc_idle_at) { pc_idle_at = now_ms; pc_idle_mo = mo; }
+            if (drawing) { if (pc_idle_last) pc_idle_ms += std::min<Uint64>(now_ms - pc_idle_last, 20); pc_idle_last = now_ms; }
+            const bool saving = saver != "off" && pc_idle_ms > 60000 && !pc_drag;
+            if (woke) { pc_idle_ms = 0; pc_idle_mo = mo; }
             if (saving && click) return true;
             if (saving && drawing) {
                 box(d, black);
-                const float t = float(now_ms - pc_idle_at - 60000) / 1000.0f;
+                const float t = float(pc_idle_ms - 60000) / 1000.0f;
                 if (saver == "stars") {  // a starfield flying out of the middle
                     for (int i = 0; i < 90; ++i) {
                         const float a = float(i) * 2.39996f, sp = 0.3f + float((i * 37) % 11) / 11.0f;
@@ -18067,6 +18068,12 @@ int main(int argc, char** argv) {
         if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state && nd_ws()) {
             // New Design: the monitor over the work order, the printed sheet under it (the right column, as the dyno mock)
             const float dx = draw.layout.centre_dx();
+            {  // a steel panel behind the monitor and sheet, so the cards under them are covered whole, not cut through
+                const float bottom = dyno_card ? (dyno_start ? 140.0f : 42.0f) + dyno_sheet_size(dyno_live).y : 134.0f;
+                const SDL_FRect pan{620, 36, 232, std::max(bottom + 6, 264.0f) - 36};
+                ndkit.shadow(pan, 5, 6, 140);
+                ndkit.steel(pan, 5, {120, 118, 114, 255});
+            }
             draw.layout.push(dx);
             const float cx = 626 - dx;
             if (dyno_start)
@@ -19652,7 +19659,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        const bool nd_sheet_up = stock_open || plans_open || plan_open;  // the stock sheet / Shop Plans sheet already cover the screen
+        const bool nd_sheet_up = stock_open || plans_open || plan_open || pc_open;  // the stock sheet / Shop Plans sheet already cover the screen
         if (nd_now && nd_ws() && !nd_sheet_up && !store_walk_on()) {  // (the walk-in StoreRoom has its own plates)
             gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
             if (nd_wall_map_shown()) {
