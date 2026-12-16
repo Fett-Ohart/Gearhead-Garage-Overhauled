@@ -999,7 +999,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
                     // an egg's outline: wider low, pointed at the top
                     const float r = 4.2f * std::sqrt(std::max(0.0f, 1 - (2 * tm - 1) * (2 * tm - 1))) * (1.05f - 0.25f * tm) + 0.4f;
                     const float* c = bands[(i2 / 2) % 4];
-                    b.begin(id + "b" + std::to_string(i2), c[0], c[1], c[2]);
+                    b.begin(i2 == 0 ? id : id + "b" + std::to_string(i2), c[0], c[1], c[2]);
                     b.rubber_off();
                     b.cylinder({xc, y, zc}, r, h * (t1 - t0) + 0.05f, 14);
                 }

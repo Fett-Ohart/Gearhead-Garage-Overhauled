@@ -15,6 +15,7 @@ bool has_title(const Mechanic& m, const char* t) { return std::find(m.titles.beg
 const std::vector<Keepsake>& all() {
     static const std::vector<Keepsake> v = {
         {"first_dollar", "First Dollar", "Finish your first job", Kind::frame, 0.35f, 0.55f, 0.30f},
+        {"mystery_egg", "Mystery Easter Egg", "Save Easter morning for the Easter Bunny", Kind::egg, 0.75f, 0.62f, 0.86f},
         {"track_day", "Track Day Plaque", "Track Day Tuner (Chapter 3)", Kind::plaque, 0.20f, 0.45f, 0.25f},
         {"legends_poster", "Signed Poster", "Fix a racing legend's car", Kind::poster, 0.80f, 0.20f, 0.15f},
         {"two_wheel", "Two-Wheel Legend Plaque", "Finish Chapter 3", Kind::plaque, 0.12f, 0.12f, 0.13f},
@@ -23,7 +24,6 @@ const std::vector<Keepsake>& all() {
         {"best_show", "Best of Show Cup", "Best of Show (Chapter 5)", Kind::cup, 0.78f, 0.78f, 0.82f},
         {"marshal", "Grand Marshal Rosette", "A Fourth of July parade", Kind::rosette, 0.80f, 0.12f, 0.15f},
         {"king_road", "King of the Road Plaque", "Finish Chapter 5", Kind::plaque, 0.70f, 0.52f, 0.18f},
-        {"mystery_egg", "Mystery Easter Egg", "Save Easter morning for the Easter Bunny", Kind::egg, 0.75f, 0.62f, 0.86f},
     };
     return v;
 }
