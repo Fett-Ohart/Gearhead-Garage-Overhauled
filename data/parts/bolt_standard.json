@@ -177,6 +177,17 @@
    }
   },
   {
+   "label": "Block heater",
+   "words": [
+    "heater"
+   ],
+   "all": [
+    "block"
+   ],
+   "min": 2,
+   "max": 4
+  },
+  {
    "label": "Big castings",
    "words": [
     "block",

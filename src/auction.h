@@ -58,13 +58,21 @@ private:
 // names it). Barn Finds: any car, but rusty, more worn and with more missing, so cheaper.
 // Farm Auction (tractor thread, L2): only tractors, now and then at planting and harvest (main.cpp rolls it);
 // sale_day_fits can't tell a tractor from its name, so the caller checks the type (tractor_vehicle).
-enum class SaleDay { none, trucks, muscle, barn, bikes, farm };
+enum class SaleDay { none, trucks, muscle, barn, bikes, farm, haunted, clearance };
+constexpr int kSaleDays = 8;
 SaleDay roll_sale_day(float roll, float theme);  // roll < 0.2: a theme day, theme picks which (both 0..1)
 // Bike Day takes only motorcycles; the other theme days only cars (barn finds and ordinary days take both).
 bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name, bool bike = false);
 // The same, and a vehicle the player tagged (C11: car.json "tags" "truck" / "muscle") fits that day whatever its name.
 bool sale_day_fits_tagged(SaleDay day, const std::string& folder, const std::string& name, const std::vector<std::string>& tags,
                    bool bike = false);
+// D4 holiday sales (Enhanced, Holiday Events: Full): Haunted Auction in Halloween week (always on Oct 31, else
+// roll < 0.35), Boxing Day Clearance on Dec 26 (lots start at 80%). none on other days.
+SaleDay holiday_sale_day(int year, int month, int day, float roll);
+constexpr float kClearanceFactor = 0.8f;
+// Black Friday, the day after Thanksgiving (4th Thursday of November): the Catalog sells parts at 20% off.
+bool black_friday(int year, int month, int day);
+constexpr float kBlackFridayFactor = 0.8f;
 const char* sale_day_banner(SaleDay day);       // "AUCTION" on an ordinary day
 
 }  // namespace gh

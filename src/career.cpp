@@ -1,5 +1,6 @@
 #include "career.h"
 
+#include "autoparts.h"
 #include "ranks.h"
 
 #include "economy.h"
@@ -330,6 +331,8 @@ std::pair<std::string, std::string> wheel_styles(const Job::Extra& e, const CarD
 }
 
 std::string wheels_label(const Job::Extra& e, const CarDef& def) {
+    if (!e.parts.empty() && def.part(e.parts[0]) && def.part(e.parts[0])->name.find(" Winter Wheel") != std::string::npos)
+        return "Winter wheels all around";  // a semi's or RV's set
     const auto [rim, tire] = wheel_styles(e, def);
     if (rim.empty() || tire.empty()) return "New rims and tires all around";
     return plural(rim, "rims") + " with " + plural(tire, "tires") + " all around";
@@ -511,6 +514,17 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     const int mo = pick_month();
     const bool farm_rush = def.kind_id == "tractor" && farm_season(mo);
     if (farm_rush) weight[Job::Extra::deadline] = 2.0f;
+    // Winter (Enhanced parts kit, December to February): snow tires and block heaters come up a lot. Semis and RVs
+    // ask for their winter wheels through the wheels wish (their only one).
+    const bool winter = mo == 12 || mo == 1 || mo == 2;
+    std::vector<int> winter_wheels;  // a semi's or RV's winter wheel set
+    if (winter && (def.kind_id == "rig" || def.kind_id == "rv"))
+        for (const auto& p : def.parts)
+            if (p.custom && p.name.find(" Winter Wheel") != std::string::npos && !p.stands_for.empty()) winter_wheels.push_back(p.id);
+    const PartDef* heater = winter ? def.part(kBlockHeaterId) : nullptr;
+    const bool winter_tires = winter && tires.count("Winter Tire");
+    if (winter_tires || winter_wheels.size() >= 2) weight[Job::Extra::wheels] = 2.0f;
+    if (heater) weight[Job::Extra::upgrade] = 2.0f;
     float total = 0;
     for (float w : weight) total += w;
     for (int tries = 0; tries < 30 && n > 0; ++tries) {
@@ -520,10 +534,12 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
         if (kinds[kind]) continue;
         if (upgrades_only && kind != Job::Extra::upgrade) continue;
         if (kind == Job::Extra::deadline && g_job_timers == JobTimers::off) continue;  // Job Timers: Off
-        if (bike && (kind == Job::Extra::wheels || kind == Job::Extra::perf)) continue;
+        if (bike && kind == Job::Extra::perf) continue;
+        if (bike && kind == Job::Extra::wheels && winter_wheels.size() < 2) continue;
         Job::Extra e;
         e.kind = Job::Extra::Kind(kind);
         std::string line;
+        bool winter_words = false;  // a winter ask keeps its own words
         if (e.kind == Job::Extra::decal) {
             if (decals.empty()) continue;
             const DecalDef& d = decals[pick(decals.size())];
@@ -572,9 +588,20 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             }
             if (free.empty()) continue;
             const PartDef* p = free[pick(free.size())];
+            const bool cold = e.kind == Job::Extra::upgrade && heater && rnd() < 0.6f &&
+                              std::find(free.begin(), free.end(), heater) != free.end();
+            if (cold) p = heater;
+            winter_words = cold;
             e.a = p->id;
             used_parts.push_back(p->id);
-            if (e.kind == Job::Extra::upgrade) {
+            if (cold) {
+                static const char* kCold[3] = {"And it won't start on these cold mornings. Put a block heater in it.",
+                                               "It's been below zero all week. A block heater would save my mornings.",
+                                               "Put a block heater in it too, so I can plug it in overnight."};
+                e.pay = std::round(p->cost_max * 1.25f);
+                line = kCold[pick(3)];
+                job.allow_custom = true;
+            } else if (e.kind == Job::Extra::upgrade) {
                 e.pay = std::round(p->cost_max * 1.25f + 20.0f * float(off[p->id].size()));
                 line = "And put a set of " + p->name + " on it. I've always wanted some.";
                 if (p->name.empty() || p->name.back() != 's') line = "And put a " + p->name + " on it. I've always wanted one.";
@@ -591,6 +618,19 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             line = def.kind == VehicleKind::bike ? "And I'm going for the rat bike look. Make the paint Rusty, the more the better."
                    : kind_profile(def).id != "car" ? "And make it look like it's been through a few seasons. Rusty paint, the more the better."
                                                  : "And I'm going for the rat rod look. Make the paint Rusty, the more the better.";
+        } else if (e.kind == Job::Extra::wheels && winter_wheels.size() >= 2) {  // a semi or RV: its winter wheels
+            bool free = true;
+            for (int id : winter_wheels) free = free && !used(id) && !sits_on_missing(def.part(id));
+            if (!free) continue;
+            e.parts = winter_wheels;
+            winter_words = true;
+            if (!upgrade_route(stock, e.parts) || !goes_with_asked(e.parts)) continue;
+            float cost = 0;
+            for (int id : e.parts) { cost += def.part(id)->cost_max; used_parts.push_back(id); }
+            e.pay = std::round(cost * 1.25f);
+            line = def.kind_id == "rig" ? "And put winter wheels on the drive axles. I've got a run over the pass."
+                                        : "And winter wheels all around. We're headed for the ski hill.";
+            job.allow_custom = true;
         } else if (e.kind == Job::Extra::wheels) {
             std::vector<std::pair<std::string, std::string>> sets;  // rim style, tire type, on every position
             for (const auto& [rs, rpos] : rims)
@@ -600,13 +640,20 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                     if (all) sets.push_back({rs, ts});
                 }
             if (sets.empty()) continue;
-            const auto [rs, ts] = sets[pick(sets.size())];
+            auto [rs, ts] = sets[pick(sets.size())];
+            if (winter_tires && rnd() < 0.7f) {  // snow season: winter tires, on whichever rims
+                std::vector<std::pair<std::string, std::string>> snow;
+                for (const auto& st : sets) if (st.second == "Winter Tire") snow.push_back(st);
+                if (!snow.empty()) std::tie(rs, ts) = snow[pick(snow.size())];
+            }
             for (const auto& [pos, id] : rims[rs]) { e.parts.push_back(id); e.parts.push_back(tires[ts][pos]); }
             if (!upgrade_route(stock, e.parts) || !goes_with_asked(e.parts)) continue;
             float cost = 0;
             for (int id : e.parts) { cost += def.part(id)->cost_max; used_parts.push_back(id); }
             e.pay = std::round(cost * 1.25f);
             line = "And new shoes: " + plural(rs, "rims") + " with " + plural(ts, "tires") + " all around.";
+            winter_words = ts == "Winter Tire";
+            if (winter_words) line = "Snow's coming. Put " + plural(rs, "rims") + " with winter tires on it, all around.";
             job.allow_custom = true;
         } else if (e.kind == Job::Extra::perf) {
             // A score over the stock car's, reached by one upgrade from the list (the hint names it).
@@ -703,7 +750,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
             const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
             const bool trip_ask = (road_trip || farm_rush) && e.kind == Job::Extra::deadline;  // a road trip or the rain keeps its own words
-            if (!bike_upgrade && !own_paint_ask && !trip_ask) {  // a finish, style or factory color ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+            if (!bike_upgrade && !own_paint_ask && !trip_ask && !winter_words) {  // a finish, style or factory color ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
                 std::string own = say(k, sl, line);
                 if (!own.empty()) line = own;
             }

@@ -127,6 +127,20 @@ bool add_kit_meshes(const AssetPack& pack, const std::string& gltf_rel, Model& o
     return true;
 }
 
+namespace {
+bool g_geometry_only = false;  // load_model_geometry: the shapes only, no pictures decoded
+}  // namespace
+
+bool load_model_geometry(const AssetPack& pack, const std::string& gltf_rel, Model& out) {
+    std::string err;
+    g_geometry_only = true;
+    bool ok = false;
+    if (auto [rp, path] = remodel_file(pack, gltf_rel); rp) ok = load_original_model(*rp, path, out, err, false);
+    if (!ok) ok = load_original_model(pack, gltf_rel, out, err, false);
+    g_geometry_only = false;
+    return ok;
+}
+
 bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
     out = Model{};
     auto j = pack.load_json(gltf_rel);
@@ -189,8 +203,8 @@ bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Mod
             for (const auto& im : g["images"]) {
                 std::string rel = dir + im.at("uri").get<std::string>();
                 std::optional<Image> img;
-                if (upscaled && pack.exists("hd/" + rel)) img = pack.load_image("hd/" + rel);
-                if (!img) img = pack.load_image(rel);
+                if (!g_geometry_only && upscaled && pack.exists("hd/" + rel)) img = pack.load_image("hd/" + rel);
+                if (!g_geometry_only && !img) img = pack.load_image(rel);
                 out.textures.push_back(img ? std::move(*img) : Image{});
             }
         std::vector<int> tex_of_texture;  // glTF texture -> image index

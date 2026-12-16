@@ -1,5 +1,7 @@
 #include "yardscene.h"
 
+#include "holidaydeco.h"
+
 #include <cmath>
 #include <random>
 #include <string>
@@ -59,7 +61,7 @@ Mat4 yard_slot_place(int slot, Vec3 c, float rest, float* turn) {
     return translate(at) * rotate({0, 1, 0}, t) * translate({-c.x, -rest, -c.z});
 }
 
-Model make_yard_dressing(const Image* dirt, const std::vector<std::array<float, 3>>& paints) {
+Model make_yard_dressing(const Image* dirt, const std::vector<std::array<float, 3>>& paints, const std::string& holiday) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(dirt ? *dirt : tile_noise(256, 0.45f, 0.36f, 0.25f, 0.4f, 1));  // 0
@@ -138,6 +140,26 @@ Model make_yard_dressing(const Image* dirt, const std::vector<std::array<float, 
     b.box({-1210, g + 140, -2450}, {-1150, g + 330, -2150});
     b.begin("yard:crusherlid", 0.32f, 0.32f, 0.33f, 4);
     b.box({-1640, g + 250, -2440}, {-1210, g + 300, -2160});
+    // Holiday dressing (holidaydeco)
+    if (!holiday.empty()) {
+        using holidaydeco::Spot;
+        using holidaydeco::SpotKind;
+        const Vec3 west{-1, 0, 0}, east{1, 0, 0}, south{0, 0, 1}, north{0, 0, -1};
+        const std::vector<Spot> spots = {
+            {SpotKind::door, {690, g, 1690}, west, 100, 1.4f},
+            {SpotKind::window, {689, g + 120, 1580}, west, 80, 1.4f},
+            {SpotKind::sign, {690, g + 540, 1700}, west, 500},
+            {SpotKind::roof_edge, {679, g + 272, 1700}, west, 440, 1.4f},
+            {SpotKind::stack, {-2620, g + 262, -2275}, south, 120, 1.4f},
+            {SpotKind::stack, {-2100, g + 262, -2275}, south, 120, 1.4f},
+            {SpotKind::crane, {-1330, g + 960, 1570}, east, 120, 1.4f},
+            {SpotKind::fence, {x0 + 3, g, 0}, east, 3000, 1.4f},
+            {SpotKind::fence, {-950, g, z1 - 3}, north, 3000, 1.4f},
+            {SpotKind::ground, {480, g, 1300}, west, 300, 1.4f},
+            {SpotKind::ground, {-600, g, -2300}, south, 300, 1.4f},
+        };
+        holidaydeco::add(b, tex, "yard", holiday, spots, 41);
+    }
     Model m = b.finish("yard");
     m.textures = std::move(tex);
     return m;
