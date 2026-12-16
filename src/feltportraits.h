@@ -55,7 +55,4 @@ private:
     void forget_old(uint64_t frame);
 };
 
-// "faces/people/<id>/<mood>.jpg" -> {id, mood}; empty id when it isn't one.
-std::pair<std::string, std::string> felt_portrait_parts(const std::string& rel);
-
 }  // namespace gh

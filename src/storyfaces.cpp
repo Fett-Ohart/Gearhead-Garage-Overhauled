@@ -73,4 +73,20 @@ std::string painted_for_person(const std::string& person, const std::string& ima
     return {};
 }
 
+std::pair<std::string, std::string> felt_portrait_parts(const std::string& rel_in) {
+    std::string rel = rel_in;
+    if (!rel.empty() && rel[0] == '!') rel.erase(0, 1);
+    if (rel.rfind("hd/", 0) == 0) rel.erase(0, 3);
+    static const std::string head = "faces/people/";
+    if (rel.rfind(head, 0) != 0) {
+        const OldFace f = old_face(rel);
+        return {f.id, f.mood};
+    }
+    const size_t slash = rel.find('/', head.size());
+    if (slash == std::string::npos || slash == head.size()) return {};
+    const size_t dot = rel.rfind('.');
+    if (dot == std::string::npos || dot <= slash + 1) return {};
+    return {rel.substr(head.size(), slash - head.size()), rel.substr(slash + 1, dot - slash - 1)};
+}
+
 }  // namespace gh

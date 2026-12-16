@@ -2,19 +2,16 @@
 #include "../src/feltface.h"
 
 TEST(felt_portrait_paths) {
-    // the same split as src/feltportraits.cpp (kept free of GPU code here)
-    auto parts = [](std::string rel) -> std::pair<std::string, std::string> {
-        if (!rel.empty() && rel[0] == '!') rel.erase(0, 1);
-        if (rel.rfind("hd/", 0) == 0) rel.erase(0, 3);
-        const std::string head = "faces/people/";
-        if (rel.rfind(head, 0) != 0) return {};
-        const size_t slash = rel.find('/', head.size()), dot = rel.rfind('.');
-        if (slash == std::string::npos || dot == std::string::npos || dot <= slash + 1) return {};
-        return {rel.substr(head.size(), slash - head.size()), rel.substr(slash + 1, dot - slash - 1)};
-    };
+    auto parts = [](const std::string& rel) { return gh::felt_portrait_parts(rel); };
     CHECK(parts("faces/people/annie/worried.jpg") == std::make_pair(std::string("annie"), std::string("worried")));
     CHECK(parts("hd/faces/people/cop/happy.jpg").first == "cop");
-    CHECK(parts("jobs/random/joe-s.png").first.empty());
+    // the old 1999 customer pictures stand for their felt person too
+    CHECK(parts("jobs/random/joe-s.jpg") == std::make_pair(std::string("joe"), std::string("worried")));
+    CHECK(parts("hd/jobs/random/Pickett-h.jpg") == std::make_pair(std::string("mrs_pickett"), std::string("happy")));
+    CHECK(parts("jobs/cab/img001.png") == std::make_pair(std::string("cigar"), std::string("happy")));
+    CHECK(parts("jobs/random/comments.txt").first.empty());
+    CHECK(parts("mechanics/img000.png").first.empty());  // the player's own mechanic stays as drawn
+    CHECK(parts("ui/nd/icons/wrench.png").first.empty());
 }
 
 TEST(felt_faces_in_pack) {  // when the pack has felt people, it has everyone, and each one has the whole rig
