@@ -227,6 +227,7 @@ def deps(dep, g):
 SWAP_COPIES = [
     ("Headlights", "HID Headlights", (0.86, 0.92, 1.0), "all", False),
     ("Tail Lights", "Smoked Tail Lights", (0.28, 0.06, 0.07), "all", False),
+    ("Tail Lights", "Clear Tail Lights", (0.90, 0.90, 0.93), "all", False),   # K2 2000s tuner look
     ("Grille", "Billet Grille", (0.80, 0.82, 0.86), "all", False),
     ("Grille", "Blacked-Out Grille", (0.06, 0.06, 0.07), "all", False),
     ("Air Filter", "Cold Air Intake", (0.85, 0.10, 0.10), "all", False),
@@ -236,7 +237,7 @@ SWAP_COPIES = [
     ("Battery", "Heavy-Duty Battery", (0.10, 0.25, 0.55), "truck", False),
 ]
 SWAP_OF = {up: stock for stock, up, _, _, _ in SWAP_COPIES}
-PRICES.update({"HID Headlights": (30, 220), "Smoked Tail Lights": (15, 120), "Billet Grille": (25, 200),
+PRICES.update({"HID Headlights": (30, 220), "Smoked Tail Lights": (15, 120), "Clear Tail Lights": (15, 130), "Billet Grille": (25, 200),
                "Blacked-Out Grille": (15, 140), "Cold Air Intake": (20, 180), "High-Output Alternator": (30, 220),
                "Cat-Back Exhaust": (60, 450), "Limited-Slip Rear Axle": (90, 650), "Heavy-Duty Battery": (20, 150)})
 CUSTOM |= set(SWAP_OF)
