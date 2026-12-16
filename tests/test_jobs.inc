@@ -56,6 +56,10 @@ TEST(junkyard_stock_and_prices) {
         const gh::PartDef* pd = d.part(p.id);
         CHECK(pd && !pd->custom && p.condition >= 0 && p.condition <= 2 && p.car_id == d.id);
         CHECK(gh::yard_price(*pd, p) >= gh::junk_value(*pd, p.condition, p.wiggle));
+        gh::OwnedPart best = p;  // even a like-new yard part with a good wiggle stays under the Catalog price
+        best.condition = 3;
+        best.wiggle = 0.1f;
+        CHECK(pd->cost_max <= 0 || gh::yard_price(*pd, best) <= std::round(pd->cost_max * 0.85f));
     }
     size_t n = bank.yard.size();
     gh::stock_yard(d, bank, [] { return 0.0f; });  // a stocked yard is left alone

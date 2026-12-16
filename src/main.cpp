@@ -53,6 +53,7 @@
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
+#include "unlocks.h"
 #include "flips.h"
 #include "wallpaper.h"
 #include "sellpile.h"
@@ -925,10 +926,12 @@ int main(int argc, char** argv) {
     }
     // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
     std::set<std::string> styles_locked, style_extras;
+    gh::unlocks::Machine machine_unlocks;  // K2/K4: what any career on this computer has opened for all of them
     auto refresh_style_locks = [&]() {
         std::vector<const gh::Mechanic*> ms;
         for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
             if (roster.at(k)) ms.push_back(&*roster.at(k));
+        machine_unlocks = gh::unlocks::machine(ms);
         styles_locked = gh::locked_styles(style_goals, ms);
         menu.set_locked_styles(styles_locked);
         // story extras for the Style Options page, opened by any mechanic (like the style unlocks)
@@ -1236,9 +1239,28 @@ int main(int argc, char** argv) {
         return n > 0;
     };
     // Shows the skill-up message when the mechanic has just moved up a level.
+    // K1: one-off and one-of-a-kind customers this career has met (talk memory)
+    auto people_met = [&](const gh::Mechanic& pm) {
+        int n = 0;
+        if (!pm.talk.is_object()) return n;
+        for (const auto& [id, log] : gh::talk::State::from_json(pm.talk).people)
+            if (const gh::talk::Person* p = talk_lib.person(id); p && (p->kind == "oneoff" || p->kind == "unique")) ++n;
+        return n;
+    };
     auto check_skill = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
+        if (settings.updated() && !m->sandbox) {  // U14 titles for shop steps, ranks and secrets; K1 Owner mode beaten
+            for (const auto& t : gh::unlocks::award_titles(*m, gh::date_today()))
+                show(gh::Dialog::message(gh::Dialog::Style::game, "New Title", "You've earned the title \"" + t + "\". Pick the one you wear in Garage Records."));
+            if (gh::unlocks::mark_owner_beaten(*m, people_met(*m), gh::date_today())) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Owner Mode Beaten",
+                     "The whole story, a big garage and a shop full of regulars, all in Owner mode. You're a Proprietor now.\n"
+                     "Every career on this computer gets the gold Owner looks: Owner's Gold paint, a gold tool chest, a gold name frame at sign-in and a gold office wallpaper."));
+                save_mech();
+                refresh_style_locks();
+            }
+        }
         // Economy W2: the Mekada test asks for its fee once everything else is done; asked again every 5 jobs if not paid.
         if (settings.updated() && !m->sandbox && gh::mekada_test_ready(*m, jobs) && !gh::econ::mekada_fee_paid(*m)) {
             const int done = m->completed_job_count() + m->random_done;
@@ -1417,6 +1439,15 @@ int main(int argc, char** argv) {
             refresh_secret_parts();
         }
         if (gh::naughty::open(settings) && gh::naughty::grant(*m)) active_roster().save(*m);
+        if (settings.updated() && !m->sandbox) {  // K2/K4: what another career on this computer opened for all
+            const auto got = gh::unlocks::carry(*m, machine_unlocks, gh::date_today());
+            if (!got.empty()) {
+                std::string t;
+                for (size_t i = 0; i < got.size(); ++i) t += (i ? (i + 1 == got.size() ? " and " : ", ") : "") + got[i];
+                active_roster().save(*m);
+                show(gh::Dialog::message(gh::Dialog::Style::game, "From Your Other Careers", "This career gets " + t + "."));
+            }
+        }
         {   // achievements: what the save can't tell
             namespace fs = std::filesystem;
             badge_facts = {};
@@ -4388,7 +4419,8 @@ int main(int argc, char** argv) {
             } else if (pc_app == "panel") {
                 // the wallpapers, then the mechanic's own photos (O8)
                 std::vector<std::string> walls;
-                for (const auto& i : gh::wallpaper::all()) walls.push_back(i.id);
+                for (const auto& i : gh::wallpaper::all())
+                    if (std::string(i.id) != "owner" || machine_unlocks.owner) walls.push_back(i.id);  // K2: the gold Owner wallpaper
                 for (const auto& p : gh::list_photos(gh::photo_dir(userdir, m->name))) walls.push_back("photo:" + gh::u8str(gh::u8path(p).filename()));
                 const std::string cur = gh::office::wallpaper(*m);
                 int at = int(std::find(walls.begin(), walls.end(), cur) - walls.begin());
@@ -4682,6 +4714,7 @@ int main(int argc, char** argv) {
                     }
                 }
                 if (!job_offer) job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                if (job_offer && settings.updated() && !m->sandbox) job_offer->fee = std::round(job_offer->fee * gh::unlocks::grand_fee_factor(*m));  // K4
                 if (job_offer && settings.updated()) {
                     if (ci->id >= 1000) gh::add_stat(*m, "road_test");
                     if (!talk_on()) for (const auto& who : comment_book.customers) {  // one of our added customers (the teen)
@@ -4970,6 +5003,13 @@ int main(int argc, char** argv) {
     Uint64 ty_glide_at = 0;  // the ticks it was last moved on
     int ty_bay = -1;     // the bay the camera is on, -1 = the overview
     bool ty_walk = false;  // Walk Around: the side view along the rig in that bay
+    // Truck Yard people (crowd kit): now and then a driver or two walks round a rig, stopping at its corners
+    struct TyWalker { size_t draw = 0; uint32_t seed = 0; gh::PersonLook look; };
+    std::vector<TyWalker> ty_walkers;
+    std::shared_ptr<gh::GpuModel> ty_people_gpu;
+    std::map<std::string, gh::Mat4> ty_people_xf;
+    Uint64 ty_people_since = 0;
+    std::vector<gh::Vec3> ty_people_at;  // where they are this frame (for their shadows)
     std::vector<std::string> yard_hidden;  // every node except the part on show
     auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
     // Enhanced (yardstock.h): the yard is rows of wrecks of any model; what's on offer for the workshop car is the
@@ -5704,7 +5744,34 @@ int main(int argc, char** argv) {
                 if (sc.for_sale && ty_draws.size() > at) { ty_draws[at].sale_stall = ty::stall_id(row, k); ty_draws[at].sale_car = ri.id; }
                 if (sc.kind == 1 && len > 0) add_van(row, k, len, sc.van, true);
             }
-        SDL_Log("truck yard: %d bays, %zu draws, %zu rig models", m->truck_bays, ty_draws.size(), rigs.size());
+        // people: none on about a third of visits, one or two otherwise, each round a different rig or trailer
+        ty_walkers.clear();
+        ty_people_gpu.reset();
+        {
+            const float roll = std::getenv("GH_BROWSER") ? 0.99f : SDL_randf();
+            const int n = roll < 0.35f ? 0 : roll < 0.8f ? 1 : 2;
+            std::vector<size_t> big;
+            for (size_t i = 0; i < ty_draws.size(); ++i)
+                if (ty_draws[i].mx.x - ty_draws[i].mn.x > 300) big.push_back(i);
+            gh::Model pm;
+            pm.name = "typeople";
+            for (int w = 0; w < n && !big.empty(); ++w) {
+                size_t at = std::min(big.size() - 1, size_t(SDL_randf() * float(big.size())));
+                if (w == 0)  // the first one is often round one of yours (a driver checking it over)
+                    for (size_t b = 0; b < big.size(); ++b)
+                        if (ty_draws[big[b]].bay >= 0 && (std::getenv("GH_BROWSER") || SDL_randf() < 0.6f)) { at = b; break; }
+                TyWalker tw;
+                tw.draw = big[at];
+                tw.seed = uint32_t(SDL_rand(1 << 30));
+                tw.look = gh::person_look(tw.seed);
+                gh::add_person(pm, tw.look, "tw" + std::to_string(w));
+                ty_walkers.push_back(tw);
+                big.erase(big.begin() + long(at));
+            }
+            if (!ty_walkers.empty()) ty_people_gpu = r3d.upload(pm);
+            ty_people_since = SDL_GetTicks();
+        }
+        SDL_Log("truck yard: %d bays, %zu draws, %zu rig models, %zu people", m->truck_bays, ty_draws.size(), rigs.size(), ty_walkers.size());
     };
     // Truck Yard actions on the bay the camera is on: the vehicle there, glides, hitching and moving it to the Workshop.
     auto ty_car = [&]() -> gh::OwnedCar* {
@@ -9060,6 +9127,7 @@ int main(int argc, char** argv) {
         namespace cs = gh::carshow;
         const int fees = int(show_entries.size()) * cs::kEntryFee;
         m->cash -= float(fees);
+        gh::econ::book(*m, gh::econ::line::shows, -float(fees));
         gh::add_stat(*m, "spent", fees);
         std::vector<cs::Entrant> all;
         std::vector<std::string> used;
@@ -9351,6 +9419,8 @@ int main(int argc, char** argv) {
                 std::string note = "Done: " + name + ".";
                 if (id == "heavy_bay") note += " Word will get around to the truckers.";
                 if (id == "bike_bay") note += " Bikes, ATVs and karts only. Use the BIKE plate over the view, or [ and ], to step in.";
+                if (id == "yard_bays") note += " The new bays are painted gold in the Truck Yard.";
+                if (id == "showroom") note += " Find the Showroom button on the Car Lot.";
                 if (id == "office_pc") {
                     gh::office::welcome(*m, gh::cal::day(*m));
                     save_mech();
@@ -9407,6 +9477,7 @@ int main(int argc, char** argv) {
                             if (eff.empty()) break;
                             const auto ev = gh::haul::settle(*m, who, eff, [] { return SDL_randf(); });
                             m->cash += ev.cash;
+                            gh::econ::book(*m, gh::econ::line::hauling, ev.cash);
                             if (ev.cash < 0) gh::add_stat(*m, "spent", -ev.cash);
                             show(gh::Dialog::message(gh::Dialog::Style::game, "Check-in", "You told " + s.name + ": " + ev.text));
                             break;
@@ -9420,6 +9491,7 @@ int main(int argc, char** argv) {
             if (kind == "haulfirst2") {
                 const auto ev = gh::haul::finish_first_load(*m, haul_first, button == "yes", [] { return SDL_randf(); });
                 m->cash += ev.cash;
+                gh::econ::book(*m, gh::econ::line::hauling, ev.cash);
                 if (ev.cash > 0) gh::add_stat(*m, "earned", ev.cash);
                 const int cn = std::atoi(arg.c_str());
                 for (auto& c : m->cars)
@@ -10137,6 +10209,9 @@ int main(int argc, char** argv) {
             row.rare = ti.rare; row.secret = ti.secret; row.shown = *it == worn;
             r.titles.push_back(std::move(row));
         }
+        if (m->owner && !m->sandbox) r.stats.push_back({"Owner goal", gh::unlocks::owner_progress(*m, people_met(*m))});  // K1
+        for (const auto& it : gh::unlocks::collection(*m, machine_unlocks))  // U15
+            r.collection.push_back({it.group, it.name, it.hint, it.open});
         menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
@@ -11769,6 +11844,7 @@ int main(int argc, char** argv) {
             });
         for (const auto& e : evs) {
             m.cash += e.cash;
+            gh::econ::book(m, gh::econ::line::hauling, e.cash);
             if (e.cash > 0) gh::add_stat(m, "earned", e.cash); else if (e.cash < 0) gh::add_stat(m, "spent", -e.cash);
             if (e.kind == gh::haul::Event::Kind::back)
                 if (gh::OwnedCar* c = by_cn(e.rig); c && !c->parts.empty()) {  // D2: worn brakes, tires, lights...
@@ -13253,7 +13329,8 @@ int main(int argc, char** argv) {
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
                 static std::string bay_holiday;  // the holiday the room was dressed for (and the rank certificate, R4)
                 const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day) + "|" +
-                                                (mech() && settings.updated() ? std::to_string(gh::ranks::total_steps(*mech())) : std::string());
+                                                (mech() && settings.updated() ? std::to_string(gh::ranks::total_steps(*mech())) : std::string()) +
+                                                (machine_unlocks.owner ? "|gold" : "");
                 if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {
@@ -13317,6 +13394,7 @@ int main(int argc, char** argv) {
                             looks.trophies = gh::plans::look(*pm, "trophies");
                             looks.certificate = gh::ranks::tier(*pm);  // R4: framed on the bay wall from Novice up
                             looks.cert_step = gh::ranks::step(*pm);
+                            looks.gold_chest = machine_unlocks.owner;  // K2
                         }
                         bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
                                                  gh::holidaydeco::today(), &calendar, looks);
@@ -13434,6 +13512,26 @@ int main(int argc, char** argv) {
                     it.grime = d.grime;
                     items.push_back(it);
                 }
+                ty_people_at.clear();
+                if (ty_people_gpu) {  // drivers walking round a rig
+                    ty_people_xf.clear();
+                    const float t = float(SDL_GetTicks() - ty_people_since) / 1000.0f;
+                    for (size_t w = 0; w < ty_walkers.size(); ++w) {
+                        const TyWalker& tw = ty_walkers[w];
+                        if (tw.draw >= ty_draws.size()) continue;
+                        const TyDraw& d = ty_draws[tw.draw];
+                        const gh::LotWalk lw = gh::lot_browser_walk(gh::lot_footprint(d.mn, d.mx, d.place), tw.look, t, tw.seed);
+                        std::map<std::string, gh::Mat4> one;
+                        gh::person_pose_nodes(tw.look, "tw" + std::to_string(w), lw.pose, one);
+                        const gh::Mat4 place = gh::person_place(lw.at, lw.yaw);
+                        for (auto& [node, mx] : one) ty_people_xf[node] = place * mx;
+                        ty_people_at.push_back(lw.at);
+                    }
+                    gh::Renderer3D::Item it;
+                    it.model = ty_people_gpu;
+                    it.node_xf = &ty_people_xf;
+                    items.push_back(it);
+                }
             }
             if (yard_rows) {  // the yard's dressing and every wreck in place of the workshop car
                 items.clear();
@@ -13490,6 +13588,8 @@ int main(int argc, char** argv) {
                 }
                 if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
                 if (car_gpu && !yard_rows && !ty_on) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (ty_on)  // the walking drivers' soft shadows
+                    for (const gh::Vec3& at : ty_people_at) env.shadows.push_back({at.x, at.z, 16, 12, at.y, 0, 0.35f, 10});
                 if (ty_on) {  // the rigs nearest the camera cast the renderer's 16 shadows
                     std::vector<const TyDraw*> near;
                     for (const auto& d : ty_draws) near.push_back(&d);
@@ -14860,6 +14960,12 @@ int main(int argc, char** argv) {
                     c->skill = c->rank;  // R1: the rank and its step ("Handy II")
                 if (settings.updated() && !title.empty() &&
                     fonts.signin.width(title) <= int(gh::SignIn::kCols[1][1] - gh::SignIn::kCols[1][0]) - 6) c->skill = title;
+                if (settings.updated() && machine_unlocks.owner) {  // K2: a gold frame around the name
+                    const float l = gh::SignIn::kCols[0][0], w = gh::SignIn::kCols[0][1] - l;
+                    set_rgba(SDL_Color{230, 180, 40, 255}, 255);
+                    SDL_FRect gf{l + 1, y - 2, w - 2, gh::SignIn::kRowHeight};
+                    rect_at(ren, draw, gf);
+                }
                 const std::string* text[5] = {&c->name, &c->skill, &c->time, &c->cars, &c->cash};
                 for (int col = 0; col < 5; ++col) {
                     float l = gh::SignIn::kCols[col][0], w = gh::SignIn::kCols[col][1] - l;
@@ -15899,6 +16005,7 @@ int main(int argc, char** argv) {
     yard_draws.clear();
     yard_dress_gpu.reset();
     ty_dress_gpu.reset();
+    ty_people_gpu.reset();
     ty_vans.clear();
     yard_tex.clear();
     salesign_gpu.reset();
