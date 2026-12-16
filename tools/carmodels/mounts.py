@@ -51,33 +51,40 @@ def attach_floating(m, reach=REACH):
     tris = {id(p): _tris(p) for p in pieces}
     names = sorted(by)
     ids = {n: k for k, n in enumerate(names)}
-    wheelish = {n for n, ps in by.items() if any(p["shape"] in ("Wheel", "Spin") for p in ps)}
-    S, L, TT, TL = [], [], [], []
+    import re
+    wheelish = {n for n, ps in by.items() if "steering" not in n.lower() and (any(p["shape"] == "Wheel" for p in ps)
+                or (any(p["shape"] == "Spin" for p in ps) and re.search(r"\b(tires?|wheels?|rims?|tracks?)\b", n, re.I)))}
+    S, L, TT, TL, TP = [], [], [], [], []
     for p in pieces:
         T = tris[id(p)]
         if len(T) and _part(p) not in wheelish:   # a wheel turns: nothing is held on by touching it
             smp = _samples(T)
             S.append(smp); L.append(np.full(len(smp), ids[_part(p)]))
-            TT.append(T); TL.append(np.full(len(T), ids[_part(p)]))
+            TT.append(T); TL.append(np.full(len(T), ids[_part(p)])); TP.append(np.full(len(T), pieces.index(p)))
     if not S:
         return {}
-    S, L, TT, TL = np.concatenate(S), np.concatenate(L), np.concatenate(TT), np.concatenate(TL)
+    S, L, TT, TL, TP = np.concatenate(S), np.concatenate(L), np.concatenate(TT), np.concatenate(TL), np.concatenate(TP)
     tree = cKDTree(S)
+    rules = getattr(m, "rules", None) or {}
     added = {}
     for part, ps in by.items():
-        if part in wheelish:
-            continue   # wheels sit on their hubs (lug rings), measured by the wheel code
+        if part in wheelish or (re.search(r"\b(wheels?|tires?|rims?|hubs?|hubcaps?|lugs?)\b", part, re.I)
+                                and not re.search(r"steering", part, re.I)):
+            continue   # held by a wheel (weights, covers, caps): the wheel turns, not measured here   # wheels sit on their hubs (lug rings), measured by the wheel code
         own = L == ids[part]
         if not own.any() or own.all():
             continue
+        mx = int((rules.get(part) or {}).get("mutex", 0) or 0)
+        swaps = [ids[n] for n in by if n != part and mx & int((rules.get(n) or {}).get("mutex", 0) or 0)]
+        own_or_swap = own | np.isin(L, swaps)   # a swap partner is never on at the same time: it holds nothing up
         mine = TT[TL == ids[part]]
         Sm = S[own]
         d, j = tree.query(Sm, k=min(48, len(S)))
-        other = L[j] != ids[part]
+        other = ~own_or_swap[j]
         d = np.where(other, d, np.inf)
         best = d.min(1)
         if not np.isfinite(best).any():   # crowded by its own samples: measure against the rest alone
-            rest = ~own
+            rest = ~own_or_swap
             d2, j2 = cKDTree(S[rest]).query(Sm)
             best, nearest = d2, np.flatnonzero(rest)[j2]
         else:
@@ -85,17 +92,24 @@ def attach_floating(m, reach=REACH):
         i = int(np.argmin(best))
         if best[i] <= TOUCH or best[i] > reach:
             continue
-        R = TT[TL != ids[part]]
+        keep = ~np.isin(TL, [ids[part]] + swaps)
+        R, RP = TT[keep], TP[keep]
         a = Sm[i]
         # exact nearest point on the other surfaces (triangles near the sampled one)
-        near = R[(np.abs(R.mean(1) - S[nearest[i]]) < max(4.0, best[i] * 2)).all(1)]
-        b, _ = check_car.nearest_on_tris(a, near if len(near) else R)
+        sel = (np.abs(R.mean(1) - S[nearest[i]]) < max(4.0, best[i] * 2)).all(1)
+        if not sel.any():
+            sel = np.ones(len(R), bool)
+        b, _ = check_car.nearest_on_tris(a, R[sel])
+        host = pieces[int(RP[sel][int(np.argmin(np.linalg.norm(R[sel].mean(1) - b, axis=1)))])]
         gap = float(np.linalg.norm(b - a))
         if gap <= TOUCH:
             continue
         thick = float(np.clip(min(np.ptp(mine.reshape(-1, 3), axis=0)) * 0.35, 0.6, 2.0))
         u = (b - a) / max(gap, 1e-6)
-        pts = [a - u * thick * 0.4, b + u * thick * 0.4]   # into both surfaces a little
+        into = np.array(host["pos"], float) - b   # end inside the host piece, toward its middle (its edges round off)
+        n_in = float(np.linalg.norm(into))
+        end = b + (into / n_in * min(3.0, n_in * 0.5) if n_in > 1e-3 else u * 1.5)
+        pts = [a - u * 1.5, end]
         lo = np.minimum(*pts)
         hi = np.maximum(*pts)
         c = (lo + hi) / 2
