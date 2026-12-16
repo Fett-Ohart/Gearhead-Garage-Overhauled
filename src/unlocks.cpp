@@ -7,6 +7,7 @@
 #include "crew.h"
 #include "flips.h"
 #include "keepsakes.h"
+#include "rarefinds.h"
 #include "office.h"
 #include "paint.h"
 #include "paintunlock.h"
@@ -135,6 +136,7 @@ std::vector<Item> collection(const Mechanic& m, const Machine& mc) {
     v.push_back({"Reward", "Pit Crew Orange lift", keepsakes::racing_lift(m), "Pit Crew Legend (Chapter 2)"});
     for (const auto& pv : progress_vehicles())
         v.push_back({"Vehicles", pv.name, style_goal_met(pv.goal, m), style_goal_text(pv.goal)});
+    for (const auto& r : rarefinds::collection(m)) v.push_back({"Rare", r.name, r.found, r.found ? "Found" : "???"});  // U19
     for (const auto& sc : secret_customers()) {
         const bool met = m.job_done(sc.id);
         v.push_back({"Secret", met ? sc.name : "???", met, met ? sc.how : "???"});

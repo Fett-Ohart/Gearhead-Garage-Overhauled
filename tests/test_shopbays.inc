@@ -18,6 +18,7 @@
 #include "paintunlock.h"
 #include "rarehires.h"
 #include "rival.h"
+#include "rarefinds.h"
 #include "crew.h"
 #include "career.h"
 #include <set>
@@ -1066,4 +1067,88 @@ TEST(rival_shop_comes_in_some_careers_and_ends_in_peace) {
     w = rv::weekly(sore, 80, 3, [] { return 0.5f; }, "d");
     CHECK(rv::phase(sore) == rv::Phase::open && rv::ex_hire(sore) && rv::shop(sore) == "Kowalski Auto" && w.text.find("bad terms") != std::string::npos);
     for (const char* t : {"A Helping Hand", "Darrow Motors", "Making Peace"}) CHECK(std::string(t).size() < 30);
+}
+
+TEST(rare_finds_are_earned_and_turn_up_for_sure) {
+    namespace rf = gh::rarefinds;
+    auto all = [](const std::string&) { return true; };
+    auto none = [](const std::string&) { return false; };
+    std::set<std::string> ids, prizes;
+    for (const auto& f : rf::finds()) {
+        CHECK(ids.insert(f.id).second);
+        CHECK(std::string(f.text).size() <= 320 && std::string(f.after).size() <= 320 && std::string(f.title).size() < 30);
+        for (const char* t : f.tips) CHECK(std::string(t).size() <= 320);
+        if (!rf::prize(f).empty()) prizes.insert(rf::prize(f));
+        CHECK((f.route == rf::Route::rumor) == !f.tips.empty());
+    }
+    CHECK(prizes.size() == 30 && rf::collection(gh::Mechanic()).size() == 30);  // every rare vehicle has a way in
+    // nothing before its moment, nothing whose vehicle isn't in the pack
+    gh::Mechanic m;
+    CHECK(!rf::visit_due(m, 10, all, [] { return 0.0f; }));
+    m.dates["badge:barn_red"] = "d";
+    m.skill = 2;
+    CHECK(!rf::visit_due(m, 10, none, [] { return 0.0f; }));
+    const rf::Find* hank = rf::visit_due(m, 10, all, [] { return 0.0f; });
+    CHECK(hank && std::string(hank->id) == "model_t");
+    rf::set_active(m, "model_t");
+    CHECK(!rf::visit_due(m, 10, all, [] { return 0.0f; }));  // one visit at a time
+    const auto a = rf::visit_done(m, "model_t", 12);
+    CHECK(a.folder == "ford_model_t_1915" && a.price == 0 && !rf::done(m, "model_t"));  // waits until it's in the lot
+    rf::owe(m, "model_t");  // the lot was full
+    auto w = rf::weekly(m, 14, all, [] { return 0.99f; });
+    CHECK(w.offer && std::string(w.offer->id) == "model_t" && w.owed);
+    rf::delivered(m, "model_t", 15);
+    CHECK(rf::done(m, "model_t") && rf::collection(m)[0].found && rf::collection(m)[0].name == "Ford Model T");
+    // U21: Hank's second visit, 20 random jobs later
+    float r = 0.0f;
+    auto rnd = [&] { return r; };
+    CHECK(!rf::open(m, *rf::find("model_aa"), 20));
+    m.random_done += 20;
+    CHECK(rf::open(m, *rf::find("model_aa"), 20));
+    // U24: the chance grows with every job once it's open, sure in the end
+    gh::Mechanic c;
+    c.skill = 2;
+    c.random_done = 30;  // the collector's first visit is open
+    const rf::Find* col = rf::find("collector_1");
+    CHECK(rf::open(c, *col, 5));
+    r = 0.9f;
+    bool came = false;
+    for (int k = 0; k < 60 && !came; ++k) {
+        const rf::Find* v = rf::visit_due(c, 5, all, rnd);
+        came = v != nullptr;
+        ++c.random_done;
+    }
+    CHECK(came && rf::chance(c, *col) > 0.9f);
+    // a visit that leaves nothing yet: done at once; the collector's return wants 25 more jobs
+    rf::visit_done(c, "collector_1", 6);
+    CHECK(rf::done(c, "collector_1") && !rf::open(c, *rf::find("collector_2"), 6));
+    // U23: rumor tips, one a week, then the barn
+    gh::Mechanic t;
+    t.skill = 2;
+    t.random_done = 50;
+    int tips = 0;
+    const rf::Find* offer = nullptr;
+    for (int wk = 0; wk < 12 && !offer; ++wk) {
+        const auto tw = rf::weekly(t, wk * 7, all, [] { return 0.1f; });
+        for (const auto& n : tw.news) tips += n.find("headlight") != std::string::npos || n.find("Tucker") != std::string::npos || n.find("Miller") != std::string::npos;
+        if (tw.offer && std::string(tw.offer->id) == "tucker") offer = tw.offer;
+    }
+    CHECK(tips == 3 && offer && offer->price > 0);
+    rf::declined(t, "tucker", 80);  // the barn can wait
+    CHECK(!rf::done(t, "tucker") && !rf::open(t, *offer, 100) && rf::open(t, *offer, 140));
+    // a passed-up offer is gone; two routes to one car give it only once
+    gh::Mechanic p;
+    p.dates["badge:two_wheel_legend"] = "d";
+    rf::declined(p, "vincent", 1);
+    CHECK(rf::done(p, "vincent") && !rf::collection(p)[22].found);
+    gh::Mechanic tw2;
+    tw2.skill = 3;
+    tw2.random_done = 200;
+    tw2.crew = {{"rival", {{"phase", "peace"}}}};
+    CHECK(rf::open(tw2, *rf::find("turbine_lead"), 400) && !rf::open(tw2, *rf::find("turbine_rumor"), 400));  // a rival story: the lead
+    rf::delivered(tw2, "turbine_lead", 401);
+    CHECK(!rf::open(tw2, *rf::find("avanti_lot"), 500));
+    gh::Mechanic sb;
+    sb.sandbox = true;
+    CHECK(!rf::visit_due(sb, 900, all, [] { return 0.0f; }) && !rf::weekly(sb, 900, all, [] { return 0.0f; }).offer);
 }

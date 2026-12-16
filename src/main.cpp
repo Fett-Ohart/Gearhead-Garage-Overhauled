@@ -53,6 +53,7 @@
 #include "crew.h"
 #include "rarehires.h"
 #include "rival.h"
+#include "rarefinds.h"
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
@@ -3499,6 +3500,29 @@ int main(int argc, char** argv) {
         ++m->reward_cars;
         return def.name.empty() ? info->name : def.name;
     };
+    // U19-U25: a rare vehicle offered (price > 0: a Yes/No box) or given (straight into the lot); no room: it waits.
+    auto rare_offer = [&](gh::Mechanic& m, const gh::rarefinds::Find& f, const std::string& text, const std::string& folder, float price) {
+        const gh::CarInfo* info = nullptr;
+        for (const auto& c : car_infos) if (c.folder == folder) info = &c;
+        if (!info) return;
+        std::string img;
+        if (const gh::talk::Person* who = talk_lib.person(f.person)) img = gh::talk::portrait(*who, "happy", pack);
+        const std::string w = f.who;
+        const std::string cap = w.size() <= 12 ? w : w.substr(0, w.find(' '));
+        if (price > 0) {
+            show(gh::Dialog::job(f.title, text + "\n\nBuy the " + info->name + " for $" + money(price) + "?", img, "", "$" + money(price),
+                                 std::string("rarefind:") + f.id, {"yes", "no"}, cap));
+            return;
+        }
+        const std::string car = give_reward_car(info->id);
+        if (car.empty()) {
+            gh::rarefinds::owe(m, f.id);
+            show(gh::Dialog::job(f.title, text + "\n\nYour lot is full. Make room and it will be brought round.", img, "", "", "", {"ok"}, cap));
+            return;
+        }
+        gh::rarefinds::delivered(m, f.id, gh::cal::day(m));
+        show(gh::Dialog::job(f.title, text + "\n\nThe " + car + " is parked in your Car Lot.", img, "", "", "", {"ok"}, cap));
+    };
     float pending_fee = 0;  // a random customer's fee while they offer a car instead
     std::optional<gh::trades::Offer> trade_offer;  // Enhanced trades: a random customer's part instead of some of the fee
     gh::talk::TradeLines trade_said;
@@ -4101,6 +4125,14 @@ int main(int argc, char** argv) {
                              j->difficulty(), "$" + money(fee), "", {"ok"}, !santa_caption.empty() ? santa_caption : job_caption(*j)));
         if (!talk_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Payment", talk_note));
         if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
+        if (settings.updated() && j->talk.is_object() && j->talk.contains("find")) {  // U21/U22: the visitor's car, or the next visit
+            const std::string fid = j->talk.value("find", std::string());
+            const auto a = gh::rarefinds::visit_done(*m, fid, gh::cal::day(*m));
+            if (const gh::rarefinds::Find* f = gh::rarefinds::find(fid)) {
+                if (!a.folder.empty()) rare_offer(*m, *f, a.text, a.folder, a.price);
+                else if (!a.text.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, f->title, a.text));
+            }
+        }
         if (chassis_offer)
             show(gh::Dialog::job("Cash or Trade?", trade_said.ask + "\n\n" + gh::trades::chassis_text(*chassis_offer) + "\n\nTake the trade?",
                                  talk_image, j->difficulty(), "$0", "chassis", {"yes", "no"}, job_caption(*j)));
@@ -5150,6 +5182,35 @@ int main(int argc, char** argv) {
                 for (const auto* ci : pool) if (ci->kind_id == "rig") liked.push_back(ci);
                 if (!liked.empty()) gh::haul::take_fleet_job(*m);
             }
+            // U20/U21: a character brings their rare vehicle in, in place of a random customer (rarefinds.h)
+            if (settings.updated() && !m->sandbox && rumor.empty() && !force_car && !bike_bay_here && liked.empty() && visitor.empty() && !j) {
+                auto have = [&](const std::string& folder) {
+                    for (const auto& c : car_infos) if (c.folder == folder) return true;
+                    return false;
+                };
+                if (const gh::rarefinds::Find* vf = gh::rarefinds::visit_due(*m, gh::cal::day(*m), have, [] { return SDL_randf(); }))
+                    for (const auto& c : car_infos) {
+                        if (c.folder != vf->folder) continue;
+                        gh::CarDef def;
+                        std::string err;
+                        if (!gh::load_cardef(pack_for(c.folder), c.folder, def, err) || def.parts.empty()) break;
+                        gh::JobTuning tune{m->skill, true, false, true, true, m->owner};
+                        job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                        if (!job_offer) break;
+                        std::string damage;
+                        for (const auto& ph : job_offer->phases) if (ph.type == 1) { damage = ph.text; break; }
+                        for (auto& ph : job_offer->phases) if (ph.type == 0) { ph.text = std::string(vf->text) + (damage.empty() ? "" : " " + damage); ph.image = 0; break; }
+                        if (const gh::talk::Person* who = talk_lib.person(vf->person)) {
+                            job_offer->images = {gh::talk::portrait(*who, "neutral", pack), gh::talk::portrait(*who, "happy", pack)};
+                            if (job_offer->images[0].empty()) job_offer->images.clear();
+                        }
+                        const std::string who = vf->who;
+                        job_offer->talk = nlohmann::json{{"caption", who.size() <= 12 ? who : who.substr(0, who.find(' '))}, {"find", vf->id}};
+                        gh::rarefinds::set_active(*m, vf->id);
+                        j = &*job_offer;
+                        break;
+                    }
+            }
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
                 const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
                                                            : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
@@ -5266,6 +5327,8 @@ int main(int argc, char** argv) {
                              "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}, job_caption(*j)));
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose.rfind("job:", 0) == 0 && button != "ok" && job_offer && job_offer->talk.is_object() && job_offer->talk.contains("find") && mech())
+            gh::rarefinds::set_active(*mech(), "");  // U20: turned away, the visitor comes back another day
         if (purpose == "trade" && trade_offer) {  // Enhanced trades: the part (and some cash), or all cash
             gh::Mechanic* m = mech();
             if (!m) return;
@@ -9995,6 +10058,30 @@ int main(int argc, char** argv) {
                 check_skill();
             } else show(gh::Dialog::message(gh::Dialog::Style::game, "The Mekada Test", "You're short of the fee."));
         }
+        if (purpose.rfind("rarefind:", 0) == 0 && mech()) {  // U22: buy the rare vehicle, or pass it up
+            gh::Mechanic* m = mech();
+            const gh::rarefinds::Find* f = gh::rarefinds::find(purpose.substr(9));
+            if (f && button == "yes") {
+                const std::string folder = gh::rarefinds::prize(*f);
+                int car_id = -1;
+                for (const auto& c : car_infos) if (c.folder == folder) car_id = c.id;
+                if (m->cash < f->price) {
+                    gh::rarefinds::owe(*m, f->id);
+                    show(gh::Dialog::message(gh::Dialog::Style::game, f->title, "You're short of the $" + money(f->price) + ". They'll hold it for you a while."));
+                } else if (const std::string car = car_id >= 0 ? give_reward_car(car_id) : std::string(); car.empty()) {
+                    gh::rarefinds::owe(*m, f->id);
+                    show(gh::Dialog::message(gh::Dialog::Style::game, f->title, "Your lot is full. Make room and ask again next week."));
+                } else {
+                    m->cash -= f->price;
+                    gh::add_stat(*m, "spent", f->price);
+                    gh::econ::book(*m, gh::econ::line::cars, -f->price);
+                    gh::rarefinds::delivered(*m, f->id, gh::cal::day(*m));
+                    sounds.play("sound/Sound16/misc/cashreg.wav");
+                    show(gh::Dialog::message(gh::Dialog::Style::game, f->title, "The " + car + " is yours. It's parked in your Car Lot."));
+                }
+            } else if (f) gh::rarefinds::declined(*m, f->id, gh::cal::day(*m));
+            save_mech_raw();
+        }
         if (purpose.rfind("rarehire:", 0) == 0 && mech()) {  // shop growth N1: take them in or send them away
             gh::Mechanic* m = mech();
             const std::string k = purpose.substr(9);
@@ -12736,6 +12823,15 @@ int main(int argc, char** argv) {
         (void)before; (void)now_ads;
         if (fresh > 0) crew_news.push_back("Help Wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + " to your ad. Click CREW over the view.");
         for (const auto& line : gh::rarehires::weekly(m, d)) crew_news.push_back(line);  // N2, N4, N9
+        if (!m.sandbox) {  // U19-U25: rumors, offers and barn finds of the rare vehicles
+            auto have = [&](const std::string& folder) {
+                for (const auto& c : car_infos) if (c.folder == folder) return true;
+                return false;
+            };
+            const auto fw = gh::rarefinds::weekly(m, d, have, [] { return SDL_randf(); });
+            for (const auto& line : fw.news) crew_news.push_back(line);
+            if (fw.offer) rare_offer(m, *fw.offer, fw.owed ? fw.offer->after : fw.offer->text, gh::rarefinds::prize(*fw.offer), fw.offer->price);
+        }
         if (!m.sandbox) {  // C5: the rival's week
             const auto rw = gh::rival::weekly(m, d, m.completed_job_count() + m.random_done, [] { return SDL_randf(); }, gh::date_today());
             for (const auto& line : rw.news) crew_news.push_back(line);

@@ -535,7 +535,7 @@
    "title": "Collection and Owner Goal",
    "basics": [
     "Garage Records, Collection tab: every unlock and how to get it.",
-    "Some vehicles only turn up after a rank or a chapter."
+    "Some vehicles wait for a rank or a chapter, rare ones for the right person."
    ],
    "depth": [
     "New titles come from the shop: more bays, hires, every tool, a big flip, Master and Grand Mekada.",
@@ -3053,6 +3053,7 @@
   "Hired crew": "crew",
   "Rare Hires": "crew",
   "Rival Shop": "auction",
+  "Rare Finds": "collection",
   "Trades": "trades",
   "The finale": "finale",
   "Quick service jobs": "service_jobs",
