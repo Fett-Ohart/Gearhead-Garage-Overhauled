@@ -1051,7 +1051,7 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             fu.finish[0] = p.paint && c != p.color && !tinted ? float(it.finish) : 0.f;
             if (look && look->finish && !tinted) fu.finish[0] = float(look->finish);
             if (fin_map && !look && !tinted) fu.finish[0] += 64.f;
-            fu.finish[1] = p.rubber || mat == Material::rubber ? 1.f : 0.f;
+            fu.finish[1] = p.rubber || mat == Material::rubber || mat == Material::felt ? 1.f : 0.f;  // felt: no shine
             fu.finish[2] = 1.f;
             fu.finish[3] = it.spot_glow ? 4.f : p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
             fu.surface[0] = tinted ? float(Material::plain) : float(mat);

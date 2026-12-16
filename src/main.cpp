@@ -100,6 +100,7 @@
 #include <nlohmann/json.hpp>
 #include "mechanic.h"
 #include "signin.h"
+#include "feltportraits.h"
 #include "font.h"
 #include "gamemenu.h"
 #include "gamepad.h"
@@ -379,6 +380,11 @@ int main(int argc, char** argv) {
             gh::show_problem("The cars can't be shown: " + r3d.error() +
                              "\n\nThe game needs Vulkan or Direct3D 12 graphics. Updating the graphics driver usually fixes this.");
     }
+    // Overhauled: felt customer faces drawn live wherever a painted face picture would go (src/feltportraits.h).
+    gh::FeltPortraits felt_faces(ren, pack);
+    draw.live_art = [&](const std::string& rel, uint64_t frame) -> SDL_Texture* {
+        return settings.updated() ? felt_faces.picture(rel, frame) : nullptr;
+    };
     std::shared_ptr<gh::GpuModel> car_gpu;
     gh::Model car;
     gh::Camera cam;
@@ -19953,6 +19959,7 @@ int main(int argc, char** argv) {
     sr_cars.clear();
     store_draws.clear(); store_room_gpu.reset();
     lot_models.clear(); yard_draws.clear(); ty_draws.clear(); store_draws.clear(); store_draw_key.clear(); store_room_gpu.reset();
+    felt_faces.release();
     r3d.release();
     ndkit.release();
     draw.release();
