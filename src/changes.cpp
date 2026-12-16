@@ -8,6 +8,7 @@ namespace gh {
 const std::vector<Change>& changes() {
     // Switched changes first, then additions. Keep both groups up to date.
     static const std::vector<Change> list = {
+        {"Crest intro", "The game opens on the Overhauled crest building itself (wrenches, gear, name and ribbon), then fades into the sign-in screen, and the finished crest shows while a mechanic loads. A click or key skips it. The sign-in title plate carries the crest too. Original: the 1999 loading screens.", true},
         {"Overhauled name", "This rebuild is called Gearhead Garage: Overhauled, shown on the window title, the program and the career recap. Original: Gearhead Garage.", true},
         {"Detailed parts", "Engine, running gear and interior parts on every vehicle have real shapes: finned alternators, starters with solenoids, carbs with float bowls, distributors with plug towers, ribbed transmissions, coil-spring shocks, brake calipers, leaf springs, turbos, air tanks, propane bottles and more, in the same spot and size as before. V8, inline, V6, diesel and hybrid engines each have their own look. Original: the 1999 plain shapes.", true},
         {"Realistic bolt counts", "Parts are held on by a sensible number of bolts in sensible spots: 4 to 6 lug nuts on a car wheel (8 to 10 on a semi), about 4 on hoods, doors, fenders, bumpers and seats, and at least 2 on small parts. Glass, stickers and tires need none. Original: the old counts, down to a single bolt.", true},
