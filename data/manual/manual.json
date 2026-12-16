@@ -1661,7 +1661,8 @@
    "depth": [
     "Each shelving step adds rack sets along the walls. Big parts sit on the low shelves.",
     "Tires and rims stack four high by the door.",
-    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part."
+    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part.",
+    "On the Car Lot, a tin shed by the garage grows with each step."
    ],
    "pic": {
     "file": "manual/pics/storeroom_walk.png",
@@ -1671,6 +1672,24 @@
     "storeroom",
     "parts_bin"
    ]
+  },
+  {
+   "id": "storeroom_plan",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Floor Plan",
+   "basics": [
+    "Floor Plan on the stock sheet shows the room from above. Drag a rack to move it.",
+    "Right-click or R turns it. Done saves the layout."
+   ],
+   "depth": [
+    "Racks snap to the grid. A rack cannot block the door, the tire stacks or another rack.",
+    "Low shelves for big parts are set here too, with the minus and plus buttons.",
+    "New shelving keeps your layout and adds racks in free places. Reset Layout puts them all back.",
+    "Shelving steps are on the Shop Plans sheet too."
+   ],
+   "pic": {"file": "manual/pics/storeroom_plan.png", "caption": "A rack moved and turned."},
+   "see": ["storeroom", "storeroom_walk"]
   },
   {
    "id": "wishlist",

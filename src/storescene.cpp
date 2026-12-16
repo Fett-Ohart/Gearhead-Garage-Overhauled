@@ -74,24 +74,17 @@ Image tag_board(int n) {  // the little paper number tag on each rack set
     return im;
 }
 
-// The rack sets: where each stands and which way it faces. wall: 0 back, 1 left, 2 right.
+// The rack sets: where each stands and which way it faces (from the floor plan, StoreLayout::racks).
 struct Bay {
     Vec3 mid;    // middle of its footprint, on the floor
     float yaw;   // turns local +z (out of the wall, toward the room) into the world
-    int wall;
 };
+
+float turn_yaw(int turn) { return kPi - float(turn & 3) * kPi / 2; }
 
 std::vector<Bay> bays_of(const StoreLayout& lay) {
     std::vector<Bay> out;
-    const int back = std::min(lay.bays, 3), side = lay.bays - back;
-    for (int i = 0; i < back; ++i)
-        out.push_back({{(float(i) - float(back - 1) / 2) * kRackBay, 0, lay.depth - kRackDepth / 2}, kPi, 0});
-    for (int k = 0; k < side; ++k) {  // left and right in turn, from the back toward the door
-        const bool left = k % 2 == 0;
-        const float z = lay.depth - kRackDepth - 12 - kRackBay / 2 - float(k / 2) * kRackBay;
-        out.push_back({{left ? -lay.width / 2 + kRackDepth / 2 : lay.width / 2 - kRackDepth / 2, 0, z},
-                       left ? kPi / 2 : -kPi / 2, left ? 1 : 2});
-    }
+    for (const auto& r : lay.racks) out.push_back({{float(r[0]) * kPlanCell, 0, float(r[1]) * kPlanCell}, turn_yaw(r[2])});
     return out;
 }
 
@@ -100,15 +93,84 @@ Vec3 along_dir(float yaw) { return {std::cos(yaw), 0, -std::sin(yaw)}; }
 
 }  // namespace
 
-StoreLayout store_layout(int level) {
+namespace {
+struct Box2 { float x0, z0, x1, z1; };
+Box2 foot(const std::array<int, 3>& r) {  // a rack's floor footprint
+    const float cx = float(r[0]) * kPlanCell, cz = float(r[1]) * kPlanCell;
+    const bool across = (r[2] & 1) == 0;  // faces -z/+z: runs along x
+    const float hw = (across ? kRackBay : kRackDepth) / 2, hd = (across ? kRackDepth : kRackBay) / 2;
+    return {cx - hw, cz - hd, cx + hw, cz + hd};
+}
+bool overlap(const Box2& a, const Box2& b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1; }
+std::vector<Box2> keep_clear(const StoreLayout& lay) {  // the door way and the tire stacks
+    std::vector<Box2> v{{-55, 0, 55, 70}};
+    for (const Vec3& p : tire_stacks(lay)) v.push_back({p.x - 23, p.z - 23, p.x + 23, p.z + 23});
+    return v;
+}
+}  // namespace
+
+std::vector<Vec3> tire_stacks(const StoreLayout& lay) {
+    std::vector<Vec3> stacks = {{-150, 0, 34}, {-104, 0, 34}, {104, 0, 34}, {150, 0, 34}};
+    if (lay.level >= 4)
+        for (float z : {100.0f, 146.0f}) { stacks.push_back({-150, 0, z}); stacks.push_back({150, 0, z}); }
+    return stacks;
+}
+
+bool store_rack_ok(const StoreLayout& lay, const std::vector<std::array<int, 3>>& racks, size_t i) {
+    if (i >= racks.size()) return false;
+    const Box2 f = foot(racks[i]);
+    if (f.x0 < -lay.width / 2 - 0.1f || f.x1 > lay.width / 2 + 0.1f || f.z0 < -0.1f || f.z1 > lay.depth + 0.1f) return false;
+    for (const Box2& k : keep_clear(lay)) if (overlap(f, k)) return false;
+    for (size_t j = 0; j < racks.size(); ++j) if (j != i && overlap(f, foot(racks[j]))) return false;
+    return true;
+}
+
+std::vector<std::array<int, 3>> store_default_racks(const StoreLayout& lay) {
+    std::vector<std::array<int, 3>> out;
+    const int back = std::min(lay.bays, 3), side = lay.bays - back;
+    const int c = int(kPlanCell);
+    for (int i = 0; i < back; ++i) out.push_back({(i - (back - 1) / 2) * 100 / c - ((back - 1) % 2) * 50 / c, int(lay.depth - 25) / c, 0});
+    for (int k = 0; k < side; ++k) {
+        const bool left = k % 2 == 0;
+        out.push_back({(left ? -155 : 155) / c, int(lay.depth - 110 - float(k / 2) * kRackBay) / c, left ? 1 : 3});
+    }
+    return out;
+}
+
+std::vector<std::array<int, 3>> store_fit_racks(const StoreLayout& lay, const std::vector<std::array<int, 3>>& saved) {
+    std::vector<std::array<int, 3>> out;
+    for (const auto& r : saved) {  // the player's racks, as far as they still fit
+        if (int(out.size()) >= lay.bays) break;
+        out.push_back(r);
+        if (!store_rack_ok(lay, out, out.size() - 1)) out.pop_back();
+    }
+    const auto def = store_default_racks(lay);
+    for (const auto& r : def) {  // new racks from a shelving step: their usual place, else the first free one
+        if (int(out.size()) >= lay.bays) break;
+        out.push_back(r);
+        if (store_rack_ok(lay, out, out.size() - 1)) continue;
+        bool placed = false;
+        for (int turn : {r[2], (r[2] + 1) & 3, (r[2] + 2) & 3, (r[2] + 3) & 3})
+            for (int z = int(lay.depth / kPlanCell); z >= 0 && !placed; --z)
+                for (int x = int(-lay.width / 2 / kPlanCell); x <= int(lay.width / 2 / kPlanCell) && !placed; ++x) {
+                    out.back() = {x, z, turn};
+                    placed = store_rack_ok(lay, out, out.size() - 1);
+                }
+        if (!placed) out.back() = r;  // never happens with the shed sizes; overlapping beats missing
+    }
+    return out;
+}
+
+StoreLayout store_layout(int level, const std::vector<std::array<int, 3>>& racks) {
     StoreLayout lay;
     lay.level = std::clamp(level, 1, 5);
     static const int kSpots[] = {8, 24, 48, 96, 160};
     lay.bays = kSpots[lay.level - 1] / 8;
     const int side = std::max(0, lay.bays - 3), per_side = (side + 1) / 2;
     lay.width = 360;
-    lay.depth = std::max(300.0f, kDoorZone + float(per_side) * kRackBay + kRackDepth + 24);
+    lay.depth = std::ceil(std::max(300.0f, kDoorZone + float(per_side) * kRackBay + kRackDepth + 24) / 10.0f) * 10.0f;
     lay.height = 280;
+    lay.racks = store_fit_racks(lay, racks);
     const auto bays = bays_of(lay);
     for (int b = 0; b < int(bays.size()); ++b) {
         const Bay& bay = bays[size_t(b)];
@@ -127,11 +189,7 @@ StoreLayout store_layout(int level) {
                 lay.spots.push_back(s);
             }
     }
-    // tire stacks on the floor by the door, either side of it; more along the side walls from the loft step on
-    std::vector<Vec3> stacks = {{-150, 0, 34}, {-104, 0, 34}, {104, 0, 34}, {150, 0, 34}};
-    if (lay.level >= 4)
-        for (float z : {80.0f, 126.0f})
-            if (z < lay.depth - kRackDepth - 40) { stacks.push_back({-150, 0, z + 20}); stacks.push_back({150, 0, z + 20}); }
+    const std::vector<Vec3> stacks = tire_stacks(lay);
     for (const Vec3& p : stacks) {
         ShelfSpot s;
         s.at = p;
@@ -190,7 +248,7 @@ Model make_store_room(const StoreLayout& lay) {
             Vec3 a = at.point(lo), c = at.point(hi);
             b.box({std::min(a.x, c.x), std::min(a.y, c.y), std::min(a.z, c.z)}, {std::max(a.x, c.x), std::max(a.y, c.y), std::max(a.z, c.z)});
         };
-        const std::string pre = std::string("store:") + (bay.wall == 0 ? "back" : bay.wall == 1 ? "left" : "right") + ":rack" + std::to_string(i);
+        const std::string pre = "store:rack" + std::to_string(i);
         const float hw = kRackBay / 2 - 2, hd = kRackDepth / 2;
         b.begin(pre + ":post", 1, 1, 1, 3);
         for (float x : {-hw, hw - 4}) for (float z : {-hd, hd - 4}) box({x, 0, z}, {x + 4, kRackTop + 4, z + 4});
@@ -297,9 +355,14 @@ void store_view(const StoreLayout& lay, const ShelfSpot& s, Vec3& target, float&
     yaw = std::atan2(out.z, out.x);
     pitch = s.tire ? 0.55f : std::clamp(0.30f - (s.at.y - 100.0f) * 0.004f, -0.12f, 0.55f);
     distance = s.tire ? 150.0f : 125.0f;
-    // stay inside the room: the eye never goes past the far side of the aisle
-    const float aisle = s.facing == kPi ? lay.depth - kDoorZone * 0.5f : lay.width - kRackDepth - 30;
-    distance = std::min(distance, std::max(60.0f, aisle));
+    // stay inside the room: pull in until the eye is inside the walls
+    for (int k = 0; k < 20; ++k) {
+        const float cp = std::cos(pitch);
+        const Vec3 e = target + Vec3{std::cos(yaw) * cp, std::sin(pitch), std::sin(yaw) * cp} * distance;
+        if (e.x > -lay.width / 2 + 12 && e.x < lay.width / 2 - 12 && e.z > 12 && e.z < lay.depth - 12 && e.y < lay.height - 12) break;
+        distance *= 0.88f;
+    }
+    distance = std::max(distance, 45.0f);
 }
 
 void store_overview(const StoreLayout& lay, Vec3& target, float& yaw, float& pitch, float& distance) {
