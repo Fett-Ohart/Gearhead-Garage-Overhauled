@@ -418,7 +418,7 @@
    "section": "Settings",
    "title": "UI Styles",
    "basics": [
-    "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Overhauled look. Classic is the original art."
+    "In Enhanced Screens, UI Style redraws panels, buttons and lettering (the New Design keeps its own look). Steel and Stencil is the default; Classic is the original art."
    ],
    "depth": [
     "13 styles, from Safety First hazard stripes to Midnight Shift. Comic Book and Toy Box have their own layout.",
@@ -427,7 +427,7 @@
    ],
    "pic": {
     "file": "manual/pics/ui_style_hazard.png",
-    "caption": "The Workshop in the Safety First style."
+    "caption": "Enhanced Screens in the Safety First style."
    },
    "see": [
     "settings",
@@ -506,12 +506,12 @@
     "On a wide monitor the game fills the screen. The Workshop view and Parts Bin grow wider, and the Car Lot, Auction and Junkyard views widen too."
    ],
    "depth": [
-    "Wide Screen Off brings back the 4:3 screens with bars at the sides.",
+    "This is the Enhanced Screens layout; the New Design is always wide. Wide Screen Off brings back the 4:3 screens with bars at the sides.",
     "Parts Bin Fold Away adds a button that folds the bin, so the Workshop view runs down to the bottom of the screen. Its tab opens it again."
    ],
    "pic": {
     "file": "manual/pics/wide_workshop.png",
-    "caption": "The Workshop on a wide screen."
+    "caption": "Enhanced Screens on a wide screen."
    },
    "see": [
     "settings",
@@ -1557,7 +1557,7 @@
    "depth": [
     "All sales are final. On a job you spend the job budget, not your own money.",
     "Find lists every part whose name holds what you type, from all tabs (press / or Ctrl+F). On a job, Order Missing buys every part the job still needs.",
-    "Packages (top right): bundles at 10% off. The plate left of Go Back sets the grade: Budget, Factory or Performance."
+    "Packages are bundles at 10% off. The grade plate sets Budget, Factory or Performance."
    ],
    "pic": {
     "file": "manual/pics/catalog.png",
@@ -2374,7 +2374,7 @@
    "depth": [
     "Each car shows what you paid, your time on it and your repair costs. Resting the pointer on a car shows its worth, missing parts and paint.",
     "Lot List shows every car's condition, worth and sale status, and sells 4 more spaces at a time, up to 12, across the lane.",
-    "Hitch Up parks a camper behind a pickup, SUV or RV. Semis and trailers park in the Truck Yard (bottom left)."
+    "Hitch Up parks a camper behind a pickup, SUV or RV. Semis and trailers park in the Truck Yard."
    ],
    "pic": {
     "file": "manual/pics/lot_spaces.png",
