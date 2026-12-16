@@ -1,0 +1,447 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Back of Cab Tool Box parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_cab_back_box",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_cab_back_box",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+},
+{
+"attributes": {
+"POSITION": 12,
+"NORMAL": 13,
+"TEXCOORD_0": 14
+},
+"material": 4
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-12.0,
+-11.0,
+-36.5
+],
+"max": [
+13.162334442138672,
+12.96041202545166,
+36.5
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9999923706054688,
+-0.9999940991401672,
+-0.9999871850013733
+],
+"max": [
+0.9999923706054688,
+0.9999940991401672,
+0.9999871850013733
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2520,
+"type": "VEC3",
+"min": [
+-12.899999618530273,
+3.5244717597961426,
+-38.4894905090332
+],
+"max": [
+13.199999809265137,
+11.300000190734863,
+38.4894905090332
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2520,
+"type": "VEC3",
+"min": [
+-0.9999192357063293,
+-0.9986092448234558,
+-1.0
+],
+"max": [
+0.9999192357063293,
+0.9986092448234558,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2520,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+13.199999809265137,
+5.929366111755371,
+-18.600000381469727
+],
+"max": [
+13.699999809265137,
+7.070633888244629,
+18.600000381469727
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9788010120391846,
+-0.9941859245300293
+],
+"max": [
+1.0,
+0.9788010120391846,
+0.9941859245300293
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 240,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-11.0,
+-12.0,
+-34.0
+],
+"max": [
+11.0,
+-11.0,
+34.0
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 144,
+"type": "VEC2"
+},
+{
+"bufferView": 12,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-8.606217384338379,
+-10.899999618530273,
+-26.700000762939453
+],
+"max": [
+8.606217384338379,
+-10.350000381469727,
+26.700000762939453
+]
+},
+{
+"bufferView": 13,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 14,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 57600,
+"byteLength": 30240,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 87840,
+"byteLength": 30240,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 118080,
+"byteLength": 20160,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 138240,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 141120,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 144000,
+"byteLength": 1920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 145920,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 147648,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 149376,
+"byteLength": 1152,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 150528,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 153984,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 157440,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "TreadPlate",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "acc_diamond.png"
+},
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 159744
+}
+]
+}

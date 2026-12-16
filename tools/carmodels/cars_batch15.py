@@ -31,7 +31,7 @@ def rename(m, old, new):
             p["part"] = new
 
 
-def pontiac_firebird():
+def pontiac_firebird(ttop=False):
     """2002 Pontiac Firebird Trans Am WS6: the wedge-nosed muscle car. A long, very pointed nose with the pop-up
     lamps shut in it and twin nostrils under them, the WS6 ram-air hood with two scoops, a very raked windshield, the
     big glass hatch falling to a short tail, the full-width wing, the tail lamp band across the back."""
@@ -39,8 +39,8 @@ def pontiac_firebird():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 10, G + 53, G + 84
     m, g, d, shl, parts, prof = sedan(
-        "2002 Pontiac Firebird Trans Am", L=L, W=W, axf=88, axr=-77, R=21, tw=16, ys=ys, yb=yb, yr=yr, xa=36, xrf=-8,
-        xrr=-40, xc=-126, bx=-30, four_doors=False, rwd=True, eng_dx=-24, cab_x=-26, crown=6, side_pipes=True,
+        "2002 Pontiac Firebird Trans Am" + (" T-Top" if ttop else ""), L=L, W=W, axf=88, axr=-77, R=21, tw=16, ys=ys, yb=yb, yr=yr, xa=36, xrf=-18,
+        xrr=-72, xc=-126, bx=-30, four_doors=False, rwd=True, eng_dx=-24, cab_x=-26, crown=6, side_pipes=True,
         hood_rise=2.2, seat_z=26, seat_dy=12, exhaust_z=22, eng_scale=0.6, body_line=(yb - 12, yb - 8),
         belt_rise=4, nose_drop=13, hood_curve=1.4, tail_drop=3, nose_r=26, nose_flat=0.22, tail_r=10, tail_flat=0.6,
         lean=3.4, glass=dict(tumble=11, roof_arc=1.6, ws_bow=0.06, rw_bow=0.04, inset=4, c_thick=12, roof_crown=6,
@@ -89,6 +89,8 @@ def pontiac_firebird():
     m.add("Deck Wing", "Box", (xw - 1, yl + 7.5, 0), (11, 2.2, 2 * hw - 12), paint=True, part="Trunk Lid", rot=(0, 0, -4),
           edge=1.0, steps=2, smooth=True)
     g.update(spoiler=None, nitrous=(-40, prof.top(-40) - 0.6, 0), firewall=36 - 6)
+    if ttop:
+        shl = shl + t_top(m)
     return finish_car(m, g, d, shell=shl + ["Tail Panel"],
                       parts={**parts, "Left Headlight Seam": "Headlights", "Right Headlight Seam": "Headlights",
                              "Left Turn Signal": "Front Bumper", "Right Turn Signal": "Front Bumper",
@@ -280,7 +282,56 @@ def ford_gt():
                              "Rear Diffuser": "Rear Bumper"})
 
 
-CARS = [("pontiac_firebird_2002", pontiac_firebird), ("plymouth_prowler_2002", plymouth_prowler),
+def t_top(m, bar=9.0, edge=1.5, gap=0.5):
+    """The T-top roof: the roof shell keeps its front header and rear bow, a body-color T-bar runs between them down
+    the middle, and two tinted glass panels (each its own part: they lift out) fill the openings out to the door glass
+    seal. Returns the new fixed-body pieces (for finish_car's shell list)."""
+    roof = next(p for p in m.pieces if p["name"] == "Roof")
+    cx, cy, _ = roof["pos"]
+    secs = [list(s_) for s_ in roof["sections"]]
+    x0, x1 = secs[0][0], secs[-1][0]
+    a, b = x0 + 0.14 * (x1 - x0), x1 - 0.10 * (x1 - x0)  # the opening, local x (+x = front: a short header, a wider rear bow)
+
+    def at(x):
+        for s0, s1 in zip(secs, secs[1:]):
+            if s0[0] <= x <= s1[0]:
+                t = (x - s0[0]) / max(1e-6, s1[0] - s0[0])
+                return [s0[k] + (s1[k] - s0[k]) * t for k in range(6)]
+        return list(secs[-1 if x > x1 else 0][:6])
+    hw = min(s_[4] for s_ in secs)
+    # heights of the closed roof where the glass goes, measured before it opens
+    zc = (bar + gap + hw - edge) / 2
+    hz = (hw - edge - bar - gap) / 2
+    xs = [a + gap + (b - a - 2 * gap) * k / 6 for k in range(7)]
+    tops = [surface_y(m, ["Roof"], cx + x, zc) for x in xs]
+    tops = [t if t is not None else cy + at(x)[2] for x, t in zip(xs, tops)]
+    bxs = [a - 1.0 + (b - a + 2.0) * k / 6 for k in range(7)]
+    btops = [surface_y(m, ["Roof"], cx + x, 0.0) for x in bxs]
+    btops = [t if t is not None else cy + at(x)[2] for x, t in zip(bxs, btops)]
+    roof["sections"] = [s_ for s_ in secs if s_[0] < a - 0.6] + [at(a - 0.5)[:6] + [], at(a)[:6]]
+    rear = [at(b)[:6], at(b + 0.5)[:6]] + [s_ for s_ in secs if s_[0] > b + 0.6]
+    # shells are measured from their own center: rebuild each from car-space sections
+    def put(name, ss, z=0.0, **kw):
+        return shell(m, name, [(cx + s_[0], cy + s_[1], cy + s_[2], s_[3], s_[4], s_[5]) for s_ in ss], z=z, **kw)
+    front_ss = roof["sections"]
+    m.pieces.remove(roof)
+    put("Roof Rear Bow", front_ss, paint=True, smooth=True)  # +x is the front: the low-x end is the rear bow
+    put("Roof", rear, paint=True, smooth=True)
+    put("T-Bar", [(cx + x, t - 3.5, t, bar + 1.0, bar, 0.35) for x, t in zip(bxs, btops)], paint=True, smooth=True)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        ss = [(cx + x, t - 1.2, t - 0.1, hz, hz - 0.3, 0.12) for x, t in zip(xs, tops)]
+        shell(m, f"{side} T-Top Glass", ss, z=sz * zc, color=GLASS, finish=GLASSF, part=f"{side} T-Top", smooth=True)
+        ss2 = [(cx + x, t - 1.6, t - 0.6, hz + 0.6, hz + 0.6, 0.0) for x, t in zip(xs, tops)]
+        shell(m, f"{side} T-Top Seal", ss2, z=sz * zc, color=BLACK, part=f"{side} T-Top", smooth=False)
+    return ["Roof Rear Bow", "T-Bar"]
+
+
+def pontiac_firebird_ttop():
+    """The 2002 Trans Am T-top: the same car with the two lift-out glass roof panels either side of the T-bar."""
+    return pontiac_firebird(ttop=True)
+
+
+CARS = [("pontiac_firebird_2002", pontiac_firebird), ("pontiac_firebird_ttop", pontiac_firebird_ttop), ("plymouth_prowler_2002", plymouth_prowler),
         ("mazda_mx5_2006", mazda_mx5), ("ford_gt_2005", ford_gt)]
 
 if __name__ == "__main__":

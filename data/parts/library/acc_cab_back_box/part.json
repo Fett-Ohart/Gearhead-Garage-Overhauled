@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_cab_back_box",
+ "name": "Back of Cab Tool Box",
+ "tab": "body",
+ "price": [
+  180.0,
+  1100.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "cab_back",
+ "size": [
+  24.0,
+  24.0,
+  72.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_cab_back_box",
+ "id_hint": 1285,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -8.0,
+   -10.35,
+   -26.0
+  ],
+  [
+   -8.0,
+   -10.35,
+   26.0
+  ],
+  [
+   8.0,
+   -10.35,
+   -26.0
+  ],
+  [
+   8.0,
+   -10.35,
+   26.0
+  ]
+ ],
+ "classes": [
+  "semi"
+ ]
+}

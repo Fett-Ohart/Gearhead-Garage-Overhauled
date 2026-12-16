@@ -202,6 +202,20 @@ def rules_check(car):
         # parts that need this one fitted come off first too (they'd be left hanging)
         fit.discard(i)
         return True
+    def put_on(fit, i, depth=0):
+        # a part that needs another aftermarket part (Raised Nose Cone on the Raised Front Fuse, Santa's boosters
+        # on the Super Sled) goes on after that one: clear what clashes, fit the chain under it, then the part
+        if i in fit:
+            return True
+        if depth > 60 or not all(remove(fit, c) for c in list(conflict(fit, i))):
+            return False
+        for d in P[i]["attach"]:
+            if not met(fit, i, d) and not put_on(fit, d, depth + 1):
+                return False
+        if not can_attach(fit, i):
+            return False
+        fit.add(i)
+        return True
     fit = set()
     added = True
     while added:
@@ -217,18 +231,8 @@ def rules_check(car):
     for i, p in P.items():
         if not p["custom"] and not remove(set(stock), i):
             out.append(f"{p['name']}: can't be taken off (rules)")
-        if p["custom"]:
-            f = set(stock)
-            ok = all(remove(f, c) for c in list(conflict(f, i)))
-            if ok:
-                for d in P[i]["attach"]:
-                    if met(f, i, d):
-                        continue
-                    if not can_attach(f, d):
-                        ok = False
-                    f.add(d)
-            if not ok or not can_attach(f, i):
-                out.append(f"{p['name']}: can't be fitted (rules)")
+        if p["custom"] and not put_on(set(stock), i):
+            out.append(f"{p['name']}: can't be fitted (rules)")
     return out
 
 

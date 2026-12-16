@@ -39,7 +39,7 @@ PRICES = {
     "Water Pump": (8, 70), "Spark Plug Wires": (2, 30), "Exhaust Manifold": (15, 120), "Driveshaft": (15, 110),
     "Rear Axle": (25, 160), "Exhaust Pipe": (10, 80), "Muffler": (10, 100), "Fuel Tank": (15, 160), "Fuel Pump": (8, 90),
     "Front Shocks": (15, 80), "Rear Shocks": (15, 80), "Hood": (20, 160), "Trunk Lid": (15, 140), "Tailgate": (20, 180),
-    "Windshield": (1, 110), "Side Windows": (1, 120), "Rear Window": (1, 100), "Grille": (8, 75), "Headlights": (5, 90),
+    "Windshield": (1, 110), "Side Windows": (1, 120), "Rear Window": (1, 100), "Left T-Top": (40, 380), "Right T-Top": (40, 380), "Grille": (8, 75), "Headlights": (5, 90),
     "Tail Lights": (5, 70), "Front Bumper": (15, 150), "Rear Bumper": (15, 150), "Seats": (15, 160),
     "Steering Wheel": (5, 60), "Spare Tire": (10, 100),
     # aftermarket
