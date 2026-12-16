@@ -187,7 +187,7 @@ TEST(accessories_classes_and_fit) {
     // a hood scoop shares its bit with the car's own scoop / hood options (slot_with "Hood Scoop")
     const gh::ClassFit mf = gh::fit_class_accessories(pack, lib, mustang, mm);
     int scoops = 0;
-    uint32_t common = ~0u;
+    uint64_t common = ~0ull;
     for (const auto& fr : mf.fitted)
         if (fr.part.name.find("Scoop") != std::string::npos || fr.part.name == "NACA Duct") { ++scoops; common &= fr.part.mutex; }
     CHECK(scoops >= 3 && common != 0);

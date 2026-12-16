@@ -1486,7 +1486,7 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Newer cars have a transmission, oil pan, shocks, big brakes and turbo kits to work on. Each vehicle type has a standard parts list."
+    "Newer cars add turbo kits, duty kits (police, taxi, tow) and 50s to 2000s era looks. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -2843,6 +2843,7 @@
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
   "Service parts": "new_parts",
+  "Duty, era and period kits": "new_parts",
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
