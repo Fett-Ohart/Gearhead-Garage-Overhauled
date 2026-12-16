@@ -669,6 +669,10 @@ void Manual::wheel(float dy) {
 
 // ---- drawing ----
 
+SDL_FRect Manual::bare_spot(const std::string& id) {
+    return id == "close" ? kClose : id == "prev" ? kPrev : id == "next" ? kNext : SDL_FRect{};
+}
+
 void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     if (!open_) return;
     BitmapFont::audit_cover({-400, -100, 1440, 680});  // the manual fills the screen
@@ -716,17 +720,20 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     const auto sp = spots();
 
     {
-        if (d.layout.wide()) {  // the book stays its size in the middle, garage wall beside it (like the Catalog)
+        if (bare_) {
+        } else if (d.layout.wide()) {  // the book stays its size in the middle, garage wall beside it (like the Catalog)
             Draw2D::RawScope raw(d);
             const float dx = d.layout.centre_dx(), w = float(d.layout.width());
             d.draw_wall({0, 0, dx, 480});
             d.draw_wall({dx + 640, 0, w - dx - 640, 480});
         }
-        d.draw("gfx/Gfx24/catalog.png", 0, 0);
-        d.draw_part("gfx/Gfx24/catalogup.png", {30, 428, 580, 24}, 30, 428);  // TURN PAGE arrows
-        d.draw("manual/title.png", 466, 0);   // "Shop Manual" over "Catalog"
-        d.draw(pressed_ == "close" ? "manual/closedn.png" : "manual/closeup.png", kClose.x, kClose.y);
-        d.draw("manual/line.png", 5, 48);     // the screen line
+        if (!bare_) {
+            d.draw("gfx/Gfx24/catalog.png", 0, 0);
+            d.draw_part("gfx/Gfx24/catalogup.png", {30, 428, 580, 24}, 30, 428);  // TURN PAGE arrows
+            d.draw("manual/title.png", 466, 0);   // "Shop Manual" over "Catalog"
+            d.draw(pressed_ == "close" ? "manual/closedn.png" : "manual/closeup.png", kClose.x, kClose.y);
+            d.draw("manual/line.png", 5, 48);     // the screen line
+        }
         int li = 0, ri = 0;
         for (const auto& t : tabs_) {
             const float y = kTabY[t.left ? li++ : ri++];

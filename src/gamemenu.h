@@ -123,6 +123,12 @@ public:
 
     SDL_FRect frame() const;
     const std::string& pressed() const { return pressed_; }
+    // New Design: draw() leaves out the frame, the title and the plate buttons; bare_buttons() lists those
+    // buttons (as drawn last) for the kit to draw as plates.
+    struct BareButton { std::string id, label; SDL_FRect rect{}; bool down = false; };
+    void set_bare(bool on) const { bare_ = on; }
+    const std::vector<BareButton>& bare_buttons() const { return bare_buttons_; }
+    std::string title() const;
     int cursor() const { return cursor_; }
     std::string row_label(const std::string& row) const;  // "Window Size" for "size"   // the spot the mouse went down on (other looks)
     std::vector<Spot> spots() const;  // where the clickable things are on the open page
@@ -146,6 +152,8 @@ private:
     bool waiting_key_ = false;   // Keys page: the next key pressed goes on the chosen line
     std::vector<SaveInfo> saves_;
     Records records_;
+    mutable bool bare_ = false;
+    mutable std::vector<BareButton> bare_buttons_;
     bool records_on_ = false;
     bool manual_on_ = false;
     bool setup_manual_ = false, manual_after_ = false;

@@ -183,6 +183,49 @@ struct SettingsView {
 };
 void draw_settings(Kit& k, const SettingsView& v);
 // The Esc menu in the New Design: a steel panel, PAUSED, the buttons as plates (the menu's own places)
+// The right-click menu on a Parts Bin part (menus mock): a steel card, the part's name, one row per thing to do.
+struct PartMenuRow {
+    std::string id, label;
+    SDL_FRect r{};
+    bool hot = false, disabled = false;
+};
+struct PartMenuView {
+    SDL_FRect r{};
+    std::string title;
+    std::vector<PartMenuRow> rows;
+};
+// Places the card at the pointer (kept on the canvas) and the rows inside it.
+void layout_part_menu(PartMenuView& v, SDL_FPoint at);
+void draw_part_menu(Kit& k, const PartMenuView& v);
+std::string part_menu_hit(const PartMenuView& v, SDL_FPoint c);  // a row's id, "" outside the card, "-" on the card but no row
+
+// Paper tags (news) that slide in on the right edge: the place, its icon, one line. slide 0 = out, 1 = fully in.
+struct TagView {
+    std::string place, icon, line;
+    float slide = 1;
+};
+void draw_tags(Kit& k, const std::vector<TagView>& tags);
+
+// Message history (gap check C7): every box and tag of this session, newest first. Opened from the Today board.
+struct HistoryRow {
+    std::string when, title, text;
+};
+struct HistoryView {
+    std::vector<HistoryRow> rows;
+    int first = 0;  // the top row shown
+    ButtonView up, down, close;
+};
+constexpr SDL_FRect kHistoryFrame{167, 52, 520, 392};
+constexpr int kHistoryRows = 6;
+void layout_history(HistoryView& v);
+void draw_history(Kit& k, const HistoryView& v);
+
+// The Shop Manual as a ring binder (640 book units + dx): blue cover, two paper pages, rings down the middle.
+void draw_binder(Kit& k, float dx);
+
+// Records, Saves, Changes, Keys: the steel panel with its title and a paper body; the page's own words go on top.
+void draw_menu_panel(Kit& k, SDL_FRect frame, const std::string& title);
+
 void draw_pause(Kit& k, SDL_FRect frame, const std::vector<ButtonView>& buttons);
 
 // Card buttons the old screen code draws, as plates (canvas rects)
