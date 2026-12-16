@@ -15,6 +15,8 @@
 #define SURF_RUBBER  5.0   // matte, nothing
 #define SURF_PLASTIC 6.0   // satin plastic / trim: a soft sheen
 #define SURF_GLOW    7.0
+#define SURF_FELT    8.0   // felt (3D customer faces): matte fibers and a soft sheen at the edges, in its own color
+#define L3_FELT_SCALE 3.0      // fiber size: repeats per model unit (person scale)
 #define L3_GRIME_SCALE (1.0 / 160.0)   // grime pattern repeat in model units   // lamp lenses: a glassy reflection, they glow at night
 
 layout(set = 2, binding = 2) uniform sampler2DShadow shadowmap;
@@ -58,6 +60,15 @@ float l3_shadow(vec3 n, vec3 l) {
     // shadow there keeps them from being darkened twice, and from the speckle a grazing shadow map gives
     float facing = dot(n, normalize(shadow_dir.xyz));
     return mix(1.0, lit / 16.0, smoothstep(0.02, 0.25, facing));
+}
+
+float l3_hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float l3_vnoise(vec3 p) {  // smooth value noise: the shared felt fuzz pattern
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mix(mix(l3_hash(i), l3_hash(i + vec3(1, 0, 0)), f.x), mix(l3_hash(i + vec3(0, 1, 0)), l3_hash(i + vec3(1, 1, 0)), f.x), f.y);
+    float b = mix(mix(l3_hash(i + vec3(0, 0, 1)), l3_hash(i + vec3(1, 0, 1)), f.x), mix(l3_hash(i + vec3(0, 1, 1)), l3_hash(i + vec3(1, 1, 1)), f.x), f.y);
+    return mix(a, b, f.z);
 }
 
 vec3 l3_cube(vec3 r, float mip) { return textureLod(envcube, r, min(mip, l3b.z)).rgb; }
@@ -154,6 +165,14 @@ void look3_finish(inout vec3 rgb, vec4 base, vec3 n, vec3 to_cam, vec3 l, float 
     } else if (s > 5.5 && s < 6.5) {          // satin plastic / trim: a soft, wide sheen
         vec3 e = maps ? l3_cube(R, 4.0) : vec3(0.5);
         rgb += e * (0.03 + 0.2 * fr) * k;
+    } else if (s > 7.5 && s < 8.5) {          // felt: no reflection; fibers (two octaves of fuzz) and a soft sheen
+        vec3 q = v_local * L3_FELT_SCALE;
+        float fuzz = l3_vnoise(q) * 0.2 + l3_vnoise(q * 3.7) * 0.35 + l3_vnoise(q * 11.0) * 0.45;
+        // felt is soft: flatten the light a little toward the even color, then the mottled fibers on top
+        rgb = mix(rgb, base.rgb, 0.18);
+        rgb *= 0.9 + 0.2 * fuzz;
+        float rim = pow(1.0 - ndv, 2.2);  // fabric catches light at grazing angles, tinted by its own color
+        rgb += mix(base.rgb, vec3(1.0), 0.3) * rim * (0.28 + 0.12 * fuzz) * mix(0.55, 1.0, sh);
     } else if (s > 6.5 && s < 7.5) {          // lamp lens: glassy
         vec3 e = maps ? l3_cube(R, 0.0) : vec3(0.7);
         rgb += e * (0.06 + 0.5 * fr) * k;

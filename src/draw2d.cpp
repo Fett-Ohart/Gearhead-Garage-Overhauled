@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <map>
 
 namespace gh {
 
@@ -141,6 +142,24 @@ Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
     const bool no_skin = !rel_in.empty() && rel_in[0] == '!';
     const std::string rel = no_skin ? rel_in.substr(1) : rel_in;
     const bool key_black = keying == Key::black;
+    // Person pictures (faces/people/..., and the old 1999 customer pictures under jobs/) may be drawn live instead
+    const bool person_art = rel.rfind("faces/", 0) == 0 || rel.rfind("jobs/", 0) == 0 || rel.rfind("hd/faces/", 0) == 0 ||
+                            rel.rfind("hd/jobs/", 0) == 0 || rel.rfind("mechanics/", 0) == 0;
+    SDL_Texture* live = live_art && person_art ? live_art(rel, frame_) : nullptr;
+    if (person_art) {  // GH_FACE_AUDIT: log each person picture once, and whether it was drawn live (felt)
+        static const bool audit = std::getenv("GH_FACE_AUDIT") != nullptr;
+        static std::map<std::string, bool> seen;
+        if (audit) {
+            auto [it, fresh] = seen.emplace(rel, live != nullptr);
+            if (fresh || (live && !it->second)) { it->second = it->second || live; SDL_Log("FACEAUDIT %s %s", live ? "felt" : "flat", rel.c_str()); }
+        }
+    }
+    if (live) {
+            float tw = 0, th = 0;
+            SDL_GetTextureSize(live, &tw, &th);
+            const auto orig = pack_.image_size(rel);
+            return Tex{live, orig && orig->first > 0 ? tw / float(orig->first) : 2.0f};
+        }
     std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel_in;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     Tex out;
@@ -206,6 +225,7 @@ Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
 }
 
 void Draw2D::begin_frame() {
+    ++frame_;
     SDL_SetRenderLogicalPresentation(r_, layout.width(), kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     SDL_SetRenderDrawColor(r_, 0, 0, 0, 255);
     SDL_RenderClear(r_);

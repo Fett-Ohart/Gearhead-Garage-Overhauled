@@ -5,6 +5,8 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+#include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,6 +49,9 @@ public:
     SDL_Color signin_light() const { return skin_.empty() ? SDL_Color{196, 202, 238, 255} : SDL_Color{240, 214, 140, 255}; }
     void release();  // frees all textures; call before destroying the renderer
     void begin_frame();
+    // Pictures drawn live instead of from the pack (Overhauled felt faces for faces/people/...): given the
+    // picture's path and the frame number, a texture of the same shape, or nullptr for the pack's picture.
+    std::function<SDL_Texture*(const std::string& rel, uint64_t frame)> live_art;
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
     // key_black: treat pure black as transparent (the original pointers and overlays use it).
     bool draw(const std::string& rel, float x, float y, bool key_black = false) {
@@ -119,6 +124,7 @@ private:
     std::unordered_map<std::string, Tex> cache_;
     std::vector<std::pair<std::string, SDL_Texture*>> files_;  // draw_file pictures, newest last (nullptr = unreadable)
     std::string error_;
+    uint64_t frame_ = 0;
 };
 
 // Parses "sharp", "smooth" or "pixel"; returns false for anything else.

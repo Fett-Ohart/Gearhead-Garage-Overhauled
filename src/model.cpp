@@ -224,6 +224,25 @@ bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Mod
                 std::vector<float> nrm = at.contains("NORMAL") ? accessor(at["NORMAL"].get<int>(), 3) : std::vector<float>(n * 3, 0.f);
                 std::vector<float> uv = at.contains("TEXCOORD_0") ? accessor(at["TEXCOORD_0"].get<int>(), 2) : std::vector<float>(n * 2, 0.f);
                 if (nrm.size() != n * 3 || uv.size() != n * 2) throw std::runtime_error("attribute counts differ");
+                if (prim.contains("indices")) {  // indexed triangles (the felt faces): unrolled into the plain list we draw
+                    const auto& a = g.at("accessors").at(prim["indices"].get<int>());
+                    const auto& v = g.at("bufferViews").at(a.at("bufferView").get<int>());
+                    const int ct = a.at("componentType").get<int>();
+                    const size_t cnt = a.at("count").get<size_t>(), w = ct == 5125 ? 4 : ct == 5123 ? 2 : ct == 5121 ? 1 : 0;
+                    if (!w) throw std::runtime_error("index type not supported");
+                    const size_t off = v.value("byteOffset", size_t(0)) + a.value("byteOffset", size_t(0));
+                    if (off + cnt * w > bin->size()) throw std::runtime_error("indices past end of buffer");
+                    std::vector<float> p2(cnt * 3), n2(cnt * 3), u2(cnt * 2);
+                    for (size_t k = 0; k < cnt; ++k) {
+                        const auto* q = reinterpret_cast<const uint8_t*>(bin->data()) + off + k * w;
+                        size_t ix = w == 4 ? (size_t(q[0]) | size_t(q[1]) << 8 | size_t(q[2]) << 16 | size_t(q[3]) << 24)
+                                  : w == 2 ? (size_t(q[0]) | size_t(q[1]) << 8) : size_t(q[0]);
+                        if (ix >= n) throw std::runtime_error("index out of range");
+                        for (int c = 0; c < 3; ++c) { p2[k * 3 + c] = pos[ix * 3 + c]; n2[k * 3 + c] = nrm[ix * 3 + c]; }
+                        u2[k * 2] = uv[ix * 2]; u2[k * 2 + 1] = uv[ix * 2 + 1];
+                    }
+                    pos.swap(p2); nrm.swap(n2); uv.swap(u2); n = cnt;
+                }
                 DrawPart part;
                 part.node = node.value("name", "");
                 part.photo_model = part.node == "model";
