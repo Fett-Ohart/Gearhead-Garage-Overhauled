@@ -19422,17 +19422,54 @@ int main(int argc, char** argv) {
             const auto rows = plans_layout(panel);
             if (gh::Mechanic* m = mech(); m && !rows.empty()) {
                 SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
-                set_rgba(card_fill, 240);
-                fill_at(ren, draw, panel);
-                set_rgba(card_edge, 255);
-                rect_at(ren, draw, panel);
-                const std::string title = "SHOP PLANS   cash $" + money(m->cash);
-                font_tiny.draw(draw, title, panel.x + 8, panel.y + 6);
+                // New Design: the sheet on the kit's steel, rows as dark slots, words in the kit's label face (design coords = canvas here)
+                const bool ndp = nd_now && nd_ws();
+                const float pdx = ndp ? draw.layout.centre_dx() : 0.0f;  // the sheet's coords sit centered in the canvas
+                auto K = [&](SDL_FRect q) { q.x += pdx; return q; };
+                const float lh = ndp ? 11.0f : float(font_tiny.height());
+                auto pw = [&](const std::string& t) { return ndp ? ndkit.text_w(gh::nd::Face::label, 10, t) : float(font_tiny.width(t)); };
+                auto pt = [&](const std::string& t, float x, float y, SDL_Color c = {226, 220, 204, 255}) {
+                    if (ndp) ndkit.text(gh::nd::Face::label, 10, x + pdx, y, t, c);
+                    else font_tiny.draw(draw, t, x, y);
+                };
+                auto pfit = [&](const std::string& t, float w) {
+                    if (!ndp) return font_tiny.fit(t, int(w));
+                    std::string o = t;
+                    while (o.size() > 3 && ndkit.text_w(gh::nd::Face::label, 10, o) > w) o = o.substr(0, o.size() - 4) + "...";
+                    return o;
+                };
+                if (ndp) {
+                    ndkit.round_fill({0, 0, 854, 480}, 0, {0, 0, 0, 90});
+                    ndkit.shadow(K(panel), 6, 8, 150);
+                    ndkit.round_fill({pdx + panel.x - 1, panel.y - 1, panel.w + 2, panel.h + 2}, 6, {8, 8, 8, 255});
+                    ndkit.steel(K(panel), 5, {120, 118, 114, 255});
+                    ndkit.round_fill({pdx + panel.x + 3, panel.y + 3, panel.w - 6, 17}, 4, {22, 22, 22, 255});
+                    ndkit.text(gh::nd::Face::plate, 10, pdx + panel.x + 10, panel.y + 6, "SHOP PLANS", {232, 184, 64, 255});
+                    ndkit.text(gh::nd::Face::label, 10, pdx + panel.x + panel.w - 10, panel.y + 6, "Cash $" + money(m->cash), {120, 200, 110, 255}, gh::nd::Align::right);
+                } else {
+                    set_rgba(card_fill, 240);
+                    fill_at(ren, draw, panel);
+                    set_rgba(card_edge, 255);
+                    rect_at(ren, draw, panel);
+                    const std::string title = "SHOP PLANS   cash $" + money(m->cash);
+                    font_tiny.draw(draw, title, panel.x + 8, panel.y + 6);
+                }
                 const auto all = gh::plans::steps(*m);
                 for (const auto& row : rows) {
                     const bool hot = mouse.x >= row.r.x && mouse.x < row.r.x + row.r.w && mouse.y >= row.r.y && mouse.y < row.r.y + row.r.h;
-                    set_rgba(hot ? card_edge : SDL_Color{90, 90, 90, 255}, hot ? 255 : 160);
-                    rect_at(ren, draw, row.r);
+                    if (ndp) {
+                        if (row.id.rfind("tab:", 0) == 0 || row.id == "close") {
+                            const std::string t = row.id == "close" ? "CLOSE" : row.id == "tab:shop" ? "SHOP" : "LOOKS";
+                            const bool sel = row.id.substr(4) == plans_group;
+                            ndkit.plate(K(row.r), t, sel ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray, hot, false, false, std::min(10.0f, row.r.h * 0.5f));
+                            continue;
+                        }
+                        ndkit.round_fill(K(row.r), 3, hot ? SDL_Color{52, 48, 40, 235} : SDL_Color{26, 25, 24, 225});
+                        if (hot) ndkit.round_frame(K(row.r), 3, {232, 184, 64, 255}, 1.0f);
+                    } else {
+                        set_rgba(hot ? card_edge : SDL_Color{90, 90, 90, 255}, hot ? 255 : 160);
+                        rect_at(ren, draw, row.r);
+                    }
                     if (row.id.rfind("tab:", 0) == 0) {
                         const std::string t = row.id == "tab:shop" ? "SHOP" : "LOOKS";
                         if (row.id.substr(4) == plans_group) { set_rgba(card_edge, 90); fill_at(ren, draw, row.r); }
@@ -19447,11 +19484,11 @@ int main(int argc, char** argv) {
                             if (cur == st.id) name = st.name;
                             open += gh::keepsakes::sign_open(*m, st.id, machine_unlocks.owner) ? 1 : 0;
                         }
-                        font_tiny.draw(draw, "Shop Sign: " + name, row.r.x + 6, row.r.y + 2);
+                        pt("Shop Sign: " + name, row.r.x + 6, row.r.y + 2, ndp ? SDL_Color{240, 226, 190, 255} : SDL_Color{226, 220, 204, 255});
                         const std::string r = open > 1 ? "CLICK TO CHANGE" : "MORE TO EARN";
-                        font_tiny.draw(draw, r, row.r.x + row.r.w - float(font_tiny.width(r)) - 6, row.r.y + 2);
-                        font_tiny.draw(draw, font_tiny.fit("The roadside sign and the garage front. More styles come with rank and the story.", int(row.r.w) - 12),
-                                       row.r.x + 6, row.r.y + 2 + float(font_tiny.height()));
+                        pt(r, row.r.x + row.r.w - pw(r) - 6, row.r.y + 2);
+                        pt(pfit("The roadside sign and the garage front. More styles come with rank and the story.", row.r.w - 12),
+                           row.r.x + 6, row.r.y + 2 + lh, {170, 166, 156, 255});
                         continue;
                     }
                     if (row.id == "uniform" || row.id == "patch") {  // U9: the crew's shirts and the shop patch
@@ -19464,17 +19501,17 @@ int main(int argc, char** argv) {
                         if (u) {
                             const auto& un = gh::keepsakes::uniform(*m, machine_unlocks.owner);
                             set_rgba(SDL_Color{Uint8(un.r * 255), Uint8(un.g * 255), Uint8(un.b * 255), 255}, 255);
-                            fill_at(ren, draw, SDL_FRect{tx, row.r.y + 3, 10, float(font_tiny.height()) - 2});
+                            fill_at(ren, draw, SDL_FRect{tx, row.r.y + 3, 10, lh - 2});
                             tx += 14;
                         } else {
                             draw.draw_file(patch_file(gh::keepsakes::patch(*m, machine_unlocks.owner).id), SDL_FRect{tx, row.r.y + 1, 12, 12});
                             tx += 16;
                         }
-                        font_tiny.draw(draw, (u ? "Crew Shirts: " : "Shop Patch: ") + name, tx, row.r.y + 2);
+                        pt((u ? "Crew Shirts: " : "Shop Patch: ") + name, tx, row.r.y + 2, ndp ? SDL_Color{240, 226, 190, 255} : SDL_Color{226, 220, 204, 255});
                         const std::string r = open > 1 ? "CLICK TO CHANGE" : "MORE TO EARN";
-                        font_tiny.draw(draw, r, row.r.x + row.r.w - float(font_tiny.width(r)) - 6, row.r.y + 2);
-                        font_tiny.draw(draw, font_tiny.fit(u ? "What your hires wear. More colors come with rank." : "On the crew's shirts, by your name at sign-in and on the roadside sign.", int(row.r.w) - 12),
-                                       row.r.x + 6, row.r.y + 2 + float(font_tiny.height()));
+                        pt(r, row.r.x + row.r.w - pw(r) - 6, row.r.y + 2);
+                        pt(pfit(u ? "What your hires wear. More colors come with rank." : "On the crew's shirts, by your name at sign-in and on the roadside sign.", row.r.w - 12),
+                           row.r.x + 6, row.r.y + 2 + lh, {170, 166, 156, 255});
                         continue;
                     }
                     if (row.id == "close") {
@@ -19490,14 +19527,16 @@ int main(int argc, char** argv) {
                                       : "$" + money(float(st->cost));
                     if (st->cost <= 0 && row.id == "bay") right = "ALL BUILT";
                     if (st->cost <= 0 && row.id == "location") right = "ALL OPEN";
-                    const float rw = float(font_tiny.width(right));
-                    font_tiny.draw(draw, st->name, row.r.x + 6, row.r.y + 2);
-                    font_tiny.draw(draw, right, row.r.x + row.r.w - rw - 6, row.r.y + 2);
-                    font_tiny.draw(draw, font_tiny.fit(st->what, int(row.r.w) - 12), row.r.x + 6, row.r.y + 2 + float(font_tiny.height()));
+                    const float rw = pw(right);
+                    pt(st->name, row.r.x + 6, row.r.y + 2, ndp ? SDL_Color{240, 226, 190, 255} : SDL_Color{226, 220, 204, 255});
+                    pt(right, row.r.x + row.r.w - rw - 6, row.r.y + 2,
+                       !ndp ? SDL_Color{226, 220, 204, 255} : can == gh::plans::Can::owned ? SDL_Color{120, 200, 110, 255} : right[0] == '$' ? SDL_Color{232, 184, 64, 255} : SDL_Color{170, 166, 156, 255});
+                    pt(pfit(st->what, row.r.w - 12), row.r.x + 6, row.r.y + 2 + lh, {170, 166, 156, 255});
                 }
             }
         }
-        if (nd_now && nd_ws()) {
+        const bool nd_sheet_up = stock_open || plans_open;  // the stock sheet / Shop Plans sheet already cover the screen
+        if (nd_now && nd_ws() && !nd_sheet_up) {
             gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
             if (nd_wall_map_shown()) {
                 const SDL_FRect& w = gh::nd::kWallMap;
@@ -19505,29 +19544,29 @@ int main(int argc, char** argv) {
             }
             if (nd_paint) nd_paint_draw();  // Body Paint: the PAINT CAN card over the right column
         }
-        if (nd_lot_now && nd_lot()) {
+        if (nd_lot_now && nd_lot() && !nd_sheet_up) {
             gh::nd::draw_lot_front(ndkit, nd_lot_view);
             if (nd_wall_map_shown()) {
                 const SDL_FRect& w = gh::nd::kWallMapLot;
                 gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h, w);
             }
         }
-        if (nd_cat_now && nd_cat()) gh::nd::draw_catalog_front(ndkit, nd_cat_view);
-        if (nd_auc_now && nd_auc()) {
+        if (nd_cat_now && nd_cat() && !nd_sheet_up) gh::nd::draw_catalog_front(ndkit, nd_cat_view);
+        if (nd_auc_now && nd_auc() && !nd_sheet_up) {
             gh::nd::draw_auction_front(ndkit, nd_auc_view);
             if (nd_wall_map_shown()) {
                 const SDL_FRect& w = gh::nd::kWallMapLot;
                 gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h, w);
             }
         }
-        if (nd_yard_now && nd_yard()) {
+        if (nd_yard_now && nd_yard() && !nd_sheet_up) {
             gh::nd::draw_yard_front(ndkit, nd_yard_view);
             if (nd_wall_map_shown()) {
                 const SDL_FRect& w = gh::nd::kWallMapLot;
                 gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h, w);
             }
         }
-        if (nd_caps_on && !nd_caps.empty()) {  // the old card buttons, as plates
+        if (nd_caps_on && !nd_caps.empty() && !nd_sheet_up) {  // the old card buttons, as plates
             std::vector<gh::nd::ButtonView> bs;
             for (const auto& c : nd_caps) {
                 gh::nd::ButtonView b;
