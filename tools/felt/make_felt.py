@@ -4,6 +4,7 @@
 # shared by tools/sharedpack.py), so only changed people are rebuilt. Without bpy the step is skipped and the game
 # keeps the painted faces.
 # usage: python3 -I tools/felt/make_felt.py <out> [--only id,id] [--jobs N] [--seed DIR]
+# GH_FELT_CACHE_ONLY=1: build nobody, ship only the people already in the cache (quick test packs).
 import argparse, hashlib, json, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -68,7 +69,8 @@ def main():
             shutil.copy(s, d)
             shutil.copy(s[:-5] + ".bin", d)
             continue
-        todo.append(e["id"])
+        if os.environ.get("GH_FELT_CACHE_ONLY") != "1":  # set: never build, use cached people only
+            todo.append(e["id"])
     with ThreadPoolExecutor(a.jobs) as ex:
         for err in ex.map(lambda pid: build(pid, a.people, dirs[pid]), todo):
             if err:
