@@ -1020,6 +1020,20 @@
    "looks": 60,
    "comfort": -1
   },
+  "airstream_clipper_1936": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 48,
+   "looks": 86,
+   "comfort": 46
+  },
+  "gmc_motorhome_1973": {
+   "class": "rv",
+   "hp": 267,
+   "handling": 30,
+   "looks": 72,
+   "comfort": 62
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

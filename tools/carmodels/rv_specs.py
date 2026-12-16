@@ -229,6 +229,23 @@ def vixen_1987():
                     bumper=(0.18, 0.18, 0.20), after=after)
 
 
+def gmc_motorhome_1973():
+    """1973 GMC Motorhome 23 (rare): the first-year short coach, three feet shorter than the 1976 26-footer, in the
+    launch two-tone (metallic blue under a white top with a polished belt), fewer side windows, a front dinette."""
+    s = rv_spec(
+        "1973 GMC Motorhome 23", era="70s", L=450, W=150, H=170, floor=22, fr=70, fb=40, rr=50, rb=56, br_f=16,
+        br_r=12, plan_r=50, plan_k=0.10, round_lo=0.20, round_up=0.48, tumble=10, paint=(0.22, 0.38, 0.62),
+        top=OFFWHITE, belt=0.42, front_window="wrap", fw_y=(0.48, 0.80),
+        left_windows=[(0.26, 40), (0.54, 52)], right_windows=[(0.30, 40)],
+        win_y=(0.50, 0.76), door_at=0.56, door_w=32, awning=170, ac=False,
+        layout=[("bed", 0.26), ("bath_R|wardrobe_L", 0.14), ("galley_L|aisle_R", 0.22), ("dinette", 0.24),
+                ("aisle", 0.14)])
+    b = rvkit.Body(s)
+    return build_rv(s, engine="v8_classic", axf=b.xf - 80, axr=b.xr + 115, R=20, tw=12, tandem=46,
+                    x_engine=b.xf - 70, rwd=False, cockpit_x=(b.xf - 110, b.xf - 66), cab_kw=dict(x_door=b.xf - 104, door_w=40,
+                    both_doors=False, ws_y=(0.48, 0.80)), lamps="round2", grille=(0.75, 0.75, 0.78), grille_w=0.55)
+
+
 RV_BUILDERS = [
     ("winnebago_minnie_winnie", minnie_winnie_1976),
     ("toyota_sunrader", sunrader_1985),
@@ -242,4 +259,5 @@ RV_BUILDERS = [
     ("roadtrek_190", roadtrek_1998),
     ("ford_econoline_camper", econoline_1965),
     ("vixen_21", vixen_1987),
+    ("gmc_motorhome_1973", gmc_motorhome_1973),  # rare (secret)
 ]
