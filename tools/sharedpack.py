@@ -8,21 +8,25 @@ it only rebuilds what changed (and says "already up to date" when nothing did).
 What it does:
   base      tools/build_assets.py, always run here (~75 s): its two slow steps come from shared caches,
             the painted faces (facecache.tar.*, content-addressed by make_faces.py) and the UI styles (step-skins).
-  vehicles  remodel_all.sh, ship_bikes/cars/holiday/rigs/offroad/tractors.py, gh_remodel accessories (~17 min to build), reused from
-            the shared cache when it matches.
+  vehicles  one stage per vehicle type (veh-official = remodel_all.sh, veh-bikes, veh-cars, veh-holiday, veh-rigs,
+            veh-offroad, veh-tractors = ship_<type>.py), each run on its own copy of the base pack (several at once)
+            and cached on its own, so a change to one type rebuilds only that type; then veh-accessories
+            (gh_remodel accessories) on the merged pack. cars/index.json and kinds/index.json rows are merged.
 A cached step was recorded under strace: its entry lists every repo file, folder listing and pack file it read (with
 hashes) and the files it wrote. It is reused only when all of those still match this checkout (uncommitted edits
 too), so a change anywhere the step looks rebuilds it, and a change anywhere else doesn't. gh_remodel's own C++ is
-matched by tools/sharedpack_remodel_src.txt (the src files the vehicle steps run, from a coverage build; remake it
-with `coverage-list --base <pack>` if MAKE CAR starts using other code). What had to be built is published.
+matched by a fingerprint of its compiled code that main() can reach (tools/sharedpack_code.py): an edit that changes
+no machine code the tool can run (comments, UI-only fields in shared headers, UI/Manual/game code) never rebuilds
+vehicles. What had to be built is published.
 
 Store: STORE (project folder), v<VERSION>/<stage>/<key>.tar.zst.NNN pieces (the folder takes files up to 500 MB)
 + <key>.deps.json written last with the tar's sha256, so a half-written entry is never used; no locks needed, two
 threads building the same entry write the same thing. Only KEEP entries per stage are kept (the project folder has a
 total size limit of about 10 GB): publishing prunes the older ones.
 
-Other commands: status (entries and whether they match here), prune [--keep N], coverage-list --base <pack>;
-get --no-publish (use the cache, upload nothing), get --rebuild (ignore the cache).
+Other commands: status [--gh-remodel X] (entries and whether they match here), prune [--keep N];
+get --no-publish (use the cache, upload nothing), get --rebuild (ignore the cache), get --jobs N (vehicle types
+built at once, default: the core count), get --nearest (see find_nearest).
 """
 import argparse, hashlib, json, os, random, re, shutil, string, subprocess, sys, tempfile, time
 
@@ -30,11 +34,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STORE = os.environ.get('GH_SHARED_PACK', '/mnt/project-files/gearhead-rebuild-builds/shared-pack')
 ZIPS = ['/mnt/project-files/gearhead.zip', '/mnt/project-files/gearhead-sounds-ai.zip']
-VERSION = 3   # bump when the entry format or the stage commands change
+VERSION = 4   # bump when the entry format or the stage commands change
 CHUNK = 400 * 1000 * 1000
 CAP = int(2.8e9)   # the whole shared-pack folder (faces cache ~0.9 + main's skins and vehicles ~1.4 GB)
 KEEP = 1   # entries kept per stage: the project folder has a total size limit (about 10 GB), keep one copy
-SRC_LIST = os.path.join(HERE, 'sharedpack_remodel_src.txt')
 IGNORE = re.compile(r'(^|/)(__pycache__|\.git)(/|$)|\.pyc$')
 
 
@@ -80,7 +83,8 @@ def deps_match(deps, pack, memo):
         kind = 'stat' if st.startswith('e:') else 'read'   # '-' (missing) reads the same either way
         k = (root, rel, kind)
         if k not in memo:
-            memo[k] = base_input_hash() if root == 'calc' else state_of(root_path(root, rel, pack), quick=root == 'abs', kind=kind)
+            memo[k] = base_input_hash() if root == 'calc' else code_state() if root == 'code' else \
+                state_of(root_path(root, rel, pack), quick=root == 'abs', kind=kind)
         if memo[k] != st:
             return f'{root}:{rel}'
     return None
@@ -88,7 +92,7 @@ def deps_match(deps, pack, memo):
 
 # The base stage isn't traced (its slow steps are, one by one, see cached_step): it matches on every repo file
 # outside these, plus the game zips. It is cheap to rebuild once faces and UI styles come from their caches.
-BASE_SKIP = ['tools/sharedpack.py', 'tools/sharedpack_remodel_src.txt', 'src', 'tests', 'docs', 'shaders', 'third_party', 'cmake', 'tools/carmodels', 'tools/remodel', 'assets',
+BASE_SKIP = ['tools/sharedpack.py', 'tools/sharedpack_code.py', 'tools/land_main.py', 'src', 'tests', 'docs', 'shaders', 'third_party', 'cmake', 'tools/carmodels', 'tools/remodel', 'assets',
              'CMakeLists.txt', '*.md', '.gitignore']
 
 
@@ -108,32 +112,43 @@ def base_deps():
     return [['calc', 'base-inputs', base_input_hash()]]
 
 
-def remodel_src_deps():
-    """gh_remodel is a compiled program, so strace can't see its sources: match the listed src files instead."""
-    if not os.path.exists(SRC_LIST):
-        sys.exit(f'missing {SRC_LIST}')
-    out = []
-    for line in open(SRC_LIST):
-        line = line.strip()
-        if line and not line.startswith('#'):
-            out.append(['repo', line, state_of(os.path.join(ROOT, line))])
-    return out
+CODE = {}   # gh_remodel's code fingerprint (tools/sharedpack_code.py), worked out once per run
+
+
+def code_state():
+    """'c:<sha1>' of the gh_remodel code the vehicle steps can reach; 'unknown' when no build dir was given."""
+    if 'fp' not in CODE:
+        build = CODE.get('build')
+        if not build:
+            return 'unknown'
+        sys.path.insert(0, HERE)
+        import sharedpack_code
+        if not sharedpack_code.up_to_date(build):
+            sys.exit(f'{build}/gh_remodel is older than its sources: run ninja -C {build} gh_remodel first')
+        t0 = time.time()
+        CODE['fp'], CODE['files'] = sharedpack_code.fingerprint(build)
+        log(f'gh_remodel code fingerprint {CODE["fp"][2:14]} ({len(CODE["files"])} source files behind it, {time.time() - t0:.0f} s)')
+    return CODE['fp']
+
+
+def code_deps():
+    return [['code', 'gh_remodel', code_state()]]
 
 
 # ---------------------------------------------------------------- tracing
 OPEN_RE = re.compile(r'^(\d+)\s+(\w+)\((?:AT_FDCWD|\d+<[^>]*>|-?\d+), "((?:[^"\\]|\\.)*)"|^(\d+)\s+(\w+)\("((?:[^"\\]|\\.)*)"')
 
 
-def traced_run(cmds, pack, env, stdout=None):
+def traced_run(cmds, pack, env, stdout=None, both=False):
     """Runs each command under strace; returns {absolute path: 'read' | 'stat'} for everything they looked at."""
     seen = {}   # path -> 'read' (opened) or 'stat' (only looked up)
     for cmd in cmds:
         with tempfile.NamedTemporaryFile(prefix='ghpack-trace-', delete=False) as t:
             tpath = t.name
-        log('run ' + ' '.join(os.path.relpath(c, ROOT) if c.startswith(ROOT) else c for c in cmd))
-        so = open(stdout, 'w') if stdout else None
+        log('run ' + ' '.join(os.path.basename(c) if c.startswith('/') else c for c in cmd))
+        so = open(stdout, 'a' if both else 'w') if stdout else None
         r = subprocess.run(['strace', '-f', '-qq', '-e', 'trace=%file', '-e', 'signal=none', '-s', '4096', '-o', tpath, *cmd],
-                           cwd=ROOT, env=env, stdout=so)
+                           cwd=ROOT, env=env, stdout=so, stderr=subprocess.STDOUT if both else None)
         if so:
             so.close()
         if r.returncode:
@@ -425,11 +440,19 @@ def base_cmds(out):
     return [[sys.executable, '-I', os.path.join(HERE, 'build_assets.py'), '--zip', ZIPS[0], '--sounds', ZIPS[1], '--out', out]]
 
 
+SHIP = ('bikes', 'cars', 'holiday', 'rigs', 'offroad', 'tractors')
+TYPES = ['official'] + list(SHIP)   # the per-type vehicle stages (veh-<type>), merged in this order
+MERGED = {'cars/index.json': 1, 'kinds/index.json': None}   # list files every type adds rows to (json indent)
+
+
+def type_cmd(t, out, rm):
+    if t == 'official':
+        return ['sh', os.path.join(HERE, 'remodel', 'remodel_all.sh'), out, rm]
+    return [sys.executable, '-I', os.path.join(HERE, 'carmodels', f'ship_{t}.py'), out, rm]
+
+
 def vehicle_cmds(out, rm):
-    cm = os.path.join(HERE, 'carmodels')
-    return ([['sh', os.path.join(HERE, 'remodel', 'remodel_all.sh'), out, rm]] +
-            [[sys.executable, '-I', os.path.join(cm, f'ship_{s}.py'), out, rm] for s in ('bikes', 'cars', 'holiday', 'rigs', 'offroad', 'tractors')] +
-            [[rm, 'accessories', out]])
+    return [type_cmd(t, out, rm) for t in TYPES] + [[rm, 'accessories', out]]
 
 
 def entry_key(stage, deps):
@@ -440,14 +463,14 @@ def check_steps():
     """The vehicle steps here must be the ones build_assets.py runs with --gh-remodel (same scripts, same order)."""
     src = open(os.path.join(HERE, 'build_assets.py')).read()
     theirs = re.findall(r"(remodel_all\.sh|ship_\w+\.py|'accessories')", src[src.index("step('Enhanced look of the official cars')"):])
-    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in ('bikes', 'cars', 'holiday', 'rigs', 'offroad', 'tractors')] + ["'accessories'"]
+    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in SHIP] + ["'accessories'"]
     seen = []
     for t in theirs:
         if t not in seen:
             seen.append(t)
     if seen != mine:
         sys.exit(f'tools/build_assets.py runs {seen} after the base, tools/sharedpack.py runs {mine}: '
-                 'update vehicle_cmds() in tools/sharedpack.py (and bump VERSION)')
+                 'update SHIP / TYPES in tools/sharedpack.py (and bump VERSION)')
 
 
 SHARED_REPO = os.environ.get('GH_SHARED_REPO', '/mnt/project-files/gearhead-rebuild')
@@ -470,27 +493,30 @@ def branch_changes():
     return {f for f in files if not IGNORE.search(f)}
 
 
-def find_nearest(out, memo):
-    """The newest vehicles entry built from a commit of main that this checkout contains, when everything that
-    differs from it comes from main and nothing from this branch. Returns (entry, stale repo files) or (None, why)."""
-    mine = branch_changes()
+def find_nearest(stage, out, memo, mine):
+    """The newest `stage` entry built from a commit of main that this checkout contains, when everything that differs
+    from it comes from main and nothing from this branch. Returns (entry, stale inputs) or (None, why)."""
     touched = sorted(f for f in mine if f.startswith(VEHICLE_PACK_SOURCES))
     why = []
-    for e in entries('vehicles', f'main-v{VERSION}'):   # only builds of a clean main checkout (see publish)
+    for e in entries(stage, f'main-v{VERSION}'):   # only builds of a clean main checkout (see publish)
         c = e.get('commit', '')
         if not c or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'refs/sharedpack/main']).returncode \
                 or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'HEAD']).returncode:
             continue   # built on a branch, or not in this checkout
-        stale = [d for d in e['deps'] + e.get('src', []) if deps_match([d], out, memo) is not None]
+        stale = [d for d in e['deps'] if deps_match([d], out, memo) is not None]
         ours = sorted({d[1] for d in stale if d[0] == 'repo' and d[1] in mine})
+        if any(d[0] == 'code' for d in stale):   # the remodel code differs: fine only if this branch changed none of it
+            ours += sorted(set(e.get('src_files', ['src'])) & mine or ([] if e.get('src_files') else ['src/ (old entry)']))
         if ours:
             why.append(f'{e["key"]}: this branch changes {", ".join(ours[:5])}')
             continue
         if any(d[0] == 'pack' for d in stale) and touched:
             why.append(f'{e["key"]}: this branch changes {", ".join(touched[:5])} (vehicle inputs in the pack)')
             continue
-        return e, sorted({d[1] for d in stale if d[0] != 'pack'}) + [f'pack:{d[1]}' for d in stale if d[0] == 'pack'][:3]
-    return None, '; '.join(why) or 'no vehicles entry built from main'
+        return e, sorted({d[1] for d in stale if d[0] not in ('pack', 'code')}) + \
+            (['gh_remodel code'] if any(d[0] == 'code' for d in stale) else []) + \
+            [f'pack:{d[1]}' for d in stale if d[0] == 'pack'][:3]
+    return None, '; '.join(why) or f'no {stage} entry built from main'
 
 
 def write_stamp(path, data):
@@ -498,6 +524,195 @@ def write_stamp(path, data):
     with open(tmp, 'w') as f:
         json.dump(data, f)
     os.replace(tmp, path)
+
+
+def _row_key(r):
+    return ['id', r['id']] if isinstance(r, dict) and 'id' in r else ['v', json.dumps(r, sort_keys=True)]
+
+
+def rows_delta(base, after):
+    """What one type did to a list file (cars/index.json ...): rows it added or changed, and keys it removed."""
+    bmap = {json.dumps(_row_key(r)): r for r in base}
+    akeys = {json.dumps(_row_key(r)) for r in after}
+    return {'set': [r for r in after if bmap.get(json.dumps(_row_key(r))) != r],
+            'gone': [_row_key(r) for r in base if json.dumps(_row_key(r)) not in akeys]}
+
+
+def apply_delta(acc, delta, t, taken):
+    """Applies a type's rows delta to the merged list; two types setting the same row is an error."""
+    setk = [json.dumps(_row_key(r)) for r in delta['set']]
+    clash = [k for k in setk if k in taken]
+    if clash:
+        sys.exit(f'veh-{taken[clash[0]]} and veh-{t} both add row {clash[0]}: keep their save ids apart')
+    taken.update({k: t for k in setk})
+    drop = set(setk) | {json.dumps(k) for k in delta['gone']}
+    return [r for r in acc if json.dumps(_row_key(r)) not in drop] + delta['set']
+
+
+def scratch_copy(out, dest, before):
+    """A copy of the base pack to run one type in: big files hard-linked (read only by the steps), every json/txt
+    file a real copy (steps rewrite those in place). Checked after the run (base_untouched)."""
+    subprocess.run(['cp', '-al', out, dest], check=True)
+    for rel in before:
+        if rel.endswith(('.json', '.txt')) or rel.startswith(('kinds/', 'parts/')):
+            p = os.path.join(dest, rel)
+            tmp = p + '.sp-copy'
+            shutil.copy2(p, tmp)
+            os.replace(tmp, p)
+
+
+def base_untouched(out, before):
+    for rel, (size, mtime, _) in before.items():
+        try:
+            st = os.stat(os.path.join(out, rel))
+        except OSError:
+            return rel
+        if st.st_size != size or st.st_mtime_ns != mtime:
+            return rel
+    return None
+
+
+def build_type(t, out, rm, before, work):
+    """Runs one vehicle type on its own copy of the base pack. Returns (deps, changed files, removed, scratch dir)."""
+    scr = os.path.join(work, t)
+    scratch_copy(out, scr, before)
+    logf = os.path.join(work, t + '.log')
+    t0 = time.time()
+    seen = traced_run([type_cmd(t, scr, rm)], scr, dict(os.environ), stdout=logf, both=True)
+    deps = classify(seen, scr, before) + code_deps()
+    after = snapshot(scr)
+    changed = [f for f, v in after.items() if f not in before or before[f][:2] != v[:2]]
+    removed = sorted(set(before) - set(after))
+    rows = {}
+    for rel in MERGED:
+        if rel in changed:
+            base_rows = json.load(open(os.path.join(out, rel))) if rel in before else []
+            rows[rel] = rows_delta(base_rows, json.load(open(os.path.join(scr, rel))))
+    changed = [f for f in changed if f not in MERGED]
+    removed = [f for f in removed if f not in MERGED]
+    log(f'veh-{t}: built in {time.time() - t0:.0f} s ({len(changed)} files)')
+    return deps, changed, removed, scr, rows
+
+
+def vehicles(a, out, rm):
+    """The vehicle stages. Returns (non-pack deps of every stage, whether any stage came from --nearest)."""
+    code_state()   # once, before the types run in parallel
+    before = snapshot(out, hashes=True)
+    memo = {}
+    mine = branch_changes() if a.nearest else set()
+    got, todo, stale_any = {}, [], False
+    for t in TYPES:   # match every type against the base pack first (nothing merged yet)
+        stage = 'veh-' + t
+        e = None
+        if not a.rebuild:
+            for c in entries(stage):
+                if deps_match(c['deps'], out, memo) is None:
+                    e = c
+                    log(f'{stage}: cached entry {e["key"]} (built from {e["commit"][:8]}) matches')
+                    break
+            if not e and a.nearest:
+                e, stale = find_nearest(stage, out, memo, mine)
+                if e:
+                    stale_any = True
+                    log(f'{stage}: --nearest uses {e["key"]} (built from main {e["commit"][:8]}); stale only in what main '
+                        f'changed since: {", ".join(stale[:6])}' + (' ...' if len(stale) > 6 else ''))
+                else:
+                    log(f'{stage}: --nearest found nothing usable ({stale})')
+        if e:
+            got[t] = e
+        else:
+            todo.append(t)
+
+    work = tempfile.mkdtemp(prefix='ghpack-veh-', dir=os.path.dirname(out))
+    try:
+        results = {}
+        for t, e in got.items():   # cached: unpack each into its own folder
+            d = os.path.join(work, 'c-' + t)
+            if fetch(e, d):
+                results[t] = (e['deps'], [os.path.relpath(os.path.join(r, f), d) for r, _, fs in os.walk(d) for f in fs],
+                              e.get('removed', []), d, e, e.get('rows', {}))
+            else:
+                todo.append(t)
+        if todo:
+            todo = [t for t in TYPES if t in todo]
+            jobs = max(1, min(a.jobs or os.cpu_count() or 1, len(todo)))
+            log(f'vehicles: building {", ".join(todo)} ({jobs} at once)')
+            import concurrent.futures as cf
+            t0 = time.time()
+            with cf.ThreadPoolExecutor(jobs) as ex:
+                futs = {ex.submit(build_type, t, out, rm, before, work): t for t in todo}
+                failed = []
+                for f in cf.as_completed(futs):
+                    t = futs[f]
+                    try:
+                        deps, changed, removed, scr, rows = f.result()
+                        results[t] = (deps, changed, removed, scr, None, rows)
+                    except BaseException as ex_:
+                        failed.append(t)
+                        lf = os.path.join(work, t + '.log')
+                        tail = open(lf, errors='replace').read()[-3000:] if os.path.exists(lf) else ''
+                        log(f'veh-{t}: FAILED ({ex_})\n{tail}')
+            if failed:
+                sys.exit(f'vehicle types failed: {", ".join(failed)}')
+            log(f'vehicles: built {len(todo)} type(s) in {time.time() - t0:.0f} s')
+        bad = base_untouched(out, before)
+        if bad:
+            sys.exit(f'a vehicle step changed the base pack file {bad} in place: add it to scratch_copy and rerun get')
+
+        # merge in TYPES order: plain files must not clash; list files (MERGED) take each type's rows
+        lists = {rel: json.load(open(os.path.join(out, rel))) for rel in MERGED if rel in before}
+        taken, owner = {}, {}
+        for t in TYPES:
+            deps, changed, removed, d, e, rows = results[t]
+            for rel, delta in rows.items():
+                lists[rel] = apply_delta(lists.get(rel, []), delta, t, taken.setdefault(rel, {}))
+            for rel in sorted(changed):
+                src = os.path.join(d, rel)
+                if rel in owner:
+                    sys.exit(f'veh-{owner[rel]} and veh-{t} both write {rel}: run them as one stage')
+                owner[rel] = t
+                dst = os.path.join(out, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                if os.path.lexists(dst):
+                    os.unlink(dst)   # never write through a hard link into another copy
+                os.replace(src, dst)
+            for rel in removed:
+                _unlink(os.path.join(out, rel))
+        for rel, rows in lists.items():
+            if rows != (json.load(open(os.path.join(out, rel))) if os.path.exists(os.path.join(out, rel)) else None):
+                with open(os.path.join(out, rel), 'w') as f:
+                    json.dump(rows, f, indent=MERGED[rel])
+
+        # publish what was built (from its scratch copy)
+        if not a.no_publish:
+            for t in todo:
+                deps, changed, removed, d, _, rows = results[t]
+                publish('veh-' + t, out, changed, deps, {'removed': removed, 'rows': rows, 'src_files': CODE.get('files', [])})
+                prune('veh-' + t, a.keep, own=entry_key('veh-' + t, deps))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    # accessories: on the merged pack (reads every vehicle)
+    rdeps = [d for t in TYPES for d in results[t][0] if d[0] != 'pack']
+    stage = 'veh-accessories'
+    before2 = snapshot(out, hashes=True)
+    memo = {}
+    e = None if a.rebuild else next((c for c in entries(stage) if deps_match(c['deps'], out, memo) is None), None)
+    if e and fetch(e, out):
+        log(f'{stage}: cached entry {e["key"]} matches')
+        for rel in e.get('removed', []):
+            _unlink(os.path.join(out, rel))
+        deps = e['deps']
+    else:
+        t0 = time.time()
+        deps = classify(traced_run([[rm, 'accessories', out]], out, dict(os.environ)), out, before2) + code_deps()
+        log(f'{stage}: built in {time.time() - t0:.0f} s')
+        after = snapshot(out)
+        changed = [f for f, v in after.items() if f not in before2 or before2[f][:2] != v[:2]]
+        if not a.no_publish:
+            publish(stage, out, changed, deps, {'removed': sorted(set(before2) - set(after)), 'src_files': CODE.get('files', [])})
+            prune(stage, a.keep, own=entry_key(stage, deps))
+    return rdeps + [d for d in deps if d[0] != 'pack'], stale_any
 
 
 def cmd_get(a):
@@ -508,19 +723,20 @@ def cmd_get(a):
         sys.exit(f'no gh_remodel at {rm} (build it: ninja -C <build> gh_remodel)')
     if not shutil.which('strace') or not shutil.which('zstd'):
         sys.exit('needs strace and zstd: apt-get install -y strace zstd')
+    CODE['build'] = os.path.dirname(rm)
     t_start = time.time()
     stamp_path = out.rstrip('/') + '.sharedpack.json'
-    rsrc = remodel_src_deps()
     binputs = base_input_hash()
 
-    # Made by an earlier get from the same inputs? (base inputs, and every repo/src file the vehicles read)
+    # Made by an earlier get from the same inputs? (base inputs, every repo file the vehicles read, the remodel code)
     try:
         stamp = json.load(open(stamp_path))
     except (OSError, ValueError):   # missing or unreadable (a run that died): treat as no stamp
         stamp = {}
     if os.path.exists(stamp_path):
         os.unlink(stamp_path)
-    if not a.rebuild and not stamp.get('nearest') and stamp.get('base') == binputs and os.path.isfile(os.path.join(out, 'MANIFEST.txt')) \
+    if not a.rebuild and not stamp.get('nearest') and stamp.get('version') == VERSION and stamp.get('base') == binputs \
+            and os.path.isfile(os.path.join(out, 'MANIFEST.txt')) \
             and deps_match(stamp.get('vehicle_repo_deps', [['repo', '.', 'never']]), out, {}) is None:
         write_stamp(stamp_path, stamp)
         log(f'asset pack in {out} is already up to date')
@@ -540,61 +756,25 @@ def cmd_get(a):
     if not a.no_publish:
         faces_cache_put(fc, shared_faces)
 
-    # ---- vehicles: reused when every repo file, src file and base file they read still matches
-    before = snapshot(out, hashes=True)
-    memo = {}
-    veh = None
-    if not a.rebuild:
-        for e in entries('vehicles'):
-            if deps_match(e['deps'] + e.get('src', []), out, memo) is None:
-                veh = e
-                break
-    stale = None
-    if not veh and getattr(a, 'nearest', False) and not a.rebuild:
-        veh, stale = find_nearest(out, memo)
-        if veh:
-            log(f'vehicles: --nearest uses entry {veh["key"]} (built from main {veh["commit"][:8]}); it is stale only in '
-                f'what main changed since, not in anything of this branch: {", ".join(stale[:8])}'
-                + (' ...' if len(stale) > 8 else ''))
-            log('  (tests about those newer vehicle changes may fail here; they are main\'s, not this branch\'s)')
-        else:
-            log(f'vehicles: --nearest found nothing usable ({stale})')
-            stale = None
-    if veh:
-        if not stale:
-            log(f'vehicles: cached entry {veh["key"]} (built from {veh["commit"][:8]}) matches')
-        if fetch(veh, out):
-            for rel in veh.get('removed', []):
-                try:
-                    os.unlink(os.path.join(out, rel))
-                except OSError:
-                    pass
-            deps = veh['deps']
-        else:   # the base is still untouched: build on it
-            veh = None
-    if not veh:
-        log('vehicles: building (no cached entry matches; about 17 min)')
-        t0 = time.time()
-        deps = classify(traced_run(vehicle_cmds(out, rm), out, dict(os.environ)), out, before)
-        log(f'vehicles: built in {time.time() - t0:.0f} s')
-        after = snapshot(out)
-        changed = [f for f, v in after.items() if f not in before or before[f][:2] != v[:2]]
-        removed = sorted(set(before) - set(after))
-        if not a.no_publish:
-            publish('vehicles', out, changed, deps, {'removed': removed, 'src': rsrc})
-            prune('vehicles', a.keep, own=entry_key('vehicles', deps))
-    write_stamp(stamp_path, {'base': binputs, 'time': time.time(), 'nearest': bool(stale),
-                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale and veh else rsrc)})
+    # ---- vehicles: one stage per type, each reused when every repo file, base file and code it uses still matches
+    vdeps, stale = vehicles(a, out, rm)
+    write_stamp(stamp_path, {'version': VERSION, 'base': binputs, 'time': time.time(), 'nearest': stale,
+                             'vehicle_repo_deps': vdeps})
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
+
+
+STAGES = ['step-skins'] + ['veh-' + t for t in TYPES] + ['veh-accessories']
 
 
 def cmd_status(a):
     out = os.path.abspath(a.out)
+    if a.gh_remodel:
+        CODE['build'] = os.path.dirname(os.path.abspath(a.gh_remodel))
     memo = {}
-    for stage in ('step-skins', 'vehicles'):
+    for stage in STAGES:
         for e in entries(stage):
-            bad = deps_match(e['deps'] + e.get('src', []), out, memo) if os.path.isdir(out) else 'no pack here'
-            print(f'{stage:9} {e["key"]}  {time.strftime("%m-%d %H:%M", time.gmtime(e["time"]))} UTC  '
+            bad = deps_match(e['deps'], out, memo) if os.path.isdir(out) else 'no pack here'
+            print(f'{stage:15} {e["key"]}  {time.strftime("%m-%d %H:%M", time.gmtime(e["time"]))} UTC  '
                   f'{e["tar_size"] / 1e6:6.0f} MB  from {e["commit"][:8]}  ' + ('MATCHES' if bad is None else f'differs: {bad}'))
 
 
@@ -696,39 +876,8 @@ def prune(stage, keep, cap=CAP, own=None):
 
 
 def cmd_prune(a):
-    for stage in ('step-skins', 'vehicles'):
+    for stage in STAGES:
         prune(stage, a.keep)
-
-
-def cmd_coverage_list(a):
-    """Remakes SRC_LIST: build gh_remodel with coverage, run the vehicle steps on a base pack, then list the src files
-    that ran plus their headers. Usage: coverage-list --base <pack after build_assets.py> (takes ~40 min)."""
-    import glob
-    cov = tempfile.mkdtemp(prefix='ghpack-cov-')
-    subprocess.run(['cmake', '-S', ROOT, '-B', cov, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-                    '-DCMAKE_CXX_FLAGS=--coverage -fprofile-update=atomic', '-DCMAKE_EXE_LINKER_FLAGS=--coverage'], check=True)
-    subprocess.run(['ninja', '-C', cov, 'gh_remodel'], check=True)
-    work = os.path.join(cov, 'pack')
-    shutil.copytree(a.base, work)
-    for c in vehicle_cmds(work, os.path.join(cov, 'gh_remodel')):
-        subprocess.run(c, cwd=ROOT, check=True)
-    ran = set()
-    for g in glob.glob(os.path.join(cov, '**', '*.gcda'), recursive=True):
-        r = subprocess.run(['gcov', '-n', '-o', os.path.dirname(g), g], capture_output=True, text=True, cwd=cov)
-        for m in re.finditer(r"File '([^']+)'\nLines executed:([\d.]+)%", r.stdout):
-            if float(m.group(2)) > 0 and m.group(1).startswith(ROOT + '/'):
-                ran.add(os.path.relpath(m.group(1), ROOT))
-    files = set(ran)
-    for f in ran:
-        if f.endswith('.cpp'):
-            obj = os.path.join('CMakeFiles', 'gh_remodel.dir', f + '.o')
-            r = subprocess.run(['ninja', '-C', cov, '-t', 'deps', obj], capture_output=True, text=True)
-            files |= {os.path.relpath(x, ROOT) for x in r.stdout.split() if x.startswith(ROOT + '/')}
-    head = [l for l in open(SRC_LIST) if l.startswith('#')] if os.path.exists(SRC_LIST) else []
-    with open(SRC_LIST, 'w') as o:
-        o.write(''.join(head) + '\n'.join(sorted(files)) + '\n')
-    log(f'{SRC_LIST}: {len(files)} files')
-    shutil.rmtree(cov, ignore_errors=True)
 
 
 def main():
@@ -740,17 +889,17 @@ def main():
     g.add_argument('--no-publish', action='store_true')
     g.add_argument('--rebuild', action='store_true')
     g.add_argument('--nearest', action='store_true',
-                   help="if nothing matches exactly, reuse the newest vehicles built from main when this branch "
-                        "changes none of their inputs (no 20-60 min rebuild; stale only in main's newer vehicle changes)")
+                   help="per vehicle type: if nothing matches exactly, reuse the newest one built from main when this "
+                        "branch changes none of its inputs (stale only in main's newer changes to that type)")
     g.add_argument('--keep', type=int, default=KEEP)
+    g.add_argument('--jobs', type=int, default=0, help='vehicle types built at once (default: the core count)')
     s = sub.add_parser('status')
     s.add_argument('--out', default=os.path.join(ROOT, 'assets', 'out'))
+    s.add_argument('--gh-remodel', help='to check the remodel code fingerprint too')
     p = sub.add_parser('prune')
     p.add_argument('--keep', type=int, default=KEEP)
-    c = sub.add_parser('coverage-list')
-    c.add_argument('--base', required=True)
     a = ap.parse_args()
-    {'get': cmd_get, 'status': cmd_status, 'prune': cmd_prune, 'coverage-list': cmd_coverage_list}[a.cmd](a)
+    {'get': cmd_get, 'status': cmd_status, 'prune': cmd_prune}[a.cmd](a)
 
 
 if __name__ == '__main__':
