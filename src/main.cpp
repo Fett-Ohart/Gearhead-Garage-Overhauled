@@ -51,6 +51,7 @@
 #include "bills.h"
 #include "economy.h"
 #include "crew.h"
+#include "rarehires.h"
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
@@ -1596,6 +1597,7 @@ int main(int argc, char** argv) {
     Uint64 flash_until = 0;         // white flash after a photo
     bool window_away = false;       // the window lost focus (Pause When Away)
     bool auto_yes = false;          // a confirm box the player ticked "Don't ask again" for: answer it at once
+    std::string rare_shown;  // N1: the rare hire question on screen (asked again after a restart if not answered)
     bool photo_mode = false;        // P in the workshop: the car over the whole screen, no buttons; Space takes a photo
     Uint64 photo_mode_since = 0;
     auto photo_room = [&] {  // photo mode: the workshop, and the Updated car lot (L10)
@@ -3786,6 +3788,7 @@ int main(int argc, char** argv) {
                 gained = true;
             }
             if (gained && !j->reward_note.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + j->reward_note;
+            if (j->id == gh::rarehires::kTruckJob) gh::rarehires::truck_done(*m);  // N3: Roy asks to join
             if (gh::secret_customer(j->id))  // shop growth U13
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + gh::secret_customer_line(*m);
             if (!car.empty() && !j->reward_vehicle.empty())  // Chapter 3: the bike comes on top of the bonus
@@ -4095,7 +4098,7 @@ int main(int argc, char** argv) {
             const int days = std::max(0, day - s->hired_day);
             roster += (roster.empty() ? "" : "\n") + s->name + ", " + gh::crew::rank_label(*s) + ", " + gh::bays::info(m, s->bay).label +
                       ": " + std::to_string(s->jobs) + (s->jobs == 1 ? " job, " : " jobs, ") +
-                      std::to_string(int(std::lround(s->share * 100))) + "% of each fee. " + gh::staff::skill_hint(*s, days);
+                      std::to_string(int(std::lround(s->share * 100))) + "% of each fee, " + gh::rarehires::stars_text(*s) + ". " + gh::staff::skill_hint(*s, days);
         }
         if (roster.empty())
             roster = m.bays < 2 ? "A one-bay shop is just you. Build a second bay to take on a hire."
@@ -9798,6 +9801,24 @@ int main(int argc, char** argv) {
                 check_skill();
             } else show(gh::Dialog::message(gh::Dialog::Style::game, "The Mekada Test", "You're short of the fee."));
         }
+        if (purpose.rfind("rarehire:", 0) == 0 && mech()) {  // shop growth N1: take them in or send them away
+            gh::Mechanic* m = mech();
+            const std::string k = purpose.substr(9);
+            const gh::rarehires::Kind* kd = gh::rarehires::kind(k);
+            if (kd && button == "yes" && gh::rarehires::take(*m, k, gh::cal::day(*m))) {
+                gh::add_stat(*m, "crew_hired");
+                char b[400];
+                std::snprintf(b, sizeof b, kd->take, m->staff.back().bay + 1);
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", b));
+            } else if (kd && button == "yes") {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", std::string(kd->name) + " will wait until a bay is free."));
+            } else if (kd) {
+                gh::rarehires::send(*m, k, gh::cal::day(*m));
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", kd->send));
+            }
+            rare_shown.clear();
+            save_mech_raw();
+        }
         if (purpose == "gameover") act("goto:signin");  // Owner mode went under (G24): back to the sign-in screen
         if (purpose.rfind("crew", 0) == 0 && mech()) {  // shop growth Phase 2: hiring, raises, letting go, the magazine ad
             gh::Mechanic* m = mech();
@@ -12182,6 +12203,16 @@ int main(int argc, char** argv) {
     gh::cal::on_new_day([&](gh::Mechanic& m, int d) {
         if (&m != mech() || !settings.updated()) return;
         if (gh::yardstock::restock_day(d)) m.yard_jobs = gh::yardstock::kRestockJobs;  // J3: new wrecks Mondays and Thursdays
+        if (!m.sandbox) {  // shop growth N1: rare hires, planned once per career, the people met least on this computer first
+            if (!gh::rarehires::planned(m)) {
+                std::map<std::string, int> elsewhere;
+                for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
+                    if (roster.at(k) && &*roster.at(k) != &m)
+                        for (const auto& kd : gh::rarehires::met(*roster.at(k))) ++elsewhere[kd];
+                gh::rarehires::plan(m, d, elsewhere, [] { return SDL_randf(); });
+            }
+            gh::rarehires::day_check(m, d);
+        }
         bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
     });
     gh::cal::on_new_day([&](gh::Mechanic& m, int d) {  // car shows: the flyer a week ahead, then show day
@@ -12278,6 +12309,15 @@ int main(int argc, char** argv) {
     };
     // One second on the shop floor (Enhanced, not Sandbox or practice).
     auto crew_second = [&](gh::Mechanic& m) {
+        if (const std::string k = gh::rarehires::asking(m); !k.empty() && k != rare_shown && !dlg.open() && !menu.open() &&
+            !shop.ratchet_on() && !job_showcase_until && !photo_mode)
+            if (const gh::rarehires::Kind* kd = gh::rarehires::kind(k)) {  // N1: a rare hire turns up
+                rare_shown = k;
+                std::string img;
+                if (const gh::talk::Person* who = talk_lib.person(kd->person)) img = gh::talk::portrait(*who, "worried", pack);
+                show(gh::Dialog::job(kd->title, kd->intro, img, "", "", std::string("rarehire:") + k, {"yes", "no"},
+                                     std::string(kd->name).substr(0, std::string(kd->name).find(' '))));  // the first name fits under the face
+            }
         gh::crew::fit_bays(m);
         if (gh::crew::crew(m).empty()) return;
         for (gh::Staff* s : gh::crew::crew(m)) {
@@ -12438,17 +12478,22 @@ int main(int argc, char** argv) {
         for (const auto& a : gh::crew::ads(m)) fresh += a.until == d + 10;
         (void)before; (void)now_ads;
         if (fresh > 0) crew_news.push_back("Help Wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + " to your ad. Click CREW over the view.");
+        for (const auto& line : gh::rarehires::weekly(m, d)) crew_news.push_back(line);  // N2, N4, N9
         for (const auto& id : gh::crew::weekly(m, d, [] { return SDL_randf(); }))
             for (const auto& s : m.staff)
                 if (s.id == id) {
-                    crew_news.push_back(s.name + " has handed in their notice. They're moving on to open a place of their own.");
+                    crew_news.push_back(gh::rarehires::kind_of(s) == "prodigy"
+                                            ? s.name + " got an offer from a race team he couldn't turn down. He's gone by morning."
+                                            : s.name + " has handed in their notice. They're moving on to open a place of their own.");
                     gh::crew::leave(m, id, "moved on", d);
                     break;
                 }
         for (const auto& id : gh::crew::retiring(m, d))
             for (const auto& s : m.staff)
                 if (s.id == id) {
-                    crew_news.push_back(s.name + " is retiring after " + std::to_string(s.jobs) + " jobs. Their picture goes up on the bay wall.");
+                    crew_news.push_back(gh::rarehires::kind_of(s) == "oldtimer"
+                                            ? s.name + " is hanging up his wrenches for good. The crew chips in for a cake, and his picture goes up on the bay wall."
+                                            : s.name + " is retiring after " + std::to_string(s.jobs) + " jobs. Their picture goes up on the bay wall.");
                     gh::add_stat(m, "crew_retired");
                     gh::crew::leave(m, id, "retired", d);
                     break;

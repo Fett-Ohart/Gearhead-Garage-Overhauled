@@ -2605,8 +2605,8 @@
    ],
    "depth": [
     "Ad replies come weekly, some weeks none. A trade magazine ad finds better people. With the office PC they wait in Help Wanted.",
-    "A hire works their bay while you're elsewhere, on regular customers only, for a share of each fee.",
-    "Right-click a hire's bay plate to let them go."
+    "A hire works their bay while you're elsewhere, on regular customers, for a share of each fee. Right-click their bay plate to let them go.",
+    "Now and then someone special turns up on their own. Loyal hires never ask for raises or leave."
    ],
    "see": [
     "shop_bays",
@@ -2999,6 +2999,7 @@
   "Save safety": "saves",
   "Credits and Licenses": "credits",
   "Hired crew": "crew",
+  "Rare Hires": "crew",
   "Trades": "trades",
   "The finale": "finale",
   "Quick service jobs": "service_jobs",

@@ -1,4 +1,5 @@
 #include "career.h"
+#include "rarehires.h"
 
 #include "autoparts.h"
 #include "ranks.h"
@@ -171,6 +172,7 @@ bool story_car_due(const Mechanic& m, const Job& j, float roll) {
 }
 
 bool special_due(const Mechanic& m, float roll) {
+    if (rarehires::truck_open(m) && m.jobs_since_special >= 2) return true;  // N3: Roy's truck comes in soon
     return m.skill >= 2 && m.jobs_since_special >= kSpecialGap && roll < 1.0f / float(kSpecialOdds);
 }
 
@@ -197,6 +199,7 @@ bool secret_customer_open(int id, const Mechanic& m) {
         case 322: return st("flip_big_score") >= 1;
         case 323: return st("phoenix") >= 1;
         case 324: return m.random_done >= 250;
+        case rarehires::kTruckJob: return rarehires::truck_open(m);  // N3: only once Roy turns up
         default: return true;  // not a secret customer
     }
 }
@@ -215,6 +218,7 @@ const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const s
             (j.months.empty() || pick_month() <= 0 || std::find(j.months.begin(), j.months.end(), pick_month()) != j.months.end()))
             left.push_back(&j);  // month 0 = no clock set (tests, Original): any month
     if (left.empty()) return nullptr;
+    for (const Job* j : left) if (j->id == rarehires::kTruckJob) return j;  // Roy doesn't wait behind the others
     return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
 }
 

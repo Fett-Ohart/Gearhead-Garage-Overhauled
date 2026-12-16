@@ -2,6 +2,7 @@
 // Enhanced career pacing (career.h).
 #include "achievements.h"
 #include "career.h"
+#include "rarehires.h"
 #include "talk.h"
 #include "upgrades.h"
 
@@ -478,7 +479,7 @@ TEST(special_customers) {
     std::string err;
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
-    for (const auto& j : story) specials += j.special;
+    for (const auto& j : story) specials += j.special && j.id != gh::rarehires::kTruckJob;  // Roy's truck: only with the rare hire (rarehires.h)
     int rig_specials = 0, offroad_specials = 0, farm_specials = 0, secret_specials = 0;  // Chapters 4 and 5 and the farm, when the pack has the vehicles
     for (const auto& j : story) {
         rig_specials += j.special && gh::chapter5_special(j.id);

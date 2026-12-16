@@ -576,6 +576,38 @@
     "bonus": 250,
     "note": "Mrs. Delgado said goodbye and gave you a hug."
    }
+  },
+  {
+   "id": 325,
+   "special": true,
+   "car": "F350",
+   "face": "hank",
+   "person": "hire_old_timer",
+   "difficulty": "Medium",
+   "fee": 600,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Name's Roy. I was turning wrenches before you were born. The yard man says you're decent. Prove it: my old truck won't turn over, the Alternator's dead and the Carb is gummed up.",
+   "hints": [
+    "In ENGINE mode, REPAIR or replace the Starter Motor, the Alternator and the Carb.",
+    "Everything has to be GREEN."
+   ],
+   "thanks": "Hm. Clean work, and you didn't cut corners. I'll think about something.",
+   "start": [
+    {
+     "part": "Starter Motor",
+     "cond": 0
+    },
+    {
+     "part": "Alternator",
+     "cond": 0
+    },
+    {
+     "part": "Carb",
+     "cond": 1
+    }
+   ]
   }
  ]
 }

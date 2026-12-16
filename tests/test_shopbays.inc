@@ -16,6 +16,8 @@
 #include "outdoor.h"
 #include "paint.h"
 #include "paintunlock.h"
+#include "rarehires.h"
+#include "crew.h"
 #include "career.h"
 #include <set>
 
@@ -951,4 +953,76 @@ TEST(secret_customers_wait_for_their_conditions) {
     m.paints.push_back("swap_teal");
     for (const auto& pc : gh::paint_collection(m)) teal_listed = teal_listed || pc.name == "Swap Teal";
     CHECK(teal_listed);
+}
+
+TEST(rare_hires_turn_up_once_and_grow_loyal) {
+    namespace rh = gh::rarehires;
+    gh::Mechanic m;
+    m.bays = 2;
+    float seq = 0.1f;
+    auto rnd = [&] { seq = seq + 0.37f; if (seq >= 1.0f) seq -= 1.0f; return seq; };
+    CHECK(!rh::planned(m));
+    rh::plan(m, 0, {{"teen", 0}, {"oldtimer", 2}, {"second", 2}, {"prodigy", 2}, {"comeback", 2}}, [] { return 0.0f; });
+    CHECK(rh::planned(m) && rh::planned_count(m) == 3);  // roll 0: the rare third
+    gh::Mechanic one;
+    one.bays = 2;
+    rh::plan(one, 0, {{"teen", 1}, {"oldtimer", 1}, {"second", 0}, {"prodigy", 1}, {"comeback", 1}}, [] { return 0.9f; });
+    CHECK(rh::planned_count(one) == 1);  // one for sure
+    CHECK(rh::day_check(one, 5).empty());  // not yet
+    CHECK(rh::day_check(one, 400) == "second" && rh::asking(one) == "second");  // the one met least elsewhere
+    gh::Mechanic full = one;
+    full.bays = 1;  // no bay for a hire: the question still waits to be answered, taking fails
+    CHECK(!rh::take(full, "second", 400));
+    CHECK(rh::take(one, "second", 400) && rh::asking(one).empty() && one.staff.size() == 1);
+    const gh::Staff& dale = one.staff.back();
+    CHECK(rh::kind_of(dale) == "second" && dale.person == "hire_second_chance" && dale.bay == 1);
+    CHECK(rh::fee_factor(one, dale, 410) < 1.0f && rh::fee_factor(one, dale, 430) == 1.0f);  // N4: grumbling at first
+    CHECK(rh::met(*gh::Mechanic::from_json(one.to_json())) == std::vector<std::string>{"second"});
+    // N9: sent away, their story goes on a while later
+    gh::Mechanic sent;
+    sent.bays = 2;
+    rh::send(sent, "teen", 10);
+    CHECK(rh::weekly(sent, 20).empty());
+    const auto later = rh::weekly(sent, 60);
+    CHECK(later.size() == 1 && later[0].find("Courtney") != std::string::npos);
+    CHECK(rh::weekly(sent, 90).empty());  // once
+    // the old-timer: his truck first
+    gh::Mechanic roy;
+    roy.bays = 2;
+    roy.crew = {{"rare", {{"plan", {{{"kind", "oldtimer"}, {"day", 3}}}}}}};
+    CHECK(rh::day_check(roy, 3) == "oldtimer" && rh::truck_open(roy) && rh::asking(roy).empty());
+    CHECK(gh::secret_customer_open(rh::kTruckJob, roy) && gh::special_due(roy, 0.99f) == (roy.jobs_since_special >= 2));
+    rh::truck_done(roy);
+    CHECK(!rh::truck_open(roy) && rh::asking(roy) == "oldtimer");
+    CHECK(rh::take(roy, "oldtimer", 3));
+    gh::Staff& old = roy.staff.back();
+    CHECK(old.rank == 4 && rh::speed_factor(old) > 1.0f && !rh::retires(old, 50) && rh::retires(old, 120));
+    // teen: slips up more early, learns slowly, loyal fast; the old-timer helps everyone learn
+    gh::Staff teen;
+    teen.traits = {"rare:teen"};
+    teen.skill = 0.15f;
+    gh::Staff rookie;
+    rookie.skill = 0.15f;
+    CHECK(gh::crew::botch_chance(teen) > gh::crew::botch_chance(rookie));
+    CHECK(rh::learn_factor(gh::Mechanic(), teen) > 1.0f && rh::learn_factor(roy, rookie) < 1.0f);
+    CHECK(rh::loyalty_boost(teen) > 0 && rh::loyalty_boost(rookie) == 0);
+    teen.loyalty = 0.6f;
+    CHECK(rh::stars(teen) == 3 && rh::stars_text(teen) == "loyalty 3 of 5");
+    // N10
+    gh::Mechanic fam;
+    fam.bays = 3;
+    CHECK(!gh::badge_earned(fam, "family"));
+    fam.crew = {{"rare", {{"plan", nlohmann::json::array()}}}};
+    CHECK(rh::take(fam, "teen", 0));
+    fam.staff.back().rank = 3;
+    rh::weekly(fam, 10);
+    CHECK(fam.stats["rare_teen_expert"] == 1 && fam.stats.count("rare_family") == 0);
+    rh::weekly(fam, 310);
+    CHECK(fam.stats["rare_family"] == 1);
+    for (const auto& k : rh::kinds()) {
+        CHECK(std::string(k.intro).size() <= 320 && std::string(k.take).find("%d") != std::string::npos);
+        char b[400];
+        std::snprintf(b, sizeof b, k.take, 2);
+        CHECK(std::string(b).size() <= 320);
+    }
 }
