@@ -525,7 +525,8 @@ TEST(perf_figures_every_vehicle_its_own) {
 
 TEST(perf_holiday_bolt_ons_are_only_a_little_looks) {
     // "Mirror Bat Wings" must not count as a wing, a hood ornament not as a hood
-    for (const char* name : {"Mirror Bat Wings", "Pumpkin Hood Ornament", "Cupid Hood Ornament", "Reindeer Antlers", "Heart Lights"}) {
+    for (const char* name : {"Mirror Bat Wings", "Pumpkin Hood Ornament", "Cupid Hood Ornament", "Reindeer Antlers", "Heart Lights",
+                             "Parade Streamers", "Fender Pumpkin", "Bunny Ears"}) {
         gh::PartDef d;
         d.id = 180; d.name = name; d.custom = true; d.region = gh::Region::body;
         const gh::PerfGain g = gh::perf_gain(d);

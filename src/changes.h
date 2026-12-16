@@ -22,4 +22,8 @@ const std::vector<Change>& changes();
 // words only, keeping capitals. The Original switch shows the old text untouched (callers skip this).
 std::string american_spelling(std::string text);
 
+// The game's name: "Gearhead Garage: Overhauled" for this rebuild, plain "Gearhead Garage" under the Original switch
+// (window title, sign-in title).
+const char* game_title(bool original);
+
 }  // namespace gh

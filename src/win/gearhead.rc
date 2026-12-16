@@ -17,11 +17,11 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "FileDescription", "Gearhead Garage (native rebuild, personal use)"
+      VALUE "FileDescription", "Gearhead Garage: Overhauled (fan rebuild, personal use)"
       VALUE "FileVersion", "0.6.0"
       VALUE "InternalName", "gearhead"
       VALUE "OriginalFilename", "gearhead.exe"
-      VALUE "ProductName", "Gearhead Garage rebuild"
+      VALUE "ProductName", "Gearhead Garage: Overhauled"
       VALUE "ProductVersion", "0.6.0"
     END
   END

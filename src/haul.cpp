@@ -57,6 +57,30 @@ Staff* find_staff(Mechanic& m, const std::string& id) {
     for (auto& s : m.staff) if (s.id == id) return &s;
     return nullptr;
 }
+// C5/G2: a fleet load done on time (their next semi comes to your shop) or not (twice and the contract ends).
+// Returns a sentence to add to the news, starting with a space.
+std::string fleet_mark(Mechanic& m, const std::string& client, bool on_time) {
+    auto& f = state(m)["fleet"];
+    if (!f.is_array()) return "";
+    for (size_t i = 0; i < f.size(); ++i) {
+        if (!f[i].is_object() || f[i].value("name", "") != client) continue;
+        if (on_time) {
+            f[i]["on_time"] = f[i].value("on_time", 0) + 1;
+            auto& jobs = state(m)["fleet_jobs"];
+            if (!jobs.is_array()) jobs = nlohmann::json::array();
+            if (jobs.size() < 3) jobs.push_back(client);
+            return " " + client + " will send one of their trucks to the shop.";
+        }
+        const int missed = f[i].value("missed", 0) + 1;
+        if (missed >= 2) {
+            f.erase(i);
+            return " " + client + " has ended their contract.";
+        }
+        f[i]["missed"] = missed;
+        return " " + client + " is not happy about it.";
+    }
+    return "";
+}
 std::string lower_first(std::string s) {  // "Canned soup" in the middle of a sentence
     if (!s.empty() && s[0] >= 'A' && s[0] <= 'Z' && !(s.size() > 1 && s[1] >= 'A' && s[1] <= 'Z')) s[0] = char(s[0] - 'A' + 'a');
     return s;
@@ -97,7 +121,7 @@ const char* run_label(Run r) { return r == Run::short_run ? "Short" : r == Run::
 
 nlohmann::json Load::to_json() const {
     return {{"id", id}, {"cargo", cargo}, {"type", type}, {"from", from}, {"to", to}, {"run", int(run)},
-            {"days", days}, {"pay", pay}, {"kind", kind}, {"until", until}};
+            {"days", days}, {"pay", pay}, {"kind", kind}, {"until", until}, {"client", client}};
 }
 Load Load::from_json(const nlohmann::json& j) {
     Load l;
@@ -105,6 +129,7 @@ Load Load::from_json(const nlohmann::json& j) {
     l.from = j.value("from", ""); l.to = j.value("to", "");
     l.run = Run(std::clamp(j.value("run", 0), 0, 2)); l.days = std::max(1, j.value("days", 1));
     l.pay = j.value("pay", 0.0f); l.kind = j.value("kind", ""); l.until = j.value("until", 0);
+    l.client = j.value("client", "");
     return l;
 }
 nlohmann::json Trip::to_json() const {
@@ -155,6 +180,8 @@ void set_player_picks(Mechanic& m, bool on) { state(m)["player_picks"] = on; }
 
 void daily_board(Mechanic& m, int day, int month, const Rng& rnd, const std::vector<std::string>& fleet) {
     std::vector<Load> b = board(m);
+    for (const Load& l : b)  // a fleet load nobody took counts against the contract
+        if (l.until < day && l.kind == "fleet" && !l.client.empty()) fleet_mark(m, l.client, false);
     b.erase(std::remove_if(b.begin(), b.end(), [&](const Load& l) { return l.until < day; }), b.end());
     int next = cstate(m).value("next_load", 1);
     const int n = b.size() >= 12 ? 0 : pick(rnd, 4);  // 0-3 new loads, never more than 12 waiting
@@ -183,11 +210,15 @@ void daily_board(Mechanic& m, int day, int month, const Rng& rnd, const std::vec
         b.push_back(l);
     }
     // fleet contracts (C5): one standing load a week each, on their day
-    for (size_t f = 0; f < fleet.size(); ++f)
+    const std::vector<std::string> signed_up = fleet.empty() ? haul::fleet(m) : fleet;
+    for (size_t f = 0; f < signed_up.size(); ++f)
         if ((day + int(f)) % 7 == 0) {
             Load l;
-            l.id = next++; l.type = "van"; l.cargo = "Parts for " + fleet[f]; l.kind = "fleet";
+            l.id = next++; l.type = "van"; l.cargo = "Parts for " + signed_up[f]; l.kind = "fleet"; l.client = signed_up[f];
             l.from = kTowns[f % kTownCount]; l.to = kTowns[(f + 5) % kTownCount];
+            for (const auto& c : fleet_roster())
+                if (signed_up[f] == c.name) { l.type = c.type; l.cargo = c.cargo; l.from = c.town; }
+            if (l.to == l.from) l.to = kTowns[(f + 7) % kTownCount];
             l.run = Run::medium; l.days = 2; l.pay = 3900; l.until = day + 3;
             b.push_back(l);
         }
@@ -349,6 +380,8 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
         if (s->honesty < 0.5f && rnd() < (0.5f - s->honesty) * 1.5f) padded = std::round(mo.fuel * 0.25f);
         Event e{Event::Kind::back, tr.driver, tr.rig, "", mo.yours - padded, tr.wear};
         e.text = s->name + " is back from " + tr.load.to + " with the " + lower_first(tr.load.cargo) + (on_time ? ", on time" : ", " + std::to_string(tr.late) + (tr.late == 1 ? " day late" : " days late")) + ".";
+        if (tr.load.kind == "fleet" && !tr.load.client.empty()) e.text += fleet_mark(m, tr.load.client, on_time);
+        state(m)["loads_home"] = cstate(m).value("loads_home", 0) + 1;
         s->jobs += 1;
         // B5: steps inside a rank, three steps a rank (Million-Miler caps it)
         const int per_step = 2 + 2 * s->rank;
@@ -676,6 +709,54 @@ float dispatch_pay(const Mechanic& m) {
     const Staff* d = dispatcher(m);
     if (!d) return 0.0f;
     return d->skill >= 0.6f ? 0.08f : d->skill >= 0.4f ? 0.0f : -0.10f;
+}
+
+const std::vector<FleetClient>& fleet_roster() {
+    static const std::vector<FleetClient> r = {
+        {"Bluebonnet Dairy", "Lakeview", "reefer", "Milk and cheese"},
+        {"Granite City Lumber", "Granite City", "flatbed", "Lumber"},
+        {"Red Oak Grain Co-op", "Red Oak", "hopper", "Seed corn"},
+        {"Harlan Fuel and Oil", "Harlan", "tanker", "Diesel fuel"},
+        {"Fairview Furniture", "Fairview", "van", "Sofas and tables"},
+        {"Cedar Falls Auto Sales", "Cedar Falls", "car", "Used cars"},
+    };
+    return r;
+}
+
+std::vector<std::string> fleet(const Mechanic& m) {
+    std::vector<std::string> out;
+    if (const auto& s = cstate(m); s.contains("fleet") && s["fleet"].is_array())
+        for (const auto& f : s["fleet"]) if (f.is_object()) out.push_back(f.value("name", ""));
+    return out;
+}
+
+std::vector<std::string> weekly_fleet(Mechanic& m, int d, const Rng& rnd) {
+    std::vector<std::string> news;
+    if (!open(m) || cstate(m).value("loads_home", 0) < kFleetLoadsNeeded) return news;
+    const auto have = fleet(m);
+    if (have.size() >= 3 || rnd() >= 0.3f) return news;
+    std::vector<const FleetClient*> free;
+    for (const auto& c : fleet_roster())
+        if (std::find(have.begin(), have.end(), c.name) == have.end()) free.push_back(&c);
+    if (free.empty()) return news;
+    const FleetClient& c = *free[size_t(pick(rnd, int(free.size())))];
+    auto& f = state(m)["fleet"];
+    if (!f.is_array()) f = nlohmann::json::array();
+    f.push_back({{"name", c.name}, {"since", d}, {"missed", 0}, {"on_time", 0}});
+    news.push_back(std::string(c.name) + " of " + c.town + " signed a standing weekly load with you (" + type_label(c.type) + ").");
+    return news;
+}
+
+bool fleet_job_due(const Mechanic& m) {
+    const auto& s = cstate(m);
+    return s.contains("fleet_jobs") && s["fleet_jobs"].is_array() && !s["fleet_jobs"].empty();
+}
+std::string take_fleet_job(Mechanic& m) {
+    if (!fleet_job_due(m)) return "";
+    auto& j = state(m)["fleet_jobs"];
+    const std::string who = j[0].is_string() ? j[0].get<std::string>() : std::string();
+    j.erase(0);
+    return who;
 }
 
 }  // namespace gh::haul

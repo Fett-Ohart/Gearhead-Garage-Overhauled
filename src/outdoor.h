@@ -84,7 +84,7 @@ Vec3 lot_prop_spot(int i, float& facing, bool row2 = false);  // row2: behind th
 Vec3 stage_prop_spot(int i, Vec3 center, float radius, float& facing);
 Vec3 hall_prop_spot(int i, Vec3 center, float radius, float& facing);  // C2: round the hall floor, beside the crowd
 Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_number, const Image* plank,
-                          const std::string& banner = "AUCTION");
+                          const std::string& banner = "AUCTION", const std::string& holiday = "");  // holiday: holidaydeco
 Model make_turntable(float radius, float height, const Image* plank);  // centered on 0, standing on y = 0
 // The sell pile's Parts Lot on the auction turntable: a wooden crate heaped with parts. Centered on 0, standing on y = 0.
 Model make_parts_crate(const Image* plank, int parts);

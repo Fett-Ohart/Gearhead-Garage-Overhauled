@@ -50,6 +50,7 @@ std::vector<OwnedCar*> Mechanic::lot_cars() {
     for (auto& c : cars) {
         if (c.job_car || c.in_workshop || c.parked_bay >= 0 || haul::on_road(*this, c.career_num)) continue;  // out hauling (haul.h)
         if (is_yard_car_id(c.car_id)) continue;  // semis and their trailers park in the Truck Yard (truckyard.h)
+        if (c.career_num > 0 && std::find(show_cars.begin(), show_cars.end(), c.career_num) != show_cars.end()) continue;  // on a Showroom platform
         bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
         if (c.towed_by > 0)
             for (const auto& t : cars)
@@ -183,6 +184,7 @@ json Mechanic::to_json() const {
     if (yard_day) j["yard_day"] = yard_day;
     if (truck_bays != 4) j["truck_bays"] = truck_bays;
     for (const auto& [stall, day] : ty_sold) j["ty_sold"].push_back({stall, day});
+    if (!show_cars.empty()) j["show_cars"] = show_cars;
     if (!sell_pile.empty()) {
         j["sell_pile"] = json::array();
         for (const auto& it : sell_pile) {
@@ -379,6 +381,9 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.yard_seen = std::max(0, j.value("yard_seen", 0));
         m.yard_day = std::clamp(j.value("yard_day", 0), 0, 4);
         m.truck_bays = std::clamp(j.value("truck_bays", 4), 4, 10);
+        if (j.contains("show_cars") && j["show_cars"].is_array())
+            for (const auto& e : j["show_cars"])
+                if (e.is_number_integer() && m.show_cars.size() < 5) m.show_cars.push_back(e.get<int>());
         if (j.contains("ty_sold") && j["ty_sold"].is_array())
             for (const auto& e : j["ty_sold"])
                 if (e.is_array() && e.size() == 2 && e[0].is_number_integer() && e[1].is_number_integer())
