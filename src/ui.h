@@ -4,6 +4,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -56,6 +57,8 @@ public:
     // Which art a button shows now: 0 up, 1 down, 2 disabled.
     int state(const Button& b) const;
     void draw(Draw2D& d) const;
+    // When set and it returns true, a text button (Button::text) was drawn by it instead (New Design plates).
+    std::function<bool(const Button& b, int state)> text_skin;
 
     Button* find(const std::string& id);
     Button* find_in(const std::string& screen, const std::string& id);  // nullptr if either is missing
