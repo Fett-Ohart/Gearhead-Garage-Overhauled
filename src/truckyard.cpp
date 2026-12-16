@@ -1,5 +1,7 @@
 #include "truckyard.h"
 
+#include "holidaydeco.h"
+
 #include "haul.h"
 #include "hitch.h"
 #include "mechanic.h"
@@ -149,7 +151,7 @@ Scenery scenery_at(int row, int k, int bays, const std::vector<int>& sold) {
     return s;
 }
 
-Model make_dressing(int bays, const std::vector<int>& sold) {
+Model make_dressing(int bays, const std::vector<int>& sold, const std::string& holiday) {
     bays = std::clamp(bays, kStartBays, kMaxBays);
     Builder b;
     std::vector<Image> tex;
@@ -391,6 +393,32 @@ Model make_dressing(int bays, const std::vector<int>& sold) {
     b.box({5500, g, 10500}, {6600, g + 700, 11300});
     b.begin("truckyard:silo", 0.70f, 0.70f, 0.72f);
     b.cylinder({6900, g, 10900}, 260, 1300, 16);
+
+    // Holiday dressing (holidaydeco): the canopy's front edge, the office door and roof edge, the sign, the lane
+    // poles and the flagpole, the picnic table, the far fence, ground by the office and the gate. No bunting: the
+    // side fence already has its string lights.
+    if (!holiday.empty()) {
+        using holidaydeco::Spot;
+        using holidaydeco::SpotKind;
+        const Vec3 view{0, 0, -1}, west{-1, 0, 0};
+        const std::vector<Spot> spots = {
+            {SpotKind::canopy_edge, {775, g + 400, 3693}, view, 1050, 1.8f},
+            {SpotKind::banner, {775, g + 560, 3693}, view, 700, 1.8f},
+            {SpotKind::door, {1693, g, 3555}, west, 60, 1.8f},
+            {SpotKind::roof_edge, {1678, g + 330, 3850}, west, 700, 1.8f},
+            {SpotKind::window, {1692, g + 110, 3790}, west, 100, 1.8f},
+            {SpotKind::sign, {SX, g + 662, SZ - 4}, view, 640, 1.8f},
+            {SpotKind::post, {kLaneX, g, 1600}, view, 60, 1.8f},
+            {SpotKind::post, {kLaneX, g, 3200}, view, 60, 1.8f},
+            {SpotKind::post, {2700, g, 3300}, view, 60, 1.8f},
+            {SpotKind::table, {2000, g + 78, 3250}, view, 150, 1.8f},
+            {SpotKind::fence, {700, g, 4495}, view, 2000, 1.8f},
+            {SpotKind::ground, {2150, g, 2950}, view, 320, 1.8f},
+            {SpotKind::ground, {-950, g, -900}, view, 320, 1.8f},
+            {SpotKind::stack, {-1250, g + 168, 650}, view, 60, 1.8f},  // the tall tire stack
+        };
+        holidaydeco::add(b, tex, "truckyard", holiday, spots, 31);
+    }
 
     Model m = b.finish("truckyard");
     m.textures = std::move(tex);
