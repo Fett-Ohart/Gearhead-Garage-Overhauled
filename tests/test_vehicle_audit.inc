@@ -9,6 +9,7 @@
 #include "hitch.h"
 #include "jobgen.h"
 #include "mechanic.h"
+#include "rarefinds.h"
 #include "storeroom.h"
 #include "upgrades.h"
 #include "yardstock.h"
@@ -29,6 +30,10 @@ TEST(every_vehicle_loads_and_comes_up_where_it_should) {
     for (const auto& j : story) {
         story_ids.insert(j.car_id);
         if (!j.reward_vehicle.empty()) rewards.insert(lower(j.reward_vehicle));
+    }
+    for (const auto& f : gh::rarefinds::finds()) {  // the rare vehicles: a visit, an offer or a barn find hands them out
+        rewards.insert(lower(f.folder));
+        if (f.gives && *f.gives) rewards.insert(lower(f.gives));
     }
 
     // a mechanic who has opened everything a vehicle can wait for
@@ -68,7 +73,7 @@ TEST(every_vehicle_loads_and_comes_up_where_it_should) {
 
         // where it comes up: secret ones only from the story, the rest open once their goal is met and in some month
         if (ci.unlock == "secret") {
-            if (!story_ids.count(ci.id) && !rewards.count(lower(ci.folder))) { std::printf("%ssecret but no story hands it out\n", what.c_str()); CHECK(false); }
+            if (!story_ids.count(ci.id) && !rewards.count(lower(ci.folder))) { std::printf("%ssecret but no story or rare find hands it out\n", what.c_str()); CHECK(false); }
         } else {
             const bool known = ci.unlock.empty() || ci.unlock == "rigs" || std::find(goals.begin(), goals.end(), ci.unlock) != goals.end();
             if (!known) { std::printf("%sunknown unlock %s\n", what.c_str(), ci.unlock.c_str()); CHECK(false); }
