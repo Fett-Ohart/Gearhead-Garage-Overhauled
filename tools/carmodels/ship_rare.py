@@ -30,7 +30,7 @@ SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
         "ford_model_aa_1930": {"Aero": "a 1930 farm truck takes no wing"},
         "dodge_power_wagon_1946": {"Aero": "a 1946 work truck takes no wing"},
         "moonshiner_coupe_1940": {"Aero": "a 1940 coupe takes no wing"},
-        "willys_mb_1943": {"Aero": "a wartime jeep takes no wing", **OPEN}}
+        "willys_mb_1943": {"Aero": "a wartime jeep takes no wing", "Doors": "a wartime jeep has no doors", **OPEN}}
 
 
 def main(out, gh_remodel, only=()):
