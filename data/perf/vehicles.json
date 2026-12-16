@@ -880,6 +880,13 @@
    "looks": 64,
    "comfort": 26
   },
+  "bmw_isetta_1955": {
+   "class": "special",
+   "hp": 14,
+   "handling": 40,
+   "looks": 72,
+   "comfort": 28
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,

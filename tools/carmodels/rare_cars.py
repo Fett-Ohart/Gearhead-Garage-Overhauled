@@ -728,11 +728,112 @@ def divco_milk_truck():
     return old_finish(m)
 
 
+def bmw_isetta():
+    """1955 BMW Isetta 250: the bubble car. An egg on four little wheels, the rear pair close together; the whole
+    front is the door, hinged on the right, carrying the steering wheel and the dash with it; wrap-round glass, a
+    canvas sunroof, little round lamps on pods each side of the nose, the single-cylinder engine in the back right
+    under a louvered panel. Factory two-tones in pastel."""
+    L, W = 147, 88
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 46, -46, 15.5, 8
+    ys, yb, yr = G + 15, G + 50, G + 86
+    xa = 46
+    hw = W / 2
+    m = Model("1955 BMW Isetta")
+    m.engine = "four_small"
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 14, nose_drop=8, hood_curve=1.6, nose_r=8,
+                   nose_flat=0.3, tail_r=8, tail_flat=0.35, lean=4.0, tail_drop=6)
+    m.prof = prof
+    z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Body", prof=prof,
+                   lips=True, rocker=False, nose_tuck=6, tail_tuck=5, end_rnd=0.5,
+                   doors=[("Body Side", axr + R + ARCH, axf - R - ARCH)])
+    m.wheels(axf, axr, z, 2 * R, tw, hub=WHITE)
+    # the rear wheels sit close together under the tail: no rear arches
+    zr = 15.0
+    for p in m.pieces:
+        if p["name"] in ("Left Rear Wheel", "Right Rear Wheel"):
+            p["pos"][2] = zr if p["pos"][2] > 0 else -zr
+    drop_names(m, ["Left Rear Wheel Liner", "Right Rear Wheel Liner", "Left Rear Wheel Well", "Right Rear Wheel Well",
+                   "Left Rear Wheel Lip", "Right Rear Wheel Lip", "Left Rear Quarter Panel", "Right Rear Quarter Panel"])
+    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, depth=tw + 4, paint=True)
+    m.pair("Rear Wheel Tub", "Box", axr - R - 3, axr + R + 3, G + 4, G + 2 * R + 6, zr - tw / 2 - 4, zr + tw / 2 + 4,
+           color=BLACK, node=FRAME)
+    # the greenhouse: wrap-round windshield in the door, side windows, rear window, the canvas sunroof
+    gh = greenhouse(m, xa=xa, xrf=xa - 24, xrr=xr + 22, xc=xr + 10, yb=yb, yr=yr, Wc=W - 8, prof=prof, tumble=9,
+                    roof_arc=2.2, ws_bow=0.30, rw_bow=0.25, inset=3, roof_crown=6, roof_over=1.0, c_thick=7)
+    xs0, xs1 = xa - 34, xr + 32
+    m.span("Sunroof Canvas", "Box", xs1, xs0, yr + 0.2, yr + 1.6, -(hw - 18), hw - 18, color=(0.12, 0.12, 0.13),
+           edge=0.6, steps=1, smooth=True, part="Sunroof")
+    # the front door: the nose and the windshield open as one; a chrome handle, the hinge on the right
+    m.add("Door Handle", "Box", (xf - 3, yb - 6, 12), (3, 1.4, 10), color=CHROME, part="Front End")
+    m.add("Door Hinge", "Box", (xf - 9, yb - 4, -(hw - 12)), (3, 14, 1.6), color=CHROME, part="Front End")
+    m.add("Front Badge Bar", "Round", (xf + 0.2, yb - 12, 0), (6, 1.0, 6), color=WHITE, rot=(0, 0, 90),
+          part="Front End")
+    # lamps on little pods each side of the nose, turn signals under them, a chrome bumper bar round the front
+    for side, sz in (("Left", 1), ("Right", -1)):
+        xl, yl, zl = axf + 4, G + 2 * R + 10, sz * (hw - 1)
+        m.add(f"{side} Headlight Pod", "Ball", (xl - 3, yl, zl), (12, 11, 11), paint=True, part="Headlights")
+        m.add(f"{side} Headlight", "Round", (xl + 2.8, yl, zl), (8.4, 1.0, 8.4), color=WHITE, finish=LIGHT,
+              rot=(0, 0, 90))
+        m.add(f"{side} Headlight Ring", "Round", (xl + 2.6, yl, zl), (9.6, 1.0, 9.6), color=CHROME, rot=(0, 0, 90),
+              part="Headlights")
+        m.add(f"{side} Turn Signal", "Ball", (xl + 1, yl - 8, zl), (4, 3, 3), color=AMBER, finish=LIGHT)
+    if not hasattr(m, "lib_bolts"):
+        m.lib_bolts = {}
+    m.lib_bolts["Headlights"] = [[axf + 4 - 8.6, G + 2 * R + 10, sz * (hw - 1) + dz] for sz in (1, -1) for dz in (-2, 2)]
+    bumper_shell(m, "Front Bumper", prof, ys + 2, ys + 6, depth=3, wrap=20, rnd=0.5, out=3.0, color=CHROME)
+    bumper_shell(m, "Rear Bumper", prof, ys + 2, ys + 6, front=False, depth=3, wrap=14, rnd=0.5, out=3.0, color=CHROME)
+    back(m, prof, "Tail Light", 26, 32, yb - 22, yb - 14, proud=1.0, n=1, color=RED, finish=LIGHT)
+    # the engine lid on the back right, louvered
+    # (the engine cover is the 'Hood' in the workshop, like the Ford GT's rear cover)
+    lid_shell(m, "Hood", prof, xr + 1, xr + 13, rise=1.6, inset=6, crown=3, end_drop=0.6, step=4)
+    zl0 = prof.side_z(yb - 20)
+    for k in range(6):
+        m.add(f"Engine Louver {k + 1}", "Box", (axr - 12 + k * 4, yb - 18, -(zl0 + 0.4)), (2.4, 8, 0.8), color=BLACK,
+              part="Hood")
+    zm = prof.side_z(yb)
+    m.pair_at("Mirror", "Round", (xa - 10, yb + 8, zm + 3), (6, 1.2, 6), color=CHROME, rot=(90, 0, 0))
+    # the parts every car has, laid out front-engined, then the engine moved behind the seat (rear right)
+    d = m.drivetrain(32, ys + 2, axr, 14, 4, ys + 10, 14, rwd=True, scale=0.42, x_tail=xr)
+    eN = axr + 26
+    for p in m.pieces:
+        if p.get("region") == ENGINE:
+            p["pos"][0] += eN - 32
+    sc = 0.42
+    for p in m.pieces:
+        n = p["name"]
+        if n == "Driveshaft":
+            p["pos"][0], p["size"][1] = (eN - 32 * sc + axr) / 2, max(1.0, eN - 32 * sc - axr)
+        elif n == "Muffler":
+            p["pos"][0], p["size"][1] = xr + 16, 14
+        elif n == "Exhaust Pipe":
+            a, b_ = eN - 30 * sc, xr + 23
+            p["pos"][0], p["size"][1] = (a + b_) / 2, max(1.0, a - b_)
+        elif n == "Tail Pipe":
+            p["pos"][0], p["size"][1] = xr + 3, 10
+    d.update(e=eN, xm=xr + 16, tail=xr - 2)
+    wipers(m, xa - 3, yb + 3, hw - 22)
+    g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
+             roof=gh["roof"], dice=(xa - 20, gh["under"](xa - 26) - 0.6), cb=(xr + 30, yr, hw - 16), side_pipes=False,
+             classic=True, spoiler=None, solid_axle=True, doors=["Front End"],
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    shl = ["Body", "Rear End", "Roof", "Left A Pillar", "Right A Pillar", "Left C Pillar", "Right C Pillar",
+           "Left Body Side", "Right Body Side", "Left Rear Wheel Tub", "Right Rear Wheel Tub"]
+    m = finish_car(m, g, d, shell=shl, parts={"Left Mirror": "Front End", "Right Mirror": "Front End"})
+    for p in m.pieces:   # the INTERIOR tab's door card goes across the inside of the front door
+        if p["name"] in ("Front Front End Panel", "Front Custom Front End Panel"):
+            p["pos"] = [xf - 12 - (0.6 if "Custom" in p["name"] else 0), yb - 10, 0]
+            p["size"] = [1.0, 24, 2 * hw - 30]
+            p["rot"] = [0, 0, 0]
+    return old_finish(m)
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
         ("land_rover_series1_1950", land_rover_series1),
-        ("divco_milk_truck_1955", divco_milk_truck)]
+        ("divco_milk_truck_1955", divco_milk_truck),
+        ("bmw_isetta_1955", bmw_isetta)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
