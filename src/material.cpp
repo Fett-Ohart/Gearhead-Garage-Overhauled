@@ -9,8 +9,8 @@ namespace gh {
 
 namespace {
 
-const char* const kNames[kMaterialKinds] = {"plain", "paint", "chrome", "metal", "glass", "rubber", "plastic", "glow"};
-const char* const kLabels[kMaterialKinds] = {"Plain", "Paint", "Chrome", "Bare Metal", "Glass", "Rubber", "Plastic", "Lamp Lens"};
+const char* const kNames[kMaterialKinds] = {"plain", "paint", "chrome", "metal", "glass", "rubber", "plastic", "glow", "felt"};
+const char* const kLabels[kMaterialKinds] = {"Plain", "Paint", "Chrome", "Bare Metal", "Glass", "Rubber", "Plastic", "Lamp Lens", "Felt"};
 
 std::string lower(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
