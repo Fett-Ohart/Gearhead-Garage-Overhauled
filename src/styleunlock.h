@@ -10,7 +10,7 @@ namespace gh {
 
 struct Mechanic;
 
-// Goals: "" (always open), jobs25, rival, pickett, trackday, santa, scrap150, fit1000, badges30, chapters.
+// Goals: "" (always open), jobs25, rival, pickett, trackday, santa, scrap150, fit1000, badges30, chapters, secrets3 (3 secret badges), owner (beat Owner mode).
 bool style_goal_met(const std::string& goal, const Mechanic& m);
 // What the goal asks, for the Settings row ("Finish 25 jobs"). Unknown goals: "".
 std::string style_goal_text(const std::string& goal);

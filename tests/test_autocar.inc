@@ -105,7 +105,8 @@ TEST(autocar_all_cars_stock) {
         gh::Auto a(d);
         a.fill_stock();
         CHECK(!a.fitted().empty());
-        if (d.kind_id == "car" && !d.enhanced && !gh::buggy_id(d.id) && !gh::shipped_new_car_id(d.id) && !gh::holiday_car_id(d.id) && !gh::shipped_rig_id(d.id)) ++cars;  // the 14 official cars (bikes, 2000s cars, rigs, off-road load too)
+        if (d.kind_id == "car" && !d.enhanced && !gh::buggy_id(d.id) && !gh::shipped_new_car_id(d.id) && !gh::holiday_car_id(d.id) && !gh::shipped_rig_id(d.id) &&
+            !(d.id >= 420 && d.id <= 449)) ++cars;  // (420-449: the rare vehicles' cars, tools/carmodels/ship_rare.py)  // the 14 official cars (bikes, 2000s cars, rigs, off-road load too)
     }
     CHECK(cars == 14);
     gh::reset_kind_profiles();

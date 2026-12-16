@@ -11,6 +11,7 @@ from kitlib import tube, cyl, sphere, torus, lathe, rbox
 import spec_santa_naughty as naughty
 import spec_santa_cozy as cozy
 import spec_santa_cabin as cabin
+import spec_santa_systems as systems
 
 LIBRARY = []    # no wheels: no tires or rims
 
@@ -159,3 +160,4 @@ def build(k, c):
     naughty.build(k, c, m, rims, [(s, rims[s][1]) for s in (-1, 1)])
     cozy.build(k, c)   # the plaid blanket and velvet cushion (INTERIOR tab, full parts rule)
     cabin.build(k, c)  # fur rug, foot warmer, cocoa mug, Nice List scroll (INTERIOR tab)
+    systems.add(k, c)  # A5: the Sleigh's own stock systems (nose lamp, runner brakes, battery, harness, compass, fuel cells)

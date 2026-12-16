@@ -21,6 +21,7 @@ import bikeart  # noqa: E402
 import holiday_bike  # noqa: E402
 import partlib_bike  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import mounts  # noqa: E402
 import bolt_standard  # noqa: E402
 
 # makers' wordmarks for the off-road line-up (field, letters, edge, font, text), next to the bike makes
@@ -87,6 +88,7 @@ def main(out, gh_remodel, only=()):
                 holiday_bike.add_bike_holiday(m, {"Bunny Ears"} if folder == "bunny_buggy" else ())
             if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
                 partlib_bike.detail_bike(m)
+            mounts.attach_floating(m)   # a bracket for any part that would hang in the air
             if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
                 bolt_standard.enforce(m, kind)
             real_name = m.name
@@ -110,6 +112,7 @@ def main(out, gh_remodel, only=()):
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
+            __import__('check_car').snap_made(dst)   # bolts onto the made meshes (rounded edges)
             row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind}
             if kind == "car":
                 row["enhanced"] = True

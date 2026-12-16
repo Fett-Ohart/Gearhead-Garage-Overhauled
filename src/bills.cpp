@@ -1,5 +1,7 @@
 #include "bills.h"
 
+#include "locations.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -115,6 +117,27 @@ std::vector<Event> day(Mechanic& m, int d, bool chapter1_done, bool mid_job) {
     return out;
 }
 
+std::vector<Event> charge(Mechanic& m, int d, float amount, const std::string& what) {
+    std::vector<Event> out;
+    amount = std::round(amount);
+    if (m.sandbox || m.bills.over || amount <= 0) return out;
+    ShopBills& b = m.bills;
+    if (m.cash >= amount && b.owed <= 0) {
+        m.cash -= amount;
+        m.stats["bills_paid"] += amount;
+        out.push_back({Kind::paid, what, what + ": " + dollars(amount) + " paid.", amount});
+        return out;
+    }
+    b.owed += amount;
+    if (b.late_since == 0) {
+        b.late_since = d;
+        out.push_back({Kind::late_notice, "Late Notice",
+                       what + " is due and you're short. You owe " + dollars(b.owed) + ". It gets paid by itself once the cash is there. After a week there's a late fee.",
+                       b.owed});
+    }
+    return out;
+}
+
 float on_fee(Mechanic& m, float& fee) {
     ShopBills& b = m.bills;
     if (b.loan <= 0 || fee <= 0) return 0;
@@ -144,6 +167,7 @@ void fresh_start(Mechanic& m) {
     m.job_start_bin.clear();
     m.cash = 1000;
     m.lot_spaces = 0;
+    locs::lose_all(m);  // the extra shops go with the rest
     reset_late(m.bills);
     m.bills.loan = 0;
     ++m.bills.fresh_starts;
@@ -180,7 +204,8 @@ bool cover_debt(Mechanic& m) {
 void last_chance(Mechanic& m) {
     ShopBills& b = m.bills;
     const Costs c = costs(m);
-    sell_newest_bay(m);
+    if (locs::count(m) > 0) locs::sell_newest(m, m.cal_day);  // L14: the newest extra shop goes first, before your bays
+    else sell_newest_bay(m);
     const float loan = float(2 * 4 * (c.power + c.rent) + 1000)  /* about two months of bills */;
     m.cash += loan;
     b.loan += loan;

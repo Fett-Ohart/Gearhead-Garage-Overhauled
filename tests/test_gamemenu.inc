@@ -109,9 +109,10 @@ TEST(gamemenu_game_switch_and_changes_list) {
     gh::Settings s;
     CHECK(s.updated() && s.upscaled_art());
     m.open_settings(gh::GameMenu::Look::game);
-    CHECK(m.value_text("game", s) == "Enhanced");
-    CHECK(click(m, "game+", s) == "game" && s.original_game && !s.upscaled_art() && s.art == "upscaled");
-    CHECK(m.value_text("game", s) == "Original");
+    CHECK(m.value_text("game", s) == "Overhauled");
+    // Classic (Fett, Dec 16): the 1999 game, but the upscaled art stays (F4 / Artwork still switch it)
+    CHECK(click(m, "game+", s) == "game" && s.original_game && s.upscaled_art() && s.art == "upscaled");
+    CHECK(m.value_text("game", s) == "Classic");
     CHECK(gh::Settings::parse(s.to_text()).original_game);
     CHECK(click(m, "game-", s) == "game" && !s.original_game);
     CHECK(click(m, "changes+", s) == "changes" && m.page() == gh::GameMenu::Page::changes);

@@ -1,6 +1,6 @@
 // Career bot (gap check P1, economy B1): plays whole Enhanced careers without a screen (src/careersim.h) and reports
 // where a career stalls and how money and rank move over time.
-// Usage: gh_careerbot <asset pack> [careers=20] [owner=0] [december=0] [crew=1] [profile=typical|careful|sloppy]
+// Usage: gh_careerbot <asset pack> [careers=20] [owner=0] [december=0] [crew=1] [profile=typical|careful|sloppy] [shops=0]
 // Exit code 1 when any career stalls (a dead end), so it can run after every merge.
 #include <algorithm>
 #include <cstdio>
@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
     o.december = argc > 4 && std::atoi(argv[4]);
     o.crew = !(argc > 5 && std::atoi(argv[5]) == 0);  // 5th arg 0: no hired crew
     o.who = sim::profile(argc > 6 ? argv[6] : "typical");
+    o.shops = argc > 7 && std::atoi(argv[7]);  // Phase 6: extra shops
     // Tuning sweeps: GH_ECON="rate=9000,9800,10600,11400,12150;supplies=0.04;rent=..;power=..;fee=25000;secs=10,1.5"
     if (const char* e = std::getenv("GH_ECON")) {
         econ::Tuning& t = econ::tuning();
@@ -130,6 +131,11 @@ int main(int argc, char** argv) {
         for (const auto& c : all) { sup.push_back(c.supplies); waste.push_back(c.wasted); fl.push_back(c.flips); fp.push_back(c.flip_profit); hrs.push_back(c.hours); cb.push_back(c.comebacks); cbc.push_back(c.comeback_cost); }
         std::printf("money (median): $%.0f supplies, $%.0f wasted on wrong parts, %.0f flips making $%.0f, %.0f comebacks costing $%.0f; career %.1f hours\n",
                     median(sup), median(waste), median(fl), median(fp), median(cb), median(cbc), median(hrs));
+    }
+    if (o.shops) {
+        std::vector<double> so, si, sx, mh, mf;
+        for (const auto& c : all) { so.push_back(c.shops_opened); si.push_back(c.shop_in); sx.push_back(c.shop_out); mh.push_back(c.managers_hired); mf.push_back(c.managers_fired); }
+        std::printf("extra shops (median): %.0f opened, $%.0f in, $%.0f lost, %.0f managers hired, %.0f fired\n", median(so), median(si), median(sx), median(mh), median(mf));
     }
     std::printf("\ncash by hours played (median):\n");
     for (int h = 0; h <= 60; ++h) {

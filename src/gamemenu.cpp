@@ -79,8 +79,13 @@ constexpr float kThumbW = 144, kThumbH = 108, kThumbGap = 12;
 constexpr float kSaveRow = 36;
 constexpr float kSetupW = 400, kSetupH = 170, kSetupPlateW = 164, kSetupPlateH = 96;
 const char* const kSetupIds[2] = {"enhanced", "original"};
-const char* const kSetupNames[2] = {"Enhanced", "Original"};
+const char* const kSetupNames[2] = {"Overhauled", "Classic"};  // the two modes as players see them (Settings::original_game)
 const char* const kSetupLines[2] = {"New cars, bikes and much more", "The game as it first came out"};
+// Changes texts end with "Original: <how the 1999 game did it>"; players know that mode as Classic.
+std::string classic_words(std::string t) {
+    for (size_t at = 0; (at = t.find("Original: ", at)) != std::string::npos; at += 9) t.replace(at, 10, "Classic: ");
+    return t;
+}
 std::string save_label(const std::string& id) {
     return (id.rfind("auto", 0) == 0 ? "Autosave " : "Slot ") + id.substr(4);
 }
@@ -355,7 +360,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "wide") return s.wide_screen ? "On" : "Off";
     if (row == "popups") return s.big_popups ? "Big" : "Classic";
     if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
-    if (row == "game") return s.original_game ? "Original" : "Enhanced";
+    if (row == "game") return s.original_game ? "Classic" : "Overhauled";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
     if (row == "away") return s.pause_unfocused ? "On" : "Off";
@@ -639,7 +644,7 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
             s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin;
             break;
         case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
-        case 2:  // Game (Enhanced or Original stays)
+        case 2:  // Game (Overhauled or Classic stays)
             s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
         case 3: reset_keys(s); s.drag_lock = d.drag_lock; break;
@@ -1166,8 +1171,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const float y = f.y + 40 + float(i) * kLine;
             if (scroll_ + i == pick_) d.fill_rect({f.x + 18, y, f.w - 58, kLine}, mark);
             const float ty = std::round(y + (kLine - float(body.height())) / 2);
-            const char* tag = c.switched ? "Enhanced" : "Added";
-            body.draw(d, body.fit(c.name, int(f.w) - 82 - body.width("Enhanced")), f.x + 24, ty);
+            const char* tag = c.switched ? "Overhauled" : "Added";
+            body.draw(d, body.fit(c.name, int(f.w) - 82 - body.width("Overhauled")), f.x + 24, ty);
             body.draw(d, tag, std::round(f.x + f.w - 44 - float(body.width(tag))), ty);
         }
         // Scroll bar: arrows at the ends, a thumb for the part shown.
@@ -1183,7 +1188,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         // The chosen line, explained.
         float y = box.y + box.h + 8;
         if (pick_ >= 0 && pick_ < n)
-            for (const auto& l : Fonts::wrap(body, list[size_t(pick_)].about, int(f.w) - 40)) {
+            for (const auto& l : Fonts::wrap(body, classic_words(list[size_t(pick_)].about), int(f.w) - 40)) {
                 if (y + float(body.height()) > f.y + f.h - 46) break;
                 body.draw(d, l, f.x + 20, y);
                 y += float(body.height()) + 2;

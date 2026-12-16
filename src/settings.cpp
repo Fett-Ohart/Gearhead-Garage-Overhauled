@@ -216,7 +216,7 @@ std::string Settings::to_text() const {
       << "art = " << art << "\n"
       << "# true: play it the way the original game did (see the Changes list in the settings panel)\n"
       << "original_game = " << (original_game ? "true" : "false") << "\n"
-      << "# false: ask Enhanced or Original when the game starts\n"
+      << "# false: ask Overhauled or Classic when the game starts\n"
       << "game_chosen = " << (game_chosen ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
