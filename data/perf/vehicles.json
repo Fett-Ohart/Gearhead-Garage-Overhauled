@@ -957,6 +957,34 @@
    "looks": 80,
    "comfort": 42
   },
+  "duesenberg_j_1930": {
+   "class": "special",
+   "hp": 266,
+   "handling": 54,
+   "looks": 96,
+   "comfort": 72
+  },
+  "auburn_boattail_1935": {
+   "class": "special",
+   "hp": 151,
+   "handling": 60,
+   "looks": 94,
+   "comfort": 48
+  },
+  "davis_divan_1948": {
+   "class": "special",
+   "hp": 63,
+   "handling": 46,
+   "looks": 82,
+   "comfort": 50
+  },
+  "messerschmitt_kr200": {
+   "class": "special",
+   "hp": 11,
+   "handling": 44,
+   "looks": 78,
+   "comfort": 24
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
