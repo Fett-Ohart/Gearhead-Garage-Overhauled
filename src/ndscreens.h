@@ -161,6 +161,20 @@ struct CatView {
 void draw_catalog_back(Kit& k, const CatView& v);
 void draw_catalog_front(Kit& k, const CatView& v);
 
+// A pop-up box in the New Design (the game's Dialog, drawn on its own places so clicks stay the same)
+struct DialogView {
+    SDL_FRect frame{};               // canvas
+    std::string title, text, caption, difficulty, fee, typed;
+    bool job = false, input = false;
+    SDL_Texture* face = nullptr;
+    std::vector<ButtonView> buttons; // canvas rects
+    SDL_FRect skip{};                // "Don't ask again" (w 0: none)
+    bool skip_on = false;
+};
+void draw_dialog(Kit& k, const DialogView& v);
+// The Esc menu in the New Design: a steel panel, PAUSED, the buttons as plates (the menu's own places)
+void draw_pause(Kit& k, SDL_FRect frame, const std::vector<ButtonView>& buttons);
+
 // Card buttons the old screen code draws, as plates (canvas rects)
 void draw_captured(Kit& k, const std::vector<ButtonView>& b);
 

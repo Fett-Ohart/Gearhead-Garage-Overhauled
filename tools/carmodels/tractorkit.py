@@ -1142,11 +1142,13 @@ def up_tires(m, style):
             n = f"{side} Rear Rubber Tire"
             ag_tire(m, n, xr, G + Rr, sg * s["track_r"], Rr, s["wr"], Rr - 9, lugs=s["lugs"], out=sg)
             f = f"{side} Front Rubber Tire"
-            front_tire(m, f, xf, G + Rf, sg * s["track_f"], Rf, s["wf"], Rf - 6, out=sg)
+            fz = 7.5 if s["front"] == "narrow" else s["track_f"]   # on the stock front wheel (twins sit close)
+            front_tire(m, f, xf, G + Rf, sg * fz, Rf, s["wf"], Rf - 6, out=sg)
             names.append(f)
         elif style == "whitewall":
             n = f"{side} Front Whitewall Tire"
-            front_tire(m, n, xf, G + Rf, sg * s["track_f"], Rf + 0.4, s["wf"] + 0.4, s["rim_f"], white=True, out=sg)
+            fz = 7.5 if s["front"] == "narrow" else s["track_f"]   # on the stock front wheel (twins sit close)
+            front_tire(m, n, xf, G + Rf, sg * fz, Rf + 0.4, s["wf"] + 0.4, s["rim_f"], white=True, out=sg)
         names.append(n)
     return names
 

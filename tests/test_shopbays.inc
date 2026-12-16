@@ -1171,3 +1171,28 @@ TEST(crew_project_pools_spare_time_on_one_car) {
     cp::finish(m);
     CHECK(!cp::running(m));
 }
+
+TEST(rare_finds_load_from_the_pack) {  // U19-U25: every prize is a vehicle in the pack that the lot can load
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    const auto cars = gh::list_cars(p);
+    bool any = false;
+    for (const auto& ci : cars) if (ci.folder == "ford_model_t_1915") any = true;
+    if (!any) return;  // a pack from before the rare vehicles
+    gh::set_parts_kit(true);
+    std::set<std::string> kinds;
+    for (const auto& f : gh::rarefinds::finds()) {
+        const std::string folder = gh::rarefinds::prize(f);
+        if (folder.empty()) continue;  // a visit that only brings the vehicle in for a job
+        const gh::CarInfo* info = nullptr;
+        for (const auto& ci : cars) if (ci.folder == folder) info = &ci;
+        CHECK(info != nullptr);
+        if (!info) { std::printf("    missing %s\n", folder.c_str()); continue; }
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, folder, d, err) && !d.parts.empty());
+        if (!err.empty()) std::printf("    %s: %s\n", folder.c_str(), err.c_str());
+        kinds.insert(info->kind_id);
+    }
+    CHECK(kinds.count("car") && kinds.count("bike"));
+}
