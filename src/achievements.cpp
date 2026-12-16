@@ -165,6 +165,9 @@ const std::vector<Badge>& badges() {
         // StoreRoom (storeroom.h, round 1 H4)
         {"pack_rat", "Pack Rat", "Put 100 parts on the StoreRoom shelves", false, 1},
         {"called_it", "Called It", "Take a shelved part to a car you bought after you shelved it", false, 1},
+        // shop growth N10: rare hires (rarehires.h)
+        {"took_a_chance", "Took a Chance", "Take in a stray and see them reach Expert", true, 1},
+        {"family", "Family", "Keep every rare hire you took in for 300 days", true, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -215,6 +218,8 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "luck_of_the_irish") return m.job_done(kHolidayFirst + 32);
     if (id == "happily_ever_after") return m.job_done(kHolidayFirst + 42);
     if (id == "egg_cellent") return m.job_done(kHolidayFirst + 52);
+    if (id == "took_a_chance") return stat(m, "rare_teen_expert") >= 1;
+    if (id == "family") return stat(m, "rare_family") >= 1;
     if (id == "every_last_job") return all_done(m, kChapter2First, kDecemberLast);
     if (id == "first_flip") return stat(m, "flips") >= 1;
     if (id == "five_figures") return m.cash >= 10000.0f;

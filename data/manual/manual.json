@@ -535,7 +535,7 @@
    "title": "Collection and Owner Goal",
    "basics": [
     "Garage Records, Collection tab: every unlock and how to get it.",
-    "Some vehicles only turn up after a rank or a chapter."
+    "Some vehicles wait for a rank or a chapter, rare ones for the right person."
    ],
    "depth": [
     "New titles come from the shop: more bays, hires, every tool, a big flip, Master and Grand Mekada.",
@@ -2185,7 +2185,7 @@
     "From Handy up, customers sometimes want more than repairs: a sticker, a color, an upgrade fitted, new rims and tires, a figure to reach, or a deadline with a tip."
    ],
    "depth": [
-    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
+    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good. A few secret ones wait until you have done something special.",
     "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
    ],
    "see": [
@@ -2382,7 +2382,8 @@
    ],
    "depth": [
     "Auction Car in the Workshop puts the car up for sale. Inspect shows the car in its condition colors for 10 seconds, once per car.",
-    "Coming Up lists the next cars on the block. Some days run a theme named on the banner: Truck Day, Muscle Car Day, Bike Day or Barn Finds."
+    "Coming Up lists the next cars on the block. Some days run a theme named on the banner: Truck Day, Muscle Car Day, Bike Day or Barn Finds.",
+    "Some careers get a rival shop down the road: it bids against you here and takes a customer now and then, until you make peace."
    ],
    "pic": {
     "file": "manual/pics/auction.png",
@@ -2670,8 +2671,8 @@
    ],
    "depth": [
     "Ad replies come weekly, some weeks none. A trade magazine ad finds better people. With the office PC they wait in Help Wanted.",
-    "A hire works their bay while you're elsewhere, on regular customers only, for a share of each fee.",
-    "Right-click a hire's bay plate to let them go."
+    "A hire works their bay while you're elsewhere, on regular customers, for a share of each fee. Right-click their bay plate to let them go.",
+    "Now and then someone special turns up on their own. Loyal hires never ask for raises or leave."
    ],
    "see": [
     "shop_bays",
@@ -2733,7 +2734,8 @@
    "depth": [
     "They work on it only while their bay has no customer job. A quick flip is faster; a full redo earns more.",
     "Some cars hide trouble, some turn out better than they looked. Hires drop hints as they go.",
-    "You OK each sale. They get a share of a profit and none of a loss. Some ask to buy their flip."
+    "You OK each sale. They get a share of a profit and none of a loss. Some ask to buy their flip.",
+    "A crew project puts every free hire on one of your lot cars until it is like new."
    ],
    "see": [
     "office_pc",
@@ -3067,6 +3069,9 @@
   "Save safety": "saves",
   "Credits and Licenses": "credits",
   "Hired crew": "crew",
+  "Rare Hires": "crew",
+  "Rival Shop": "auction",
+  "Rare Finds": "collection",
   "Trades": "trades",
   "The finale": "finale",
   "Quick service jobs": "service_jobs",

@@ -5,7 +5,7 @@
 
 TEST(achievements_list_and_awards) {
     const auto& list = gh::badges();
-    CHECK(list.size() == 137 && std::string(list.back().id) == "legend" && list.back().secret);
+    CHECK(list.size() == 139 && std::string(list.back().id) == "legend" && list.back().secret);
     int secret = 0;
     std::set<std::string> ids;
     for (const auto& b : list) {
@@ -13,7 +13,7 @@ TEST(achievements_list_and_awards) {
         ids.insert(b.id);
         CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
     }
-    CHECK(secret == 18 && ids.size() == 137);  // (2 crew flip badges) 15 secret badges plus Legend (8 bike + 5 Chapter 5 + 10 customer + Shafted by Santa + Every Holiday + 2 paint + 8 off-road after the first 57; 4 JunkYard; 6 car shows with Judges Pet; 6 diagnose with Sherlock; 8 farm with Old Friend and Mower Madness; 6 holiday arcs; 2 StoreRoom)
+    CHECK(secret == 20 && ids.size() == 139);  // (2 crew flip badges) 15 secret badges plus Legend (8 bike + 5 Chapter 5 + 10 customer + Shafted by Santa + Every Holiday + 2 paint + 8 off-road after the first 57; 4 JunkYard; 6 car shows with Judges Pet; 6 diagnose with Sherlock; 8 farm with Old Friend and Mower Madness; 6 holiday arcs; 2 StoreRoom; 2 rare hires)
     gh::Mechanic m;
     gh::BadgeFacts f;
     CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing
