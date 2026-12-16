@@ -168,6 +168,10 @@ const std::vector<Badge>& badges() {
         // shop growth N10: rare hires (rarehires.h)
         {"took_a_chance", "Took a Chance", "Take in a stray and see them reach Expert", true, 1},
         {"family", "Family", "Keep every rare hire you took in for 300 days", true, 2},
+        // extra shops (Enhanced, locations.h L8)
+        {"absentee_owner", "Absentee Owner", "Your extra shops make you a profit for 24 weeks", false, 1},
+        {"good_judge", "Good Judge", "Keep one shop manager for 26 weeks", false, 1},
+        {"caught_red_handed", "Caught Red-Handed", "Fire a shop manager who was skimming", false, 0},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -337,6 +341,9 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "grand_champion") return stat(m, "show_best_in_show") >= 1;
     if (id == "trophy_case") return stat(m, "show_trophies") >= 10;
     if (id == "show_sweep") return stat(m, "show_sweep") >= 1;
+    if (id == "absentee_owner") return stat(m, "shop_profit_weeks") >= 24;
+    if (id == "good_judge") return stat(m, "manager_weeks_best") >= 26;
+    if (id == "caught_red_handed") return stat(m, "caught_skimmer") >= 1;
     if (id == "judges_pet") return stat(m, "show_best_score") >= 95;
     if (id == "good_ear") return stat(m, "diag_spot_on") >= 1;
     if (id == "master_diagnostician") return stat(m, "diag_spot_on") >= 10;

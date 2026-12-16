@@ -72,7 +72,7 @@ TEST(layout_ui_style_setting) {
     auto s = gh::Settings::parse("ui_style = classic\nwide_screen = false\nparts_bin = tall\n", &probs);
     CHECK(probs.empty() && s.skin().empty() && !s.wide_screen && s.bin_tall());
     auto o = gh::Settings::parse("ui_style = hotrod\noriginal_game = true\n", &probs);
-    CHECK(o.skin().empty() && !o.bin_tall() && !o.wide());  // Original: the original art and layout
+    CHECK(o.skin().empty() && !o.bin_tall() && o.wide());  // Classic: the original art, but wide screens stay (Fett, Dec 16)
     auto bad = gh::Settings::parse("ui_style = ../etc\n", &probs);
     CHECK(bad.ui_style == "steel" && !probs.empty());
 }

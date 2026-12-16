@@ -454,7 +454,7 @@ def willys_mb():
     """1943 Willys MB: the wartime quarter-ton jeep, a veteran's own from the war years. Small and square: a flat
     hood, a flat stamped grille of nine vertical slots with the headlamps set in it, flat front fenders, a low open
     tub with a scooped cut-out in each side instead of doors, a split fold-down windshield, the spare and a jerry can
-    on the back, a shovel and axe on the side, a white star on the hood. Olive drab from the factory."""
+    on the back, a shovel and ax on the side, a white star on the hood. Olive drab from the factory."""
     m = Model("1943 Willys MB")
     m.engine = "four_small"
     L, W = 213, 100
@@ -526,7 +526,7 @@ def willys_mb():
            part="Rear Bumper")
     m.pair("Tow Hook", "Box", xf + 5, xf + 9, ys - 3, ys + 1, 24, 27, color=BLACK, part="Front Bumper")
     back(m, prof, "Tail Light", 36, 42, yb - 20, yb - 14, proud=0.8, n=2, color=RED, finish=LIGHT)
-    # the spare and a jerry can on the back, a shovel and an axe on the driver's side
+    # the spare and a jerry can on the back, a shovel and an ax on the driver's side
     m.add("Spare Tire", "Wheel", (xr - 8, yb - 12, -14), (2 * R, 2 * R, tw), color=(0.22, 0.24, 0.16), rot=(0, 90, 0),
           region=GEAR)
     m.add("Spare Hub", "Round", (xr - 13.8, yb - 12, -14), (10, 1.4, 10), color=(0.22, 0.24, 0.16), rot=(0, 0, 90),
@@ -534,12 +534,12 @@ def willys_mb():
     m.add("Jerry Can", "Box", (xr - 7, yb - 14, 26), (8, 28, 20), color=(0.24, 0.27, 0.16), edge=1.2, steps=1,
           smooth=True, part="Jerry Can")
     m.add("Jerry Can Strap", "Box", (xr - 11.2, yb - 10, 26), (0.6, 2, 21), color=BLACK, part="Jerry Can")
-    for nm, y_, ln, c in (("Shovel", yb - 6, 60, (0.36, 0.26, 0.15)), ("Axe", yb - 12, 46, (0.36, 0.26, 0.15))):
+    for nm, y_, ln, c in (("Shovel", yb - 6, 60, (0.36, 0.26, 0.15)), ("Ax", yb - 12, 46, (0.36, 0.26, 0.15))):
         m.add(f"Left {nm} Handle", "Box", (x_back - 30 + ln / 2 * 0, y_, -(hw + 1.2)), (ln, 2.2, 1.6), color=c,
               part="Tools")
     m.add("Shovel Blade", "Box", (x_back - 30 - 34, yb - 6, -(hw + 1.2)), (12, 9, 0.8), color=(0.22, 0.24, 0.16),
           part="Tools")
-    m.add("Axe Head", "Box", (x_back - 30 - 26, yb - 12, -(hw + 1.2)), (6, 8, 1.4), color=GRAY, part="Tools")
+    m.add("Ax Head", "Box", (x_back - 30 - 26, yb - 12, -(hw + 1.2)), (6, 8, 1.4), color=GRAY, part="Tools")
     zm = prof.side_z(yb)
     m.add("Left Mirror", "Round", (xa - 4, yb + 12, zm + 4), (7, 1.2, 7), color=CHROME, rot=(90, 0, 0),
           part="Left Mirror")

@@ -24,7 +24,7 @@ std::vector<Step> steps(const Mechanic& m);
 const Step* find(const std::vector<Step>& all, const std::string& id);
 // Already built or bought ("bay": false while another bay can be built).
 bool has(const Mechanic& m, const std::string& id);
-enum class Can { yes, owned, rank, cash, none };
+enum class Can { yes, owned, rank, cash, none, wait };  // wait: held back by something else (the step's text says what)
 Can can_buy(const Mechanic& m, const std::string& id);
 // Pays and builds it; false when it can't be bought now.
 bool buy(Mechanic& m, const std::string& id);

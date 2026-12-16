@@ -35,6 +35,7 @@ private:
     const Piece* find(const std::string& name) const;
     std::vector<Piece> pieces_;
     float crest_h_ = 0;
+    std::vector<Piece> credits_;  // the 1999 loading screen's logos, left to right along the bottom
     bool loaded_ = false;
 };
 

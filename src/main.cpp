@@ -58,6 +58,7 @@
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
+#include "locations.h"
 #include "unlocks.h"
 #include "keepsakes.h"
 #include "flips.h"
@@ -1574,7 +1575,9 @@ int main(int argc, char** argv) {
     bool mouse_c_set = false;
     std::vector<ScriptedClick> clicks = parse_clicks(opt.clicks);
     if (const char* sd = getenv("GH_SEED")) SDL_srand(Uint64(std::strtoull(sd, nullptr, 10)));  // tests and screenshots: the same random rolls each run
-    // Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
+        // The sign-in screen's Overhauled tick box (Fett, Dec 16): beside the copyright line, under MANUAL and EDITORS.
+    const SDL_FRect kModeTick{300, 459, 120, 16};
+// Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centered on black as the display starts (0x46b10c "MVM Logo").
     const bool startup = opt.screen.empty() && opt.clicks.empty();
@@ -1586,7 +1589,8 @@ int main(int argc, char** argv) {
     gh::Intro intro;
     const bool intro_on = settings.updated() && intro.load(pack);
     const char* intro_capture = std::getenv("GH_INTRO_CAPTURE");
-    if (intro_capture && intro_on) logo_until = SDL_GetTicks();
+    // Overhauled: no separate Mekada screen; its logo fades in with the other 1999 credits along the bottom.
+    if (intro_on && (intro_capture || startup)) logo_until = SDL_GetTicks();
     if (startup && intro_on) splash_until = logo_until + Uint64(gh::Intro::kHold);
     Uint64 intro_fade_from = startup && intro_on ? splash_until : 0;  // the intro fades out over the sign-in screen from here
     size_t intro_cue = 0;
@@ -4370,8 +4374,11 @@ int main(int argc, char** argv) {
                 case gh::plans::Can::cash:
                     show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", st->name + " costs $" + money(float(st->cost)) + ". You don't have enough cash."));
                     break;
+                case gh::plans::Can::wait:  // Phase 6: an extra shop held back (office PC, rank, chapter, the newest shop's record)
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", st->name + ": " + st->what));
+                    break;
                 case gh::plans::Can::yes:
-                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shop Plans", (row.id == "bay" ? "Build " : "Get the ") + st->name + " for $" + money(float(st->cost)) + "?\n" + st->what,
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shop Plans", (row.id == "bay" ? "Build " : row.id == "location" ? "Open a " : "Get the ") + st->name + " for $" + money(float(st->cost)) + "?\n" + st->what,
                                              row.id == "bay" ? std::string("buildbay") : "plan:" + row.id));
                     break;
                 default: break;
@@ -4469,6 +4476,9 @@ int main(int argc, char** argv) {
         show(gh::Dialog::message(gh::Dialog::Style::game, "Crew Flips", sale.line + (sale.big_score ? "\nA big score!" : sale.money_pit ? "\nA money pit. It happens." : "")));
     };
     int pc_inbox_top = 0;  // the Inbox list's first row
+    int pc_shop = 0;               // Phase 6: the shop shown in Shops
+    int pc_shop_rep = 0;           // the report shown (0 = the newest)
+    std::string pc_shop_view;      // "" the shop, "report", "question", "hire"
     std::set<std::string> pc_walls_made;
     auto pc_desk = [&]() {
         const SDL_Rect& v = ui.current().view3d;
@@ -4626,13 +4636,14 @@ int main(int argc, char** argv) {
         }
         // the place icons down the left
         struct Icon { const char* id; const char* name; };
-        static const Icon icons[] = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"panel", "Control Panel"}};
+        static const Icon icons[] = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"shops", "Shops"}, {"panel", "Control Panel"}};
         constexpr int kIcons = int(sizeof icons / sizeof icons[0]);
         auto open_app = [&](const std::string& id) {
             pc_menu = false;
             if (id == "plans") { plans_open = true; return; }
             if (id == "off") { pc_open = false; return; }
             pc_app = id;
+            pc_shop_view.clear();
             pc_mail = -1;
             pc_ledger = 0;
             pc_inbox_top = 0;
@@ -4651,6 +4662,14 @@ int main(int argc, char** argv) {
                 if (id == "inbox") { box({ic.x, ic.y + 5, ic.w, 18}, light); for (int k = 0; k < 9; ++k) { box({ic.x + 1 + float(k) * 1.5f, ic.y + 6 + float(k), 2, 1}, dark); box({ic.x + ic.w - 3 - float(k) * 1.5f, ic.y + 6 + float(k), 2, 1}, dark); } if (gh::office::unread(*m)) box({ic.x + ic.w - 7, ic.y + 1, 8, 8}, SDL_Color{220, 30, 30, 255}); }
                 if (id == "auction") { box({ic.x + 4, ic.y + 4, 16, 9}, SDL_Color{120, 70, 30, 255}); box({ic.x + 11, ic.y + 13, 3, 13}, SDL_Color{160, 100, 50, 255}); box({ic.x + 2, ic.y + 24, 24, 4}, SDL_Color{90, 50, 20, 255}); }
                 if (id == "flips") { box({ic.x + 1, ic.y + 12, 26, 8}, SDL_Color{200, 40, 40, 255}); box({ic.x + 7, ic.y + 7, 13, 6}, SDL_Color{200, 40, 40, 255}); box({ic.x + 9, ic.y + 8, 9, 4}, SDL_Color{150, 200, 230, 255}); box({ic.x + 4, ic.y + 18, 6, 6}, black); box({ic.x + 18, ic.y + 18, 6, 6}, black); box({ic.x + 19, ic.y, 9, 9}, SDL_Color{40, 150, 60, 255}); }
+                if (id == "shops") {  // a little storefront with a striped awning
+                    box({ic.x + 2, ic.y + 10, ic.w - 4, ic.h - 10}, SDL_Color{200, 170, 120, 255});
+                    for (int k = 0; k < 6; ++k) box({ic.x + float(k) * 4.67f, ic.y + 4, 4.67f, 7}, k % 2 ? light : SDL_Color{200, 40, 40, 255});
+                    box({ic.x + 5, ic.y + 15, 8, 13}, SDL_Color{90, 60, 30, 255});
+                    box({ic.x + 16, ic.y + 15, 9, 7}, SDL_Color{150, 200, 230, 255});
+                    if (!gh::locs::shops(*m).empty() && [&] { for (int k = 0; k < gh::locs::count(*m); ++k) if (gh::locs::question(*m, k)) return true; return false; }())
+                        box({ic.x + ic.w - 7, ic.y, 8, 8}, SDL_Color{220, 30, 30, 255});
+                }
                 if (id == "panel") { box(ic, gray); box({ic.x + 3, ic.y + 3, ic.w - 6, 14}, SDL_Color{0, 128, 128, 255}); for (int k = 0; k < 3; ++k) { box({ic.x + 3 + float(k) * 8, ic.y + 20, 6, 6}, k == 0 ? SDL_Color{200, 40, 40, 255} : k == 1 ? SDL_Color{40, 160, 60, 255} : SDL_Color{40, 70, 200, 255}); } }
                 const std::string t = font_tiny.fit(icons[i].name, int(cell.w));
                 const float tx = cell.x + (cell.w - float(font_tiny.width(t))) / 2, ty = cell.y + 33;
@@ -4915,6 +4934,173 @@ int main(int argc, char** argv) {
                     }
                     y += bh + 6;
                 }
+            } else if (pc_app == "shops") {
+                // Phase 6 (X1, L1-L15): the extra shops across town, one at a time; a manager runs each
+                const int day = gh::cal::day(*m);
+                const auto all = gh::locs::shops(*m);
+                const bool ch2 = gh::badge_earned(*m, "every_last_job");
+                const gh::locs::Next nx = gh::locs::next(*m, true, ch2);
+                auto D = [](float v) { return gh::econ::dollars(v); };
+                if (all.empty()) {
+                    pc_shop_view.clear();
+                    para("Open more shops across town, each run by a manager you hire. You never visit them: each sends a report here every week, "
+                         "and now and then its manager asks you to decide something.");
+                    y += 4;
+                    if (nx.index >= 0)
+                        para("The " + gh::locs::ordinal_name(nx.index) + " costs " + D(float(nx.price)) + " down. " +
+                             (nx.waiting.empty() ? std::string("It's in Shop Plans now.") : nx.waiting));
+                    if (button({body.x, body.y + body.h - bh, 110, bh}, "Shop Plans")) { plans_open = true; return true; }
+                } else {
+                    pc_shop = std::clamp(pc_shop, 0, int(all.size()) - 1);
+                    const gh::locs::Shop& sh = all[size_t(pc_shop)];
+                    const gh::Staff* mg = gh::locs::manager(*m, pc_shop);
+                    const gh::StaffDecision* q = gh::locs::question(*m, pc_shop);
+                    // the shop's name, with arrows to step through the shops
+                    if (button({body.x, y, 22, bh}, "<") && pc_shop > 0) { --pc_shop; pc_shop_view.clear(); pc_shop_rep = 0; return true; }
+                    if (button({body.x + body.w - 22, y, 22, bh}, ">") && pc_shop + 1 < int(all.size())) { ++pc_shop; pc_shop_view.clear(); pc_shop_rep = 0; return true; }
+                    if (drawing) {
+                        const std::string t = sh.site.name + " (" + gh::locs::ordinal_name(pc_shop) + ")";
+                        text(t, body.x + (body.w - float(std::min(ink.width(t), int(body.w) - 56))) / 2, y + 3, body.w - 56);
+                    }
+                    y += bh + 4;
+                    const float foot = body.y + body.h - bh;
+                    if (pc_shop_view == "report") {
+                        const auto reps = gh::locs::reports(*m, pc_shop);
+                        if (reps.empty()) para("No report yet. The first comes at the end of the shop's first week with a manager.");
+                        else {
+                            pc_shop_rep = std::clamp(pc_shop_rep, 0, int(reps.size()) - 1);
+                            const SDL_FRect lb = list_box(foot - y - 6);
+                            float ry = lb.y + 3;
+                            for (const auto& l : gh::Fonts::wrap(ink, gh::locs::report_text(sh, reps[size_t(pc_shop_rep)], mg ? mg->name : ""), int(lb.w) - 8)) {
+                                if (ry + lh > lb.y + lb.h) break;
+                                if (drawing) text(l, lb.x + 4, ry);
+                                ry += lh;
+                            }
+                            if (button({body.x + 76, foot, 70, bh}, "Older") && pc_shop_rep + 1 < int(reps.size())) { ++pc_shop_rep; return true; }
+                            if (button({body.x + 152, foot, 70, bh}, "Newer") && pc_shop_rep > 0) { --pc_shop_rep; return true; }
+                        }
+                        if (button({body.x, foot, 70, bh}, "Back")) { pc_shop_view.clear(); return true; }
+                    } else if (pc_shop_view == "question" && q) {
+                        para(q->question);
+                        y += 4;
+                        for (size_t k = 0; k < q->choices.size(); ++k) {
+                            const auto& c = q->choices[k];
+                            if (button({body.x, y, 150, bh}, c.label)) {
+                                const std::string res = gh::locs::answer(*m, pc_shop, int(k), day);
+                                pc_shop_view.clear();
+                                save_mech();
+                                show(gh::Dialog::message(gh::Dialog::Style::game, sh.site.name, res.empty() ? std::string("Done.") : res));
+                                return true;
+                            }
+                            if (drawing) text(c.hint, body.x + 158, y + 3, body.w - 158);
+                            y += bh + 4;
+                        }
+                        para("If you don't answer, " + std::string(mg ? mg->name : "the manager") + " decides.");
+                        if (button({body.x, foot, 70, bh}, "Back")) { pc_shop_view.clear(); return true; }
+                    } else if (pc_shop_view == "hire" && !(mg && mg->location == pc_shop)) {
+                        const auto ads = gh::locs::ads(*m);
+                        const auto prom = gh::locs::promotable(*m);
+                        const auto area = gh::locs::area_candidates(*m, pc_shop);
+                        const SDL_FRect lb = list_box(foot - y - 6);
+                        float ry = lb.y + 3;
+                        const int pct = int(std::lround(gh::locs::tuning().share[sh.share_level] * 100));
+                        if (ads.empty() && prom.empty() && area.empty() && drawing)
+                            for (const auto& l : gh::Fonts::wrap(ink, "No replies to your ad yet. They come in once a week; some weeks nobody answers.", int(lb.w) - 8)) {
+                                text(l, lb.x + 4, ry);
+                                ry += lh;
+                            }
+                        for (const auto& a : ads) {
+                            if (ry + bh + lh > lb.y + lb.h) break;
+                            if (drawing) {
+                                text(a.who.name + " asks " + D(float(a.ask)) + " a week", lb.x + 4, ry + 3, lb.w - 72);
+                                text(a.line, lb.x + 10, ry + bh, lb.w - 14);
+                            }
+                            if (button({lb.x + lb.w - 62, ry, 58, bh - 2}, "Hire...")) {
+                                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shops", "Hire " + a.who.name + " to run " + sh.site.name + " for " + D(float(a.ask)) +
+                                                         " a week plus " + std::to_string(pct) + "% of its profit?", "lochire:" + std::to_string(pc_shop) + ":" + a.who.id));
+                                return true;
+                            }
+                            ry += bh + lh + 2;
+                        }
+                        for (const gh::Staff* s : prom) {
+                            if (ry + bh > lb.y + lb.h) break;
+                            if (drawing) text("Promote " + s->name + " from your crew (" + gh::crew::rank_label(*s) + ")", lb.x + 4, ry + 3, lb.w - 72);
+                            if (button({lb.x + lb.w - 62, ry, 58, bh - 2}, "Promote")) {
+                                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shops", "Promote " + s->name + " to run " + sh.site.name + "? You know their work. Their bay here waits for a new hire.",
+                                                         "locpromote:" + std::to_string(pc_shop) + ":" + s->id));
+                                return true;
+                            }
+                            ry += bh;
+                        }
+                        for (const gh::Staff* s : area) {
+                            if (ry + bh > lb.y + lb.h) break;
+                            if (drawing) text("Ask " + s->name + " to run it too (area manager)", lb.x + 4, ry + 3, lb.w - 72);
+                            if (button({lb.x + lb.w - 62, ry, 58, bh - 2}, "Ask...")) {
+                                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shops", s->name + " would look after " + sh.site.name + " as well, for half again their base pay (" +
+                                                         D(std::round(s->base_pay * 0.5f / 10) * 10) + " more a week). Spread over two shops, they won't be quite as sharp at either.",
+                                                         "locarea:" + std::to_string(pc_shop) + ":" + s->id));
+                                return true;
+                            }
+                            ry += bh;
+                        }
+                        if (button({body.x, foot, 70, bh}, "Back")) { pc_shop_view.clear(); return true; }
+                    } else {
+                        pc_shop_view.clear();
+                        if (mg) {
+                            const bool area_mgr = mg->location != pc_shop || std::find(mg->traits.begin(), mg->traits.end(), "area") != mg->traits.end();
+                            line("Manager: " + mg->name + (area_mgr ? " (area manager)" : "") + ", " + D(mg->base_pay) + " a week");
+                            const int days = std::find(mg->traits.begin(), mg->traits.end(), "promoted") != mg->traits.end() ? 999 : day - mg->hired_day;
+                            line("Work: " + gh::staff::skill_hint(*mg, days));
+                            line("Money: " + gh::staff::honesty_hint(*mg, days));
+                        } else {
+                            line("Manager: none. The doors stay shut, but the rent is still due.");
+                            y += lh * 2;
+                        }
+                        const auto reps = gh::locs::reports(*m, pc_shop);
+                        line("Rating: " + gh::locs::rating_word(sh.rating) + (sh.closed ? ". Closed for now." : "") +
+                             (sh.streak > 0 ? ". Profit " + std::to_string(sh.streak) + (sh.streak == 1 ? " week" : " weeks") + " running." : "."));
+                        line(reps.empty() ? std::string("No report yet.") : std::string(reps.front().yours >= 0 ? "Last week your share: " : "Last week you lost: ") + D(float(std::abs(reps.front().yours))) +
+                                                                       ". All told: " + D(sh.total) + ".");
+                        static const char* const lv[] = {"Low", "Fair", "Generous"};
+                        line(std::string("Manager's share of the profit: ") + lv[sh.share_level] + " (" + std::to_string(int(std::lround(gh::locs::tuning().share[sh.share_level] * 100))) + "%).");
+                        if (q && drawing) { box({body.x, y, body.w, lh}, SDL_Color{255, 255, 160, 255}); }
+                        if (q) line((mg ? mg->name : std::string("The manager")) + " has a question for you.");
+                        else y += lh;
+                        if (nx.index >= 0 && nx.index == int(all.size())) {
+                            y += 2;
+                            para("Next: the " + gh::locs::ordinal_name(nx.index) + ", " + D(float(nx.price)) + " down. " + (nx.waiting.empty() ? std::string("Ready in Shop Plans.") : nx.waiting));
+                        }
+                        const float bw = (body.w - 12) / 3, r1 = foot - bh - 4;
+                        if (button({body.x, r1, bw, bh}, "Report")) { pc_shop_view = "report"; pc_shop_rep = 0; return true; }
+                        if (button({body.x + bw + 6, r1, bw, bh}, q ? "Answer" : "No questions", !q) && q) { pc_shop_view = "question"; return true; }
+                        if (button({body.x + 2 * (bw + 6), r1, bw, bh}, std::string("Share: ") + lv[sh.share_level])) {
+                            gh::locs::set_share(*m, pc_shop, (sh.share_level + 1) % 3);
+                            save_mech();
+                            return true;
+                        }
+                        if (mg && mg->location == pc_shop) {
+                            if (button({body.x, foot, bw, bh}, "Fire...")) {
+                                gh::Dialog dl = gh::Dialog::confirm(gh::Dialog::Style::game, "Shops", "Let " + mg->name + " go? " + sh.site.name +
+                                                                   " stays shut until you hire someone new.", "locfire:" + std::to_string(pc_shop));
+                                dl.careful();
+                                show(std::move(dl));
+                                return true;
+                            }
+                        } else if (button({body.x, foot, bw, bh}, "Hire...")) { pc_shop_view = "hire"; return true; }
+                        if (button({body.x + bw + 6, foot, bw, bh}, sh.closed ? "Reopen" : "Close")) {
+                            gh::locs::set_closed(*m, pc_shop, !sh.closed);
+                            save_mech();
+                            return true;
+                        }
+                        if (button({body.x + 2 * (bw + 6), foot, bw, bh}, "Sell...")) {
+                            gh::Dialog dl = gh::Dialog::confirm(gh::Dialog::Style::game, "Shops", "Sell " + sh.site.name + " for " + D(float(gh::locs::sell_value(*m, pc_shop))) +
+                                                               "? Its manager and crew go with it.", "locsell:" + std::to_string(pc_shop));
+                            dl.careful();
+                            show(std::move(dl));
+                            return true;
+                        }
+                    }
+                }
             } else if (pc_app == "panel") {
                 // the wallpapers, then the mechanic's own photos (O8)
                 std::vector<std::string> walls;
@@ -5012,7 +5198,7 @@ int main(int argc, char** argv) {
         const SDL_FRect shop_btn{bar.x + 3, bar.y + 2, 56, bar.h - 4};
         if (button(shop_btn, "SHOP", pc_menu)) { pc_menu = !pc_menu; return true; }
         if (pc_menu) {  // the SHOP list: every program, then Turn Off
-            static const Icon items[] = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"panel", "Control Panel"}, {"off", "Turn Off"}};
+            static const Icon items[] = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"shops", "Shops"}, {"panel", "Control Panel"}, {"off", "Turn Off"}};
             constexpr int kItems = int(sizeof items / sizeof items[0]);
             const float ih = lh + 4, mw = 130, mh = ih * kItems + 6;
             const SDL_FRect mr{bar.x + 3, bar.y - mh, mw, mh};
@@ -10192,6 +10378,41 @@ int main(int argc, char** argv) {
             }
             save_mech_raw();
         }
+        if (purpose.rfind("loc", 0) == 0 && purpose.find(':') != std::string::npos && button == "yes" && mech()) {  // Phase 6: the extra shops
+            gh::Mechanic* m = mech();
+            const auto c1 = purpose.find(':'), c2 = purpose.find(':', c1 + 1);
+            const std::string kind = purpose.substr(0, c1);
+            const int idx = std::atoi(purpose.c_str() + c1 + 1);
+            const std::string arg = c2 == std::string::npos ? "" : purpose.substr(c2 + 1);
+            const int day = gh::cal::day(*m);
+            const auto all = gh::locs::shops(*m);
+            const std::string name = idx >= 0 && idx < int(all.size()) ? all[size_t(idx)].site.name : "the shop";
+            if (kind == "lochire" || kind == "locpromote" || kind == "locarea") {
+                const bool ok = kind == "lochire" ? gh::locs::hire(*m, arg, idx, day) : kind == "locpromote" ? gh::locs::promote(*m, arg, idx, day)
+                                                                                     : gh::locs::make_area(*m, arg, idx);
+                if (ok) {
+                    pc_shop_view.clear();
+                    const gh::Staff* mg = gh::locs::manager(*m, idx);
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Shops", (mg ? mg->name : std::string("Your new manager")) + " opens the doors at " + name +
+                                             ". The first weeks are slow while the shop makes a name; reports come to the Inbox."));
+                } else show(gh::Dialog::message(gh::Dialog::Style::game, "Shops", "That didn't work out: the reply is gone or the shop already has a manager."));
+            }
+            if (kind == "locfire") {
+                const bool caught = gh::locs::fire(*m, idx, day);
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Shops", caught ? "Caught red-handed. The money that went missing at " + name +
+                                                                                    " stops going missing. The doors stay shut until you hire someone new."
+                                                                                  : "Done. " + name + " stays shut until you hire someone new."));
+            }
+            if (kind == "locsell") {
+                const int got = gh::locs::sell(*m, idx, day);
+                gh::econ::book(*m, gh::econ::line::shop, float(got));
+                pc_shop = 0;
+                pc_shop_view.clear();
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Shops", name + " is sold, for " + gh::econ::dollars(float(got)) + "."));
+            }
+            save_mech_raw();
+        }
         if (purpose.rfind("flipasis:", 0) == 0 && button == "yes" && mech())  // F3: a crew flip sold as it stands
             flip_sold(*mech(), gh::flips::sell(*mech(), purpose.substr(9), false, [] { return SDL_randf(); }));
         if (purpose.rfind("plan:", 0) == 0 && button == "yes" && mech()) {  // shop growth: a Shop Plans step (G3)
@@ -10213,6 +10434,11 @@ int main(int argc, char** argv) {
                 if (id == "bike_bay") note += " Bikes, ATVs and karts only. Use the BIKE plate over the view, or [ and ], to step in.";
                 if (id == "yard_bays") note += " The new bays are painted gold in the Truck Yard.";
                 if (id == "showroom") note += " Find the Showroom button on the Car Lot.";
+                if (id == "location") {  // Phase 6: the new shop sits closed until it has a manager
+                    const auto sh = gh::locs::shops(*m);
+                    if (!sh.empty()) note = "Done: " + sh.back().site.name + " is yours. It stays shut until you hire a manager: replies to your ad come in Shops on the office PC.";
+                    gh::office::mail(*m, gh::cal::day(*m), "Shop Floor", "Manager wanted", "The ad for a manager runs in the paper from this week. Replies come in Shops on the office PC.");
+                }
                 if (id == "office_pc") {
                     gh::office::welcome(*m, gh::cal::day(*m));
                     save_mech();
@@ -11090,6 +11316,13 @@ int main(int argc, char** argv) {
     };
     auto press = [&](SDL_FPoint p) {
         if (SDL_GetTicks() < splash_until) { end_splash(); return; }  // a click ends the loading screen
+        if (ui.current_name() == "signin" && !manual.is_open() && !menu.open() && !dlg.open() && pending_signin < 0 &&
+            SDL_PointInRectFloat(&p, &kModeTick)) {  // the Overhauled tick box: Overhauled or Classic, like Settings Game
+            settings.original_game = !settings.original_game;
+            settings.game_chosen = true;
+            menu_result("game");
+            return;
+        }
         if (job_showcase_until) return;  // the finished car is on show
         if (recap_roll.is_open()) { if (recap_roll.can_skip(SDL_GetTicks())) recap_roll.close(); return; }  // a click ends the recap
         if (keypic.is_open()) return;  // its clicks land on release
@@ -12522,10 +12755,12 @@ int main(int argc, char** argv) {
                 case K::last_chance: {
                     if (m.bays > 1 && m.bay == m.bays - 1) switch_bay(0);
                     const int bays_before = m.bays;
+                    const int shops_before = gh::locs::count(m);
                     gh::bills::last_chance(m);
                     show(gh::Dialog::message(gh::Dialog::Style::game, "One Last Chance",
                          std::string("The bank will give you one last chance, and only one. They've paid off what you owed and left you a little for parts. ") +
-                         (bays_before > m.bays ? "Your newest bay was sold to help cover it. " : "") +
+                         (shops_before > gh::locs::count(m) ? "Your newest shop across town was sold to help cover it. "
+                          : bays_before > m.bays ? "Your newest bay was sold to help cover it. " : "") +
                          "A quarter of every fee goes to the loan until it's paid. Go under again and the bank sells what you own; if that won't cover it, it's over."));
                     show_mech_car();
                     break;
@@ -12535,6 +12770,7 @@ int main(int argc, char** argv) {
                     std::vector<Sale> cars;
                     float can = 0;
                     for (int b = m.bays - 1; b >= 1; --b) can += gh::bays::sell_value(m, b);
+                    for (int k = 0; k < gh::locs::count(m); ++k) can += float(gh::locs::sell_value(m, k));  // L14: the extra shops go first
                     for (auto& c : m.cars) {
                         if (c.job_car) continue;
                         float v = 0;
@@ -12547,6 +12783,11 @@ int main(int argc, char** argv) {
                         break;
                     }
                     std::vector<std::string> sold;
+                    while (m.cash < m.bills.owed && gh::locs::count(m) > 0) {
+                        const std::string nm = gh::locs::shops(m).back().site.name;
+                        gh::locs::sell_newest(m, gh::cal::day(m));
+                        sold.push_back(nm);
+                    }
                     if (m.bays > 1 && m.bay != 0 && m.cash < m.bills.owed) switch_bay(0);
                     while (m.cash < m.bills.owed && m.bays > 1) {
                         const std::string name = gh::bays::info(m, m.bays - 1).label;
@@ -12931,6 +13172,43 @@ int main(int argc, char** argv) {
                     break;
                 }
     });
+    // Phase 6 (locations.h): the extra shops' week. Manager replies, each shop's report to the Inbox, a question now
+    // and then; profit comes in, a loss is a bill like rent (L6).
+    gh::cal::on_new_week([&](gh::Mechanic& m, int d) {
+        if (&m != mech() || !settings.updated() || gh::locs::count(m) == 0) return;
+        auto rnd = [] { return SDL_randf(); };
+        std::vector<gh::locs::Face> faces;
+        for (const auto& p : talk_lib.cast)
+            if (p.has_role("manager") && !p.portraits.empty()) faces.push_back({p.id, p.name});
+        const size_t had = gh::locs::ads(m).size();
+        gh::locs::weekly_ads(m, d, rnd, faces);
+        int fresh = 0;
+        for (const auto& a : gh::locs::ads(m)) fresh += a.until == d + 10;
+        if (fresh > 0) crew_news.push_back("Manager wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + " to your ad. See Shops on the office PC.");
+        (void)had;
+        // L13: what your own bays brought in, a week on average (the last four weeks)
+        float own = 0;
+        int weeks = 0;
+        const int this_week = (d - 1) / 7 + 1;
+        for (const auto& sh : gh::econ::sheets(m)) {
+            if (sh.week >= this_week || weeks >= 4) continue;
+            for (const auto& [k, v] : sh.in)
+                if (k == gh::econ::line::jobs || k == gh::econ::line::tips || k == gh::econ::line::crew) own += v;
+            ++weeks;
+        }
+        if (weeks > 0) own /= float(weeks);
+        const auto w = gh::locs::weekly(m, d, own, m.owner, rnd);
+        for (const auto& ml : w.mail) gh::office::mail(m, d, ml.from, ml.subject, ml.body);
+        if (w.cash_in > 0) { gh::econ::book(m, gh::econ::line::shops, w.cash_in); gh::add_stat(m, "earned", w.cash_in); }
+        if (w.cash_out > 0) {
+            const auto evs = gh::bills::charge(m, d, w.cash_out, "The extra shops' loss");
+            for (const auto& e : evs) if (e.kind == gh::bills::Kind::paid) gh::econ::book(m, gh::econ::line::shops, -e.amount);
+            if (bill_events) bill_events(m, evs);
+        }
+        for (const auto& n : w.news) crew_news.push_back(n);
+        if (!w.mail.empty()) shop.status = "Shop reports are in: see the Inbox on the office PC.";
+        save_mech_raw();
+    });
     auto run_shortcut = [&](const std::string& id) {
         const bool ws = ui.current_name() == "workshop";
         if (id == "stock_sheet") {  // Enhanced StoreRoom: the stock sheet from the Workshop, JunkYard, Catalog or Auction (K6)
@@ -13036,7 +13314,7 @@ int main(int argc, char** argv) {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
                     b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
-        // First launch: Enhanced or Original, asked once over the sign-in screen (not in scripted test runs).
+        // First launch: Overhauled or Classic, asked once over the sign-in screen (not in scripted test runs).
         if (ask_game && SDL_GetTicks() >= splash_until && pending_signin < 0 && ui.current_name() == "signin" &&
             !menu.open() && !dlg.open()) {
             ask_game = false;
@@ -13976,7 +14254,7 @@ int main(int argc, char** argv) {
             if (SDL_GetTicks() < logo_until && pending_signin < 0) {
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                 SDL_RenderClear(ren);
-                draw.draw("gfx/Gfx24/splash/mekada.png", 320 - 77 / 2.0f, 240 - 128 / 2.0f);
+                draw.draw("gfx/Gfx24/splash/mekada.png", std::round(float(draw.layout.width()) / 2 - 77 / 2.0f), 240 - 128 / 2.0f);  // centered on wide screens too
             } else {
                 if (SDL_GetTicks() < splash_until && !splash_sounds) {
                     splash_sounds = true;
@@ -13985,6 +14263,12 @@ int main(int argc, char** argv) {
                 }
                 if (intro_on) {
                     // the intro while the game starts; the finished crest while a mechanic loads
+                    if (static bool first = true; first && SDL_GetTicks() < splash_until && !intro_capture) {
+                        first = false;  // start the clock on the first drawn frame, so loading never eats the start
+                        const Uint64 late = SDL_GetTicks() - logo_until;
+                        logo_until += late;
+                        splash_until += late;
+                    }
                     const bool starting = SDL_GetTicks() < splash_until;
                     float t = starting ? float(SDL_GetTicks() - logo_until) : gh::Intro::kHold;
                     if (intro_capture) t = float(n) * 1000.0f / 30.0f;
@@ -16142,6 +16426,13 @@ int main(int argc, char** argv) {
                 }
             }
         }
+        if (ui.current_name() == "signin") {  // the Overhauled tick box (ticked: Overhauled, empty: Classic)
+            const SDL_FRect b{kModeTick.x, kModeTick.y + 1, 12, 12};
+            draw.fill_rect(b, {255, 255, 255, 255});
+            draw.frame_rect(b, {24, 24, 32, 255});
+            if (settings.updated()) draw.fill_rect({b.x + 3, b.y + 3, 6, 6}, draw.signin_ink());
+            fonts.signin.draw(draw, "OVERHAULED", b.x + 18, std::round(kModeTick.y + (kModeTick.h - float(fonts.signin.height())) / 2));
+        }
         if (ui.current_name() == "catalog" && catalog.tab == 4) {
             // The decal pages are the dark ones of CatalogDC (0x4221c5: pages 58,105-308,436 and 331,105-581,436).
             for (float px : {58.0f, 331.0f}) draw.draw_part("gfx/Gfx24/catalogdc.png", SDL_FRect{px, 105, 250, 331}, px, 105);
@@ -17195,8 +17486,10 @@ int main(int argc, char** argv) {
                     const auto can = gh::plans::can_buy(*m, row.id);
                     std::string right = can == gh::plans::Can::owned ? "BUILT"
                                       : can == gh::plans::Can::rank ? std::string(gh::skill_level(st->rank).name) + " needed"
+                                      : can == gh::plans::Can::wait ? "NOT YET"
                                       : "$" + money(float(st->cost));
                     if (st->cost <= 0 && row.id == "bay") right = "ALL BUILT";
+                    if (st->cost <= 0 && row.id == "location") right = "ALL OPEN";
                     const float rw = float(font_tiny.width(right));
                     font_tiny.draw(draw, st->name, row.r.x + 6, row.r.y + 2);
                     font_tiny.draw(draw, right, row.r.x + row.r.w - rw - 6, row.r.y + 2);
