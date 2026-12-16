@@ -54,6 +54,7 @@
 #include "rarehires.h"
 #include "rival.h"
 #include "rarefinds.h"
+#include "crewproject.h"
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
@@ -4436,7 +4437,8 @@ int main(int argc, char** argv) {
     // icons, one program window (dragged by its title bar), a taskbar with the SHOP button, cash, the date and a
     // clock. pc_ui draws it (click null) or takes a click (returns true when the click was the desktop's).
     int pc_ledger = 0;     // the Ledger's week (0 = this week)
-    std::map<std::string, std::pair<int, bool>> pc_flip_pick;  // Crew Flips: each hire's budget (kBudgets index) and full or quick
+    std::map<std::string, std::pair<int, bool>> pc_flip_pick;
+    int pc_project_pick = 0;  // F5: which lot car the crew project would take  // Crew Flips: each hire's budget (kBudgets index) and full or quick
     // F1: rough project cars a hire could buy (cars and bikes open to you), each with its done-up worth
     auto flip_candidates = [&](const gh::Mechanic& m) {
         std::vector<gh::flips::Candidate> out;
@@ -4811,6 +4813,51 @@ int main(int argc, char** argv) {
             } else if (pc_app == "flips") {
                 // F1-F8: a budget per hire; they buy a rough car and fix it while their bay is quiet
                 const auto hires = gh::crew::crew(*m);
+                if (!hires.empty()) {  // F5: the crew project, everyone's spare time on one car from your lot
+                    const float x0 = body.x, bw = 74;
+                    if (gh::crewproject::running(*m)) {
+                        const auto pr = gh::crewproject::get(*m);
+                        if (drawing) text("Crew project: " + pr.name + ", " + std::to_string(int(gh::crewproject::progress(pr) * 100)) + "% done.", x0, y, body.w);
+                        y += lh + 4;
+                    } else {
+                        struct Cand { int num; std::string name; float cost; int steps; };
+                        std::vector<Cand> cands;
+                        for (const gh::OwnedCar* oc : m->lot_cars()) {
+                            if (oc->job_car) continue;
+                            const gh::CarDef* d = trade_def(oc->car_id);
+                            if (!d) continue;
+                            float cost = 0;
+                            int steps = 0;
+                            for (const auto& op : oc->parts)
+                                if (op.condition < 3)
+                                    if (const gh::PartDef* pd = d->part(op.id)) { cost += gh::repair_cost(*pd, op.condition, op.wiggle); steps += 3 - op.condition; }
+                            if (steps > 0) cands.push_back({oc->career_num, d->name, std::round(cost), steps});
+                        }
+                        if (!cands.empty()) {
+                            pc_project_pick = std::clamp(pc_project_pick, 0, int(cands.size()) - 1);
+                            const Cand& c = cands[size_t(pc_project_pick)];
+                            if (drawing) text("Crew project: the whole crew restores one of your cars in their spare time.", x0, y, body.w);
+                            y += lh + 2;
+                            if (button({x0, y, body.w - bw - 8, bh}, c.name + ", parts $" + std::to_string(int(c.cost)))) {
+                                pc_project_pick = (pc_project_pick + 1) % int(cands.size());
+                                return true;
+                            }
+                            if (button({x0 + body.w - bw, y, bw, bh}, "Start it")) {
+                                if (!gh::crewproject::start(*m, c.num, c.name, c.cost, c.steps))
+                                    show(gh::Dialog::message(gh::Dialog::Style::game, "Crew Project", "The parts cost $" + std::to_string(int(c.cost)) + ". You're short."));
+                                else {
+                                    gh::econ::book(*m, gh::econ::line::crew_parts, -c.cost);
+                                    gh::add_stat(*m, "spent", c.cost);
+                                    save_mech();
+                                    show(gh::Dialog::message(gh::Dialog::Style::game, "Crew Project", "The crew starts on the " + c.name +
+                                                             " whenever their bays are quiet. It stays in the lot until they're done."));
+                                }
+                                return true;
+                            }
+                            y += bh + 6;
+                        }
+                    }
+                }
                 if (hires.empty()) para("Nobody works for you yet. Once you have a hire, give them a budget to buy a rough car, fix it in their spare time and sell it.");
                 else para("Hires work their flip while their bay has no customer job. They get their share of a profit and none of a loss.");
                 y += 2;
@@ -12677,6 +12724,22 @@ int main(int argc, char** argv) {
             const float was = m.cash;
             for (const auto& line : gh::flips::tick(m, s->id, 1.0f, [] { return SDL_randf(); })) crew_news.push_back(line);
             if (m.cash != was) gh::econ::book(m, gh::econ::line::crew_parts, m.cash - was);
+        }
+        if (gh::crewproject::running(m)) {  // F5: every free pair of hands on the crew project
+            int hands = 0;
+            for (gh::Staff* s : gh::crew::crew(m))
+                if (s->bay >= 0 && gh::crew::work(m, s->bay).bay < 0 && !gh::flips::of(m, s->id)) ++hands;
+            const auto pr = gh::crewproject::get(m);
+            gh::OwnedCar* oc = nullptr;
+            for (auto& c : m.cars) if (c.career_num == pr.car && !c.job_car) oc = &c;
+            if (!oc) gh::crewproject::drop(m);  // sold or gone
+            else if (const std::string line = gh::crewproject::tick(m, hands); !line.empty()) {
+                for (auto& op : oc->parts) op.condition = 3;
+                oc->worn = 0;
+                gh::crewproject::finish(m);
+                gh::add_stat(m, "crew_projects");
+                crew_news.push_back(line);
+            }
         }
         for (const auto& st : gh::crew::tick(m, m.bay, [] { return SDL_randf(); })) {
             const gh::Staff* s = gh::crew::in_bay(m, st.bay);
