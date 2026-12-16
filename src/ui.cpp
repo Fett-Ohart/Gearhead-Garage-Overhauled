@@ -139,6 +139,7 @@ void Ui::draw(Draw2D& d) const {
     for (const auto& b : s.buttons) {
         if (b.hidden) continue;
         int st = state(b);
+        if (b.text && text_skin && text_skin(b, st)) continue;
         if (b.text) {  // like the sign-in screen's own buttons: dark frame on white, pressed = shaded and moved
             SDL_FRect r{float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)};
             d.fill_rect(r, st == 1 ? d.signin_light() : SDL_Color{255, 255, 255, 255});

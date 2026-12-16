@@ -14846,8 +14846,24 @@ int main(int argc, char** argv) {
         if (nd_paint && nd_paint_zone(c)) return SDL_FPoint{c.x + kNdOff, c.y};  // the New Design PAINT CAN card
         return draw.layout.to_classic(c);
     };
+    // New Design: the editors' text buttons as plates, their pages in warm paper and brass
+    ui.text_skin = [&](const gh::Button& b, int st) {
+        const std::string& sc = ui.current_name();
+        if ((sc != "editor" && sc != "modeler") || !settings.new_design() || !settings.updated() || !ndkit.ready()) return false;
+        ndkit.begin(nd_px());
+        const SDL_FRect r = draw.place({float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
+        const bool hot = st == 0 && mouse.x >= float(b.rect.x) && mouse.y >= float(b.rect.y) && mouse.x < float(b.rect.x + b.rect.w) &&
+                         mouse.y < float(b.rect.y + b.rect.h);
+        ndkit.plate(r, b.label, st == 1 ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray, hot, false, st == 2, std::min(9.0f, r.h * 0.42f));
+        return true;
+    };
     for (int n = 0; running; ++n) {
         sounds.update();
+        {
+            const bool warm = settings.new_design() && settings.updated();
+            gh::editor_warm_look(warm);
+            gh::modeler_warm_look(warm);
+        }
         nd_paint = nd_ws() && paint_picker && settings.updated() && car_state;
         if (lot_photo_wanted) { lot_photo_wanted = false; run_shortcut("photo"); }
         if (ui.current_name() == "signin")  // Sandbox buttons follow the badge (and the game mode)

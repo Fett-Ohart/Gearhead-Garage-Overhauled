@@ -19,6 +19,9 @@
 
 namespace gh {
 
+// New Design: the editors' pages in warm paper and brass instead of white and blue (off = the classic look)
+void editor_warm_look(bool on);
+
 class Draw2D;
 struct Fonts;
 
