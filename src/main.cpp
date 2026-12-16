@@ -19508,7 +19508,40 @@ int main(int argc, char** argv) {
         } else {
             menu.draw(draw, fonts, settings);
         }
-        { gh::Draw2D::RawScope raw(draw); keypic.draw(draw, fonts, settings, float(draw.layout.width()), SDL_GetTicks()); }
+        {
+            gh::Draw2D::RawScope raw(draw);
+            const float vw = float(draw.layout.width());
+            const bool kp_nd = keypic.is_open() && nd_any() && settings.updated();
+            if (kp_nd) {  // New Design: the steel board, its title bar, paper under the keys; tabs and buttons as plates
+                const SDL_FRect f = keypic.frame(vw);
+                ndkit.fill({0, 0, vw, 480}, {0, 0, 0, 120});
+                ndkit.shadow(f, 6, 8, 150);
+                ndkit.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+                ndkit.steel(f, 5, {120, 118, 114, 255});
+                ndkit.round_fill({f.x + 4, f.y + 4, f.w - 8, 24}, 4, {22, 22, 22, 255});
+                ndkit.text(gh::nd::Face::plate, 13, f.x + 14, f.y + 9, "SHOP KEYS", gh::nd::kGold);
+                ndkit.text_fit(gh::nd::Face::label, 9.5f, f.x + 130, f.y + 11, f.w - 150, "Every key and mouse button, from your own settings",
+                               {200, 196, 186, 255});
+                ndkit.paper(keypic.bare_paper(vw), false);
+                for (float x : {f.x + 6, f.x + f.w - 6}) ndkit.disc(x, f.y + f.h - 6, 1.6f, {150, 150, 150, 255});
+            }
+            keypic.set_bare(kp_nd);
+            keypic.draw(draw, fonts, settings, vw, SDL_GetTicks());
+            keypic.set_bare(false);
+            if (kp_nd) {
+                for (const auto& sp : keypic.spots(vw)) {
+                    const bool hot = mouse_c.x >= sp.r.x && mouse_c.y >= sp.r.y && mouse_c.x < sp.r.x + sp.r.w && mouse_c.y < sp.r.y + sp.r.h;
+                    if (sp.id.rfind("tab:", 0) == 0) {
+                        const int t = std::atoi(sp.id.c_str() + 4);
+                        ndkit.plate(sp.r, nd_upper(gh::keypic_tabs()[size_t(t)]), t == keypic.tab() ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray,
+                                    hot, false, false, 8.5f);
+                    } else if (sp.id == "save" || sp.id == "done") {
+                        ndkit.plate(sp.r, sp.id == "save" ? "SAVE PICTURE" : "DONE", sp.id == "done" ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray,
+                                    hot, false, false, 9.5f);
+                    }
+                }
+            }
+        }
         if (static bool recap_env = false; !recap_env && mech() && std::getenv("GH_RECAP")) {  // screenshots
             recap_env = true;
             start_recap(unsigned(std::max(0, std::atoi(std::getenv("GH_RECAP")))));

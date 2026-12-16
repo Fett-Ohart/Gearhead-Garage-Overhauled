@@ -47,6 +47,9 @@ public:
     void open(bool original, int tab);
     void close() { open_ = false; waiting_ = SDLK_UNKNOWN; }
     bool is_open() const { return open_; }
+    // New Design: the caller draws the steel, the title bar, the paper and the Save/Done plates (bare_paper())
+    void set_bare(bool b) { bare_ = b; }
+    SDL_FRect bare_paper(float view_w) const { const SDL_FRect f = frame(view_w); return {f.x + 10, f.y + 58, f.w - 20, f.h - 98}; }
     bool waiting() const { return waiting_ != SDLK_UNKNOWN; }  // the next key goes on the clicked key's job
     int tab() const { return tab_; }
 
@@ -66,7 +69,7 @@ public:
     void draw(Draw2D& d, const Fonts& f, const Settings& s, float view_w, Uint64 now_ms) const;
 
 private:
-    bool open_ = false, original_ = false;
+    bool open_ = false, original_ = false, bare_ = false;
     int tab_ = 0;
     float hx_ = -1, hy_ = -1;
     SDL_Keycode waiting_ = SDLK_UNKNOWN;    // key clicked to change
