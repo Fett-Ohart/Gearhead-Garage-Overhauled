@@ -12,7 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "parts"))
 
-TOUCH = 2.0     # a part closer than this to something else touches it (check_car's own reach)
+TOUCH = 1.5     # a part closer than this to something else touches it (check_car allows 2: a margin for the made mesh)
 REACH = 40.0    # farther than this is a placement bug, not a missing bracket: left for check_car to report
 DARK = (0.16, 0.16, 0.17)
 
@@ -51,10 +51,11 @@ def attach_floating(m, reach=REACH):
     tris = {id(p): _tris(p) for p in pieces}
     names = sorted(by)
     ids = {n: k for k, n in enumerate(names)}
+    wheelish = {n for n, ps in by.items() if any(p["shape"] in ("Wheel", "Spin") for p in ps)}
     S, L, TT, TL = [], [], [], []
     for p in pieces:
         T = tris[id(p)]
-        if len(T):
+        if len(T) and _part(p) not in wheelish:   # a wheel turns: nothing is held on by touching it
             smp = _samples(T)
             S.append(smp); L.append(np.full(len(smp), ids[_part(p)]))
             TT.append(T); TL.append(np.full(len(T), ids[_part(p)]))
@@ -64,7 +65,7 @@ def attach_floating(m, reach=REACH):
     tree = cKDTree(S)
     added = {}
     for part, ps in by.items():
-        if any(p["shape"] == "Wheel" for p in ps):
+        if part in wheelish:
             continue   # wheels sit on their hubs (lug rings), measured by the wheel code
         own = L == ids[part]
         if not own.any() or own.all():
