@@ -47,9 +47,12 @@ BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y);
 struct BayLooks {
     bool radio = false, coffee = false, fridge = false, posters = false, floor_paint = false, lights = false, trophies = false;
     bool gold_chest = false;  // K2: an Owner-mode career on this computer: the tool chest in gold
+    bool vintage_chest = false;  // U6: Old Hank's chest (Hank's Pick), machinist green with brass handles
+    struct Keepsake { int kind = 0; float r = 0, g = 0, b = 0; };  // U7: keepsakes.h Kind (frame, plaque, cup, rosette, poster)
+    std::vector<Keepsake> keepsakes;  // on a shelf on the right wall, door side of the bench
     int certificate = -1, cert_step = 0;  // R4: the rank certificate on the left wall (ranks.h tier, step), -1 none
     bool store_door = false;  // StoreRoom L3: a door in the left wall, between the tool chest and the tires, to the shed
-    bool any() const { return radio || coffee || fridge || posters || floor_paint || lights || trophies || certificate >= 1 || store_door; }
+    bool any() const { return radio || coffee || fridge || posters || floor_paint || lights || trophies || certificate >= 1 || store_door || !keepsakes.empty() || vintage_chest; }
 };
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr,
                const std::string& holiday = "", const Image* calendar = nullptr, const BayLooks& looks = {});

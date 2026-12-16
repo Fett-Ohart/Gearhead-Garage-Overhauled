@@ -33,8 +33,16 @@ namespace gh {
 // row2: spaces bought in the second row (L9); a carport goes over the first three and the last three of them.
 // holiday: a holidaydeco id ("" = none): the lot's string lights take the holiday's colors and its props go on
 // lot_holiday_spots() (nodes "lot:holiday:<thing>").
+// Shop growth U8/U12/K2: the shop's earned looks on the lot. sign: "classic" (cream and red), "neon", "gas" (an old
+// gas station front: white board, red and blue trim) or "gold" (Owner mode: green and gold). pump, clock, tow: the
+// earned lot decorations (a vintage gas pump and a neon clock by the garage, an old tow truck by its side wall).
+struct LotLooks {
+    std::string sign = "classic";
+    std::string patch;  // U9: the shop patch (keepsakes.h) at both ends of the roadside sign, "" none
+    bool pump = false, clock = false, tow = false;
+};
 Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month = 0, int row2 = 0,
-                        const std::string& holiday = "");
+                        const std::string& holiday = "", const LotLooks& looks = {});
 std::vector<holidaydeco::Spot> lot_holiday_spots();
 // The bigger lot (L9, Updated): spaces bought with cash make a second row across the lane from the first, the cars
 // facing them. Second-row space j (0..11) is across from first-row space 12-j, so walking along the lot goes
