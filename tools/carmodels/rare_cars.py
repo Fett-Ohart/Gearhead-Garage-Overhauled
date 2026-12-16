@@ -1390,6 +1390,144 @@ def amphicar_770():
     return old_finish(m)
 
 
+def duesenberg_j():
+    """1930 Duesenberg Model J dual-cowl phaeton: the grandest American car ("It's a Duesy"). An enormous long hood
+    behind a tall chrome radiator shell with the vertical bars and the flying-bird mascot, huge drum headlamps on a
+    bar, sweeping fenders with side-mounted spares in their wells, long running boards, the second cowl and
+    windshield for the rear passengers, chrome wire wheels, the top folded."""
+    L, W = 340, 92
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 130, -102, 25.0, 9
+    track = 98
+    ys, yb, yr = G + 38, G + 80, G + 116
+    xa, xc = 22, -78
+    m, g, d, shl, parts, prof, info = prewar(
+        "1930 Duesenberg Model J", L=L, W=W, track=track, axf=axf, axr=axr, R=R, tw=tw, ys=ys, yb=yb, yr=yr,
+        xa=xa, xrf=20, xrr=-40, xc=xc, doors=[("Door", -14, 18), ("Rear Door", -60, -16)], hood_hw=25, x_rad=138,
+        cowl_len=12, eng_dx=-40, cab_x=-20, seat_dy=10, seat_z=20, exhaust_z=18, eng_scale=0.58, rwd=True, crown=4,
+        hood_rise=1.0, belt_rise=0, nose_drop=0, tail_drop=12, nose_r=4, nose_flat=0.9, tail_r=24, tail_flat=0.5,
+        lean=1.0, round_ends=False, body_line=None, spoiler=None, deck_curve=1.4,
+        glass=dict(tumble=0, roof_arc=0.2, ws_bow=0.0, rw_bow=0.0, inset=2, c_thick=4, roof_crown=1))
+    m.engine = "v8_classic"
+    hw, zw = W / 2, info["zw"]
+    shl = drop_greenhouse(m, shl)
+    shl += open_tub(m, prof, info, xr_in=info["tub_x0"], xc=xc, xa=xa)
+    yt = prof.top(xa)
+    upright_windshield(m, xa, yt, yt + 26, hw - 6, frame=CHROME, lean=8, split=True)
+    # the dual cowl: a second cowl and windshield in front of the rear seat
+    m.span("Rear Cowl", "Box", -24, -16, yt - 2, yt + 4, -(hw - 3), hw - 3, paint=True, edge=1.6, steps=2,
+           smooth=True)
+    m.add("Rear Windshield", "Box", (-20, yt + 14, 0), (1.0, 18, 2 * hw - 14), color=GLASS, finish=GLASSF,
+          part="Rear Cowl")
+    m.add("Rear Windshield Frame", "Box", (-20, yt + 23, 0), (1.6, 1.4, 2 * hw - 12), color=CHROME, part="Rear Cowl")
+    m.add("Folded Top", "Box", (xc - 4, yb + 4, 0), (12, 8, 2 * hw - 10), color=CANVAS, edge=3.0, steps=2,
+          smooth=True, part="Convertible Top")
+    leather = (0.42, 0.12, 0.10)
+    for p in m.pieces:
+        if p["name"] in ("Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back"):
+            p["color"] = list(leather)
+    shl += ladder_frame(m, axr - 24, info["x_rad"] + 2, ys, hw - 14)
+    xn = radiator_shell(m, info, ys=ys, top_rise=6, color=CHROME, depth=7, peak=2.0, bars=13, bar_color=CHROME)
+    m.add("Radiator Mascot", "Box", (xn - 2, info["yh"] + 10, 0), (8, 3, 1.4), color=CHROME, rot=(0, 0, 20),
+          part="Grille")
+    yrb = G + 30
+    x_rb0, x_rb1 = axr + R + 6, axf - R - 30
+    shl += fenders_boards(m, info, axf=axf, axr=axr, R=R, ys=ys, yrb=yrb, x_rb0=x_rb0, x_rb1=x_rb1, width=20,
+                          inset=10,
+                          front=dict(a0=18, a1=150, x_front=axf + R + 18, y_front=G + R + 6),
+                          rear=dict(a0=40, a1=172, x_back=axr - R - 12, y_back=G + R - 2), thick=1.6, crown=3.0)
+    shl += lamp_bar_lamps(m, info, x=xn + 6, y=G + 74, z=zw - 18, dia=17, bar_y=G + 58, color=CHROME, rim=CHROME,
+                          bar_color=CHROME)
+    stalk_lamp(m, "Left Tail Light", xr + 20, G + 50, zw - 2, 6, color=CHROME, rim=CHROME, part="Tail Lights",
+               lens=RED, back=True, stalk_to=G + 40)
+    for w in ("Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"):
+        spoke_wheel(m, w, spokes=40, wood=False, color=CHROME)
+    # side-mounted spares in the front fender wells, with chrome covers
+    for side, sz in (("Left", 1), ("Right", -1)):
+        xs_ = axf - R - 26
+        m.add("Spare Tire" if sz > 0 else f"{side} Sidemount", "Wheel", (xs_, yrb + R + 2, sz * (zw + 6)), (2 * R - 2, 2 * R - 2, 7),
+              color=CHROME, region=GEAR, spokes=36, part="Spare Tire" if sz > 0 else "Right Sidemount")
+        m.add(f"{side} Sidemount Cover", "Round", (xs_, yrb + R + 2, sz * (zw + 10)), (2 * R * 0.45, 1.2,
+              2 * R * 0.45), color=CHROME, rot=(90, 0, 0), region=GEAR,
+              part="Spare Tire" if sz > 0 else "Right Sidemount")
+        # the SJ's chrome exhaust pipes out of the hood side
+        zs = info["hood_hw"] + 0.8
+        for k in range(4):
+            m.add(f"{side} Hood Pipe {k + 1}", "Round", (info["x_rad"] - 30 - 6 * k, ys + 24, sz * zs),
+                  (3, 26, 3), color=CHROME, rot=(0, 0, 40), part="Muffler")
+    for where, x in (("Front", xf - 3), ("Rear", xr + 3)):
+        m.span(f"{where} Bumper", "Box", x - 1.5, x + 1.5, G + 30, G + 34, -(zw + 4), zw + 4, color=CHROME,
+               edge=1.0, steps=1, smooth=True)
+        m.add(f"{where} Bumper Lower Bar", "Box", (x, G + 26, 0), (3, 2.5, 2 * zw + 4), color=CHROME,
+              part=f"{where} Bumper")
+    g.update(roof=None, classic=True, spoiler=None, prewar=True,
+             bolted_panels=["Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"],
+             cb=(xr + 30, prof.top(xr + 30) - 0.3, hw - 12), dice=(xa - 5, yt + 24))
+    return old_finish(finish_car(m, g, d, shell=shl + ["Rear Cowl"], parts=parts))
+
+
+def auburn_boattail():
+    """1935 Auburn 851 Boattail Speedster: the supercharged two-seater, each one guaranteed past 100 mph. A long
+    hood with the tall narrow grille, four chrome exhaust pipes sweeping out of each hood side, pontoon fenders with
+    no running boards, a raked V windshield, a short cockpit and the long pointed boat tail behind it."""
+    L, W = 312, 86
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 106, -94, 23.0, 9
+    track = 92
+    ys, yb, yr = G + 32, G + 70, G + 100
+    xa, xc = 8, -44
+    m, g, d, shl, parts, prof, info = prewar(
+        "1935 Auburn Boattail Speedster", L=L, W=W, track=track, axf=axf, axr=axr, R=R, tw=tw, ys=ys, yb=yb, yr=yr,
+        xa=xa, xrf=4, xrr=-20, xc=xc, doors=[("Door", -40, 4)], hood_hw=23, x_rad=128, cowl_len=10, eng_dx=-36,
+        cab_x=-28, seat_dy=8, seat_z=16, exhaust_z=16, eng_scale=0.5, rwd=True, crown=4, hood_rise=1.0,
+        belt_rise=0, nose_drop=0, tail_drop=26, nose_r=4, nose_flat=0.9, tail_r=30, tail_flat=0.3, lean=1.6,
+        round_ends=True, body_line=None, spoiler=None, deck_curve=1.2,
+        glass=dict(tumble=0, roof_arc=0.2, ws_bow=0.0, rw_bow=0.0, inset=2, c_thick=4, roof_crown=1))
+    m.engine = "v8_classic"
+    hw, zw = W / 2, info["zw"]
+    shl = drop_greenhouse(m, shl)
+    shl += open_tub(m, prof, info, xr_in=info["tub_x0"], xc=xc, xa=xa)
+    yt = prof.top(xa)
+    upright_windshield(m, xa, yt, yt + 16, hw - 8, frame=CHROME, lean=24, split=True)
+    m.add("Boattail Spine", "Box", (xr + 60, prof.top(xr + 60) + 0.6, 0), (110, 1.4, 2.0), color=CHROME,
+          rot=(0, 0, 8), part="Trunk Lid")
+    leather = (0.55, 0.44, 0.30)
+    for p in m.pieces:
+        if p["name"] in ("Left Seat", "Right Seat", "Left Seat Back", "Right Seat Back"):
+            p["color"] = list(leather)
+    shl += ladder_frame(m, axr - 24, info["x_rad"] + 2, ys, hw - 14)
+    xn = radiator_shell(m, info, ys=ys, top_rise=2, color=CHROME, depth=6, peak=4.0, bars=11, bar_color=CHROME,
+                        width_add=0.0)
+    yrb = G + 26
+    x_rb0, x_rb1 = axr + R + 6, axf - R - 20
+    shl += fenders_boards(m, info, axf=axf, axr=axr, R=R, ys=ys, yrb=yrb, x_rb0=x_rb0, x_rb1=x_rb1, width=18,
+                          inset=10,
+                          front=dict(a0=14, a1=160, x_front=axf + R + 16, y_front=G + R + 2),
+                          rear=dict(a0=30, a1=168, x_back=axr - R - 10, y_back=G + R - 4), thick=1.6, crown=3.0)
+    shl += lamp_bar_lamps(m, info, x=xn + 4, y=G + 62, z=zw - 14, dia=13, bar_y=G + 50, color=CHROME, rim=CHROME,
+                          bar_color=CHROME)
+    stalk_lamp(m, "Left Tail Light", xr + 30, G + 46, zw - 6, 5, color=CHROME, rim=CHROME, part="Tail Lights",
+               lens=RED, back=True, stalk_to=G + 38)
+    for w in ("Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"):
+        spoke_wheel(m, w, spokes=36, wood=False, color=CHROME)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        zs = info["hood_hw"] + 0.8
+        for k in range(4):
+            pts = [[info["x_rad"] - 40 - 7 * k, ys + 26, sz * zs], [info["x_rad"] - 48 - 7 * k, ys + 12,
+                    sz * (zs + 4)], [info["x_rad"] - 58 - 7 * k, ys - 4, sz * (zs + 6)]]
+            c = [(min(q[i] for q in pts) + max(q[i] for q in pts)) / 2 for i in range(3)]
+            size = [max(1.6, max(q[i] for q in pts) - min(q[i] for q in pts) + 1.6) for i in range(3)]
+            m.add(f"{side} Hood Pipe {k + 1}", "Tube", tuple(c), tuple(size), color=CHROME, part="Muffler",
+                  path=[[round(q[i] - c[i], 2) for i in range(3)] for q in pts], thick=1.6, smooth=True)
+    for where, x in (("Front", xf - 3), ("Rear", xr + 30)):
+        m.span(f"{where} Bumper", "Box", x - 1.5, x + 1.5, G + 26, G + 29, -(zw - 4), zw - 4, color=CHROME,
+               edge=1.0, steps=1, smooth=True)
+    g.update(roof=None, classic=True, spoiler=None, prewar=True,
+             bolted_panels=["Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"],
+             cb=(xr + 50, prof.top(xr + 50) - 0.3, hw - 14), dice=(xa - 5, yt + 14))
+    return old_finish(finish_car(m, g, d, shell=shl, parts=parts))
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
         ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
@@ -1401,7 +1539,8 @@ CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a)
         ("studebaker_avanti_1963", studebaker_avanti), ("bricklin_sv1_1974", bricklin_sv1),
         ("plymouth_superbird_1970", plymouth_superbird), ("chrysler_turbine_1963", chrysler_turbine),
         ("chrysler_airflow_1934", chrysler_airflow), ("cord_810_1936", cord_810),
-        ("crosley_hotshot_1949", crosley_hotshot), ("amphicar_770_1961", amphicar_770)]
+        ("crosley_hotshot_1949", crosley_hotshot), ("amphicar_770_1961", amphicar_770),
+        ("duesenberg_j_1930", duesenberg_j), ("auburn_boattail_1935", auburn_boattail)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

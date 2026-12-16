@@ -957,6 +957,20 @@
    "looks": 80,
    "comfort": 42
   },
+  "duesenberg_j_1930": {
+   "class": "special",
+   "hp": 266,
+   "handling": 54,
+   "looks": 96,
+   "comfort": 72
+  },
+  "auburn_boattail_1935": {
+   "class": "special",
+   "hp": 151,
+   "handling": 60,
+   "looks": 94,
+   "comfort": 48
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
