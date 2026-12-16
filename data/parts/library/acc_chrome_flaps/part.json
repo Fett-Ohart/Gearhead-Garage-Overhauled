@@ -1,0 +1,56 @@
+{
+ "format": 1,
+ "id": "acc_chrome_flaps",
+ "name": "Chrome Mud Flaps",
+ "tab": "running_gear",
+ "price": [
+  60.0,
+  420.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_flaps",
+ "size": [
+  4.0,
+  50.0,
+  154.0
+ ],
+ "scale": "fit",
+ "mesh": "^acc_chrome_flaps",
+ "id_hint": 1277,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Mud Flaps"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   2.15,
+   21.0,
+   43.0
+  ],
+  [
+   2.15,
+   21.0,
+   67.0
+  ],
+  [
+   2.15,
+   21.0,
+   -43.0
+  ],
+  [
+   2.15,
+   21.0,
+   -67.0
+  ]
+ ],
+ "classes": [
+  "semi_trailer"
+ ]
+}

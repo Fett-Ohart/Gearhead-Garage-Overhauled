@@ -108,7 +108,7 @@
    "section": "Getting Started",
    "title": "Welcome to the Garage",
    "basics": [
-    "Fix cars for customers, buy wrecks, bring them back to life and sell them on. Every job teaches something new."
+    "This is Gearhead Garage: Overhauled. Fix cars for customers, buy wrecks, bring them back to life and sell them on. Every job teaches something new."
    ],
    "depth": [
     "Each mechanic keeps their own garage, money, skill and cars. Ten can share one game.",
@@ -1881,7 +1881,7 @@
    "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
-    "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
+    "80 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, a T-top Trans Am, and a Crown Victoria as a sedan, a police car and a taxi."
    ],
    "depth": [
     "They work like the original cars: their own stock parts with real bolts, upgrades, and the tires and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for Skilled or Expert. Original mode has only the original cars."
@@ -2269,7 +2269,8 @@
    ],
    "depth": [
     "Some lowball you, some are fair, some pay well over the Auction price. Some want work done first: do it and park the car back in the lot.",
-    "While an offer waits, the buyer stands by that car in the lot."
+    "While an offer waits, the buyer stands by that car in the lot.",
+  "Buyers pay more for a car For Sale in the Showroom (Shop Plans), off the Car Lot."
    ],
    "see": [
     "car_lot",
@@ -2525,7 +2526,7 @@
    "section": "The Workshop",
    "title": "Bays and Shop Plans",
    "basics": [
-    "PLANS opens the Shop Plans sheet: bays, a Bike Bay (bikes, ATVs and karts only), tools, a Heavy Bay and Truck Yard bays."
+    "PLANS opens the Shop Plans sheet: bays, a Bike Bay (bikes, ATVs and karts only), tools, a Heavy Bay, Truck Yard bays and a Showroom."
    ],
    "depth": [
     "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5.",
@@ -2768,7 +2769,7 @@
    "section": "Credits",
    "title": "Credits and Licenses",
    "basics": [
-    "Gearhead Garage Enhanced is a fan rebuild for personal use, made from the 1999 game's own files. The original team is on the Credits screen at sign-in."
+    "Gearhead Garage: Overhauled is a fan rebuild for personal use, made from the 1999 game's own files. The original team is on the Credits screen at sign-in."
    ],
    "depth": [
     "Engine: SDL3 (zlib License), nlohmann/json (MIT License), stb_image (public domain).",
@@ -2867,6 +2868,7 @@
   }
  ],
  "covers": {
+  "Overhauled name": "welcome",
   "JunkYard wrecks": "junkyard",
   "JunkYard days and rare finds": "junkyard",
   "Buy a whole wreck": "junkyard",
@@ -2947,6 +2949,7 @@
   "Achievements": "achievements",
   "Yard badges": "achievements",
   "Truck Yard": "car_lot",
+  "Showroom": "for_sale",
   "Garage Records": "records",
   "Parts Bin sorting": "parts_bin",
   "Catalog helpers": "catalog",

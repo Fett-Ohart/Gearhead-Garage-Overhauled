@@ -30,8 +30,10 @@ Can can_buy(const Mechanic& m, const std::string& id);
 bool buy(Mechanic& m, const std::string& id);
 
 // What the steps do, for the rest of the game.
-bool heavy_bay(const Mechanic& m);
-int heavy_bays(const Mechanic& m);   // 0-3: semis out hauling at once (hauling F1, at least 1)   // semis, campers and RVs come in (G4; Chapter 5 waits for it)
+bool heavy_bay(const Mechanic& m);   // semis, campers and RVs come in (G4; Chapter 5 waits for it)
+int heavy_bays(const Mechanic& m);   // 0-3 heavy bays built
+// Semis out hauling at once (hauling F1 + H2): one per heavy bay plus one per store yard (gh::haul::max_out keeps 1+).
+int haul_slots(const Mechanic& m);
 bool air_tools(const Mechanic& m);   // each bolt click turns two bolts (E2)
 // The Workshop car lift (E1): LIFT over the view raises the car; the camera can go under it.
 bool lift(const Mechanic& m);
