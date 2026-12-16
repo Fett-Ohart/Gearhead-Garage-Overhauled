@@ -1,4 +1,5 @@
 #include "feltportraits.h"
+#include "storyfaces.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -8,19 +9,6 @@
 #include "render3d.h"
 
 namespace gh {
-
-std::pair<std::string, std::string> felt_portrait_parts(const std::string& rel_in) {
-    std::string rel = rel_in;
-    if (!rel.empty() && rel[0] == '!') rel.erase(0, 1);
-    if (rel.rfind("hd/", 0) == 0) rel.erase(0, 3);
-    static const std::string head = "faces/people/";
-    if (rel.rfind(head, 0) != 0) return {};
-    const size_t slash = rel.find('/', head.size());
-    if (slash == std::string::npos || slash == head.size()) return {};
-    const size_t dot = rel.rfind('.');
-    if (dot == std::string::npos || dot <= slash + 1) return {};
-    return {rel.substr(head.size(), slash - head.size()), rel.substr(slash + 1, dot - slash - 1)};
-}
 
 FeltPortraits::FeltPortraits(SDL_Renderer* r, const AssetPack& pack) : r_(r), pack_(pack) {
     if (std::getenv("GH_NO_FELT")) on_ = false;
