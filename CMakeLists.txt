@@ -99,7 +99,7 @@ endif()
 
 if(GH_TESTS)
   enable_testing()
-  add_executable(gh_tests tests/test_main.cpp ${GH_CORE_SOURCES})
+  add_executable(gh_tests tests/test_main.cpp src/feltface.cpp ${GH_CORE_SOURCES})
   target_include_directories(gh_tests PRIVATE src tests third_party)
   target_link_libraries(gh_tests PRIVATE SDL3::SDL3-static)
   set(GH_TEST_ASSETS "${CMAKE_SOURCE_DIR}/assets/out" CACHE PATH "Asset pack the unit tests load")
