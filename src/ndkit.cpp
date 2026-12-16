@@ -413,6 +413,29 @@ void Kit::line(float x0, float y0, float x1, float y1, float w, SDL_Color c) {
     geometry(v, {0, 1, 2, 0, 2, 3});
 }
 
+void Kit::poly(const std::vector<SDL_FPoint>& pts, SDL_Color c) {
+    if (pts.size() < 3) return;
+    std::vector<SDL_Vertex> v;
+    std::vector<int> idx;
+    for (const auto& p : pts) v.push_back({p, fc(c), {0, 0}});
+    for (int i = 1; i + 1 < int(pts.size()); ++i) { idx.push_back(0); idx.push_back(i); idx.push_back(i + 1); }
+    geometry(v, idx);
+}
+
+void Kit::polyline(const std::vector<SDL_FPoint>& pts, float w, SDL_Color c) {
+    for (size_t i = 0; i + 1 < pts.size(); ++i) line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, w, c);
+    for (size_t i = 1; i + 1 < pts.size(); ++i) disc(pts[i].x, pts[i].y, w / 2, c);
+}
+
+void Kit::wood(SDL_FRect r) {
+    if (wood_) {
+        SDL_FRect src{0, 0, std::min(512.0f, r.w * 2), std::min(512.0f, r.h * 2)};
+        SDL_RenderTexture(r_, wood_, &src, &r);
+    } else {
+        fill(r, {122, 80, 46, 255});
+    }
+}
+
 void Kit::shadow(SDL_FRect r, float rad, float spread, Uint8 alpha) {
     for (int k = 3; k >= 1; --k) {
         const float g = spread * float(k) / 3;

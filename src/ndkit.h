@@ -62,6 +62,9 @@ public:
     void ring(float cx, float cy, float r, float w, SDL_Color c);
     void line(float x0, float y0, float x1, float y1, float w, SDL_Color c);
     void shadow(SDL_FRect r, float rad, float spread = 4, Uint8 alpha = 90);
+    void poly(const std::vector<SDL_FPoint>& pts, SDL_Color c);  // a convex shape (a fan from the first point)
+    void polyline(const std::vector<SDL_FPoint>& pts, float w, SDL_Color c);  // joined lines, round joints
+    void wood(SDL_FRect r);  // a plain wood board (frames)
 
     // Kit pieces
     void steel(SDL_FRect r, float rad = 3, SDL_Color tint = {255, 255, 255, 255});  // brushed dark steel

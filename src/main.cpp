@@ -27,6 +27,7 @@
 #include "wideplans.h"
 #include "ndkit.h"
 #include "ndlayout.h"
+#include "ndmap.h"
 #include "ndscreens.h"
 #include "model.h"
 #include "options.h"
@@ -11748,12 +11749,13 @@ int main(int argc, char** argv) {
     // The Workbench look Fett picked. The game's screens keep their 640 code; the layout moves their places into the
     // new design and the kit draws the frame, cards, tray and badges around them.
     bool nd_rail = false;            // the places rail is slid out
+    bool nd_map_open = false;        // the wall map (ndmap.h) is over the screen
     gh::nd::WorkshopPlan nd_plan;    // this frame's Workshop layout
     gh::nd::WorkshopView nd_view;    // what the kit draws this frame
     struct NdCond { const gh::Auto* car = nullptr; size_t sig = 0; std::array<float, 3> region{}; float worth = 0; } nd_cond;
     // nothing else is over the screen (pop-ups, sheets, the PC), so the New Design's own controls take clicks
     auto nd_free = [&]() {
-        return !dlg.open() && !menu.open() && !manual.is_open() && !keypic.is_open() && !stock_open && !plans_open && !pc_open &&
+        return !nd_map_open && !dlg.open() && !menu.open() && !manual.is_open() && !keypic.is_open() && !stock_open && !plans_open && !pc_open &&
                !recap_roll.is_open() && !shop.ratchet_on() && drag_row < 0 && !job_showcase_until;
     };
     auto nd_icon_for = [](const std::string& id) -> std::string {
@@ -11957,9 +11959,101 @@ int main(int argc, char** argv) {
         SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
         return std::min(float(ow) / float(draw.layout.width()), float(oh) / 480.0f);
     };
+    // The Diorama wall map (ndmap.h): G or the framed map on the Workshop wall; a click on a place goes there.
+    gh::nd::MapView nd_mapv;
+    auto nd_go_ok = [&](const char* id) {  // the Workshop's own button for that trip shows and works now
+        const gh::Button* b = ui.find(id);
+        return b && !b->hidden && !b->disabled;
+    };
+    auto nd_map_build = [&]() {
+        gh::nd::MapView v;
+        gh::Mechanic* m = mech();
+        const std::string here = ui.current_name();
+        auto add = [&](const char* id, const char* name, std::string line, bool news = false) {
+            gh::nd::MapPlace pl;
+            pl.id = id;
+            pl.name = name;
+            pl.line = std::move(line);
+            pl.here = here == id;
+            pl.news = news;
+            v.places.push_back(pl);
+            return &v.places.back();
+        };
+        add("workshop", "Workshop", nd_view.order.job ? nd_view.order.car : std::string("No job on the board"));
+        add("catalog", "Catalog", "New parts by mail");
+        if (m) {
+            const int lot = int(m->lot_cars().size());
+            add("carlot", "Car Lot", std::to_string(lot) + (lot == 1 ? " vehicle" : " vehicles"));
+            if (settings.lot_updated()) add("truckyard", "Truck Yard", "Rigs and trailers");
+            const bool fresh = settings.updated() && m->yard_jobs >= gh::yardstock::kRestockJobs;
+            add("junkyard", "JunkYard", fresh ? "New wrecks in" : "Used parts", fresh);
+            add("auction", "Auction", "Cars for sale");
+            if (store_shown()) {
+                auto* st = add("storeroom", "StoreRoom", gh::storeroom::open(*m) ? "Your spare parts" : "for sale on the stock sheet");
+                st->locked = !gh::storeroom::open(*m);
+            } else if (settings.updated()) {
+                auto* st = add("storeroom", "StoreRoom", "opens after a few paid jobs");
+                st->locked = true;
+            }
+            if (nd_view.order.job && !nd_view.order.who.empty())
+                v.tags.push_back({nd_view.order.who + (nd_view.order.due.empty() ? " is waiting" : "\nwants it " + nd_view.order.due), "workshop"});
+            if (fresh) v.tags.push_back({"New wrecks in\nat the JunkYard", "junkyard"});
+            if (!m->sell_pile.empty())
+                v.tags.push_back({std::to_string(m->sell_pile.size()) + " parts on\nthe sell pile", "carlot"});
+        }
+        {
+            const int mo = current_month();
+            const bool night = clock_hour < 6.5f || clock_hour >= 19.5f;
+            const char* sky = weather_today ? (mo == 12 || mo <= 2 ? "Snow" : "Overcast") : night ? "Clear night" : "Sunny";
+            const int hh = int(clock_hour), mm = int((clock_hour - float(hh)) * 60);
+            char t[32];
+            SDL_snprintf(t, sizeof t, "%d:%02d %s", hh % 12 == 0 ? 12 : hh % 12, mm, hh < 12 ? "AM" : "PM");
+            v.weather = std::string(sky) + "  ·  " + (nd_view.top.date.empty() ? std::string() : nd_view.top.date + ", ") + t;
+        }
+        for (auto& pl : v.places) {
+            const char* btn = pl.id == "catalog" ? "catalog" : pl.id == "carlot" || pl.id == "truckyard" ? "go_carlot"
+                            : pl.id == "junkyard" ? "go_junkyard" : pl.id == "auction" ? "go_auction" : nullptr;
+            pl.shut = btn && !nd_go_ok(btn);
+        }
+        v.hot = gh::nd::map_hit(v, mouse_c);
+        if (v.hot == "close") v.hot.clear();
+        nd_mapv = std::move(v);
+    };
+    auto nd_wall_map_shown = [&]() { return nd_on() && mech() && !dyno_bay_on && !store_walk && !paint_picker && !camera_mode && !nd_map_open; };
+    auto nd_map_go = [&](const std::string& id) {  // a click on a place
+        for (const auto& pl : nd_mapv.places)
+            if (pl.id == id && pl.locked) {
+                if (id == "storeroom" && mech() && gh::storeroom::for_sale(*mech())) { nd_map_open = false; stock_open_sheet(); }
+                return;
+            }
+        if (id == "workshop") { nd_map_open = false; return; }
+        const char* btn = id == "catalog" ? "catalog" : id == "carlot" || id == "truckyard" ? "go_carlot" : id == "junkyard" ? "go_junkyard"
+                        : id == "auction" ? "go_auction" : nullptr;
+        if (id == "storeroom") {
+            nd_map_open = false;
+            if (store_walk_enter) store_walk_enter(-1);
+            return;
+        }
+        if (!btn || !nd_go_ok(btn)) return;
+        nd_map_open = false;
+        act(std::string("goto:") + id);
+    };
     // A click on the New Design's own controls (canvas point); true when it took the click.
     auto nd_click = [&](SDL_FPoint c) {
+        if (nd_map_open) {
+            const std::string h = gh::nd::map_hit(nd_mapv, c);
+            if (h == "close") { nd_map_open = false; return true; }
+            if (!h.empty()) { sounds.play(ui.click_sound()); nd_map_go(h); }
+            return true;
+        }
         if (!nd_on() || !nd_free()) return false;
+        if (nd_wall_map_shown() && c.x >= gh::nd::kWallMap.x && c.y >= gh::nd::kWallMap.y && c.x < gh::nd::kWallMap.x + gh::nd::kWallMap.w &&
+            c.y < gh::nd::kWallMap.y + gh::nd::kWallMap.h) {
+            sounds.play(ui.click_sound());
+            nd_map_open = true;
+            nd_rail = false;
+            return true;
+        }
         for (const auto& h : gh::nd::workshop_hits(nd_view)) {
             if (c.x < h.r.x || c.y < h.r.y || c.x >= h.r.x + h.r.w || c.y >= h.r.y + h.r.h) continue;
             sounds.play(ui.click_sound());
@@ -12370,6 +12464,18 @@ int main(int argc, char** argv) {
     });
     auto run_shortcut = [&](const std::string& id) {
         const bool ws = ui.current_name() == "workshop";
+        if (id == "map") {  // New Design: the wall map, from the Workshop (other places go back to the Workshop first)
+            if (!settings.new_design() || !ndkit.ready() || !mech() || photo_mode || shop.ratchet_on() || job_showcase_until) return false;
+            const std::string sc = ui.current_name();
+            if (sc != "workshop") {
+                if (sc != "carlot" && sc != "junkyard" && sc != "auction" && sc != "catalog" && sc != "truckyard") return false;
+                act("goto:workshop");
+                if (ui.current_name() != "workshop") return false;
+            }
+            nd_map_open = true;
+            nd_rail = false;
+            return true;
+        }
         if (id == "stock_sheet") {  // Enhanced StoreRoom: the stock sheet from the Workshop, JunkYard, Catalog or Auction (K6)
             const std::string sc = ui.current_name();
             if (photo_mode || shop.ratchet_on() || job_showcase_until || (sc != "workshop" && sc != "junkyard" && sc != "catalog" && sc != "auction"))
@@ -13093,6 +13199,10 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
+                    if (nd_map_open && !dlg.open()) {  // the wall map: Esc or its key puts it away, other keys wait
+                        if (ev.key.key == SDLK_ESCAPE || gh::key_action(settings, ev.key.key) == "map") nd_map_open = false;
+                        break;
+                    }
                     if (plans_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { plans_open = false; break; }  // the Shop Plans sheet
                     if (pc_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) {  // the office PC: the window, the SHOP list, then the PC
                         if (pc_menu) pc_menu = false; else if (!pc_app.empty()) pc_app.clear(); else pc_open = false;
@@ -16426,7 +16536,18 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        if (nd_now && nd_on()) gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
+        if (nd_now && nd_on()) {
+            gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
+            if (nd_wall_map_shown()) {
+                const SDL_FRect& w = gh::nd::kWallMap;
+                gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h);
+            }
+        }
+        if (nd_map_open && !nd_on()) nd_map_open = false;  // left the Workshop some other way
+        if (nd_map_open) {
+            nd_map_build();
+            gh::nd::draw_map(ndkit, nd_mapv);
+        }
         dlg.draw(draw, fonts);
         manual.draw(draw, fonts, SDL_GetTicks());
         menu.draw(draw, fonts, settings);
@@ -16511,7 +16632,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "workshop" && shop.wrench) pointer = "gfx/Gfx24/pointers/wrench.png";
         if (ui.current_name() == "workshop" && paint_picker) pointer = "gfx/Gfx24/pointers/paint.png";
         if (ui.current_name() == "workshop" && camera_mode) pointer = "gfx/Gfx24/pointers/camera.png";
-        if (menu.open() || manual.is_open()) pointer = "gfx/Gfx24/pointers/glove.png";
+        if (menu.open() || manual.is_open() || nd_map_open) pointer = "gfx/Gfx24/pointers/glove.png";
         if (pointer == "gfx/Gfx24/pointers/glove.png" && settings.ui_pointer == "spark" && style_extras.count("spark") &&
             settings.updated() && pack.exists("gfx/Gfx24/pointers/sparkplug.png"))
             pointer = "gfx/Gfx24/pointers/sparkplug.png";  // Two-Wheel Legend's reward

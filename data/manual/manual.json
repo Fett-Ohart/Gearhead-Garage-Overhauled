@@ -469,6 +469,33 @@
    ]
   },
   {
+   "id": "town_map",
+   "tab": "start",
+   "section": "Settings",
+   "title": "Town Map",
+   "basics": [
+    "Click the framed map on the Workshop wall, or press G, then click a place to go there."
+   ],
+   "depth": [
+    "Paper tags pin news to the map: a customer waiting, new wrecks, parts on the sell pile.",
+    "A grayed place can't be reached right now. Pencil sketches open later. Esc or G puts the map away."
+   ],
+   "pic": {
+    "file": "manual/pics/town_map.png",
+    "caption": "The town map."
+   },
+   "see": [
+    "new_design"
+   ],
+   "words": [
+    "map",
+    "travel",
+    "go to",
+    "places",
+    "wall map"
+   ]
+  },
+  {
    "id": "wide_screens",
    "tab": "start",
    "section": "Settings",
@@ -1716,8 +1743,14 @@
     "New shelving keeps your layout and adds racks in free places. Reset Layout puts them all back.",
     "Shelving steps are on the Shop Plans sheet too."
    ],
-   "pic": {"file": "manual/pics/storeroom_plan.png", "caption": "A rack moved and turned."},
-   "see": ["storeroom", "storeroom_walk"]
+   "pic": {
+    "file": "manual/pics/storeroom_plan.png",
+    "caption": "A rack moved and turned."
+   },
+   "see": [
+    "storeroom",
+    "storeroom_walk"
+   ]
   },
   {
    "id": "wishlist",
@@ -3036,6 +3069,7 @@
   "Crew Flips": "flips",
   "Owner Mode Rewards": "collection",
   "Collection": "collection",
-  "New Design": "new_design"
+  "New Design": "new_design",
+  "Town map": "town_map"
  }
 }
