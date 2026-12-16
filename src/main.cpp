@@ -2784,6 +2784,8 @@ int main(int argc, char** argv) {
     std::function<void()> store_plan_open;      // the floor plan (S2), from the stock sheet
     // New Design job box: its own compact layout (canvas rects); clicks on them go to the box's own buttons
     bool nd_dlg_custom = false;
+    float nd_job_scroll = 0, nd_job_target = 0, nd_job_max = 0;  // the job slip's words: shown offset, wanted offset, how far they go
+    std::string nd_job_seen;                                       // the words those belong to (a new box starts at the top)
     std::vector<SDL_FRect> nd_dlg_btns;
     SDL_FRect nd_dlg_skip{};
     std::function<SDL_FPoint(SDL_FPoint)> nd_dlg_map = [](SDL_FPoint p) { return p; };  // set once draw is ready
@@ -15571,6 +15573,10 @@ int main(int argc, char** argv) {
                     SDL_FPoint p = to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
                     if (manual.is_open()) { manual.wheel(ev.wheel.y); break; }
                     if (menu.open()) { menu.wheel(ev.wheel.y); break; }  // scrolls the Changes list; no zooming behind it
+                    if (dlg.open() && nd_dlg_custom) {  // the job slip's words scroll (smoothly, see the dialog draw)
+                        if (nd_job_max > 0) nd_job_target = std::clamp(nd_job_target - ev.wheel.y * 42.0f, 0.0f, nd_job_max);
+                        break;
+                    }
                     if (ui.current_name() == "modeler" && modeler.picker_open) { modeler.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3); break; }
                     if (stock_open) {
                         stock_scroll = std::clamp(stock_scroll + (ev.wheel.y > 0 ? -1 : ev.wheel.y < 0 ? 1 : 0), 0, gh::stock_max_scroll(int(stock_rows.size())));
@@ -15708,6 +15714,12 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { end_splash(); break; }
+                    if (dlg.open() && nd_dlg_custom && nd_job_max > 0 &&
+                        (ev.key.key == SDLK_UP || ev.key.key == SDLK_DOWN || ev.key.key == SDLK_PAGEUP || ev.key.key == SDLK_PAGEDOWN)) {
+                        const float step = ev.key.key == SDLK_PAGEUP || ev.key.key == SDLK_PAGEDOWN ? 120.0f : 42.0f;
+                        nd_job_target = std::clamp(nd_job_target + (ev.key.key == SDLK_UP || ev.key.key == SDLK_PAGEUP ? -step : step), 0.0f, nd_job_max);
+                        break;
+                    }
                     if (nd_map_open && !dlg.open()) {  // the wall map: Esc or its key puts it away, other keys wait
                         if (ev.key.key == SDLK_ESCAPE || gh::key_action(settings, ev.key.key) == "map") nd_map_open = false;
                         break;
@@ -19662,7 +19674,14 @@ int main(int argc, char** argv) {
             nd_dlg_skip = {};
             if (dv.job) {
                 dv.look = 2;  // the manila work slip (Fett's pick)
+                dv.text_size = settings.job_text_size();
+                if (dv.text != nd_job_seen) { nd_job_seen = dv.text; nd_job_scroll = nd_job_target = 0; }
                 gh::nd::layout_job(ndkit, dv, float(draw.layout.width()), bs.size(), nd_dlg_btns);
+                nd_job_max = dv.scroll_max;
+                nd_job_target = std::clamp(nd_job_target, 0.0f, nd_job_max);
+                nd_job_scroll += (nd_job_target - nd_job_scroll) * 0.22f;  // eases toward the wanted offset each frame
+                if (std::fabs(nd_job_target - nd_job_scroll) < 0.3f) nd_job_scroll = nd_job_target;
+                dv.scroll = nd_job_scroll;
                 if (dlg.can_skip()) {
                     const SDL_FRect& lb = nd_dlg_btns.empty() ? dv.frame : nd_dlg_btns.back();
                     nd_dlg_skip = {dv.frame.x + 14, lb.y + 7, 110, 12};

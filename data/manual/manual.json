@@ -347,7 +347,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Overhauled or Classic, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
+    "Game: Overhauled or Classic, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Job Box Text, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -532,7 +532,7 @@
     "Pause When Away stops the clock and the auction while the game is in the background. Condition Colors has a color blind set."
    ],
    "depth": [
-    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger.",
+    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger. Job Box Text sizes the Job Request words.",
     "Ask Again brings back boxes you checked Dont ask again on. Tooltips On names a button when the pointer rests on it.",
     "Drag Lock (Keys tab): click a Parts Bin part to pick it up, then click where it goes."
    ],

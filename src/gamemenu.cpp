@@ -53,7 +53,7 @@ const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, 
     {"pad_a", "Pad A"}, {"pad_b", "Pad B"}, {"pad_x", "Pad X"}, {"pad_y", "Pad Y"}, {"pad_lb", "Pad LB"}, {"pad_rb", "Pad RB"},
     {"pad_view", "Pad View"}, {"pad_start", "Pad Start"}, {"pad_up", "Pad D-pad Up"}, {"pad_down", "Pad D-pad Down"},
     {"pad_left", "Pad D-pad Left"}, {"pad_right", "Pad D-pad Right"}, {"pad_ls", "Pad Left Stick"}, {"pad_rs", "Pad Right Stick"},
-    {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"}, {"glow", "Attach Glow"},
+    {nullptr, "Access"},  {"text", "Text Size"}, {"jobtext", "Job Box Text"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"}, {"glow", "Attach Glow"},
 };
 constexpr int kTabs = 5;
 constexpr int kMaxRows = 17;  // rows that fit between the tabs and the search line
@@ -383,6 +383,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "pad") return s.controller ? "On" : "Off";
     if (row.rfind("pad_", 0) == 0)
         if (const pad::Button* b = pad::find(row.substr(4))) return pad::action_label(pad::action_for(s, *b));
+    if (row == "jobtext") return s.job_text == "small" ? "Small" : s.job_text == "large" ? "Large" : s.job_text == "huge" ? "Extra Large" : "Normal";
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
     if (row == "glow") return s.attach_glow ? "On" : "Off";
     if (row == "timers") return s.job_timers == "relaxed" ? "Relaxed" : s.job_timers == "off" ? "Off" : "Normal";
@@ -503,6 +504,11 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.controller = !s.controller;
     } else if (row.rfind("pad_", 0) == 0) {
         if (const pad::Button* b = pad::find(row.substr(4))) pad::step(s, *b, dir);
+    } else if (row == "jobtext") {  // Small, Normal, Large, Extra Large
+        static const char* const kJob[] = {"small", "normal", "large", "huge"};
+        int at = 1;
+        for (int i = 0; i < 4; ++i) if (s.job_text == kJob[i]) at = i;
+        s.job_text = kJob[(at + (dir > 0 ? 1 : 3)) % 4];
     } else if (row == "holidays") {  // Full, Lines Only, Off
         static const char* order[] = {"full", "lines", "off"};
         int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
@@ -668,7 +674,7 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
             s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
         case 3: reset_keys(s); s.drag_lock = d.drag_lock; s.controller = d.controller; s.pad.clear(); break;
-        default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips;
+        default: s.large_text = d.large_text; s.big_text = d.big_text; s.job_text = d.job_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips;
                  s.attach_glow = d.attach_glow; break;
     }
 }

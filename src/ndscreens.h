@@ -173,6 +173,10 @@ struct DialogView {
     SDL_FRect skip{};                // "Don't ask again" (w 0: none)
     bool skip_on = false;
     int look = 0;                    // job box look (1-5, pick page); 0 = the old paper bubble
+    float text_size = 0;             // job box words (0: the look's own size); Settings Job Box Text
+    float scroll = 0;                // job box words scrolled by this much (canvas units, smooth)
+    float scroll_max = 0;            // set by layout_job: how far the words can scroll (0: they all fit)
+    SDL_FRect words{};               // set by layout_job: where the words show (the wheel scrolls over the box)
 };
 void draw_dialog(Kit& k, const DialogView& v);
 // The job box's own compact layouts: sets v.frame and the button rects (canvas) for v.look 1-5.

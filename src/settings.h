@@ -25,6 +25,8 @@ struct Settings {
     int music_volume = 100;          // 0..100, music
     bool pause_unfocused = true;     // the clock and auction stop while the window is in the background
     bool large_text = false;         // the small white text (hints, status line, hover info) in the bigger font
+    std::string job_text = "normal"; // New Design Job Request words: small, normal, large or huge (Access: Job Box Text)
+    float job_text_size() const { return job_text == "small" ? 15.0f : job_text == "large" ? 21.0f : job_text == "huge" ? 24.0f : 18.0f; }
     bool big_popups = true;          // Enhanced: pop-up boxes wider, as tall as their text, drawn bigger (Style Options)
     bool big_text = false;           // Enhanced: every letter drawn bigger (Text Size: Large), shrunk where room is short
     bool colorblind = false;

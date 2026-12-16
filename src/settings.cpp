@@ -138,6 +138,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "pause_unfocused" || k == "large_text" || k == "colorblind") {
             if (!to_bool(v, b)) { bad("bad " + k); continue; }
             (k == "pause_unfocused" ? s.pause_unfocused : k == "large_text" ? s.large_text : s.colorblind) = b;
+        } else if (k == "job_text") {
+            if (v != "small" && v != "normal" && v != "large" && v != "huge") { bad("bad job_text"); continue; }
+            s.job_text = v;
         } else if (k == "holidays") {
             if (v != "full" && v != "lines" && v != "off") { bad("bad holidays"); continue; }
             s.holidays = v;
@@ -265,6 +268,7 @@ std::string Settings::to_text() const {
     }
     o << "";
     if (holidays != "full") o << "holidays = " << holidays << "\n";
+    if (job_text != "normal") o << "# New Design Job Request words: small, normal, large, huge\njob_text = " << job_text << "\n";
     if (drag_lock) o << "drag_lock = true\n";
     if (!controller) o << "controller = false\n";
     if (last_mechanic >= 0) o << "last_mechanic = " << last_mechanic << "\n";
