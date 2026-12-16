@@ -83,9 +83,9 @@ def nearest_on_tris(q, T):
     return best, n[bi]
 
 
-def snap_made(folder, reach=6.0, tol=0.9):
+def snap_made(folder, reach=15.0, tol=0.9):
     """After MAKE CAR: a bolt a little off its part's made mesh (rounded edges, a round piece's real curve) moves onto
-    the nearest point of it, 0.3 out. Bolts farther than reach stay (a real placement bug: check() reports it).
+    the nearest point of it, 0.3 out (the model-side snap fixes the big misses first). Bolts farther than reach stay (a real placement bug: check() reports it).
     Rewrites car.json; returns how many moved."""
     meshes = load_gltf(folder)
     path = os.path.join(folder, "car.json")
