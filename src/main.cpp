@@ -19597,17 +19597,14 @@ int main(int argc, char** argv) {
             nd_dlg_btns.clear();
             nd_dlg_skip = {};
             if (dv.job) {
-                constexpr float W = 540, pw = 150, bw = 130, bh = 26;
-                const float bub_w = W - 12 - pw - 14 - 12;
-                const float hs = dv.text.size() < 300 ? 16.0f : dv.text.size() < 600 ? 14.0f : 12.0f;
-                const float th = ndkit.wrap(gh::nd::Face::hand, hs, -2000, -2000, bub_w - 20, dv.text, {0, 0, 0, 0}, 99, 1.12f);
-                const float bub_h = std::clamp(th + 22, pw + 16 + 44, 300.0f);
-                const float H = 4 + 26 + 10 + bub_h + 12 + bh + 14;
-                const float fx = std::round(float(draw.layout.width()) / 2 - W / 2), fy = std::max(40.0f, std::round(240 - H / 2 + 8));
-                dv.frame = {fx, fy, W, H};
-                const float by = fy + H - 14 - bh, total = float(bs.size()) * bw + float(bs.size() > 0 ? bs.size() - 1 : 0) * 16;
-                for (size_t i = 0; i < bs.size(); ++i) nd_dlg_btns.push_back({std::round(fx + W / 2 - total / 2 + float(i) * (bw + 16)), by, bw, bh});
-                if (dlg.can_skip()) { nd_dlg_skip = {fx + 14, by + 8, 110, 12}; dv.skip = nd_dlg_skip; }
+                static const int look_env = std::getenv("GH_JOBLOOK") ? std::atoi(std::getenv("GH_JOBLOOK")) : 1;
+                dv.look = std::clamp(look_env, 1, 5);
+                gh::nd::layout_job(ndkit, dv, float(draw.layout.width()), bs.size(), nd_dlg_btns);
+                if (dlg.can_skip()) {
+                    const SDL_FRect& lb = nd_dlg_btns.empty() ? dv.frame : nd_dlg_btns.back();
+                    nd_dlg_skip = {dv.frame.x + 14, lb.y + 7, 110, 12};
+                    dv.skip = nd_dlg_skip;
+                }
             }
             for (size_t i = 0; i < bs.size(); ++i) {
                 gh::nd::ButtonView b;
