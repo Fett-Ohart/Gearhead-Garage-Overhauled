@@ -1,0 +1,43 @@
+{
+ "format": 1,
+ "id": "bobblehead",
+ "name": "Bobblehead",
+ "tab": "body",
+ "price": [
+  5.0,
+  35.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "dash",
+ "size": [
+  89.031,
+  44.271,
+  31.0
+ ],
+ "scale": "uniform",
+ "mesh": "$int_bobble",
+ "id_hint": 2121,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Dash"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   21.9304,
+   17.8163,
+   -62.4501
+  ],
+  [
+   23.9304,
+   17.8163,
+   -62.4501
+  ]
+ ]
+}

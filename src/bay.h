@@ -25,6 +25,7 @@ struct DynoBay {
     float wheel_r = 20;
     float track_z0 = 0, track_z1 = 0;  // outer faces of the driven wheels
     Image screen;                 // the console monitor (dyno_screen_picture)
+    std::vector<Image> pull_sheets;  // D4 pull night: the best tractor pulls, a green-headed row under the board
     std::vector<Image> sheets;    // the wall of best pulls (dyno_sheet_picture), best first, kDynoWall at most
     // Farm tractors (D1): tested through the PTO shaft, not on rollers: an absorber unit behind the tractor with a
     // driveshaft to the PTO stub, and no roller pit.
