@@ -1806,7 +1806,8 @@
    "depth": [
     "On a Sale Day, a yard sale table sells spares that fit none of your vehicles.",
     "Bare metal shelved a very long time can, rarely, pick up rust.",
-    "In the Car Editor, SHELF on a part sets its StoreRoom spots (A: from its name)."
+    "In the Car Editor, SHELF on a part sets its StoreRoom spots (A: from its name).",
+    "Controller: bumpers flip the sheet's tabs, the D-pad picks a row."
    ],
    "see": ["storeroom", "storeroom_more"]
   },
