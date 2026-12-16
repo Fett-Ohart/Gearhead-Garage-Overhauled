@@ -414,6 +414,7 @@ def make_style(st, src, out, screens):
     # The sign-in screen and credits: light paper in the style, with the style's title plate.
     sg = recolour_light(load(src, 'gfx/Gfx24/signin.png'), st)
     st.signin_header(sg)
+    styles.signin_crest(sg)
     save('gfx/Gfx24/signin.png', sg)
     for rel in ['gfx/Gfx24/creditsup.png', 'gfx/Gfx24/creditsdn.png']:
         if os.path.exists(os.path.join(src, rel)):

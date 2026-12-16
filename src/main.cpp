@@ -61,6 +61,7 @@
 #include "talk.h"
 #include "trades.h"
 #include "recap.h"
+#include "intro.h"
 #include "service.h"
 #include "jobs.h"
 #include "junkyard.h"
@@ -1555,6 +1556,21 @@ int main(int argc, char** argv) {
     bool ask_game = !settings.game_chosen && ((startup && opt.frames == 0) || opt.screen == "setup");
     Uint64 logo_until = startup ? SDL_GetTicks() + 1200 : 0;
     Uint64 splash_until = startup ? SDL_GetTicks() + 1200 + 2500 : 0;
+    // Enhanced: the Overhauled crest intro (intro.h) in place of Loading1/Loading2, fading into the sign-in screen.
+    // GH_INTRO_CAPTURE=<dir> (preview tool): no Mekada logo, the intro at 30 frames a second saved as BMPs, then quit.
+    gh::Intro intro;
+    const bool intro_on = settings.updated() && intro.load(pack);
+    const char* intro_capture = std::getenv("GH_INTRO_CAPTURE");
+    if (intro_capture && intro_on) logo_until = SDL_GetTicks();
+    if (startup && intro_on) splash_until = logo_until + Uint64(gh::Intro::kHold);
+    Uint64 intro_fade_from = startup && intro_on ? splash_until : 0;  // the intro fades out over the sign-in screen from here
+    size_t intro_cue = 0;
+    auto end_splash = [&] {  // a click or key ends the loading screen (Enhanced: the intro fades out from here)
+        const Uint64 now = SDL_GetTicks();
+        if (intro_on && now >= logo_until) intro_fade_from = now;
+        else intro_fade_from = 0;
+        splash_until = 0;
+    };
     bool splash_sounds = false;
     int pending_signin = -1;
     bool loading_shown = false;
@@ -10488,7 +10504,7 @@ int main(int argc, char** argv) {
         save_settings();
     };
     auto press = [&](SDL_FPoint p) {
-        if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
+        if (SDL_GetTicks() < splash_until) { end_splash(); return; }  // a click ends the loading screen
         if (job_showcase_until) return;  // the finished car is on show
         if (recap_roll.is_open()) { if (recap_roll.can_skip(SDL_GetTicks())) recap_roll.close(); return; }  // a click ends the recap
         if (keypic.is_open()) return;  // its clicks land on release
@@ -12854,7 +12870,7 @@ int main(int argc, char** argv) {
                     if (keys_sheet_on && gh::key_action(settings, ev.key.key) == "keysheet") keys_sheet_on = false;
                     break;
                 case SDL_EVENT_KEY_DOWN: {
-                    if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
+                    if (SDL_GetTicks() < splash_until) { end_splash(); break; }
                     if (plans_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) { plans_open = false; break; }  // the Shop Plans sheet
                     if (pc_open && ev.key.key == SDLK_ESCAPE && !dlg.open()) {  // the office PC: the window, the SHOP list, then the PC
                         if (pc_menu) pc_menu = false; else if (!pc_app.empty()) pc_app.clear(); else pc_open = false;
@@ -13175,7 +13191,26 @@ int main(int argc, char** argv) {
                     sounds.play("sound/Sound16/misc/gamego.wav");
                     sounds.music("sound/Sound16/music/loop2.wav", true);
                 }
-                draw.draw(SDL_GetTicks() < splash_until ? "gfx/Gfx24/splash/loading1.png" : "gfx/Gfx24/splash/loading2.png", 0, 0);
+                if (intro_on) {
+                    // the intro while the game starts; the finished crest while a mechanic loads
+                    const bool starting = SDL_GetTicks() < splash_until;
+                    float t = starting ? float(SDL_GetTicks() - logo_until) : gh::Intro::kHold;
+                    if (intro_capture) t = float(n) * 1000.0f / 30.0f;
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    SDL_RenderClear(ren);
+                    intro.draw(ren, draw, t, 1.0f);
+                    const auto& cues = gh::Intro::cues();
+                    while (starting && intro_cue < cues.size() && t >= cues[intro_cue].at) sounds.play(cues[intro_cue++].sound);
+                    if (intro_capture) {
+                        char name[32];
+                        std::snprintf(name, sizeof name, "/%04d.bmp", n);
+                        if (!save_screenshot(ren, intro_capture + std::string(name))) rc = 1;
+                        if (t >= gh::Intro::kHold) running = false;
+                        splash_until = SDL_GetTicks() + 1000;
+                    }
+                } else {
+                    draw.draw(SDL_GetTicks() < splash_until ? "gfx/Gfx24/splash/loading1.png" : "gfx/Gfx24/splash/loading2.png", 0, 0);
+                }
             }
             if (pending_signin >= 0) loading_shown = true;
             bool last = opt.frames && n + 1 >= opt.frames;
@@ -16297,6 +16332,11 @@ int main(int argc, char** argv) {
             }
         }
         lot_people_screen = ui.current_name();  // the lot people roll a browser when the lot comes up again
+        if (intro_fade_from && SDL_GetTicks() >= intro_fade_from) {  // Enhanced: the intro fades into the sign-in screen
+            const float f = float(SDL_GetTicks() - intro_fade_from) / gh::Intro::kFade;
+            if (f >= 1) intro_fade_from = 0;
+            else intro.draw(ren, draw, float(SDL_GetTicks() - logo_until), 1 - f);
+        }
         SDL_RenderPresent(ren);
         if (++frames_drawn == 60) loop_start_ns = SDL_GetTicksNS();  // speed is measured after start-up
         if (last) running = false;
