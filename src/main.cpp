@@ -2662,6 +2662,7 @@ int main(int argc, char** argv) {
     bool stock_open = false;
     int stock_tab = 0, stock_scroll = 0, stock_pick = -1, stock_project = -1;  // stock_pick: Mechanic::store index
     int wish_pick = -1;  // the Wishlist tab: Mechanic::wishlist index
+    int stock_sort = 0;  // D3: gh::stock_sort_name
     std::vector<gh::StockRow> stock_rows;
     std::vector<gh::storeroom::Project> stock_projects;
     std::string stock_msg;  // a line on the sheet's footer after an action
@@ -2722,7 +2723,18 @@ int main(int argc, char** argv) {
             if (!show || (stock_project >= 0 && r.car_id != stock_project)) continue;
             stock_rows.push_back(r);
         }
-        std::stable_sort(stock_rows.begin(), stock_rows.end(), [](const gh::StockRow& a, const gh::StockRow& b) {
+        std::stable_sort(stock_rows.begin(), stock_rows.end(), [&](const gh::StockRow& a, const gh::StockRow& b) {
+            switch (stock_sort) {  // D3
+                case 1: if (a.name != b.name) return a.name < b.name; break;
+                case 2: if (a.condition != b.condition) return a.condition > b.condition; break;
+                case 3: if (a.worth != b.worth) return a.worth > b.worth; break;
+                case 4: {
+                    const int sa = m->store[a.index].stored_at, sb = m->store[b.index].stored_at;
+                    if (sa != sb) return sa > sb;
+                    return a.index > b.index;
+                }
+                default: break;
+            }
             if (a.here != b.here) return a.here;
             if (a.model != b.model) return a.model < b.model;
             return a.name < b.name;
@@ -2853,6 +2865,12 @@ int main(int argc, char** argv) {
                 return;
             case gh::StockBtn::walk:
                 if (st::open(*m) && store_walk_enter) store_walk_enter(picked ? stock_pick : -1);
+                return;
+            case gh::StockBtn::sort:  // D3: cycle the order
+                if (stock_tab == int(gh::StockTab::wish) || stock_tab == int(gh::StockTab::notes)) return;
+                stock_sort = (stock_sort + 1) % gh::kStockSorts;
+                sounds.play(ui.click_sound());
+                stock_build();
                 return;
             case gh::StockBtn::spares: {  // B9: every bin part that can't go on the car now (its spot is taken) onto the shelves
                 if (!st::open(*m)) return;
@@ -15841,6 +15859,13 @@ int main(int argc, char** argv) {
             const std::string space = st::open(*m) ? std::to_string(st::used_spots(store_for, *m)) + " of " + std::to_string(st::spots(*m)) + " spots"
                                                    : "No StoreRoom yet";
             ink.draw(draw, space, pp.x + pp.w - 10 - float(ink.width(space)), pp.y + 10);
+            if (stock_tab != int(gh::StockTab::wish) && stock_tab != int(gh::StockTab::notes)) {  // D3: the Sort plate
+                const SDL_FRect so = gh::stock_btn_rect(gh::StockBtn::sort);
+                fill(so, hov.btn == int(gh::StockBtn::sort) ? 250 : 232, hov.btn == int(gh::StockBtn::sort) ? 214 : 180, 60);
+                edge(so, 40, 30, 10);
+                const char* sn = gh::stock_sort_name(stock_sort);
+                tiny.draw(draw, sn, so.x + (so.w - float(tiny.width(sn))) / 2, so.y + (so.h - float(tiny.height())) / 2);
+            }
             // tabs
             for (int t = 0; t < gh::kStockTabs; ++t) {
                 const SDL_FRect r = gh::stock_tab_rect(t);

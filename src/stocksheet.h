@@ -38,8 +38,11 @@ SDL_FRect stock_tab_rect(int i);    // tab i along the top of the sheet
 SDL_FRect stock_row_rect(int i);    // row i on screen
 SDL_FRect stock_card();             // the part card under the rows (the picked row)
 // Buttons on the part card and along the footer.
-enum class StockBtn { take, repair, scrap, pile, keep, buy, low_minus, low_plus, clean, close, walk, plan, spares, count };
+enum class StockBtn { take, repair, scrap, pile, keep, buy, low_minus, low_plus, clean, close, walk, plan, spares, sort, count };
 SDL_FRect stock_btn_rect(StockBtn b);
+// D3: the sort orders the Sort plate cycles through (0 = by vehicle, the vehicle on the floor first).
+constexpr int kStockSorts = 5;
+const char* stock_sort_name(int i);
 // Vehicle tabs on the right edge (K3): one per project shelf, at most kStockProjects.
 constexpr int kStockProjects = 6;
 SDL_FRect stock_project_rect(int i);
