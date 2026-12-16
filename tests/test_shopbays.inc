@@ -17,6 +17,7 @@
 #include "paint.h"
 #include "paintunlock.h"
 #include "rarehires.h"
+#include "rival.h"
 #include "crew.h"
 #include "career.h"
 #include <set>
@@ -1025,4 +1026,44 @@ TEST(rare_hires_turn_up_once_and_grow_loyal) {
         std::snprintf(b, sizeof b, k.take, 2);
         CHECK(std::string(b).size() <= 320);
     }
+}
+
+TEST(rival_shop_comes_in_some_careers_and_ends_in_peace) {
+    namespace rv = gh::rival;
+    gh::Mechanic none;
+    rv::plan(none, 0, [] { return 0.9f; });
+    CHECK(rv::planned(none) && rv::phase(none) == rv::Phase::none);
+    rv::plan(none, 0, [] { return 0.0f; });  // once per career
+    CHECK(rv::phase(none) == rv::Phase::none && rv::weekly(none, 300, 0, {}, "d").title.empty());
+    // the written helper: a few weeks at your counter, then his own shop, then peace
+    gh::Mechanic m;
+    rv::plan(m, 0, [] { return 0.1f; });
+    CHECK(rv::phase(m) == rv::Phase::waiting);
+    CHECK(rv::weekly(m, 10, 0, [] { return 0.5f; }, "d").title.empty());
+    auto w = rv::weekly(m, 300, 0, [] { return 0.5f; }, "d");
+    CHECK(rv::phase(m) == rv::Phase::helping && rv::name(m) == "Vince Darrow" && rv::person(m) == "rival" && !w.text.empty());
+    w = rv::weekly(m, 307, 0, [] { return 0.5f; }, "d");
+    CHECK(w.cash > 0 && w.news.size() == 1);
+    CHECK(!rv::bids_today(m, 0.0f) && !rv::takes_customer(m, 0.0f));
+    w = rv::weekly(m, 340, 5, [] { return 0.5f; }, "d");
+    CHECK(rv::phase(m) == rv::Phase::open && w.title == "Darrow Motors" && w.cash == 0);
+    CHECK(rv::bids_today(m, 0.1f) && !rv::bids_today(m, 0.9f) && rv::takes_customer(m, 0.05f));
+    rv::customer_lost(m);
+    rv::customer_lost(m);
+    w = rv::weekly(m, 347, 8, [] { return 0.5f; }, "d");
+    CHECK(w.news.size() == 1 && w.news[0].find("took 2 customers") != std::string::npos);
+    w = rv::weekly(m, 400, 10, [] { return 0.5f; }, "d");  // long enough, not enough work yet
+    CHECK(rv::phase(m) == rv::Phase::open);
+    w = rv::weekly(m, 407, 20, [] { return 0.5f; }, "d");
+    CHECK(w.peace && rv::phase(m) == rv::Phase::peace && !rv::bids_today(m, 0.0f));
+    CHECK(std::find(m.titles.begin(), m.titles.end(), "Good Neighbor") != m.titles.end());
+    CHECK(rv::phase(*gh::Mechanic::from_json(m.to_json())) == rv::Phase::peace);
+    // a hire who left sore: they open the shop themselves, no helper weeks
+    gh::Mechanic sore;
+    rv::plan(sore, 0, [] { return 0.9f; });
+    rv::sore_leaver(sore, "Pat Kowalski", "crew_012", 50, 0.1f);
+    CHECK(rv::phase(sore) == rv::Phase::waiting);
+    w = rv::weekly(sore, 80, 3, [] { return 0.5f; }, "d");
+    CHECK(rv::phase(sore) == rv::Phase::open && rv::ex_hire(sore) && rv::shop(sore) == "Kowalski Auto" && w.text.find("bad terms") != std::string::npos);
+    for (const char* t : {"A Helping Hand", "Darrow Motors", "Making Peace"}) CHECK(std::string(t).size() < 30);
 }

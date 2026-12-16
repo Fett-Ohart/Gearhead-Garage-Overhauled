@@ -52,6 +52,7 @@
 #include "economy.h"
 #include "crew.h"
 #include "rarehires.h"
+#include "rival.h"
 #include "shopplans.h"
 #include "ranks.h"
 #include "office.h"
@@ -7100,8 +7101,10 @@ int main(int argc, char** argv) {
             refresh_hidden();
             place_car();  // stands on what is fitted now
             auction_cam();
-            auction.start(gh::Auction::Mode::buying, auction_worth() * (sale_day == gh::SaleDay::clearance ? gh::kClearanceFactor : 1.0f), rnd, 4,
-                          settings.updated());
+            const bool rival_bids = settings.updated() && gh::rival::bids_today(*m, SDL_randf());  // C5: the rival shop wants it too
+            auction.start(gh::Auction::Mode::buying, auction_worth() * (sale_day == gh::SaleDay::clearance ? gh::kClearanceFactor : 1.0f), rnd,
+                          rival_bids ? 5 : 4, settings.updated() || rival_bids);
+            if (rival_bids) shop.status = gh::rival::name(*m) + " from " + gh::rival::shop(*m) + " is in the crowd and bidding.";
             stage_lot = stage_lot ? stage_lot + 1 : 1 + int(SDL_rand(40));
             if (settings.updated() && !m->wishlist.empty()) {  // a starred part on the car on the block (wishlist.h)
                 std::vector<std::pair<int, int>> on;
@@ -9853,7 +9856,11 @@ int main(int argc, char** argv) {
                         show(std::move(d));
                         break;
                     }
-            if (kind == "crewfire" && button == "yes") gh::crew::fire(*m, arg);
+            if (kind == "crewfire" && button == "yes") {
+                for (const auto& s : m->staff)  // C5: let go with little loyalty, they may come back as the rival
+                    if (s.id == arg && s.loyalty < 0.5f) gh::rival::sore_leaver(*m, s.name, s.person, gh::cal::day(*m), SDL_randf());
+                gh::crew::fire(*m, arg);
+            }
             if (kind == "crewmag") {
                 if (!m->crew.is_object()) m->crew = nlohmann::json::object();
                 m->crew["magazine"] = button == "yes";
@@ -12212,6 +12219,7 @@ int main(int argc, char** argv) {
                 gh::rarehires::plan(m, d, elsewhere, [] { return SDL_randf(); });
             }
             gh::rarehires::day_check(m, d);
+            gh::rival::plan(m, d, [] { return SDL_randf(); });  // C5: about one career in three
         }
         bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
     });
@@ -12233,6 +12241,7 @@ int main(int argc, char** argv) {
     // parked on the hire's bay floor.
     auto crew_job_for = [&](gh::Mechanic& m, int bay, const gh::Staff& who) {
         if (bay < 0 || bay >= m.bays || bay == m.bay) return false;
+        if (gh::rival::takes_customer(m, SDL_randf())) { gh::rival::customer_lost(m); return false; }  // C5: went down the road
         std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, std::min(who.rank, m.skill), true, current_month() == 12);
         pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
             return !gh::vehicle_open(*ci, m) || !gh::vehicle_in_season(*ci, current_month()) || ci->id == gh::kSantaCarId ||
@@ -12479,9 +12488,25 @@ int main(int argc, char** argv) {
         (void)before; (void)now_ads;
         if (fresh > 0) crew_news.push_back("Help Wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + " to your ad. Click CREW over the view.");
         for (const auto& line : gh::rarehires::weekly(m, d)) crew_news.push_back(line);  // N2, N4, N9
+        if (!m.sandbox) {  // C5: the rival's week
+            const auto rw = gh::rival::weekly(m, d, m.completed_job_count() + m.random_done, [] { return SDL_randf(); }, gh::date_today());
+            for (const auto& line : rw.news) crew_news.push_back(line);
+            if (rw.cash > 0) {
+                m.cash += rw.cash;
+                gh::add_stat(m, "earned", rw.cash);
+                gh::econ::book(m, gh::econ::line::tips, rw.cash);
+            }
+            if (!rw.title.empty()) {
+                std::string img;
+                if (const gh::talk::Person* who = talk_lib.person(gh::rival::person(m))) img = gh::talk::portrait(*who, rw.peace ? "happy" : "neutral", pack);
+                const std::string nm = gh::rival::name(m);
+                show(gh::Dialog::job(rw.title, rw.text, img, "", "", "", {"ok"}, nm.substr(0, nm.find(' '))));
+            }
+        }
         for (const auto& id : gh::crew::weekly(m, d, [] { return SDL_randf(); }))
             for (const auto& s : m.staff)
                 if (s.id == id) {
+                    if (s.loyalty < 0.3f) gh::rival::sore_leaver(m, s.name, s.person, d, SDL_randf());  // C5: left unhappy
                     crew_news.push_back(gh::rarehires::kind_of(s) == "prodigy"
                                             ? s.name + " got an offer from a race team he couldn't turn down. He's gone by morning."
                                             : s.name + " has handed in their notice. They're moving on to open a place of their own.");
