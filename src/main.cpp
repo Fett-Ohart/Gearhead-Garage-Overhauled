@@ -9368,6 +9368,8 @@ int main(int argc, char** argv) {
                 std::string note = "Done: " + name + ".";
                 if (id == "heavy_bay") note += " Word will get around to the truckers.";
                 if (id == "bike_bay") note += " Bikes, ATVs and karts only. Use the BIKE plate over the view, or [ and ], to step in.";
+                if (id == "yard_bays") note += " The new bays are painted gold in the Truck Yard.";
+                if (id == "showroom") note += " Find the Showroom button on the Car Lot.";
                 if (id == "office_pc") {
                     gh::office::welcome(*m, gh::cal::day(*m));
                     save_mech();

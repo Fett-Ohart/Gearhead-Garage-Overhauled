@@ -1,6 +1,7 @@
 #include "junkyard.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace gh {
 
@@ -34,7 +35,9 @@ std::vector<size_t> yard_parts(const CarDef& car, const PartsBank& bank, int reg
 
 float yard_price(const PartDef& d, const OwnedPart& p) {
     // Never below what the Scrap square pays, so buying junk to scrap it earns nothing.
-    return std::max({1.0f, part_value(d, p.condition, p.wiggle), junk_value(d, p.condition, p.wiggle) * 1.25f});
+    // and never above 85% of the Catalog's price: the yard is always the cheaper, if uncertain, route (economy check)
+    const float v = std::max({1.0f, part_value(d, p.condition, p.wiggle), junk_value(d, p.condition, p.wiggle) * 1.25f});
+    return d.cost_max > 0 ? std::max(1.0f, std::min(v, std::round(d.cost_max * 0.85f))) : v;
 }
 
 }  // namespace gh
