@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,7 @@ int main(int argc, char** argv) {
             for (int k = 0; k < 12; ++k) {
                 Cell c;
                 c.look = gh::person_look(seed0 + uint32_t(k));
+                if (const char* hat = std::getenv("GH_SHEET_HAT")) { c.look.hat = hat; c.look.hat_colour = 0xc8242a; }  // e.g. santa
                 c.pose = gh::pose_standing(0, uint32_t(k));
                 c.yaw = (k / 6) % 2 ? kBack : kFront + 0.3f;
                 cells.push_back(c);

@@ -125,6 +125,11 @@ if(GH_TESTS)
     add_dependencies(gh_people_sheet gh_shaders)
     target_link_libraries(gh_people_sheet PRIVATE SDL3::SDL3-static)
     # picture sheets of the holiday dressing (src/holidaydeco.h): gh_holiday_sheet pack out.png [lot] [holiday ...]
+    # pictures of a vehicle with chosen parts fitted: gh_part_sheet pack out.png folder ids yaw pitch dist [focus] [nobody]
+    add_executable(gh_part_sheet tools/part_sheet.cpp src/render3d.cpp ${GH_CORE_SOURCES})
+    target_include_directories(gh_part_sheet PRIVATE src third_party ${CMAKE_BINARY_DIR})
+    add_dependencies(gh_part_sheet gh_shaders)
+    target_link_libraries(gh_part_sheet PRIVATE SDL3::SDL3-static)
     add_executable(gh_holiday_sheet tools/holiday_sheet.cpp src/render3d.cpp ${GH_CORE_SOURCES})
     target_include_directories(gh_holiday_sheet PRIVATE src third_party ${CMAKE_BINARY_DIR})
     add_dependencies(gh_holiday_sheet gh_shaders)

@@ -43,7 +43,8 @@ Mat4 behind_place(int row, int k, float tractor_len, Vec3 mn, Vec3 mx, float res
 
 // The yard's dressing (node groups "truckyard:*"): bays = the player's gold numbered bays (kStartBays..kMaxBays);
 // sold = stalls (stall_id) whose used rig you bought, so they stand empty with no FOR SALE board.
-Model make_dressing(int bays, const std::vector<int>& sold = {});
+// holiday (holidaydeco, Holiday Events Full): canopy bulbs, office door, sign topper, flags, the far fence...
+Model make_dressing(int bays, const std::vector<int>& sold = {}, const std::string& holiday = "");
 
 // A plain 53 ft dry van (scenery until the semis thread's trailer models ship): white box about 1000 long, 156
 // wide, roof at 252, on two rear axles and landing legs; front at -x, ground at y = 0. stripe: 0 none, 1..5 a
