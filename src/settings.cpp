@@ -144,6 +144,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "tooltips") {
             if (!to_bool(v, b)) { bad("bad tooltips"); continue; }
             s.tooltips = b;
+        } else if (k == "controller") {
+            if (!to_bool(v, b)) { bad("bad controller"); continue; }
+            s.controller = b;
         } else if (k == "drag_lock") {
             if (!to_bool(v, b)) { bad("bad drag_lock"); continue; }
             s.drag_lock = b;
@@ -193,6 +196,8 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
                     item += v[i];
                 }
             }
+        } else if (k.rfind("pad.", 0) == 0 && k.size() > 4) {
+            s.pad[k.substr(4)] = v;
         } else if (k.rfind("key.", 0) == 0 && k.size() > 4) {
             const SDL_Keycode kc = SDL_GetKeyFromName(v.c_str());
             if (kc == SDLK_UNKNOWN) { bad("bad " + k); continue; }
@@ -261,6 +266,7 @@ std::string Settings::to_text() const {
     o << "";
     if (holidays != "full") o << "holidays = " << holidays << "\n";
     if (drag_lock) o << "drag_lock = true\n";
+    if (!controller) o << "controller = false\n";
     if (last_mechanic >= 0) o << "last_mechanic = " << last_mechanic << "\n";
     if (!secrets.empty()) {
         o << "secrets = ";
@@ -280,6 +286,7 @@ std::string Settings::to_text() const {
     if (!keys.empty()) {
         o << "# shortcuts changed on the Keys page\n";
         for (const auto& [id, kc] : keys) o << "key." << id << " = " << SDL_GetKeyName(SDL_Keycode(kc)) << "\n";
+        for (const auto& [id, a] : pad) o << "pad." << id << " = " << a << "\n";
     }
     return o.str();
 }

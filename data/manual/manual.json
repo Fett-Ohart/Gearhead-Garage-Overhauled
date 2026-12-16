@@ -250,7 +250,8 @@
    ],
    "depth": [
     "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
-    "Page Up and Page Down step through the Parts Bin, catalog, junkyard, car lot and lists. The mouse wheel scrolls the Parts Bin and turns catalog pages."
+    "Page Up and Page Down step through the Parts Bin, catalog, junkyard, car lot and lists. The mouse wheel scrolls the Parts Bin and turns catalog pages.",
+    "A game controller works too (left stick = pointer, A = click); Keys tab sets its buttons."
    ],
    "see": [
     "camera",
@@ -3178,6 +3179,7 @@
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
   "Keyboard picture": "keyboard",
+  "Controller": "keys",
   "Drag Lock": "comfort",
   "Continue plate": "mechanics",
   "Parts wishlist": "wishlist",

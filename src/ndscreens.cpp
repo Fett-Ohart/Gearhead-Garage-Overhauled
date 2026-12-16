@@ -549,7 +549,144 @@ void draw_catalog_front(Kit& k, const CatView& v) {
     k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.workshop_hot);
 }
 
+
+namespace {
+// the job box looks: text face, size and color, and how wide the face picture is
+struct JobLook { Face face; float size; SDL_Color ink; float W, fs; };
+JobLook job_look(int look) {
+    switch (look) {
+        case 1: return {Face::label, 14, kCream, 470, 112};            // steel note: the 1999 box's shape, words on steel
+        case 2: return {Face::type, 18, kInk, 620, 124};              // manila work slip (Fett's pick, big type)
+        case 3: return {Face::chalk, 17, kChalk, 490, 104};           // chalkboard
+        case 4: return {Face::label, 15, kCream, 440, 72};            // name row on top, big words under it
+        default: return {Face::hand, 20, kCream, 842, 112};           // 5: subtitle strip along the bottom
+    }
+}
+float measure(Kit& k, Face f, float size, float w, const std::string& s) {
+    return k.wrap(f, size, -4000, -4000, w, s, {0, 0, 0, 0}, 99, 1.18f);
+}
+// where the words go, for a frame laid out by layout_job
+SDL_FRect job_words(const DialogView& v) {
+    const JobLook L = job_look(v.look);
+    const SDL_FRect f = v.frame;
+    const float top = f.y + 4 + 22 + 10;
+    switch (v.look) {
+        case 1: case 3: { const float x = f.x + 12 + L.fs + 8 + 16; return {x, top + 2, f.x + f.w - 14 - x, 0}; }
+        case 2: { const float x = f.x + 12 + L.fs + 8 + 14; return {x, top + 10, f.x + f.w - 24 - x, 0}; }
+        case 4: return {f.x + 22, top + L.fs + 18, f.w - 44, 0};
+        default: { const float x = f.x + 14 + L.fs + 8 + 18; return {x, f.y + 30, f.x + f.w - 150 - x, 0}; }
+    }
+}
+}  // namespace
+
+void layout_job(Kit& k, DialogView& v, float cw, size_t nb, std::vector<SDL_FRect>& rects) {
+    const JobLook L = job_look(v.look);
+    rects.clear();
+    const float bw = v.look == 2 ? 136 : 112, bh = v.look == 2 ? 30 : 24, gap = 14;
+    if (v.look == 5) {  // a strip over the bottom of the screen, the buttons stacked on its right
+        v.frame = {6, 0, cw - 12, 0};
+        const float tw = job_words(v).w;
+        const float th = measure(k, L.face, L.size, tw, v.text);
+        const float h = std::clamp(th + 44, L.fs + 8 + 28 + 54, 240.0f);
+        v.frame = {6, 474 - h, cw - 12, h};
+        for (size_t i = 0; i < nb; ++i) rects.push_back({v.frame.x + v.frame.w - 14 - 120, v.frame.y + 30 + float(i) * (bh + 10), 120, bh});
+        return;
+    }
+    v.frame = {0, 0, L.W, 0};
+    const float tw = job_words(v).w;
+    const float th = measure(k, L.face, L.size, tw, v.text);
+    float content;
+    if (v.look == 4) content = L.fs + 16 + th + 14;
+    else if (v.look == 2) content = std::max(L.fs + 8 + 5 + 19 + 38 + 4, th + 22);
+    else content = std::max(L.fs + 8 + 18 + 34, th + 8);
+    const float H = std::min(420.0f, 4 + 22 + 10 + content + 12 + bh + 12);
+    v.frame = {std::round(cw / 2 - L.W / 2), std::max(40.0f, std::round(244 - H / 2)), L.W, H};
+    const float by = v.frame.y + H - 12 - bh, total = float(nb) * bw + float(nb ? nb - 1 : 0) * gap;
+    for (size_t i = 0; i < nb; ++i) rects.push_back({std::round(cw / 2 - total / 2 + float(i) * (bw + gap)), by, bw, bh});
+}
+
+namespace {
+void draw_job_look(Kit& k, const DialogView& v) {
+    const JobLook L = job_look(v.look);
+    const SDL_FRect f = v.frame;
+    const SDL_FRect w = job_words(v);
+    k.round_fill({0, 0, kW, kH}, 0, {0, 0, 0, Uint8(v.look == 5 ? 40 : 90)});
+    k.shadow(f, 6, 8, 150);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+    if (v.look == 5) k.round_fill(f, 5, {20, 19, 18, 240});
+    else k.steel(f, 5, {120, 118, 114, 255});
+    // the title band (the strip: a small gold tag)
+    if (v.look == 5) {
+        k.round_fill({f.x + 8, f.y + 6, 120, 16}, 3, {60, 46, 16, 255});
+        k.text_fit(Face::plate, 9, f.x + 14, f.y + 9, 108, "JOB REQUEST", kGold);
+    } else {
+        k.round_fill({f.x + 4, f.y + 4, f.w - 8, 22}, 4, {22, 22, 22, 255});
+        k.text_fit(Face::plate, 12, f.x + 14, f.y + 8, f.w - 28, v.title, kGold);
+        for (float x : {f.x + 6, f.x + f.w - 6}) k.disc(x, f.y + f.h - 6, 1.6f, {150, 150, 150, 255});
+    }
+    const float top = v.look == 5 ? f.y + 28 : f.y + 4 + 22 + 10;
+    // the face
+    SDL_FRect ph{f.x + 12, top, L.fs + 8, L.fs + 8};
+    if (v.look == 4) ph = {f.x + 16, top, L.fs + 6, L.fs + 6};
+    if (v.look == 5) ph = {f.x + 14, top, L.fs + 8, L.fs + 8};
+    if (v.look == 3) {  // the board behind everything, the face pinned on it
+        k.chalkboard({f.x + 8, top - 4, f.w - 16, f.y + f.h - 12 - 24 - 10 - (top - 4)});
+    }
+    if (v.look == 2) {  // the manila slip under the words
+        const SDL_FRect slip{w.x - 10, top, f.x + f.w - 14 - (w.x - 10), f.y + f.h - 12 - 30 - 10 - top};
+        k.shadow(slip, 1, 3, 110);
+        k.fill(slip, {206, 184, 136, 255});
+        k.fill({slip.x, slip.y, slip.w, 3}, {176, 150, 100, 255});
+        for (float y = w.y + L.size + 2; y < slip.y + slip.h - 4; y += L.size * 1.18f) k.fill({slip.x + 6, y, slip.w - 12, 0.6f}, {160, 136, 92, 255});
+    }
+    k.round_fill(ph, 3, v.look == 3 ? SDL_Color{96, 64, 36, 255} : SDL_Color{12, 12, 12, 255});
+    if (v.face) {
+        const SDL_FRect in{ph.x + 3, ph.y + 3, ph.w - 6, ph.h - 6};
+        SDL_RenderTexture(k.renderer(), v.face, nullptr, &in);
+    }
+    k.round_frame(ph, 3, v.look == 3 ? SDL_Color{60, 36, 18, 255} : SDL_Color{150, 120, 50, 255}, 1.0f);
+    // name, level, pay
+    const SDL_Color dim = v.look == 3 ? kChalk : SDL_Color{200, 196, 186, 255};
+    if (v.look == 4) {
+        const float nx = ph.x + ph.w + 12;
+        k.text_fit(Face::plate, 14, nx, ph.y + 6, f.x + f.w - 16 - nx, v.caption, kGold);
+        float lx = nx;
+        if (!v.difficulty.empty()) { k.text(Face::label, 12, lx, ph.y + 30, "Level " + v.difficulty, dim); lx += k.text_w(Face::label, 12, "Level " + v.difficulty) + 18; }
+        if (!v.fee.empty()) k.text(Face::label, 12, lx, ph.y + 30, "Pay " + v.fee, kMoney);
+        k.round_fill({f.x + 12, w.y - 8, f.w - 24, f.y + f.h - 12 - 24 - 12 - (w.y - 8)}, 3, {26, 25, 24, 255});
+    } else {
+        float iy = ph.y + ph.h + 5;
+        const float cw = ph.w;
+        const bool big = v.look == 2;
+        if (!v.caption.empty()) { k.text_fit(v.look == 3 ? Face::chalk : Face::plate, v.look == 3 ? 13 : big ? 13 : 10, ph.x + cw / 2, iy, cw, v.caption, v.look == 3 ? kChalk : kGold, Align::center); iy += big ? 19 : 16; }
+        for (const auto& [label, val] : {std::pair<const char*, const std::string*>{"Level", &v.difficulty}, {"Pay", &v.fee}}) {
+            if (val->empty()) continue;
+            const Face fc = v.look == 3 ? Face::chalk : Face::label;
+            const float ls = big ? 14 : 11;
+            k.text(fc, ls, ph.x, iy, label, dim);
+            k.text_fit(fc, ls, ph.x + cw, iy, cw - (big ? 42 : 34), *val, label[0] == 'P' ? (v.look == 3 ? SDL_Color{170, 230, 160, 255} : kMoney) : dim, Align::right);
+            iy += big ? 19 : 15;
+        }
+    }
+    // the words
+    float maxh = (v.look == 5 ? f.y + f.h - 8 : f.y + f.h - 12 - (v.look == 2 ? 30 : 24) - 14) - w.y;
+    k.wrap(L.face, L.size, w.x, w.y, w.w, v.text, L.ink, std::max(1, int(maxh / (L.size * 1.18f))), 1.18f);
+    for (size_t i = 0; i < v.buttons.size(); ++i) {
+        const ButtonView& b = v.buttons[i];
+        k.plate(b.r, b.label, i == 0 ? PlateKind::gold : PlateKind::gray, b.hot, b.down, false, std::min(v.look == 2 ? 13.0f : 11.0f, b.r.h * 0.42f));
+    }
+    if (v.skip.w > 0) {
+        const SDL_FRect b{v.skip.x, v.skip.y + 1, 9, 9};
+        k.fill(b, kCream);
+        k.round_frame(b, 1, kInk, 0.8f);
+        if (v.skip_on) k.fill({b.x + 2, b.y + 2, 5, 5}, kInk);
+        k.text(Face::label, 9, b.x + 14, b.y - 1, "Don't ask again", kWhite);
+    }
+}
+}  // namespace
+
 void draw_dialog(Kit& k, const DialogView& v) {
+    if (v.job && v.look >= 1 && v.look <= 5) { draw_job_look(k, v); return; }
     const SDL_FRect f = v.frame;
     k.round_fill({0, 0, kW, kH}, 0, {0, 0, 0, 90});  // the room dims behind the box
     k.shadow(f, 6, 8, 150);

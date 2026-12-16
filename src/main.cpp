@@ -103,6 +103,7 @@
 #include "feltportraits.h"
 #include "font.h"
 #include "gamemenu.h"
+#include "gamepad.h"
 #include "keys.h"
 #include "keypicture.h"
 #include "saves.h"
@@ -202,14 +203,31 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 // "hold:x,y>x2,y2" pressed at the first point and still held, the pointer at the second (a drag in progress),
 // "c:x,y" / "c:x,y>x2,y2" a real mouse click or drag at canvas units (the New Design's 854x480 canvas),
 // "rc:x,y" a right-click there.
-struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false, hold = false, canvas = false, right = false; };
+// "paddown:a" / "padup:a" a controller button (GH_VPAD=1 attaches a virtual controller), "padaxis:leftx,16000" a stick held.
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false, hold = false, canvas = false, right = false;
+                       std::string pad; int pad_down = -1; int pad_axis = -1; Sint16 pad_value = 0; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
     std::string item;
     while (std::getline(ss, item, ';')) {
         float x = 0, y = 0, x2 = 0, y2 = 0;
-        if (item.rfind("key:", 0) == 0) {
+        if (item.rfind("paddown:", 0) == 0 || item.rfind("padup:", 0) == 0) {
+            ScriptedClick c{};
+            const bool d = item[3] == 'd';
+            c.pad = item.substr(d ? 8 : 6);
+            c.pad_down = d ? 1 : 0;
+            out.push_back(c);
+        } else if (item.rfind("padaxis:", 0) == 0) {
+            ScriptedClick c{};
+            const std::string rest = item.substr(8);
+            const size_t comma = rest.find(',');
+            if (comma != std::string::npos) {
+                c.pad_axis = SDL_GetGamepadAxisFromString(rest.substr(0, comma).c_str());
+                c.pad_value = Sint16(std::atoi(rest.c_str() + comma + 1));
+                if (c.pad_axis >= 0) out.push_back(c);
+            }
+        } else if (item.rfind("key:", 0) == 0) {
             SDL_Keycode k = SDL_GetKeyFromName(item.c_str() + 4);
             if (k != SDLK_UNKNOWN) out.push_back({{}, {}, k});
         } else if (item.rfind("wheel:", 0) == 0 && std::sscanf(item.c_str() + 6, "%f,%f,%f", &x, &y, &x2) == 3) {
@@ -288,7 +306,7 @@ int main(int argc, char** argv) {
     // --screen setup: the sign-in screen with the first-launch Enhanced / Original box (test helper).
     if (!opt.screen.empty() && opt.screen != "setup" && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
         log_error("SDL_Init");
         gh::show_problem(std::string("The game could not start its window or sound: ") + SDL_GetError());
         return 1;
@@ -14868,6 +14886,142 @@ int main(int argc, char** argv) {
         return false;
     };
     run_shortcut_fn = run_shortcut;
+    // ---- Controller (couch mode, gamepad.h): the left stick moves the game's pointer, buttons click and press keys ----
+    constexpr SDL_MouseID kPadMouse = 0x7AD0;   // events the controller makes, told apart from the real mouse
+    constexpr SDL_KeyboardID kPadKeys = 0x7AD1;
+    bool pad_active = false;                    // the controller was used last (its hint strip shows)
+    float pad_px = -1, pad_py = -1;             // the pointer it moves, in window pixels
+    float pad_wheel_left = 0;
+    int pad_tab = 0;
+    Uint64 pad_last = 0;
+    std::map<SDL_JoystickID, SDL_Gamepad*> pads;
+    auto pad_push_key = [&](SDL_Keycode k) {
+        if (k == SDLK_UNKNOWN) return;
+        for (int down = 1; down >= 0; --down) {
+            SDL_Event e{};
+            e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+            e.key.windowID = SDL_GetWindowID(win);
+            e.key.which = kPadKeys;
+            e.key.key = k;
+            e.key.scancode = SDL_GetScancodeFromKey(k, nullptr);
+            e.key.down = down != 0;
+            SDL_PushEvent(&e);
+        }
+    };
+    auto pad_push_button = [&](Uint8 button, bool down) {
+        float mx = 0, my = 0;
+        SDL_GetMouseState(&mx, &my);
+        SDL_Event e{};
+        e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.windowID = SDL_GetWindowID(win);
+        e.button.which = kPadMouse;
+        e.button.button = button;
+        e.button.down = down;
+        e.button.clicks = 1;
+        e.button.x = mx;
+        e.button.y = my;
+        SDL_PushEvent(&e);
+    };
+    auto pad_do = [&](const std::string& a) {  // a pressed button's action (not click / second: those hold)
+        if (a == "back" || a == "menu") pad_push_key(SDLK_ESCAPE);
+        else if (a == "scroll_up") pad_push_key(SDLK_PAGEUP);
+        else if (a == "scroll_down") pad_push_key(SDLK_PAGEDOWN);
+        else if (a == "tab_prev" || a == "tab_next") {
+            static const char* tabs[] = {"tab_complete", "tab_engine", "tab_body", "tab_gear", "tab_interior"};
+            if (ui.current_name() == "workshop" && !dlg.open() && !menu.open())
+                for (int tries = 0; tries < 5; ++tries) {
+                    pad_tab = (pad_tab + (a == "tab_next" ? 1 : 4)) % 5;
+                    if (run_shortcut(tabs[pad_tab])) { sounds.play(ui.click_sound()); break; }
+                }
+        } else if (a != "none" && a != "click" && a != "second") pad_push_key(gh::bound_key(settings, a));
+    };
+    auto pad_event = [&](const SDL_Event& e) -> bool {
+        switch (e.type) {
+            case SDL_EVENT_GAMEPAD_ADDED:
+                if (SDL_Gamepad* g = SDL_OpenGamepad(e.gdevice.which)) { pads[e.gdevice.which] = g; SDL_Log("controller: %s", SDL_GetGamepadName(g)); }
+                return true;
+            case SDL_EVENT_GAMEPAD_REMOVED:
+                if (auto it = pads.find(e.gdevice.which); it != pads.end()) { SDL_CloseGamepad(it->second); pads.erase(it); }
+                if (pads.empty()) pad_active = false;
+                return true;
+            case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+            case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+                if (!settings.controller) return true;
+                const gh::pad::Button* b = gh::pad::find(SDL_GamepadButton(e.gbutton.button));
+                if (!b) return true;
+                pad_active = true;
+                pad_last = SDL_GetTicks();
+                const std::string a = gh::pad::action_for(settings, *b);
+                const bool down = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+                if (a == "click") pad_push_button(SDL_BUTTON_LEFT, down);  // held = drag a part
+                else if (a == "second") pad_push_button(SDL_BUTTON_RIGHT, down);
+                else if (down) pad_do(a);
+                return true;
+            }
+            case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+            case SDL_EVENT_GAMEPAD_REMAPPED:
+            case SDL_EVENT_GAMEPAD_UPDATE_COMPLETE:
+                return true;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                if (e.button.which != kPadMouse) pad_active = false;  // the real mouse again
+                return false;
+            case SDL_EVENT_KEY_DOWN:
+                if (e.key.which != kPadKeys) pad_active = false;
+                return false;
+            default: return false;
+        }
+    };
+    auto pad_frame = [&]() {  // sticks and triggers, every frame
+        static Uint64 last = SDL_GetTicks();
+        const Uint64 now = SDL_GetTicks();
+        const float dt = std::min(0.1f, float(now - last) / 1000.0f);
+        last = now;
+        if (pads.empty() || !settings.controller) return;
+        float lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+        for (auto& [id, g] : pads) {
+            auto big = [](float a, float b) { return std::fabs(b) > std::fabs(a) ? b : a; };
+            lx = big(lx, gh::pad::shape(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX)));
+            ly = big(ly, gh::pad::shape(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY)));
+            rx = big(rx, gh::pad::shape(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX)));
+            ry = big(ry, gh::pad::shape(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY)));
+            lt = std::max(lt, float(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)) / 32767.0f);
+            rt = std::max(rt, float(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) / 32767.0f);
+        }
+        if (lx == 0 && ly == 0 && rx == 0 && ry == 0 && lt < 0.3f && rt < 0.3f) { pad_wheel_left = 0; return; }
+        pad_active = true;
+        pad_last = now;
+        int ww = 0, wh = 0;
+        SDL_GetWindowSize(win, &ww, &wh);
+        if (lx != 0 || ly != 0) {  // the pointer: crosses the window's height in about a second at full tilt
+            float mx = 0, my = 0;
+            SDL_GetMouseState(&mx, &my);
+            if (pad_px < 0 || std::fabs(pad_px - mx) > 2 || std::fabs(pad_py - my) > 2) { pad_px = mx; pad_py = my; }
+            const float sp = float(wh) * 1.1f * dt;
+            pad_px = std::clamp(pad_px + lx * sp, 0.0f, float(ww - 1));
+            pad_py = std::clamp(pad_py + ly * sp, 0.0f, float(wh - 1));
+            SDL_WarpMouseInWindow(win, pad_px, pad_py);
+        }
+        if ((rx != 0 || ry != 0) && !dlg.open() && !menu.open() && !manual.is_open()) {  // the view turns like the arrow keys
+            gh::Camera& c = store_walk_on() ? store_cam : ui.current_name() == "junkyard" ? yard_cam : ui.current_name() == "truckyard" ? ty_cam : cam;
+            c.drag(rx * 260 * dt, ry * 180 * dt);
+        }
+        if (lt >= 0.3f || rt >= 0.3f) {  // triggers zoom: wheel steps, faster the harder they're pulled
+            pad_wheel_left -= dt;
+            if (pad_wheel_left <= 0) {
+                pad_wheel_left = 0.16f - 0.1f * std::max(lt, rt);
+                float mx = 0, my = 0;
+                SDL_GetMouseState(&mx, &my);
+                SDL_Event e{};
+                e.type = SDL_EVENT_MOUSE_WHEEL;
+                e.wheel.windowID = SDL_GetWindowID(win);
+                e.wheel.which = kPadMouse;
+                e.wheel.y = rt >= lt ? 1.0f : -1.0f;
+                e.wheel.mouse_x = mx;
+                e.wheel.mouse_y = my;
+                SDL_PushEvent(&e);
+            }
+        } else pad_wheel_left = 0;
+    };
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
@@ -14883,7 +15037,7 @@ int main(int argc, char** argv) {
     ui.text_skin = [&](const gh::Button& b, int st) {
         const std::string& sc = ui.current_name();
         if ((sc != "editor" && sc != "modeler") || !settings.new_design() || !settings.updated() || !ndkit.ready()) return false;
-        ndkit.begin(nd_px());
+        ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
         const SDL_FRect r = draw.place({float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
         const bool hot = st == 0 && mouse.x >= float(b.rect.x) && mouse.y >= float(b.rect.y) && mouse.x < float(b.rect.x + b.rect.w) &&
                          mouse.y < float(b.rect.y + b.rect.h);
@@ -15389,6 +15543,7 @@ int main(int argc, char** argv) {
                 drive_out_skip = true;  // N10: skip the drive-out
                 continue;
             }
+            if (pad_event(ev)) continue;  // a controller: turned into the pointer and keys (gamepad.h)
             switch (ev.type) {
                 case SDL_EVENT_QUIT: running = false; break;
                 case SDL_EVENT_MOUSE_MOTION:
@@ -15782,6 +15937,7 @@ int main(int argc, char** argv) {
                 default: break;
             }
         }
+        pad_frame();
         if (!scripted_text.empty() && ui.current_name() == "modeler" && modeler.typing()) {
             modeler.type(scripted_text.c_str());
             modeler.commit_typing();
@@ -15803,8 +15959,22 @@ int main(int argc, char** argv) {
             dialog_answer(dlg.key(SDLK_RETURN));
         } else if (next_click < clicks.size() && SDL_GetTicks() >= click_hold_until) {  // scripted clicks
             ScriptedClick c = clicks[next_click++];
+            static SDL_Joystick* vpad = nullptr;
+            if ((c.pad_down >= 0 || c.pad_axis >= 0) && !vpad && std::getenv("GH_VPAD")) {  // a virtual controller for scripted tests
+                SDL_VirtualJoystickDesc vd;
+                SDL_INIT_INTERFACE(&vd);
+                vd.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+                vd.naxes = SDL_GAMEPAD_AXIS_COUNT;
+                vd.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+                vd.name = "Virtual Pad";
+                if (const SDL_JoystickID id = SDL_AttachVirtualJoystick(&vd)) vpad = SDL_OpenJoystick(id);
+            }
             if (c.wait_ms) {
                 click_hold_until = SDL_GetTicks() + Uint64(c.wait_ms);
+            } else if (c.pad_down >= 0) {
+                if (vpad) SDL_SetJoystickVirtualButton(vpad, SDL_GetGamepadButtonFromString(c.pad.c_str()), c.pad_down == 1);
+            } else if (c.pad_axis >= 0) {
+                if (vpad) SDL_SetJoystickVirtualAxis(vpad, c.pad_axis, c.pad_value);
             } else if (c.canvas) {  // real mouse events at canvas units: down, moved, up
                 float wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
                 SDL_RenderCoordinatesToWindow(ren, c.down.x, c.down.y, &wx0, &wy0);
@@ -16011,19 +16181,19 @@ int main(int argc, char** argv) {
         nd_caps.clear();
         nd_caps_on = nd_now || nd_lot_now || nd_yard_now || nd_auc_now || nd_cat_now;
         if (nd_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_workshop_view();
             gh::nd::draw_workshop_back(ndkit, nd_view);
         } else if (nd_lot_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_lot_build();
             gh::nd::draw_lot_back(ndkit, nd_lot_view);
         } else if (nd_yard_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_yard_build();
             gh::nd::draw_yard_back(ndkit, nd_yard_view);
         } else if (nd_cat_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_cat_build();
             gh::nd::draw_catalog_back(ndkit, nd_cat_view);
             const SDL_FRect bk = draw.place(gh::nd::kCatalogBook640);  // the classic book, clipped to where it lies
@@ -16046,11 +16216,11 @@ int main(int argc, char** argv) {
                 art_part(st == 1 ? cs.dn : st == 2 ? cs.background : cs.up, SDL_FRect{float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
             }
         } else if (nd_si()) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_si_build();
             gh::nd::draw_signin(ndkit, nd_siv);
         } else if (nd_auc_now) {
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             nd_auc_build();
             gh::nd::draw_auction_back(ndkit, nd_auc_view);
             if (SDL_Texture* bg = draw.image("gfx/Gfx24/auction.png"); bg && nd_auc_view0) {  // the painted hall under the stage
@@ -18709,7 +18879,7 @@ int main(int argc, char** argv) {
         if (!photo_mode && photo_was) { cam.fov_y = photo_fov0; photo_hour = -1; photo_weather = -1; }
         photo_was = photo_mode;
         if (photo_mode && photo_view && nd_photo()) {  // New Design: the view over the canvas and the camera bar
-            ndkit.begin(nd_px());
+            ndkit.set_text_scale(settings.big_text && !settings.original_game ? 1.15f : 1.0f); ndkit.begin(nd_px());
             SDL_Texture* show = photo_view;
             if (photo_film || photo_blur) {  // the film and blur on the preview too, so it matches the saved photo
                 SDL_Texture* before = SDL_GetRenderTarget(ren);
@@ -19433,17 +19603,13 @@ int main(int argc, char** argv) {
             nd_dlg_btns.clear();
             nd_dlg_skip = {};
             if (dv.job) {
-                constexpr float W = 540, pw = 150, bw = 130, bh = 26;
-                const float bub_w = W - 12 - pw - 14 - 12;
-                const float hs = dv.text.size() < 300 ? 16.0f : dv.text.size() < 600 ? 14.0f : 12.0f;
-                const float th = ndkit.wrap(gh::nd::Face::hand, hs, -2000, -2000, bub_w - 20, dv.text, {0, 0, 0, 0}, 99, 1.12f);
-                const float bub_h = std::clamp(th + 22, pw + 16 + 44, 300.0f);
-                const float H = 4 + 26 + 10 + bub_h + 12 + bh + 14;
-                const float fx = std::round(float(draw.layout.width()) / 2 - W / 2), fy = std::max(40.0f, std::round(240 - H / 2 + 8));
-                dv.frame = {fx, fy, W, H};
-                const float by = fy + H - 14 - bh, total = float(bs.size()) * bw + float(bs.size() > 0 ? bs.size() - 1 : 0) * 16;
-                for (size_t i = 0; i < bs.size(); ++i) nd_dlg_btns.push_back({std::round(fx + W / 2 - total / 2 + float(i) * (bw + 16)), by, bw, bh});
-                if (dlg.can_skip()) { nd_dlg_skip = {fx + 14, by + 8, 110, 12}; dv.skip = nd_dlg_skip; }
+                dv.look = 2;  // the manila work slip (Fett's pick)
+                gh::nd::layout_job(ndkit, dv, float(draw.layout.width()), bs.size(), nd_dlg_btns);
+                if (dlg.can_skip()) {
+                    const SDL_FRect& lb = nd_dlg_btns.empty() ? dv.frame : nd_dlg_btns.back();
+                    nd_dlg_skip = {dv.frame.x + 14, lb.y + 7, 110, 12};
+                    dv.skip = nd_dlg_skip;
+                }
             }
             for (size_t i = 0; i < bs.size(); ++i) {
                 gh::nd::ButtonView b;
@@ -19579,6 +19745,22 @@ int main(int argc, char** argv) {
             keypic.set_bare(kp_nd);
             keypic.draw(draw, fonts, settings, vw, SDL_GetTicks());
             keypic.set_bare(false);
+            if (pad_active && settings.controller && !photo_mode) {  // the controller's hint strip along the bottom
+                const std::string h = gh::pad::hints(settings);
+                if (nd_any() && ndkit.ready()) {
+                    const float w = std::min(vw - 8, ndkit.text_w(gh::nd::Face::label, 9.5f, h) + 24);
+                    const SDL_FRect r{std::round(vw / 2 - w / 2), 465, w, 14};
+                    ndkit.round_fill(r, 3, {14, 14, 14, 225});
+                    ndkit.round_frame(r, 3, {200, 150, 40, 255}, 0.8f);
+                    ndkit.text_fit(gh::nd::Face::label, 9.5f, r.x + r.w / 2, r.y + 2, r.w - 12, h, gh::nd::kWhite, gh::nd::Align::center);
+                } else {
+                    const gh::BitmapFont& f = fonts.tiny_white;
+                    const float w = std::min(vw - 8, float(f.width(h)) + 16);
+                    const SDL_FRect r{std::round(vw / 2 - w / 2), 480 - float(f.height()) - 6, w, float(f.height()) + 4};
+                    draw.fill_rect(r, {14, 14, 14, 225});
+                    f.draw(draw, f.fit(h, int(w) - 8), r.x + 8, r.y + 2);
+                }
+            }
             if (kp_nd) {
                 for (const auto& sp : keypic.spots(vw)) {
                     const bool hot = mouse_c.x >= sp.r.x && mouse_c.y >= sp.r.y && mouse_c.x < sp.r.x + sp.r.w && mouse_c.y < sp.r.y + sp.r.h;
