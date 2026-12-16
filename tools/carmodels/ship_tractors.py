@@ -97,6 +97,7 @@ def main(out, gh_remodel, only=()):
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
+            __import__('check_car').snap_made(dst)   # bolts onto the made meshes (rounded edges)
             index.append({"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": "tractor"})
             ids.add(vid)
             print(f"  {folder} ({vid}): {r.stdout.strip().split(': ', 1)[-1]}")

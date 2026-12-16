@@ -80,7 +80,12 @@ def save_kind(m, path, kind, interior=()):
     for p in m.pieces:
         if p["name"] in inside or kit_part(p) in inside:
             p["interior"] = True
+    one_region_per_part(m)
     left_hand_drive(m)
+    if getattr(m, "rules", None) and os.environ.get("GH_BOLT_STANDARD", "1") != "0":
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+        import bolt_standard   # bolts the side swap left on the other side, or on a box face: back onto their part
+        bolt_standard.resnap(m, rules=m.rules)
     doc = m.save(path)
     doc["kind"] = kind
     import json
@@ -102,6 +107,46 @@ SWAP = re.compile(r"\b(Left|Right)\b")
 
 def swap_lr(s):
     return SWAP.sub(lambda mm: "Right" if mm.group(1) == "Left" else "Left", s)
+
+
+def one_region_per_part(m):
+    """A part whose pieces sit in two tabs (an exhaust from the engine down to the frame, tape on the body and on the
+    bumper) would become two parts of the same name sharing one bolt list: all its pieces join the tab most of
+    them are in. Returns the parts changed."""
+    from collections import Counter
+    by = {}
+    for p in m.pieces:
+        if not p.get("hidden"):
+            by.setdefault(kit_part(p), []).append(p)
+    prefix = {1: "#", 2: "$", 3: "^"}
+    changed = []
+    for part, ps in by.items():
+        regs = Counter(p.get("region", 1) for p in ps)
+        if len(regs) < 2:
+            continue
+        top = max(regs, key=lambda r: (regs[r], -[p.get("region", 1) for p in ps].index(r)))
+        for p in ps:
+            p["region"] = top
+            if p.get("node") and p["node"][:1] in "#$^" and p["node"][1:] == part:
+                p["node"] = prefix.get(top, p["node"][:1]) + part
+        changed.append(part)
+    return changed
+
+
+def _mirror_mesh_z(mesh):
+    """Mirrors a piece's own mesh across its local z (positions and normals), keeping the faces outward."""
+    for key, k in (("pos", 3), ("normal", 3), ("uv", 2)):
+        v = mesh.get(key)
+        if not v:
+            continue
+        tri = [v[i:i + 3 * k] for i in range(0, len(v), 3 * k)]
+        out = []
+        for t in tri:
+            a, b, c = t[:k], t[k:2 * k], t[2 * k:3 * k]
+            if key != "uv":
+                a, b, c = ([x[0], x[1], -x[2]] for x in (a, b, c))
+            out += a + c + b
+        mesh[key] = out
 
 
 def left_hand_drive(m):
@@ -128,6 +173,8 @@ def left_hand_drive(m):
         p["rot"] = [round(-r[0], 2), round(-r[1], 2), r[2]]
         if "path" in p:
             p["path"] = [[q[0], q[1], round(-q[2], 3)] for q in p["path"]]
+        if p.get("mesh"):   # a library part's own triangles: mirror them too (moving alone would turn its face inward)
+            _mirror_mesh_z(p["mesh"])
     # parts: a part whose pieces all moved keeps its name and its bolts move; otherwise it swaps Left/Right
     by_part = {}
     for p in m.pieces:
@@ -154,6 +201,8 @@ def left_hand_drive(m):
                 continue
             rename[part] = swap_lr(part)
     for p in m.pieces:
+        if (p.get("part") or p["name"]) in rename and p.get("node"):   # library pieces name their mesh after the part
+            p["node"] = swap_lr(p["node"])
         if id(p) not in moved_ids:
             p["name"] = swap_lr(p["name"])
         if p.get("part") in rename:
