@@ -11156,6 +11156,516 @@
      }
     }
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2321
+    },
+    {
+     "tag": 301,
+     "value": "Underglow Kit"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "$underglow_kit"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 180.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -41.58,
+       -31.6324,
+       51.6
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       71.0,
+       -18.2859,
+       51.6
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -41.58,
+       -12.4251,
+       -51.6
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       71.0,
+       -18.1607,
+       -51.6
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2322
+    },
+    {
+     "tag": 301,
+     "value": "Police Light Bar"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$police_light_bar"
+    },
+    {
+     "tag": 305,
+     "value": 40.0
+    },
+    {
+     "tag": 306,
+     "value": 450.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 134217728
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       35.849,
+       59.2425,
+       22.8
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       35.849,
+       59.1193,
+       -22.8
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2326
+    },
+    {
+     "tag": 301,
+     "value": "Push Bar"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$push_bar"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 280.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -151.6098,
+       -5.722,
+       23.0
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -151.9361,
+       -5.722,
+       -23.0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2328
+    },
+    {
+     "tag": 301,
+     "value": "Spotlight"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$spotlight"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 120.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       14.63,
+       47.2088,
+       24.39
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       17.03,
+       47.2088,
+       24.39
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2323
+    },
+    {
+     "tag": 301,
+     "value": "Fire Chief Light Bar"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fire_chief_light_bar"
+    },
+    {
+     "tag": 305,
+     "value": 40.0
+    },
+    {
+     "tag": 306,
+     "value": 420.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 134217728
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       35.849,
+       59.2425,
+       22.8
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       35.849,
+       59.1193,
+       -22.8
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2327
+    },
+    {
+     "tag": 301,
+     "value": "Siren Speaker"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$siren_speaker"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 160.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -152.4061,
+       -5.222,
+       26.6705
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -152.4061,
+       -5.222,
+       31.6705
+      ]
+     }
+    }
+   ]
   }
  ],
  "patch": [
@@ -11226,7 +11736,8 @@
     182,
     175,
     176,
-    2104
+    2104,
+    2328
    ]
   },
   {
@@ -11273,6 +11784,12 @@
    "id": 107,
    "remove_dep": [
     2105
+   ]
+  },
+  {
+   "id": 101,
+   "remove_dep": [
+    2321
    ]
   }
  ],

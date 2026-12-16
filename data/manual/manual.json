@@ -1495,7 +1495,9 @@
    ],
    "depth": [
     "All sales are final. On a job you spend the job budget, not your own money.",
-    "Find lists every part whose name holds what you type, from all tabs (press / or Ctrl+F). On a job, Order Missing buys every part the job still needs."
+    "Find lists every part whose name holds what you type, from all tabs (press / or Ctrl+F). On a job, Order Missing buys every part the job still needs.",
+    "Packages, top right, lists ready bundles for this car, like the Street, Show, Work or Police Package, at 10% off. Star two or more parts to make My Package. Customers sometimes ask for one by name.",
+    "The plate left of Go Back sets the grade: Budget parts cost less but sell for less, wear faster and can give out on a customer's car; Performance parts cost more and hold their worth."
    ],
    "pic": {
     "file": "manual/pics/catalog.png",
@@ -1526,7 +1528,7 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Newer cars add turbo kits, duty kits (police, taxi, tow) and 50s to 2000s era looks. Each vehicle type has a standard parts list."
+    "Newer cars add turbo kits, duty kits (police, taxi, tow) and 50s to 2000s era looks. A few story jobs open themed kits. Each type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -3008,6 +3010,9 @@
   "Office Computer": "office_pc",
   "Crew Flips": "flips",
   "Owner Mode Rewards": "collection",
-  "Collection": "collection"
+  "Collection": "collection",
+  "Catalog packages": "catalog",
+  "Themed kits": "new_parts",
+  "Part grades": "catalog"
  }
 }

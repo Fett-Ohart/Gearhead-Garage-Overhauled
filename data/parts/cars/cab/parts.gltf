@@ -121,7 +121,9 @@
 110,
 111,
 112,
-113
+113,
+114,
+115
 ]
 }
 ],
@@ -581,6 +583,14 @@
 {
 "name": "$heart_lights",
 "mesh": 113
+},
+{
+"name": "$hood_pins",
+"mesh": 114
+},
+{
+"name": "$underglow_kit",
+"mesh": 115
 }
 ],
 "meshes": [
@@ -3391,6 +3401,40 @@
 "TEXCOORD_0": 839
 },
 "material": 100
+}
+]
+},
+{
+"name": "$hood_pins",
+"primitives": [
+{
+"attributes": {
+"POSITION": 840,
+"NORMAL": 841,
+"TEXCOORD_0": 842
+},
+"material": 102
+}
+]
+},
+{
+"name": "$underglow_kit",
+"primitives": [
+{
+"attributes": {
+"POSITION": 843,
+"NORMAL": 844,
+"TEXCOORD_0": 845
+},
+"material": 108
+},
+{
+"attributes": {
+"POSITION": 846,
+"NORMAL": 847,
+"TEXCOORD_0": 848
+},
+"material": 8
 }
 ]
 }
@@ -14035,6 +14079,120 @@
 "componentType": 5126,
 "count": 1296,
 "type": "VEC2"
+},
+{
+"bufferView": 840,
+"componentType": 5126,
+"count": 2760,
+"type": "VEC3",
+"min": [
+-127.1240005493164,
+13.684337615966797,
+-35.61600112915039
+],
+"max": [
+-122.7239990234375,
+15.988009452819824,
+35.61600112915039
+]
+},
+{
+"bufferView": 841,
+"componentType": 5126,
+"count": 2760,
+"type": "VEC3",
+"min": [
+-0.9988870024681091,
+-1.0,
+-0.9991443753242493
+],
+"max": [
+0.9988870024681091,
+1.0,
+0.9991443753242493
+]
+},
+{
+"bufferView": 842,
+"componentType": 5126,
+"count": 2760,
+"type": "VEC2"
+},
+{
+"bufferView": 843,
+"componentType": 5126,
+"count": 480,
+"type": "VEC3",
+"min": [
+-29.143999099731445,
+-34.212039947509766,
+-4.133500099182129
+],
+"max": [
+71.0,
+-32.61204147338867,
+4.133500099182129
+]
+},
+{
+"bufferView": 844,
+"componentType": 5126,
+"count": 480,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9986092448234558,
+-0.9986092448234558
+],
+"max": [
+1.0,
+0.9986092448234558,
+0.9986092448234558
+]
+},
+{
+"bufferView": 845,
+"componentType": 5126,
+"count": 480,
+"type": "VEC2"
+},
+{
+"bufferView": 846,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-27.944000244140625,
+-33.41204071044922,
+-4.5335001945495605
+],
+"max": [
+69.80000305175781,
+-24.583660125732422,
+4.5335001945495605
+]
+},
+{
+"bufferView": 847,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9999908208847046,
+-0.9999690055847168,
+-0.9999784827232361
+],
+"max": [
+0.9999908208847046,
+0.9999690055847168,
+0.9999784827232361
+]
+},
+{
+"bufferView": 848,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
 }
 ],
 "bufferViews": [
@@ -19077,6 +19235,60 @@
 "byteOffset": 15313536,
 "byteLength": 10368,
 "target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15323904,
+"byteLength": 33120,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15357024,
+"byteLength": 33120,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15390144,
+"byteLength": 22080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15412224,
+"byteLength": 5760,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15417984,
+"byteLength": 5760,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15423744,
+"byteLength": 3840,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15427584,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15470784,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15513984,
+"byteLength": 28800,
+"target": 34962
 }
 ],
 "materials": [
@@ -20503,6 +20715,136 @@
 "metallicFactor": 0.0,
 "roughnessFactor": 0.8
 }
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.25,
+0.25,
+0.27,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.8,
+0.81,
+0.83,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.85,
+0.08,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.95,
+0.95,
+0.93,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.15,
+0.25,
+0.85,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.95,
+0.55,
+0.1,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.98,
+0.85,
+0.2,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.85,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Boom",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.95,
+0.7,
+0.1,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Wrecker Red",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.8,
+0.1,
+0.1,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
 }
 ],
 "textures": [
@@ -20722,7 +21064,7 @@
 "buffers": [
 {
 "uri": "parts.bin",
-"byteLength": 15323904
+"byteLength": 15542784
 }
 ]
 }

@@ -49,7 +49,7 @@ bool kit_part_id(int id) {
     return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1200) ||
            (id >= 1200 && id < 1300) ||  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
            (id >= kInteriorKitLo && id < kInteriorKitHi) ||  // INTERIOR tab parts (body region)
-           (id >= 2300 && id < 2340);  // service parts 2300-2309 (service_parts.py), period parts 2310-2319 (period_parts.py), duty/era 2320-2339
+           (id >= 2300 && id < 2360);  // service parts 2300-2309 (service_parts.py), period parts 2310-2319 (period_parts.py), duty/era 2320-2339, themes 2340-2359 (theme_parts.py)
 }
 
 bool has_kit(const CarDef& def) {
