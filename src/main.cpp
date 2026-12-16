@@ -25,6 +25,9 @@
 #include "audio.h"
 #include "draw2d.h"
 #include "wideplans.h"
+#include "ndkit.h"
+#include "ndlayout.h"
+#include "ndscreens.h"
 #include "model.h"
 #include "options.h"
 #include "auction.h"
@@ -183,8 +186,9 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 // Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second),
 // "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...), "wait:ms" a pause,
 // "wheel:x,y,dy" a mouse wheel turn at x,y (window pixels), "move:x,y" the pointer moved there (window pixels),
-// "hold:x,y>x2,y2" pressed at the first point and still held, the pointer at the second (a drag in progress).
-struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false, hold = false; };
+// "hold:x,y>x2,y2" pressed at the first point and still held, the pointer at the second (a drag in progress),
+// "c:x,y" / "c:x,y>x2,y2" a real mouse click or drag at canvas units (the New Design's 854x480 canvas).
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false, hold = false, canvas = false; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
@@ -205,6 +209,14 @@ std::vector<ScriptedClick> parse_clicks(const std::string& s) {
         } else if (item.rfind("hold:", 0) == 0 && std::sscanf(item.c_str() + 5, "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) {
             ScriptedClick c{{x, y}, {x2, y2}};
             c.hold = true;
+            out.push_back(c);
+        } else if (item.rfind("c:", 0) == 0 && std::sscanf(item.c_str() + 2, "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) {
+            ScriptedClick c{{x, y}, {x2, y2}};
+            c.canvas = true;
+            out.push_back(c);
+        } else if (item.rfind("c:", 0) == 0 && std::sscanf(item.c_str() + 2, "%f,%f", &x, &y) == 2) {
+            ScriptedClick c{{x, y}, {x, y}};
+            c.canvas = true;
             out.push_back(c);
         } else if (item.rfind("wait:", 0) == 0) {
             out.push_back({{}, {}, SDLK_UNKNOWN, std::max(0, std::atoi(item.c_str() + 5))});
@@ -314,6 +326,8 @@ int main(int argc, char** argv) {
             settings.fullscreen ? " (fullscreen)" : "");
 
     gh::Draw2D draw(ren, pack);
+    gh::nd::Kit ndkit;  // the New Design kit (Enhanced, Layout: New Design)
+    if (!ndkit.init(ren, pack)) SDL_Log("New Design kit not in the pack (ui/nd): the Enhanced Screens are used");
     gh::ScaleMode mode = gh::ScaleMode::Sharp;
     gh::parse_scale_mode(settings.scale, mode);
     draw.set_scale_mode(mode);
@@ -2620,7 +2634,7 @@ int main(int argc, char** argv) {
     std::vector<gh::storeroom::Project> stock_projects;
     std::string stock_msg;  // a line on the sheet's footer after an action
     std::function<void(int)> store_walk_enter;  // the walk-in room (storescene.h), on show from the stock sheet
-    const SDL_FRect store_rect{337, 372, 46, 101};  // the STORE square at the Parts Bin's right end (B1b)
+    SDL_FRect store_rect{337, 372, 46, 101};  // the STORE square at the Parts Bin's right end (B1b); New Design: its tray slot (ndlayout.h)
     const SDL_FRect clipboard_rect{356, 132, 28, 36};  // the clipboard on the Workshop wall (K1), right side of the view, under the dyno badge
     auto store_shown = [&]() {  // the STORE square and the clipboard: Enhanced, signed in, room bought or for sale
         const gh::Mechanic* m = mech();
@@ -2734,6 +2748,35 @@ int main(int argc, char** argv) {
         save_mech();
     };
     // Bin parts (rows of the Workshop's Parts Bin) onto the shelves; refusals say why.
+    // New Design SELL PILE slot: Parts Bin parts onto the sell pile (sellpile.h, 12 at most), still yours until sold.
+    auto pile_from_bin = [&](std::vector<int> rows) {
+        gh::Mechanic* m = mech();
+        if (!m || !car_state) return;
+        std::sort(rows.begin(), rows.end(), std::greater<int>());
+        rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+        int done = 0;
+        bool full = false;
+        for (int row : rows) {
+            if (row < 0 || row >= int(shop.bin.size())) continue;
+            if (int(m->sell_pile.size()) >= gh::sellpile::kCap) { full = true; break; }
+            const gh::FittedPart& f = shop.bin[size_t(row)];
+            gh::SellItem it;
+            it.part = gh::OwnedPart{f.id, car_def.id, f.condition, f.wiggle, true, 0, f.size, f.wide, f.lib};
+            m->sell_pile.push_back(it);
+            shop.bin.erase(shop.bin.begin() + row);
+            ++done;
+        }
+        shop.scroll(0);
+        bin_sel.clear();
+        if (done) {
+            sounds.play("sound/Sound16/rattle/rattle12.wav");
+            shop.status = (done == 1 ? std::string("Put on the sell pile (") : "Put " + std::to_string(done) + " parts on the sell pile (") +
+                          std::to_string(m->sell_pile.size()) + " of " + std::to_string(gh::sellpile::kCap) + ").";
+            save_mech();
+        }
+        if (full) show(gh::Dialog::message(gh::Dialog::Style::game, "Sell Pile", "The sell pile is full (" + std::to_string(gh::sellpile::kCap) +
+                                           " parts). Sell it at the JunkYard, or take parts back from the StoreRoom stock sheet."));
+    };
     auto store_from_bin = [&](std::vector<int> rows) {
         gh::Mechanic* m = mech();
         if (!m || !car_state) return;
@@ -10731,6 +10774,10 @@ int main(int argc, char** argv) {
                 store_from_bin(many ? bin_sel : std::vector<int>{shop.bin_scroll + dragged});
                 return;
             }
+            if (ui.current_name() == "workshop" && settings.new_design() && in_rect(gh::nd::kSellSlot640, p)) {  // the SELL PILE slot
+                pile_from_bin(many ? bin_sel : std::vector<int>{shop.bin_scroll + dragged});
+                return;
+            }
             if (many && (in_rect(repair_rect, p) || in_rect(scrap_rect, p))) drop_many(in_rect(repair_rect, p));
             else if (in_rect(repair_rect, p)) drop_on_square(dragged, true);
             else if (in_rect(scrap_rect, p)) drop_on_square(dragged, false);
@@ -11441,9 +11488,230 @@ int main(int argc, char** argv) {
             }
         }
         std::printf("part sheets: %d made, %d missed\n", made, missed);
+        ndkit.release();
         draw.release();
         return missed == 0 ? 0 : 1;
     }
+    // ---- New Design (Enhanced, Settings "Layout: New Design"; ndkit.h, ndlayout.h, ndscreens.h) ----
+    // The Workbench look Fett picked. The game's screens keep their 640 code; the layout moves their places into the
+    // new design and the kit draws the frame, cards, tray and badges around them.
+    bool nd_rail = false;            // the places rail is slid out
+    gh::nd::WorkshopPlan nd_plan;    // this frame's Workshop layout
+    gh::nd::WorkshopView nd_view;    // what the kit draws this frame
+    struct NdCond { const gh::Auto* car = nullptr; size_t sig = 0; std::array<float, 3> region{}; float worth = 0; } nd_cond;
+    auto nd_on = [&]() {
+        return settings.new_design() && ndkit.ready() && !photo_mode && ui.current_name() == "workshop";
+    };
+    // nothing else is over the screen (pop-ups, sheets, the PC), so the New Design's own controls take clicks
+    auto nd_free = [&]() {
+        return !dlg.open() && !menu.open() && !manual.is_open() && !keypic.is_open() && !stock_open && !plans_open && !pc_open &&
+               !recap_roll.is_open() && !shop.ratchet_on() && drag_row < 0 && !job_showcase_until;
+    };
+    auto nd_icon_for = [](const std::string& id) -> std::string {
+        static const std::map<std::string, std::string> m = {
+            {"impact_wrench", "impact_wrench"}, {"body_paint", "paint"}, {"camera", "camera"}, {"model_in_photo", "photo"},
+            {"start_engine", "key"}, {"test_lights", "lights"}};
+        auto it = m.find(id);
+        return it == m.end() ? std::string() : it->second;
+    };
+    auto nd_hot = [&](const gh::Button& b) {
+        return mouse.x >= float(b.rect.x) && mouse.y >= float(b.rect.y) && mouse.x < float(b.rect.x + b.rect.w) && mouse.y < float(b.rect.y + b.rect.h);
+    };
+    auto nd_button = [&](const gh::Button& b, const std::string& label) {
+        gh::nd::ButtonView v;
+        v.id = b.id;
+        v.label = label;
+        v.icon = nd_icon_for(b.id);
+        v.r = draw.place({float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)});
+        const int st = ui.state(b);
+        v.hot = nd_hot(b) && st != 2;
+        v.down = st == 1;
+        v.disabled = st == 2;
+        v.selected = b.selected;
+        return v;
+    };
+    auto nd_upper = [](std::string s) { for (auto& c : s) c = char(std::toupper(static_cast<unsigned char>(c))); return s; };
+    auto nd_cash = [](float v) {
+        std::string s = std::to_string(int(std::lround(std::fabs(v))));
+        for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ",");
+        return (v < 0 ? "-$" : "$") + s;
+    };
+    // The Workshop's plan for this frame: which tools show decides the badges.
+    auto nd_workshop_layout = [&]() {
+        gh::nd::WorkshopState st;
+        const bool dyno_plates = dyno_shown() && !dyno_start && !dyno_card;
+        const DynoActions da = dyno_actions();
+        if (!(dyno_plates && da.bay))  // in the dyno cell only its own badges show
+            for (const char* id : {"impact_wrench", "body_paint", "camera", "model_in_photo", "start_engine", "test_lights"})
+                if (const gh::Button* b = ui.find(id); b && !b->hidden) {
+                    st.tools.push_back(id);
+                    st.tool_rects.push_back({float(b->rect.x), float(b->rect.y), float(b->rect.w), float(b->rect.h)});
+                }
+        if (dyno_plates) {  // the dyno (perf-dyno): DYNO / RUN AGAIN, BACK TO SHOP, PIN as badges
+            st.tools.push_back("dyno_run");
+            st.tool_rects.push_back(da.run);
+            if (da.bay) { st.tools.push_back("dyno_back"); st.tool_rects.push_back(da.back); }
+            if (da.can_pin) { st.tools.push_back("dyno_pin"); st.tool_rects.push_back(da.pin); }
+        }
+        if (!photo_mode) for (const auto& pl : bay_plates()) st.plates.push_back(pl.r);
+        st.rail_open = nd_rail;
+        st.store = store_shown();
+        st.sell = mech() != nullptr;
+        nd_plan = gh::nd::workshop_plan(st);
+    };
+    // Engine / Body / Running gear as a share of the same vehicle all stock and perfect (worth, like condition_percent).
+    auto nd_condition = [&]() {
+        if (!car_state) { nd_cond = {}; return; }
+        size_t sig = car_state->fitted().size() * 131;
+        for (const auto& f : car_state->fitted()) sig = sig * 31 + size_t(f.id) * 7 + size_t(f.condition);
+        if (nd_cond.car == car_state.get() && nd_cond.sig == sig) return;
+        nd_cond.car = car_state.get();
+        nd_cond.sig = sig;
+        gh::Auto full(car_state->def());
+        full.fill_stock(3);
+        std::array<float, 3> have{}, best{};
+        auto add = [&](const gh::Auto& a, std::array<float, 3>& to) {
+            for (const auto& f : a.fitted())
+                if (const gh::PartDef* d = a.def().part(f.id); d && !d->custom) {
+                    const int r = std::clamp(int(d->region) - 1, 0, 2);
+                    to[size_t(r)] += gh::part_value(*d, f.condition, f.wiggle);
+                }
+        };
+        add(*car_state, have);
+        add(full, best);
+        for (size_t i = 0; i < 3; ++i) nd_cond.region[i] = best[i] > 0 ? std::clamp(have[i] / best[i], 0.0f, 1.0f) : 0;
+        nd_cond.worth = gh::car_value(*car_state);
+    };
+    auto nd_workshop_view = [&]() {
+        gh::nd::WorkshopView& v = nd_view;
+        v = {};
+        v.plan = nd_plan;
+        v.rail_open = nd_rail;
+        gh::Mechanic* m = mech();
+        if (m) {
+            v.top.mechanic = m->name;
+            v.top.date = gh::calendar_label(*m);
+            v.top.cash = m->cash;
+        }
+        // work order
+        const gh::Job* j = m ? job_by_id(m->job) : nullptr;
+        v.order.job = j != nullptr;
+        if (j) {
+            v.order.fee = "$" + std::to_string(int(std::lround(job_fee(*j))));
+            for (const auto& ph : j->phases)
+                if (ph.type == 0) { v.order.request = gh::american_spelling(ph.text); break; }
+            v.order.who = job_caption(*j);
+            if (const gh::CarInfo* ci = gh::find_car(car_infos, j->car_id)) v.order.car = gh::talk::short_car_name(ci->name, ci->id);
+            if (const std::string im = request_image(*j); !im.empty()) v.order.face = draw.image(im);
+        }
+        // the vehicle
+        nd_condition();
+        if (car_state) {
+            v.cond.car = true;
+            v.cond.name = nd_upper(car_def.name);
+            const auto& tabs = gh::kind_profile(car_def).tabs;
+            const char* names[3] = {"Engine", "Body", "Running gear"};
+            for (size_t i = 0; i < 3; ++i) {
+                std::string n = tabs[i].empty() ? names[i] : tabs[i];
+                if (!n.empty()) { n = nd_upper(n.substr(0, 1)) + [](std::string t) { for (auto& c : t) c = char(std::tolower(static_cast<unsigned char>(c))); return t; }(n.substr(1)); }
+                v.cond.rows.push_back({n, nd_cond.region[i]});
+            }
+            v.cond.worth = "Worth " + nd_cash(nd_cond.worth);
+            if (const int hp = dyno_car_best(); hp > 0) v.cond.extra = "Dyno " + std::to_string(hp) + " hp";
+            v.cond.show_on = shop.show_condition;
+            if (const gh::Button* b = ui.find("show_condition")) v.cond.show_disabled = b->disabled;
+        }
+        // today
+        if (!shop.status.empty()) v.today.lines.push_back(shop.status);
+        if (m) {
+            const int lot = int(m->lot_cars().size());
+            v.today.lines.push_back(std::to_string(lot) + (lot == 1 ? " vehicle" : " vehicles") + " on the lot");
+            if (!m->sell_pile.empty()) v.today.lines.push_back(std::to_string(m->sell_pile.size()) + " parts on the sell pile");
+            if (const int n = gh::bays::count(*m, true); n > 1) v.today.lines.push_back("Bay " + std::to_string(m->bay + 1) + " of " + std::to_string(n));
+        }
+        // tabs along the top of the view: the vehicle type's own names (kinds E1)
+        {
+            const auto& names = gh::kind_profile(car_def).tabs;
+            static const char* ids[5] = {"view_complete", "view_engine", "view_body", "view_running_gear", "view_interior"};
+            for (int i = 0; i < 5; ++i)
+                if (const gh::Button* b = ui.find(ids[i]); b && !b->hidden) {
+                    std::string label = b->label;
+                    if (car_state && i >= 1 && i <= 3 && !names[size_t(i - 1)].empty()) label = names[size_t(i - 1)];
+                    v.tabs.push_back(nd_button(*b, nd_upper(label)));
+                }
+        }
+        const DynoActions da = dyno_actions();
+        for (size_t i = 0; i < nd_plan.badges.size(); ++i) {
+            const auto& bg = nd_plan.badges[i];
+            if (const gh::Button* b = ui.find(bg.id)) { v.badges.push_back(nd_button(*b, b->label)); continue; }
+            gh::nd::ButtonView bv;  // the dyno's badges (no screen button: dyno_actions rects)
+            bv.id = bg.id;
+            const SDL_FRect r = bg.id == "dyno_back" ? da.back : bg.id == "dyno_pin" ? da.pin : da.run;
+            bv.hot = in_rect(r, mouse);
+            bv.label = bg.id == "dyno_back" ? "Back to Shop" : bg.id == "dyno_pin" ? (da.pinned ? "Unpin Sheet" : "Pin Sheet") : da.bay ? "Run Again" : "Dyno";
+            bv.icon = bg.id == "dyno_back" ? "workshop" : bg.id == "dyno_pin" ? "photo" : da.bay ? "key" : "dyno";
+            bv.selected = bg.id == "dyno_pin" && da.pinned;
+            v.badges.push_back(bv);
+        }
+        if (gh::Mechanic* pm = mech(); pm && !photo_mode) {  // the bay plates (shop growth), drawn with the kit under the tabs
+            const auto plates = bay_plates();
+            for (size_t i = 0; i < plates.size() && i < nd_plan.plates.size(); ++i) {
+                const auto& pl = plates[i];
+                gh::nd::ButtonView bv;
+                bv.r = nd_plan.plates[i];
+                bv.label = pl.bay >= 0 ? (gh::bays::is_bike_bay(*pm, pl.bay) ? std::string("BIKE") : "BAY " + std::to_string(pl.bay + 1))
+                         : pl.bay == -2 ? "CREW" : pl.bay == -3 ? (lift_up ? "LOWER" : "LIFT") : pl.bay == -4 ? "OFFICE" : "PLANS";
+                bv.selected = pl.bay >= 0 && pl.bay == pm->bay;
+                bv.hot = in_rect(pl.r, mouse);
+                if (pl.bay >= 0) {
+                    const auto bs = gh::bays::info(*pm, pl.bay).state;
+                    bv.icon = bs == gh::bays::State::empty ? "" : bs == gh::bays::State::done ? "done" : bs == gh::bays::State::late ? "late" : "working";
+                }
+                if ((pl.bay == -2 && !gh::crew::ads(*pm).empty() && !gh::office::has_pc(*pm)) ||
+                    (pl.bay == -4 && (gh::office::unread(*pm) > 0 || (pm->bays >= 2 && !gh::crew::ads(*pm).empty())))) bv.icon = "news";
+                v.plates.push_back(bv);
+            }
+        }
+        if (nd_rail)
+            for (const char* id : {"get_a_job", "put_car_in_lot", "auction_car", "catalog", "go_carlot", "go_junkyard", "go_auction", "exit"})
+                if (const gh::Button* b = ui.find(id); b && !b->hidden) v.rail.push_back(nd_button(*b, std::string(id) == "exit" ? "SIGN OUT" : nd_upper(b->label)));
+        // the tray
+        v.sell_count = m ? int(m->sell_pile.size()) : 0;
+        if (m && store_shown()) {
+            if (gh::storeroom::open(*m)) { v.store_used = gh::storeroom::used_spots(store_for, *m); v.store_spots = gh::storeroom::spots(*m); }
+            else v.store_price = "$" + std::to_string(gh::storeroom::kSteps[0].cost);
+        }
+        if (drag_row >= 0) {
+            auto in = [&](const SDL_FRect& r) { return r.w > 0 && mouse_c.x >= r.x && mouse_c.y >= r.y && mouse_c.x < r.x + r.w && mouse_c.y < r.y + r.h; };
+            v.slot_hot = in(nd_plan.slot_repair) ? "repair" : in(nd_plan.slot_scrap) ? "scrap" : in(nd_plan.slot_sell) ? "sell" : in(nd_plan.slot_store) ? "store" : "";
+        }
+        auto in_c = [&](const SDL_FRect& r) { return mouse_c.x >= r.x && mouse_c.y >= r.y && mouse_c.x < r.x + r.w && mouse_c.y < r.y + r.h; };
+        v.edge_hot = in_c(gh::nd::kEdgeTab);
+        for (const auto& h : gh::nd::workshop_hits(v)) {
+            if (h.action == "getjob" && in_c(h.r)) v.order.button_hot = true;
+            if (h.action == "condition" && in_c(h.r)) v.cond.show_hot = true;
+        }
+    };
+    auto nd_px = [&]() {
+        int ow = 0, oh = 0;
+        SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
+        return std::min(float(ow) / float(draw.layout.width()), float(oh) / 480.0f);
+    };
+    // A click on the New Design's own controls (canvas point); true when it took the click.
+    auto nd_click = [&](SDL_FPoint c) {
+        if (!nd_on() || !nd_free()) return false;
+        for (const auto& h : gh::nd::workshop_hits(nd_view)) {
+            if (c.x < h.r.x || c.y < h.r.y || c.x >= h.r.x + h.r.w || c.y >= h.r.y + h.r.h) continue;
+            sounds.play(ui.click_sound());
+            if (h.action == "rail") nd_rail = !nd_rail;
+            else if (h.action == "getjob") get_job();
+            else if (h.action == "condition") act("show_condition");
+            return true;
+        }
+        if (nd_rail && !(c.x >= gh::nd::kRail.x - 4 && c.x < gh::nd::kRail.x + gh::nd::kRail.w + 4 && c.y >= gh::nd::kRail.y - 3 &&
+                         c.y < gh::nd::kRail.y + gh::nd::kRail.h + 3)) nd_rail = false;  // a click elsewhere puts the rail away
+        return false;
+    };
     Uint64 next_frame_ns = 0, loop_start_ns = SDL_GetTicksNS();  // frame cap timing
     int frames_drawn = 0;
     // Keyboard shortcuts (keys.h, changed on Settings > Keys): a shortcut for a button clicks that button, so it
@@ -12510,6 +12778,7 @@ int main(int argc, char** argv) {
                         if (ev.button.button == SDL_BUTTON_LEFT) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
                         else if (ev.button.button == SDL_BUTTON_RIGHT) turning = true;
                     } else if (ev.button.button == SDL_BUTTON_LEFT) {
+                        if (nd_click(draw.window_to_canvas(ev.button.x, ev.button.y))) break;  // the New Design's own controls
                         press(to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT && drag_held) {  // Drag Lock: right-click lets go
                         drag_row = -1;
@@ -12786,6 +13055,24 @@ int main(int argc, char** argv) {
             ScriptedClick c = clicks[next_click++];
             if (c.wait_ms) {
                 click_hold_until = SDL_GetTicks() + Uint64(c.wait_ms);
+            } else if (c.canvas) {  // real mouse events at canvas units: down, moved, up
+                float wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
+                SDL_RenderCoordinatesToWindow(ren, c.down.x, c.down.y, &wx0, &wy0);
+                SDL_RenderCoordinatesToWindow(ren, c.up.x, c.up.y, &wx1, &wy1);
+                SDL_Event e{};
+                e.type = SDL_EVENT_MOUSE_MOTION; e.motion.x = wx0; e.motion.y = wy0; e.motion.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
+                e = {};
+                e.type = SDL_EVENT_MOUSE_BUTTON_DOWN; e.button.button = SDL_BUTTON_LEFT; e.button.down = true;
+                e.button.x = wx0; e.button.y = wy0; e.button.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
+                e = {};
+                e.type = SDL_EVENT_MOUSE_MOTION; e.motion.x = wx1; e.motion.y = wy1; e.motion.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
+                e = {};
+                e.type = SDL_EVENT_MOUSE_BUTTON_UP; e.button.button = SDL_BUTTON_LEFT;
+                e.button.x = wx1; e.button.y = wy1; e.button.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
             } else if (c.move) {
                 SDL_Event e{};
                 e.type = SDL_EVENT_MOUSE_MOTION;
@@ -12853,8 +13140,15 @@ int main(int argc, char** argv) {
             draw.layout.use_skin(skin_layout(ui.current_name()));
             // Enhanced: the junkyard's Purchase Bin fills its whole box; wide bins show more columns
             bin_rect = ui.current_name() == "junkyard" && settings.updated() ? gh::kJunkyardBin : gh::kWorkshopBin;
-            if (ui.current_name() == "workshop" && store_shown()) bin_rect.w = store_rect.x - 2 - bin_rect.x;  // room for STORE
-            {
+            if (nd_on()) {  // New Design: the 854 design canvas, the Workbench layout (ndlayout.h)
+                draw.layout.set_extra(gh::Layout::kFull);
+                store_rect = gh::nd::kStoreSlot640;
+                ui.set_view3d("workshop", gh::nd::kWorkshopView640);
+                nd_workshop_layout();
+                draw.layout.use_skin(&nd_plan.moves);
+            } else {
+                store_rect = {337, 372, 46, 101};
+                if (ui.current_name() == "workshop" && store_shown()) bin_rect.w = store_rect.x - 2 - bin_rect.x;  // room for STORE
                 const SDL_FRect& t = gh::kWorkshopTallView;
                 ui.set_view3d("workshop", bin_folded() ? SDL_Rect{int(t.x), int(t.y), int(t.w), int(t.h)} : gh::kWorkshopView);
             }
@@ -12881,8 +13175,15 @@ int main(int argc, char** argv) {
             if (last) running = false;
             continue;
         }
-        ui.draw(draw);
-        if (ui.current_name() == "workshop" && car_state && settings.updated()) {
+        const bool nd_now = nd_on();
+        if (nd_now) {
+            ndkit.begin(nd_px());
+            nd_workshop_view();
+            gh::nd::draw_workshop_back(ndkit, nd_view);
+        } else {
+            ui.draw(draw);
+        }
+        if (!nd_now && ui.current_name() == "workshop" && car_state && settings.updated()) {
             // E1: the vehicle type's own tab words (tools/skins/make_kind_tabs.py: the classic tab made from the
             // tabs' own letters, and each UI style's tab drawn fresh)
             const auto& names = gh::kind_profile(car_def).tabs;
@@ -12897,7 +13198,7 @@ int main(int argc, char** argv) {
                               float(b->rect.x), float(b->rect.y), float(b->rect.w), float(b->rect.h));
             }
         }
-        if (ui.current_name() == "workshop")
+        if (!nd_now && ui.current_name() == "workshop")
             if (const gh::Button* tl = ui.find("test_lights"); tl && !tl->hidden) {
                 // the key stays; the arched "Start Engine" under and beside it gives way to the screen's own base
                 // picture, and the new words go under the key in the game's gold title letters
@@ -14415,14 +14716,14 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
             }
         }
-        if (ui.current_name() == "workshop" && mech()) {
+        if (ui.current_name() == "workshop" && mech() && !nd_on()) {  // New Design: Job Help is on the work order
             if (const gh::Job* j = job_by_id(mech()->job)) {
                 draw.draw("gfx/Gfx24/overlays/job/jobtab.png", job_tab.x, job_tab.y);
                 std::string img = request_image(*j);
                 if (!img.empty()) draw.draw_fit(img, job_tab.x + 21, job_tab.y + 33, 75, 75);
             }
         }
-        if (const auto plates = bay_plates(); !plates.empty() && !photo_mode) {  // shop growth: the bay plates
+        if (const auto plates = bay_plates(); !plates.empty() && !photo_mode && !nd_on()) {  // shop growth: the bay plates
             gh::Mechanic* m = mech();
             SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
             for (const auto& pl : plates) {
@@ -14483,7 +14784,7 @@ int main(int argc, char** argv) {
             sounds.play("sound/Sound16/dialog/dialog8.wav");
         }
         if (!dyno_shown() && !dyno_start) leave_dyno_bay();  // another tab, the paint picker, the car gone: back in the shop
-        if (dyno_shown() && !dyno_start && !dyno_card) {
+        if (dyno_shown() && !dyno_start && !dyno_card && !nd_on()) {  // New Design: badges (nd_workshop_layout)
             auto plate = [&](SDL_FRect r, const char* t) {
                 const bool over = in_rect(r, mouse);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 230);
@@ -14507,7 +14808,7 @@ int main(int argc, char** argv) {
                 draw_dyno_sheet({float(av.x) + (float(av.w) - sz.x) / 2, float(av.y) + (float(av.h) - sz.y) / 2, sz.x, sz.y}, dyno_live, car_def.name);
             }
         }
-        if (ui.current_name() == "workshop" && car_state) {
+        if (ui.current_name() == "workshop" && car_state && !nd_on()) {
             // "Use arrow keys to rotate view" in the view's top left corner, always on (0x410563, black see-through).
             const SDL_Rect& uv = ui.current().view3d;
             draw.draw("gfx/Gfx24/overlays/usekeys.png", float(uv.x), float(uv.y), true);
@@ -14794,7 +15095,7 @@ int main(int argc, char** argv) {
             }
             if (ui.current_name() == "workshop" && store_shown() && !paint_picker) {  // the STORE square (B1b) and the wall clipboard (K1)
                 gh::Mechanic* m = mech();
-                const SDL_FRect r = store_rect;
+                const SDL_FRect r = nd_on() ? SDL_FRect{-5000, -5000, 1, 1} : store_rect;  // New Design: the tray's STORE slot
                 const bool hot = in_rect(r, mouse) || (drag_row >= 0 && in_rect(r, mouse));
                 SDL_SetRenderDrawColor(ren, 12, 12, 12, 255);
                 fill_at(ren, draw, r);
@@ -15722,6 +16023,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
+        if (nd_now && nd_on()) gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
         dlg.draw(draw, fonts);
         manual.draw(draw, fonts, SDL_GetTicks());
         menu.draw(draw, fonts, settings);
@@ -15901,6 +16203,7 @@ int main(int argc, char** argv) {
     store_draws.clear(); store_room_gpu.reset();
     lot_models.clear(); yard_draws.clear(); ty_draws.clear(); store_draws.clear(); store_draw_key.clear(); store_room_gpu.reset();
     r3d.release();
+    ndkit.release();
     draw.release();
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);

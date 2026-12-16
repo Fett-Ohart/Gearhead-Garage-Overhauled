@@ -44,6 +44,7 @@ struct Settings {
     }
     bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
+    std::string layout = "new";      // Enhanced: new (the New Design, ndlayout.h) | screens (the Enhanced 640 screens)
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
     std::string holidays = "full";   // Holiday Events (Enhanced): full, lines (customer lines only) or off
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
@@ -67,6 +68,7 @@ struct Settings {
     bool lot_updated() const { return carlot == "updated" && !original_game; }
     bool auction_updated() const { return auction == "updated" && !original_game; }
     bool wide() const { return wide_screen && !original_game; }
+    bool new_design() const { return layout == "new" && !original_game; }  // Layout: New Design (Enhanced only)
     bool big_boxes() const { return big_popups && !original_game; }
     float text_scale() const { return big_text && !original_game ? 1.25f : 1.0f; }
     // The UI style in use: "" = the original art (Classic, or Original game).

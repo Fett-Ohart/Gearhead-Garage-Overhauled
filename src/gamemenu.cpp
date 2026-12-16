@@ -42,7 +42,7 @@ struct Line {
     const char* label;
 };
 const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, Access)
-    {nullptr, "Look"},    {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
+    {nullptr, "Look"},    {"layout", "Layout"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {"art", "Artwork"},   {"style", "UI Style"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
@@ -349,6 +349,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "click") return s.style_click ? "Style" : "Original";
     if (row == "pointer") return s.ui_pointer == "classic" ? "Classic" : s.ui_pointer == "spark" ? "Spark Plug" : "Style";
     if (row == "wide") return s.wide_screen ? "On" : "Off";
+    if (row == "layout") return s.layout == "new" ? "New Design" : "Enhanced Screens";
     if (row == "popups") return s.big_popups ? "Big" : "Classic";
     if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
@@ -455,6 +456,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.ui_pointer = opts[size_t((at + (dir > 0 ? 1 : n - 1)) % n)];
     } else if (row == "wide") {
         s.wide_screen = !s.wide_screen;
+    } else if (row == "layout") {
+        s.layout = s.layout == "new" ? "screens" : "new";
     } else if (row == "popups") {
         s.big_popups = !s.big_popups;
     } else if (row == "bin") {
@@ -629,7 +632,7 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
     switch (tab) {
         case 0:  // Look (the window size and screen stay)
             s.scale = d.scale; s.vsync = d.vsync; s.fps_cap = d.fps_cap; s.art = d.art; s.ui_style = d.ui_style;
-            s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin;
+            s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin; s.layout = d.layout;
             break;
         case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
         case 2:  // Game (Enhanced or Original stays)
