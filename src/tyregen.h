@@ -3,7 +3,7 @@
 // tire mode builds the same description and saves it with a library part ("tire": {...}), so players make their
 // own whitewalls, red-lines and knobbly tires that grow with tire sizes like the game's.
 //
-//   {"tread": "smooth" | "street" | "mud" | "bar" | "rib" | "turf" | "pull" | "spade", "rubber": [r, g, b], "rings": [{"from": 0.80, "to": 0.845, "color": [r, g, b]}]}
+//   {"tread": "smooth" | "street" | "mud" | "bar" | "rib" | "turf" | "pull" | "spade" | "winter", "rubber": [r, g, b], "rings": [{"from": 0.80, "to": 0.845, "color": [r, g, b]}]}
 //
 // Ring radii are shares of the tire's outer radius (the rim edge is at about 0.6). Raised letters are not made yet.
 #pragma once
@@ -19,10 +19,11 @@
 namespace gh {
 
 // bar: farm rear tire, chevron bar lugs; rib: farm front, three raised ribs; turf: lawn tire, shallow blocks;
-// pull: cut pulling tire, tall straight bars; spade: a steel wheel with spade lugs (no rubber look: color it steel).
-enum class TireTread { smooth, street, mud, bar, rib, turf, pull, spade };
-constexpr int kTireTreads = 8;
-const char* tire_tread_name(TireTread t);  // "Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade"
+// pull: cut pulling tire, tall straight bars; spade: a steel wheel with spade lugs (no rubber look: color it steel);
+// winter: a snow tire, small siped blocks in four staggered rows and chunky shoulder blocks.
+enum class TireTread { smooth, street, mud, bar, rib, turf, pull, spade, winter };
+constexpr int kTireTreads = 9;
+const char* tire_tread_name(TireTread t);  // "Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade", "Winter"
 
 struct TireRing {
     float from = 0.8f, to = 0.845f;  // radius shares
