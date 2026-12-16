@@ -15,6 +15,7 @@ bool has_title(const Mechanic& m, const char* t) { return std::find(m.titles.beg
 const std::vector<Keepsake>& all() {
     static const std::vector<Keepsake> v = {
         {"first_dollar", "First Dollar", "Finish your first job", Kind::frame, 0.35f, 0.55f, 0.30f},
+        {"mystery_egg", "Mystery Easter Egg", "Save Easter morning for the Easter Bunny", Kind::egg, 0.75f, 0.62f, 0.86f},
         {"track_day", "Track Day Plaque", "Track Day Tuner (Chapter 3)", Kind::plaque, 0.20f, 0.45f, 0.25f},
         {"legends_poster", "Signed Poster", "Fix a racing legend's car", Kind::poster, 0.80f, 0.20f, 0.15f},
         {"two_wheel", "Two-Wheel Legend Plaque", "Finish Chapter 3", Kind::plaque, 0.12f, 0.12f, 0.13f},
@@ -38,6 +39,7 @@ bool earned(const Mechanic& m, const Keepsake& k) {
     if (id == "best_show") return has_title(m, "Best of Show");
     if (id == "marshal") return has_title(m, "Grand Marshal");
     if (id == "king_road") return has_title(m, "King of the Road");
+    if (id == "mystery_egg") return has_title(m, "Some Bunny Special");  // nobody saw who left it
     return false;
 }
 

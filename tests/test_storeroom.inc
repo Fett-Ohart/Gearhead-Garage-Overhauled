@@ -1,6 +1,7 @@
 // Enhanced StoreRoom (src/storeroom.h): buying and steps, space in quarter spots (tires, big parts, low shelves),
 // putting, taking, repair, scrap, sell pile, keep-safe, clean-up, leftovers, notes, save round trip.
 #include "storeroom.h"
+#include "flips.h"
 
 namespace {
 gh::CarDef storeroom_car() {
@@ -363,4 +364,39 @@ TEST(storeroom_tips_phone_and_replies) {
     CHECK(m.store_notes[2].state == 2 && m.store.size() == 2);
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->store_notes.size() == 3 && back->store_notes[0].part_id == 202 && back->store_notes[1].state == 5);
+}
+
+TEST(storeroom_crew_flip_uses_shelf_spares) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    m.store_level = 2;
+    m.cash = 5000;
+    for (int id : {200, 201, 203, 205}) { gh::StoredPart s; s.part = storeroom_part(id); m.store.push_back(s); }
+    m.store[1].keep = true;  // pinned Keep Safe: not for the flip
+    m.store[2].job = 3;      // held for the job on the floor
+    gh::OwnedPart other = storeroom_part(200); other.car_id = 77;
+    m.store.push_back({other});  // another model
+    // 200 is plain; 205 is the rare custom header (keep? flag)
+    auto ok = st::flip_spares(def, m, 9);
+    CHECK(ok.size() == 1 && ok[0] == 0);
+    m.store[2].job = -1;
+    ok = st::flip_spares(def, m, 9);
+    CHECK(ok.size() == 2);
+    m.crew = nlohmann::json::object();
+    m.crew["flips"] = nlohmann::json::array({{{"staff", "crew_1"}, {"folder", "Test"}, {"name", "Test Car"}, {"worth", 1000.0}, {"parts", 0.0},
+                                              {"need", 600.0}, {"state", 0}}});
+    auto f = gh::flips::of(m, "crew_1");
+    CHECK(f && gh::flips::parts_left(*f) > 100);
+    const float left = gh::flips::parts_left(*f);
+    int n = 0;
+    const float used = st::use_for_flip(def, m, 9, left, &n);
+    CHECK(n == 2 && used > 0 && used <= left && m.store.size() == 3);
+    const float cash = m.cash;
+    CHECK(std::fabs(gh::flips::use_spares(m, "crew_1", used) - used) < 0.01f && m.cash == cash);
+    f = gh::flips::of(m, "crew_1");
+    CHECK(f && std::fabs(gh::flips::parts_left(*f) - (left - used)) < 0.01f);
+    CHECK(gh::flips::use_spares(m, "crew_1", 1e6f) <= left - used + 0.01f);  // capped
+    CHECK(st::flip_spares(def, m, 9).empty());
 }

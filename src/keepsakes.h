@@ -10,7 +10,7 @@
 
 namespace gh::keepsakes {
 
-enum class Kind { frame, plaque, cup, rosette, poster };
+enum class Kind { frame, plaque, cup, rosette, poster, egg };
 struct Keepsake {
     const char* id;
     const char* name;  // as the Collection lists it

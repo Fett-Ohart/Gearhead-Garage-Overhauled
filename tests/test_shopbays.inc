@@ -790,7 +790,7 @@ TEST(keepsakes_and_reward_equipment_come_from_titles) {
     auto sh = gh::keepsakes::shelf(m);
     CHECK(sh.size() == 1 && std::string(sh[0]->id) == "first_dollar");
     m.titles = {"Hank's Pick", "Pit Crew Legend", "Track Day Tuner", "Two-Wheel Legend", "Mud Season Champion", "County Fair Champ",
-                "Best of Show", "Grand Marshal", "King of the Road", "Legends Mechanic"};
+                "Best of Show", "Grand Marshal", "King of the Road", "Legends Mechanic", "Some Bunny Special"};
     CHECK(gh::keepsakes::vintage_chest(m) && gh::keepsakes::racing_lift(m));
     CHECK(int(gh::keepsakes::shelf(m).size()) == gh::keepsakes::kShelfMax);  // the shelf holds eight
     for (const auto& k : gh::keepsakes::all()) CHECK(gh::keepsakes::earned(m, k));

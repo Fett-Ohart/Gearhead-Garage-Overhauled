@@ -4735,8 +4735,9 @@ int main(int argc, char** argv) {
         }
         // the place icons down the left
         struct Icon { const char* id; const char* name; };
-        static const Icon icons[] = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"shops", "Shops"}, {"panel", "Control Panel"}};
-        constexpr int kIcons = int(sizeof icons / sizeof icons[0]);
+        std::vector<Icon> icons = {{"help", "Help Wanted"}, {"plans", "Shop Plans"}, {"ledger", "Ledger"}, {"inbox", "Inbox"}, {"auction", "Auctions"}, {"flips", "Crew Flips"}, {"shops", "Shops"}, {"panel", "Control Panel"}};
+        if (gh::storeroom::open(*m)) icons.insert(icons.begin() + 6, Icon{"stock", "Stock"});  // Crew Stock: the StoreRoom on the PC
+        const int kIcons = int(icons.size());
         auto open_app = [&](const std::string& id) {
             pc_menu = false;
             if (id == "plans") { plans_open = true; return; }
@@ -4768,6 +4769,13 @@ int main(int argc, char** argv) {
                     box({ic.x + 16, ic.y + 15, 9, 7}, SDL_Color{150, 200, 230, 255});
                     if (!gh::locs::shops(*m).empty() && [&] { for (int k = 0; k < gh::locs::count(*m); ++k) if (gh::locs::question(*m, k)) return true; return false; }())
                         box({ic.x + ic.w - 7, ic.y, 8, 8}, SDL_Color{220, 30, 30, 255});
+                }
+                if (id == "stock") {  // a shelf rack with boxes
+                    box({ic.x + 2, ic.y + 1, 3, ic.h - 2}, SDL_Color{200, 160, 40, 255});
+                    box({ic.x + ic.w - 5, ic.y + 1, 3, ic.h - 2}, SDL_Color{200, 160, 40, 255});
+                    for (int k = 0; k < 3; ++k) box({ic.x + 2, ic.y + 9 + float(k) * 8, ic.w - 4, 2}, SDL_Color{200, 160, 40, 255});
+                    box({ic.x + 7, ic.y + 3, 7, 6}, SDL_Color{150, 100, 50, 255}); box({ic.x + 15, ic.y + 11, 7, 6}, SDL_Color{150, 100, 50, 255});
+                    box({ic.x + 8, ic.y + 19, 10, 6}, SDL_Color{60, 60, 66, 255});
                 }
                 if (id == "panel") { box(ic, gray); box({ic.x + 3, ic.y + 3, ic.w - 6, 14}, SDL_Color{0, 128, 128, 255}); for (int k = 0; k < 3; ++k) { box({ic.x + 3 + float(k) * 8, ic.y + 20, 6, 6}, k == 0 ? SDL_Color{200, 40, 40, 255} : k == 1 ? SDL_Color{40, 160, 60, 255} : SDL_Color{40, 70, 200, 255}); } }
                 const std::string t = font_tiny.fit(icons[i].name, int(cell.w));
@@ -4928,6 +4936,36 @@ int main(int argc, char** argv) {
                     ry += bh;
                     ++lot;
                 }
+            } else if (pc_app == "stock") {
+                // Crew Stock: the StoreRoom on the office computer; the stock sheet itself is one click away
+                para("StoreRoom: " + std::to_string(gh::storeroom::used_spots(store_for, *m)) + " of " + std::to_string(gh::storeroom::spots(*m)) +
+                     " spots used, " + std::to_string(m->store.size()) + (m->store.size() == 1 ? " part." : " parts."));
+                int offers = 0, open_notes = 0;
+                for (const auto& n : m->store_notes) { if (n.state == 4) ++offers; if (n.state == 0) ++open_notes; }
+                if (offers || open_notes)
+                    para(std::to_string(offers) + (offers == 1 ? " offer" : " offers") + " waiting, " + std::to_string(open_notes) +
+                         (open_notes == 1 ? " tip" : " tips") + " not followed up (Notes tab).");
+                y += 4;
+                auto projs = gh::storeroom::projects(*m);
+                std::stable_sort(projs.begin(), projs.end(), [](const auto& a, const auto& b) { return a.stored > b.stored; });
+                const SDL_FRect lb = list_box(std::min(lh * 8 + 6, body.y + body.h - y - bh - 10));
+                float ly = lb.y + 3;
+                for (const auto& pj : projs) {
+                    if (ly + lh > lb.y + lb.h) break;
+                    const gh::CarInfo* ci = gh::find_car(car_infos, pj.car_id);
+                    int flip_use = 0;
+                    for (const auto& f : gh::flips::all(*m))
+                        if (ci && f.folder == ci->folder && f.state == gh::flips::State::working) ++flip_use;
+                    if (drawing)
+                        text((ci ? ci->name : std::string("Vehicle")) + ": " + std::to_string(pj.stored) + (pj.stored == 1 ? " part" : " parts") +
+                             (flip_use ? "  (a hire's flip can use them)" : ""), lb.x + 4, ly, lb.w - 8);
+                    ly += lh;
+                }
+                if (projs.empty() && drawing) text("The shelves are empty.", lb.x + 4, ly, lb.w - 8);
+                y = lb.y + lb.h + 6;
+                if (button({body.x, y, 120, bh}, "Open Stock Sheet")) { pc_open = false; pc_app.clear(); stock_open_sheet(); return true; }
+                y += bh + 4;
+                para("Hires doing a flip ask before they use your spares (Crew Flips).");
             } else if (pc_app == "flips") {
                 // F1-F8: a budget per hire; they buy a rough car and fix it while their bay is quiet
                 const auto hires = gh::crew::crew(*m);
@@ -5010,7 +5048,27 @@ int main(int argc, char** argv) {
                         const int pct = int(gh::flips::progress(*f) * 100);
                         if (drawing) text(f->name + ", paid $" + std::to_string(int(f->paid)) + ", " + std::to_string(pct) + "% done.", x0, y, body.w);
                         y += lh;
-                        if (drawing) text(f->hint, x0, y + 3, body.w - bw * (f->state == gh::flips::State::working ? 1 : 2) - 8);
+                        if (drawing) text(f->hint, x0, y + 3, body.w - bw * (f->state == gh::flips::State::working && !gh::storeroom::open(*m) ? 1 : 2) - 8);
+                        if (f->state == gh::flips::State::working && gh::storeroom::open(*m)) {  // Crew Stock: OK the hire using shelf spares
+                            int car_id = -1;
+                            for (const auto& ci : car_infos) if (ci.folder == f->folder) car_id = ci.id;
+                            const float left = gh::flips::parts_left(*f);
+                            float worth = 0;
+                            int n = 0;
+                            if (car_id >= 0 && left > 0)
+                                for (size_t i : gh::storeroom::flip_spares(store_for, *m, car_id)) {
+                                    const float w = gh::sellpile::part_worth(store_for, m->store[i].part);
+                                    if (worth + w > left) break;
+                                    worth += w;
+                                    ++n;
+                                }
+                            if (n > 0 && button({x0 + body.w - bw * 2 - 4, y, bw, bh}, "Spares x" + std::to_string(n))) {
+                                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew Flips", who + " asks: can I use the " + std::to_string(n) +
+                                                         (n == 1 ? " spare" : " spares") + " for the " + f->name + " off your shelves? Saves about $" +
+                                                         std::to_string(int(worth)) + " in parts.", "flipspares:" + hs->id));
+                                return true;
+                            }
+                        }
                         if (f->state == gh::flips::State::needs_ok) {
                             if (button({x0 + body.w - bw * 2 - 4, y, bw, bh}, "Pay $" + std::to_string(int(f->extra)))) {
                                 const float was = m->cash;
@@ -10516,6 +10574,16 @@ int main(int argc, char** argv) {
             }
             save_mech_raw();
         }
+        if (purpose.rfind("flipspares:", 0) == 0 && button == "yes" && mech()) {  // Crew Stock: the hire uses shelf spares on a flip
+            gh::Mechanic& fm = *mech();
+            if (const auto f = gh::flips::of(fm, purpose.substr(11))) {
+                int car_id = -1;
+                for (const auto& ci : car_infos) if (ci.folder == f->folder) car_id = ci.id;
+                int n = 0;
+                const float used = car_id >= 0 ? gh::storeroom::use_for_flip(store_for, fm, car_id, gh::flips::parts_left(*f), &n) : 0.0f;
+                if (used > 0) { gh::flips::use_spares(fm, f->staff, used); save_mech(); }
+            }
+        }
         if (purpose.rfind("flipasis:", 0) == 0 && button == "yes" && mech())  // F3: a crew flip sold as it stands
             flip_sold(*mech(), gh::flips::sell(*mech(), purpose.substr(9), false, [] { return SDL_randf(); }));
         if (purpose.rfind("plan:", 0) == 0 && button == "yes" && mech()) {  // shop growth: a Shop Plans step (G3)
@@ -14933,7 +15001,12 @@ int main(int argc, char** argv) {
         if (a == "back" || a == "menu") pad_push_key(SDLK_ESCAPE);
         else if (a == "scroll_up") pad_push_key(SDLK_PAGEUP);
         else if (a == "scroll_down") pad_push_key(SDLK_PAGEDOWN);
-        else if (a == "tab_prev" || a == "tab_next") {
+        else if ((a == "tab_prev" || a == "tab_next") && stock_open && !dlg.open() && !menu.open()) {  // H7: bumpers flip the stock sheet's tabs
+            stock_tab = (stock_tab + (a == "tab_next" ? 1 : gh::kStockTabs - 1)) % gh::kStockTabs;
+            stock_scroll = 0; stock_pick = -1; wish_pick = -1;
+            stock_build();
+            sounds.play(ui.click_sound());
+        } else if (a == "tab_prev" || a == "tab_next") {
             static const char* tabs[] = {"tab_complete", "tab_engine", "tab_body", "tab_gear", "tab_interior"};
             if (ui.current_name() == "workshop" && !dlg.open() && !menu.open())
                 for (int tries = 0; tries < 5; ++tries) {
@@ -15865,10 +15938,11 @@ int main(int argc, char** argv) {
                     if (stock_open && !menu.open() && !dlg.open()) {  // the stock sheet: Esc or its key closes, arrows pick
                         const SDL_Keycode k = ev.key.key;
                         if (k == SDLK_ESCAPE || gh::key_action(settings, k) == "stock_sheet") { stock_open = false; break; }
-                        if ((k == SDLK_UP || k == SDLK_DOWN) && !stock_rows.empty()) {
+                        if ((k == SDLK_UP || k == SDLK_DOWN || k == SDLK_PAGEUP || k == SDLK_PAGEDOWN) && !stock_rows.empty()) {  // D-pad sends Page keys (H7)
+                            const bool up = k == SDLK_UP || k == SDLK_PAGEUP;
                             int at = 0;
                             int& pick = stock_tab == int(gh::StockTab::wish) ? wish_pick : stock_pick;
-                            for (size_t r = 0; r < stock_rows.size(); ++r) if (int(stock_rows[r].index) == pick) at = int(r) + (k == SDLK_UP ? -1 : 1);
+                            for (size_t r = 0; r < stock_rows.size(); ++r) if (int(stock_rows[r].index) == pick) at = int(r) + (up ? -1 : 1);
                             at = std::clamp(at, 0, int(stock_rows.size()) - 1);
                             pick = int(stock_rows[size_t(at)].index);
                             stock_scroll = std::clamp(stock_scroll, std::max(0, at - gh::kStockRows + 1), at);
