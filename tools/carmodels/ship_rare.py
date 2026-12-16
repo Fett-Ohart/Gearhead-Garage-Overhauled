@@ -36,7 +36,8 @@ SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
         "land_rover_series1_1950": {"Aero": "a 1950 farm runabout takes no wing",
                                     "Glass": "canvas side screens: no side or back glass to tint"},
         "divco_milk_truck_1955": {"Aero": "a 1955 milk truck takes no wing"},
-        "bmw_isetta_1955": {"Aero": "a bubble car takes no wing"}}
+        "bmw_isetta_1955": {"Aero": "a bubble car takes no wing",
+                            "Doors": "the whole front is the door (the Front End part)"}}
 
 
 def main(out, gh_remodel, only=()):
