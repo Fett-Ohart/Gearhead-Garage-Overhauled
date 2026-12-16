@@ -22,7 +22,7 @@ def _recolor(m, parts, color):
 def vincent_black_shadow():
     """1949 Vincent Black Shadow (Series C): the fastest production bike of its day, 998 cc 50-degree V-twin with
     the engine as the frame's backbone, black-enameled crankcases, 21/20 in. wire wheels, the big 150 mph
-    speedometer, Girdraulic fork, chrome mudguards on a black bike. Wheelbase 1.43 m."""
+    speedometer, Girdraulic fork, chrome fenders on a black bike. Wheelbase 1.43 m."""
     s = shape(axf=46, axr=-46, Rf=21.5, Rr=21.0, wf=4.5, wr=5.5, head=(30, G + 72), rake=27, seat=(-24, G + 56),
               pivot=(-12, G + 26), crank=(2, G + 26), spokes=(40, 40), front_brake="drum", rear_brake="drum",
               tank="teardrop", bars="flat", seat_style="dual", kick=True, starter=False)
@@ -32,7 +32,7 @@ def vincent_black_shadow():
 
 
 def indian_chief():
-    """1946 Indian Chief: the postwar Chief with the deep skirted fenders, girder fork, the war bonnet lamp on the
+    """1946 Indian Chief: the postwar Chief with the deep skirted fenders, girder fork, the war hood lamp on the
     front fender, 74 cu in flathead V-twin, sprung solo saddle, Indian Red. Wheelbase 1.57 m."""
     s = shape(axf=51, axr=-50, Rf=21.0, Rr=21.0, wf=7.5, wr=7.5, head=(30, G + 70), rake=29, seat=(-26, G + 54),
               pivot=(-13, G + 24), crank=(2, G + 25), spokes=(40, 40), front_brake="drum", rear_brake="drum",
