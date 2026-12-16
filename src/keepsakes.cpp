@@ -23,6 +23,7 @@ const std::vector<Keepsake>& all() {
         {"best_show", "Best of Show Cup", "Best of Show (Chapter 5)", Kind::cup, 0.78f, 0.78f, 0.82f},
         {"marshal", "Grand Marshal Rosette", "A Fourth of July parade", Kind::rosette, 0.80f, 0.12f, 0.15f},
         {"king_road", "King of the Road Plaque", "Finish Chapter 5", Kind::plaque, 0.70f, 0.52f, 0.18f},
+        {"mystery_egg", "Mystery Easter Egg", "Save Easter morning for the Easter Bunny", Kind::egg, 0.75f, 0.62f, 0.86f},
     };
     return v;
 }
@@ -38,6 +39,7 @@ bool earned(const Mechanic& m, const Keepsake& k) {
     if (id == "best_show") return has_title(m, "Best of Show");
     if (id == "marshal") return has_title(m, "Grand Marshal");
     if (id == "king_road") return has_title(m, "King of the Road");
+    if (id == "mystery_egg") return has_title(m, "Some Bunny Special");  // nobody saw who left it
     return false;
 }
 
