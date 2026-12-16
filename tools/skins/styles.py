@@ -1086,7 +1086,105 @@ class Toy(Style):
         text_c(d, (x0, y0, x1, y1 - 2 * S), t, fit_font(d, t, self.F, 22, (x1 - x0) - 12 * S, (y1 - y0) - 12 * S), (255, 255, 255))
 
 
-ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint(), Garage(), Comic(), Arcade(), Toy()]
+
+class Midnight(Steel):
+    """12. Midnight Shift (shop growth U10): night-shift steel, deep blue plates and neon-blue stencil. Opens with
+    three secret badges found."""
+    id, name = 'midnight', 'Midnight Shift'
+    unlock = 'secrets3'
+    accent = (90, 200, 255)
+    click = 'clank'
+    pointer = ((90, 200, 255), (14, 18, 34))
+    PLATE, PRESS, TAB = (44, 70, 128), (32, 52, 98), (40, 44, 60)
+    INK, GLOW = (210, 236, 255), (16, 22, 44)
+
+    def texture(self, w, h):
+        im = noise(w, h, 9, (30, 34, 50), streak=True)
+        d = ImageDraw.Draw(im)
+        for y in range(0, h, 120 * S):
+            d.line([(0, y), (w, y)], fill=(20, 24, 38), width=S)
+        return im
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 38 * S), fill=(12, 14, 26))
+        d.rectangle((0, 37 * S, img.width, 39 * S), fill=self.accent)
+        f = font(self.STENCIL, 24)
+        d.text((8 * S, 4 * S), 'GEARHEAD GARAGE', font=f, fill=(6, 10, 30))
+        d.text((7 * S, 3 * S), 'GEARHEAD GARAGE', font=f, fill=self.accent)
+        fm = font('Oswald.ttf', 10)
+        l, t, r, bt = d.textbbox((0, 0), 'MECHANIC:', font=fm)
+        d.text((388 * S - (r - l) - 4 * S, 8 * S), 'MECHANIC:', font=fm, fill=(130, 150, 180))
+        text_c(d, (470 * S, 0, 636 * S, 38 * S), title, fit_font(d, title, self.STENCIL, 26, 160 * S, 34 * S), (70, 110, 170))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        self.steel(img, (0, 0, x1, y1), (34, 40, 62))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.accent)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - CREST_W - 30 * S, 50 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (6, 10, 30), off=1.5)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        self.steel(img, (x0, y0, x1, y1), self.PRESS if pressed else self.PLATE)
+        if label:
+            off = S if pressed else 0
+            t, f = label_fit(d, label.upper(), self.STENCIL, 12, b, 10 * S, 6 * S)
+            text_c(d, (x0 + off, y0 + off, x1 + off, y1 + off), t, f, self.INK, self.GLOW)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        self.steel(img, b, self.PLATE if selected else self.TAB)
+        f = fit_font(d, label.upper(), self.STENCIL, 17, (x1 - x0) - 8 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, self.INK if selected else (120, 140, 170), self.GLOW)
+
+    def arrow(self, img, d, b, way, pressed):
+        self.steel(img, b, self.PRESS if pressed else self.PLATE)
+        d.polygon(arrow_poly(b, way, 4 * S), fill=self.INK)
+
+
+class OwnersGold(Midnight):
+    """13. Owner's Gold (shop growth K2/U10): green leather and gold leaf, the Owner crest colors. Opens once any
+    career on this computer beats Owner mode."""
+    id, name = 'owner', "Owner's Gold"
+    unlock = 'owner'
+    accent = (222, 182, 70)
+    pointer = ((222, 182, 70), (20, 40, 28))
+    PLATE, PRESS, TAB = (196, 156, 52), (160, 126, 40), (36, 66, 48)
+    INK, GLOW = (34, 28, 10), (246, 224, 150)
+
+    def texture(self, w, h):
+        return noise(w, h, 7, (26, 58, 40), blur=1.2)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 38 * S), fill=(14, 36, 24))
+        d.rectangle((0, 35 * S, img.width, 39 * S), fill=self.accent)
+        d.rectangle((0, 36 * S, img.width, 37 * S), fill=(120, 90, 20))
+        f = font(self.STENCIL, 24)
+        d.text((8 * S, 4 * S), 'GEARHEAD GARAGE', font=f, fill=(8, 20, 12))
+        d.text((7 * S, 3 * S), 'GEARHEAD GARAGE', font=f, fill=self.accent)
+        fm = font('Oswald.ttf', 10)
+        l, t, r, bt = d.textbbox((0, 0), 'MECHANIC:', font=fm)
+        d.text((388 * S - (r - l) - 4 * S, 8 * S), 'MECHANIC:', font=fm, fill=(170, 160, 120))
+        text_c(d, (470 * S, 0, 636 * S, 38 * S), title, fit_font(d, title, self.STENCIL, 26, 160 * S, 34 * S), (150, 126, 60))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        self.steel(img, (0, 0, x1, y1), (30, 66, 46))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.accent)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - CREST_W - 30 * S, 50 * S)
+        text_c(d, (CREST_W, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (8, 20, 12), off=1.5)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        self.steel(img, b, self.PLATE if selected else self.TAB)
+        f = fit_font(d, label.upper(), self.STENCIL, 17, (x1 - x0) - 8 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, self.INK if selected else (200, 180, 110), self.GLOW if selected else (10, 24, 16))
+
+ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint(), Garage(), Comic(), Arcade(), Toy(), Midnight(), OwnersGold()]
 
 
 _crest = None

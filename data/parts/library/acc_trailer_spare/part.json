@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_trailer_spare",
+ "name": "Spare Tire Carrier",
+ "tab": "running_gear",
+ "price": [
+  120.0,
+  700.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_under",
+ "size": [
+  60.0,
+  26.0,
+  60.0
+ ],
+ "scale": "uniform",
+ "mesh": "^acc_trailer_spare",
+ "id_hint": 1279,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -29.0,
+   10.45,
+   -14.0
+  ],
+  [
+   -29.0,
+   10.45,
+   14.0
+  ],
+  [
+   29.0,
+   10.45,
+   -14.0
+  ],
+  [
+   29.0,
+   10.45,
+   14.0
+  ]
+ ],
+ "classes": [
+  "semi_trailer"
+ ]
+}

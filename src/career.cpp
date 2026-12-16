@@ -1210,16 +1210,41 @@ namespace gh {
 bool vehicle_in_season(const CarInfo& c, int month) {
     return c.months.empty() || month <= 0 || std::find(c.months.begin(), c.months.end(), month) != c.months.end();
 }
+// Shop growth U1: rarer vehicles that only come up (jobs, auctions, the lot) once the career has got that far. Kept here,
+// by folder, so the asset pack doesn't change; a car.json "unlock" still wins.
+const std::vector<ProgressVehicle>& progress_vehicles() {
+    static const std::vector<ProgressVehicle> v = {
+        {"dodge_challenger_2008", "2008 Dodge Challenger", "handy"}, {"chevrolet_ssr", "Chevrolet SSR", "handy"},
+        {"hummer_h2", "Hummer H2", "handy"}, {"yamaha_r1", "Yamaha R1", "handy"}, {"kawasaki_gpz900r", "Kawasaki GPz900R", "handy"},
+        {"chevrolet_corvette_2005", "2005 Chevrolet Corvette", "expert"}, {"plymouth_prowler_2002", "Plymouth Prowler", "expert"},
+        {"suzuki_hayabusa", "Suzuki Hayabusa", "expert"}, {"ford_gt_2005", "2005 Ford GT", "mekada"},
+        {"kawasaki_z1", "Kawasaki Z1", "legend2w"}, {"norton_commando", "Norton Commando", "legend2w"},
+        {"triumph_bonneville", "Triumph Bonneville", "legend2w"}, {"honda_cb750", "Honda CB750", "legend2w"},
+        {"polaris_rzr_800", "Polaris RZR 800", "mudseason"}, {"yamaha_banshee_350", "Yamaha Banshee 350", "mudseason"},
+        {"long_travel_sand_rail", "Long-travel sand rail", "mudseason"},
+    };
+    return v;
+}
+const std::string& vehicle_progress_goal(const std::string& folder) {
+    static const std::string none;
+    for (const auto& p : progress_vehicles())
+        if (folder == p.folder) return p.goal;
+    return none;
+}
+
 bool vehicle_open(const CarInfo& c, const Mechanic& m) {
     // shop growth G4: RVs (and semis, through Chapter 5) need the shop's Heavy Bay
     if (c.kind_id == "rv" && !m.sandbox && std::find(m.unlocks.begin(), m.unlocks.end(), "equip:heavy_bay") == m.unlocks.end()) return false;
-    if (c.unlock.empty()) return true;
+    if (c.unlock.empty()) {
+        const std::string& g = vehicle_progress_goal(c.folder);
+        return g.empty() || m.sandbox || style_goal_met(g, m);
+    }
     if (c.unlock == "secret") return false;
     if (std::find(m.unlocks.begin(), m.unlocks.end(), c.unlock) != m.unlocks.end()) return true;
     return style_goal_met(c.unlock, m);
 }
 const std::vector<std::string>& vehicle_unlock_goals() {
-    static const std::vector<std::string> v = {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"};
+    static const std::vector<std::string> v = {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters", "secrets3", "owner", "handy", "expert", "mekada", "legend2w", "mudseason"};
     return v;
 }
 std::string vehicle_unlock_text(const std::string& unlock) {
