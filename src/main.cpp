@@ -1575,7 +1575,9 @@ int main(int argc, char** argv) {
     bool mouse_c_set = false;
     std::vector<ScriptedClick> clicks = parse_clicks(opt.clicks);
     if (const char* sd = getenv("GH_SEED")) SDL_srand(Uint64(std::strtoull(sd, nullptr, 10)));  // tests and screenshots: the same random rolls each run
-    // Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
+        // The sign-in screen's Overhauled tick box (Fett, Dec 16): beside the copyright line, under MANUAL and EDITORS.
+    const SDL_FRect kModeTick{300, 459, 120, 16};
+// Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centered on black as the display starts (0x46b10c "MVM Logo").
     const bool startup = opt.screen.empty() && opt.clicks.empty();
@@ -1587,7 +1589,8 @@ int main(int argc, char** argv) {
     gh::Intro intro;
     const bool intro_on = settings.updated() && intro.load(pack);
     const char* intro_capture = std::getenv("GH_INTRO_CAPTURE");
-    if (intro_capture && intro_on) logo_until = SDL_GetTicks();
+    // Overhauled: no separate Mekada screen; its logo fades in with the other 1999 credits along the bottom.
+    if (intro_on && (intro_capture || startup)) logo_until = SDL_GetTicks();
     if (startup && intro_on) splash_until = logo_until + Uint64(gh::Intro::kHold);
     Uint64 intro_fade_from = startup && intro_on ? splash_until : 0;  // the intro fades out over the sign-in screen from here
     size_t intro_cue = 0;
@@ -11313,6 +11316,13 @@ int main(int argc, char** argv) {
     };
     auto press = [&](SDL_FPoint p) {
         if (SDL_GetTicks() < splash_until) { end_splash(); return; }  // a click ends the loading screen
+        if (ui.current_name() == "signin" && !manual.is_open() && !menu.open() && !dlg.open() && pending_signin < 0 &&
+            SDL_PointInRectFloat(&p, &kModeTick)) {  // the Overhauled tick box: Overhauled or Classic, like Settings Game
+            settings.original_game = !settings.original_game;
+            settings.game_chosen = true;
+            menu_result("game");
+            return;
+        }
         if (job_showcase_until) return;  // the finished car is on show
         if (recap_roll.is_open()) { if (recap_roll.can_skip(SDL_GetTicks())) recap_roll.close(); return; }  // a click ends the recap
         if (keypic.is_open()) return;  // its clicks land on release
@@ -13304,7 +13314,7 @@ int main(int argc, char** argv) {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
                     b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
-        // First launch: Enhanced or Original, asked once over the sign-in screen (not in scripted test runs).
+        // First launch: Overhauled or Classic, asked once over the sign-in screen (not in scripted test runs).
         if (ask_game && SDL_GetTicks() >= splash_until && pending_signin < 0 && ui.current_name() == "signin" &&
             !menu.open() && !dlg.open()) {
             ask_game = false;
@@ -14244,7 +14254,7 @@ int main(int argc, char** argv) {
             if (SDL_GetTicks() < logo_until && pending_signin < 0) {
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                 SDL_RenderClear(ren);
-                draw.draw("gfx/Gfx24/splash/mekada.png", 320 - 77 / 2.0f, 240 - 128 / 2.0f);
+                draw.draw("gfx/Gfx24/splash/mekada.png", std::round(float(draw.layout.width()) / 2 - 77 / 2.0f), 240 - 128 / 2.0f);  // centered on wide screens too
             } else {
                 if (SDL_GetTicks() < splash_until && !splash_sounds) {
                     splash_sounds = true;
@@ -14253,6 +14263,12 @@ int main(int argc, char** argv) {
                 }
                 if (intro_on) {
                     // the intro while the game starts; the finished crest while a mechanic loads
+                    if (static bool first = true; first && SDL_GetTicks() < splash_until && !intro_capture) {
+                        first = false;  // start the clock on the first drawn frame, so loading never eats the start
+                        const Uint64 late = SDL_GetTicks() - logo_until;
+                        logo_until += late;
+                        splash_until += late;
+                    }
                     const bool starting = SDL_GetTicks() < splash_until;
                     float t = starting ? float(SDL_GetTicks() - logo_until) : gh::Intro::kHold;
                     if (intro_capture) t = float(n) * 1000.0f / 30.0f;
@@ -16409,6 +16425,13 @@ int main(int argc, char** argv) {
                     fonts.signin.draw(draw, t, x, y);
                 }
             }
+        }
+        if (ui.current_name() == "signin") {  // the Overhauled tick box (ticked: Overhauled, empty: Classic)
+            const SDL_FRect b{kModeTick.x, kModeTick.y + 1, 12, 12};
+            draw.fill_rect(b, {255, 255, 255, 255});
+            draw.frame_rect(b, {24, 24, 32, 255});
+            if (settings.updated()) draw.fill_rect({b.x + 3, b.y + 3, 6, 6}, draw.signin_ink());
+            fonts.signin.draw(draw, "OVERHAULED", b.x + 18, std::round(kModeTick.y + (kModeTick.h - float(fonts.signin.height())) / 2));
         }
         if (ui.current_name() == "catalog" && catalog.tab == 4) {
             // The decal pages are the dark ones of CatalogDC (0x4221c5: pages 58,105-308,436 and 331,105-581,436).

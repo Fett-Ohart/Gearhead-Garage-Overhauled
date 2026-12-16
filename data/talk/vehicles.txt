@@ -147,3 +147,16 @@ ford_model_aa_1930 | 1930 | work | farmer
 dodge_power_wagon_1946 | 1946 | work | farmer rancher outdoors
 moonshiner_coupe_1940 | 1940 | hotrod | farmer daredevil
 willys_mb_1943 | 1943 | offroad | outdoors farmer collector
+land_rover_series1_1950 | 1950 | offroad | farmer outdoors collector
+divco_milk_truck_1955 | 1955 | work | farmer collector
+bmw_isetta_1955 | 1955 | family | collector
+delorean_dmc12_1981 | 1981 | sport | collector rich
+tucker_48_1948 | 1948 | luxury | collector rich
+studebaker_avanti_1963 | 1963 | sport | collector rich
+bricklin_sv1_1974 | 1974 | sport | collector
+plymouth_superbird_1970 | 1970 | muscle | collector racer
+chrysler_turbine_1963 | 1963 | luxury | collector
+chrysler_airflow_1934 | 1934 | luxury | collector
+cord_810_1936 | 1936 | luxury | collector rich
+crosley_hotshot_1949 | 1949 | sport | collector racer
+amphicar_770_1961 | 1961 | family | collector outdoors

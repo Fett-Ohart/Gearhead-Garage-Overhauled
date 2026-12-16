@@ -345,7 +345,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
+    "Game: Overhauled or Classic, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -364,9 +364,9 @@
    "id": "enhanced_original",
    "tab": "start",
    "section": "Settings",
-   "title": "Enhanced or Original",
+   "title": "Overhauled or Classic",
    "basics": [
-    "Enhanced plays with everything new. Original puts the whole game back the way it shipped in 1999. Switch with the Game row in Settings."
+    "Overhauled plays with everything new. Classic puts the whole game back the way it shipped in 1999, keeping only the sharp upscaled art and any window size. Switch with the Overhauled tick box on the sign-in screen or the Game row in Settings."
    ],
    "depth": [
     "The Changes List in Settings names every change and addition, with what the original did. Your mechanics and cars carry over both ways.",
@@ -388,7 +388,7 @@
    "section": "Settings",
    "title": "The 3D Look",
    "basics": [
-    "Enhanced draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
+    "Overhauled draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
    ],
    "depth": [
     "Cars, bikes, rigs and people cast real shadows, softer at night when the lamps take over.",
@@ -416,7 +416,7 @@
    "section": "Settings",
    "title": "UI Styles",
    "basics": [
-    "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Enhanced look. Classic is the original art."
+    "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Overhauled look. Classic is the original art."
    ],
    "depth": [
     "13 styles, from Safety First hazard stripes to Midnight Shift. Comic Book and Toy Box have their own layout.",
@@ -914,7 +914,7 @@
     "Open an official car in the Model Creator to remodel it. Each piece keeps its pictures, part and bolts."
    ],
    "depth": [
-    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced.",
+    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Overhauled.",
     "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
    ],
    "see": [
@@ -3021,7 +3021,7 @@
   "Upscaled art": "settings",
   "Your own cars in the game": "car_editor",
   "Parts bin parts turn": "parts_bin",
-  "Enhanced look": "enhanced_original",
+  "Overhauled look": "enhanced_original",
   "Workshop bay": "enhanced_original",
   "UI styles": "ui_styles",
   "Wide screens": "wide_screens",
@@ -3050,7 +3050,7 @@
   "Car Editor tools": "editor_tools",
   "Shop Manual": "welcome",
   "Tooltips": "comfort",
-  "Enhanced or Original at first launch": "enhanced_original",
+  "Overhauled or Classic at first launch": "enhanced_original",
   "Settings panel": "settings",
   "Modern screens": "settings",
   "Frame rate cap": "settings",
@@ -3074,7 +3074,7 @@
   "Import cars": "car_editor",
   "Model Creator": "model_creator",
   "Windows version": "none",
-  "Enhanced parts": "enhanced_original",
+  "Overhauled parts": "enhanced_original",
   "Customers": "customers",
   "More paint": "paint_more",
   "Paint customers": "paint_jobs",
