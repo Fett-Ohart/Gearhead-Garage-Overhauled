@@ -158,3 +158,5 @@ plymouth_superbird_1970 | 1970 | muscle | collector racer
 chrysler_turbine_1963 | 1963 | luxury | collector
 chrysler_airflow_1934 | 1934 | luxury | collector
 cord_810_1936 | 1936 | luxury | collector rich
+crosley_hotshot_1949 | 1949 | sport | collector racer
+amphicar_770_1961 | 1961 | family | collector outdoors

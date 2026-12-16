@@ -943,6 +943,20 @@
    "looks": 92,
    "comfort": 66
   },
+  "crosley_hotshot_1949": {
+   "class": "special",
+   "hp": 26,
+   "handling": 56,
+   "looks": 70,
+   "comfort": 20
+  },
+  "amphicar_770_1961": {
+   "class": "special",
+   "hp": 43,
+   "handling": 40,
+   "looks": 80,
+   "comfort": 42
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
