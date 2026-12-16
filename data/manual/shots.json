@@ -690,6 +690,18 @@
    "setup": "rank_test",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1500;580,205;wait:2000",
    "frames": 500
+  },
+  {
+   "id": "paint_mix",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,200;wait:800;280,225;wait:900",
+   "frames": 600,
+   "crop": [
+    5,
+    85,
+    336,
+    252
+   ]
   }
  ]
 }

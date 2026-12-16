@@ -9197,6 +9197,7 @@ int main(int argc, char** argv) {
         namespace cs = gh::carshow;
         const int fees = int(show_entries.size()) * cs::kEntryFee;
         m->cash -= float(fees);
+        gh::econ::book(*m, gh::econ::line::shows, -float(fees));
         gh::add_stat(*m, "spent", fees);
         std::vector<cs::Entrant> all;
         std::vector<std::string> used;
@@ -9545,6 +9546,7 @@ int main(int argc, char** argv) {
                             if (eff.empty()) break;
                             const auto ev = gh::haul::settle(*m, who, eff, [] { return SDL_randf(); });
                             m->cash += ev.cash;
+                            gh::econ::book(*m, gh::econ::line::hauling, ev.cash);
                             if (ev.cash < 0) gh::add_stat(*m, "spent", -ev.cash);
                             show(gh::Dialog::message(gh::Dialog::Style::game, "Check-in", "You told " + s.name + ": " + ev.text));
                             break;
@@ -9558,6 +9560,7 @@ int main(int argc, char** argv) {
             if (kind == "haulfirst2") {
                 const auto ev = gh::haul::finish_first_load(*m, haul_first, button == "yes", [] { return SDL_randf(); });
                 m->cash += ev.cash;
+                gh::econ::book(*m, gh::econ::line::hauling, ev.cash);
                 if (ev.cash > 0) gh::add_stat(*m, "earned", ev.cash);
                 const int cn = std::atoi(arg.c_str());
                 for (auto& c : m->cars)
@@ -11909,6 +11912,7 @@ int main(int argc, char** argv) {
             });
         for (const auto& e : evs) {
             m.cash += e.cash;
+            gh::econ::book(m, gh::econ::line::hauling, e.cash);
             if (e.cash > 0) gh::add_stat(m, "earned", e.cash); else if (e.cash < 0) gh::add_stat(m, "spent", -e.cash);
             if (e.kind == gh::haul::Event::Kind::back)
                 if (gh::OwnedCar* c = by_cn(e.rig); c && !c->parts.empty()) {  // D2: worn brakes, tires, lights...

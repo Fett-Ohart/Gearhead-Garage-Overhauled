@@ -57,6 +57,15 @@ TEST(economy_weekly_money_sheet) {
     gh::econ::book(m, gh::econ::line::tips, 100);
     s = gh::econ::sheets(m);
     CHECK(s.size() == 2 && s[0].week == 2 && s[0].net == 100 && s[1].net == 450);
+    // hauling and car shows have their own lines, in and out in the same line
+    m.cash += 1200; gh::econ::book(m, gh::econ::line::hauling, 1200);
+    m.cash -= 200; gh::econ::book(m, gh::econ::line::hauling, -200);
+    m.cash -= 100; gh::econ::book(m, gh::econ::line::shows, -100);
+    s = gh::econ::sheets(m);
+    bool haul_in = false, show_out = false;
+    for (const auto& [k, v] : s[0].in) haul_in |= k == gh::econ::line::hauling && v == 1000;
+    for (const auto& [k, v] : s[0].out) show_out |= k == gh::econ::line::shows && v == -100;
+    CHECK(haul_in && show_out && s[0].net == 1000);
     const auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && gh::econ::sheets(*back).size() == 2);
     gh::Mechanic sb;
