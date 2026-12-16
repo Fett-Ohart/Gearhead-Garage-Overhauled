@@ -862,3 +862,36 @@ TEST(sign_styles_lot_decor_shirts_and_patches_are_earned) {
     for (const auto& p : dress.parts) nodes.insert(p.node);
     CHECK(nodes.count("lot:garage:pump") && nodes.count("lot:garage:clockneon") && nodes.count("lot:tow:body") && nodes.count("lot:roadsign:neon"));
 }
+
+TEST(progress_vehicles_wait_for_ranks_and_chapters) {
+    gh::Mechanic m;
+    gh::CarInfo c;
+    c.folder = "ford_gt_2005";
+    CHECK(gh::vehicle_progress_goal(c.folder) == "mekada" && !gh::vehicle_open(c, m));
+    c.folder = "dodge_challenger_2008";
+    CHECK(!gh::vehicle_open(c, m));
+    m.skill = 2;
+    CHECK(gh::vehicle_open(c, m));
+    c.folder = "ford_gt_2005";
+    CHECK(!gh::vehicle_open(c, m));
+    m.skill = 4;
+    CHECK(gh::vehicle_open(c, m));
+    c.folder = "norton_commando";
+    CHECK(!gh::vehicle_open(c, m));
+    m.dates["badge:two_wheel_legend"] = "d";
+    CHECK(gh::vehicle_open(c, m));
+    c.folder = "polaris_rzr_800";
+    CHECK(!gh::vehicle_open(c, m));
+    gh::Mechanic sb;
+    sb.sandbox = true;
+    CHECK(gh::vehicle_open(c, sb));  // sandbox: all open
+    c.folder = "Mustang";
+    CHECK(gh::vehicle_progress_goal(c.folder).empty() && gh::vehicle_open(c, gh::Mechanic()));
+    int rows = 0;
+    for (const auto& pv : gh::progress_vehicles()) {
+        CHECK(!gh::style_goal_text(pv.goal).empty() && !pv.name.empty());
+        CHECK(std::find(gh::vehicle_unlock_goals().begin(), gh::vehicle_unlock_goals().end(), pv.goal) != gh::vehicle_unlock_goals().end());
+    }
+    for (const auto& it : gh::unlocks::collection(m, {})) rows += it.group == "Vehicles";
+    CHECK(rows == (int)gh::progress_vehicles().size());
+}

@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "achievements.h"
+#include "career.h"
 #include "crew.h"
 #include "flips.h"
 #include "keepsakes.h"
@@ -12,6 +13,7 @@
 #include "ranks.h"
 #include "shopbays.h"
 #include "shopplans.h"
+#include "styleunlock.h"
 #include "wallpaper.h"
 
 namespace gh::unlocks {
@@ -131,6 +133,8 @@ std::vector<Item> collection(const Mechanic& m, const Machine& mc) {
     v.push_back({"Grand", "Better paying jobs", ranks::tier(m) >= 6, "Grand Mekada, this career"});
     v.push_back({"Reward", "Old Hank's tool chest", keepsakes::vintage_chest(m), "Hank's Pick (Chapter 2)"});
     v.push_back({"Reward", "Pit Crew Orange lift", keepsakes::racing_lift(m), "Pit Crew Legend (Chapter 2)"});
+    for (const auto& pv : progress_vehicles())
+        v.push_back({"Vehicles", pv.name, style_goal_met(pv.goal, m), style_goal_text(pv.goal)});
     for (const auto& k : keepsakes::all()) v.push_back({"Keepsake", k.name, keepsakes::earned(m, k), k.how});
     for (const auto& st : keepsakes::sign_styles())
         if (std::string(st.id) != "classic") v.push_back({"Sign", st.name, keepsakes::sign_open(m, st.id, mc.owner), st.how});

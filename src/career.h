@@ -168,6 +168,12 @@ std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int s
 // G3: a vehicle with months set comes up by itself only in those months (month 0: unknown, always).
 bool vehicle_in_season(const CarInfo& c, int month);
 bool vehicle_open(const CarInfo& c, const Mechanic& m);
+// Shop growth U1: vehicles with no car.json unlock that still wait for a rank or a finished chapter (goal ids as above).
+struct ProgressVehicle {
+    std::string folder, name, goal;
+};
+const std::vector<ProgressVehicle>& progress_vehicles();
+const std::string& vehicle_progress_goal(const std::string& folder);
 // The goals offered in the Car Editor's Unlock setting (styleunlock.h ids), and what each asks.
 const std::vector<std::string>& vehicle_unlock_goals();
 std::string vehicle_unlock_text(const std::string& unlock);

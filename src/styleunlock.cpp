@@ -27,6 +27,11 @@ bool style_goal_met(const std::string& goal, const Mechanic& m) {
     if (goal == "chapters")
         return badge_earned(m, "chapter_one") && badge_earned(m, "every_last_job") && badge_earned(m, "two_wheel_legend");
     if (goal == "secrets3") return secret_count(m).found >= 3;  // shop growth U10
+    if (goal == "handy") return m.skill >= 2;                     // shop growth U1: ranks
+    if (goal == "expert") return m.skill >= 3;
+    if (goal == "mekada") return m.skill >= 4;
+    if (goal == "legend2w") return badge_earned(m, "two_wheel_legend");    // Chapter 3 done
+    if (goal == "mudseason") return badge_earned(m, "mud_season_champion");  // Chapter 4 done
     if (goal == "owner") return stat(m, "owner_beaten") >= 1;   // K2: any career on this computer beat Owner mode
     return false;
 }
@@ -42,6 +47,11 @@ std::string style_goal_text(const std::string& goal) {
     if (goal == "badges30") return "Earn 30 badges";
     if (goal == "chapters") return "Finish every chapter";
     if (goal == "secrets3") return "Find 3 secret badges";
+    if (goal == "handy") return "Reach Handy";
+    if (goal == "expert") return "Reach Expert";
+    if (goal == "mekada") return "Reach Mekada";
+    if (goal == "legend2w") return "Finish Chapter 3";
+    if (goal == "mudseason") return "Finish Chapter 4";
     if (goal == "owner") return "Beat Owner mode";
     return "";
 }
