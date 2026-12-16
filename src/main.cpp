@@ -2756,6 +2756,7 @@ int main(int argc, char** argv) {
             const gh::FittedPart& f = shop.bin[size_t(row)];
             gh::OwnedPart p{f.id, car_def.id, f.condition, f.wiggle, true, 0, f.size, f.wide, f.lib};
             if (std::string w = gh::storeroom::put(store_for, *m, p, "bin"); !w.empty()) { why = w; continue; }
+            if (m->job >= 0 && car_is_workshop && m->workshop_car() && m->workshop_car()->job_car) m->store.back().job = m->job;  // B10
             shop.bin.erase(shop.bin.begin() + row);
             ++done;
         }
@@ -2808,6 +2809,19 @@ int main(int argc, char** argv) {
             case gh::StockBtn::walk:
                 if (st::open(*m) && store_walk_enter) store_walk_enter(picked ? stock_pick : -1);
                 return;
+            case gh::StockBtn::spares: {  // B9: every bin part that can't go on the car now (its spot is taken) onto the shelves
+                if (!st::open(*m)) return;
+                if (!(car_state && car_is_workshop && ui.current_name() == "workshop")) { stock_msg = "Store Spares works in the Workshop."; return; }
+                std::vector<int> rows;
+                for (size_t k = 0; k < shop.bin.size(); ++k)
+                    if (car_state->is_fitted(shop.bin[k].id) || car_state->conflict(shop.bin[k].id)) rows.push_back(int(k));
+                if (rows.empty()) { stock_msg = "No spares: every part in the Parts Bin can still go on the car."; return; }
+                shop.status.clear();
+                store_from_bin(rows);
+                stock_msg = shop.status;
+                stock_build();
+                return;
+            }
             case gh::StockBtn::buy: stock_buy(); return;
             case gh::StockBtn::low_minus: case gh::StockBtn::low_plus: {
                 const int want = std::clamp(m->store_low + (b == gh::StockBtn::low_plus ? 1 : -1), 0, 4);
@@ -3318,6 +3332,7 @@ int main(int argc, char** argv) {
         if (!m) return;
         if (restart) {
             m->cash = m->job_start_cash;
+            if (settings.updated()) gh::storeroom::restart_job(*m, j.id);  // B10: the bin comes back as it was
         } else {
             m->job_start_cash = m->cash;
         }
@@ -3826,6 +3841,7 @@ int main(int argc, char** argv) {
         m->job_start_bin.clear();
         after_car_left(j->car_id);
         if (settings.updated()) gh::storeroom::fade_notes(*m);
+        gh::storeroom::job_ended(*m);
         const gh::JobPhase* thanks = j->thanks();
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", !talk_thanks.empty() ? talk_thanks : thanks ? thanks->text : "",
@@ -3924,6 +3940,7 @@ int main(int argc, char** argv) {
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j) return;
         m->bank(j->car_id).bin = m->job_start_bin;
+        gh::storeroom::restart_job(*m, m->job);  // B10: those parts are back in the bin as it was
         m->job = -1;
         gh::crew::clear_work(*m, m->bay);
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car && c.parked_bay < 0; }),
@@ -4874,7 +4891,15 @@ int main(int argc, char** argv) {
             return;
         }
         sounds.play("sound/Sound16/job/bepbeep.wav");  // a new customer (0x44ee7c)
-        show(gh::Dialog::job("Job Request", with_rules(*j, j->request()) + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
+        std::string store_line;  // B8: spares for this car on the StoreRoom shelves
+        if (gh::Mechanic* sm = mech(); sm && settings.updated()) {
+            gh::CarDef sdef;
+            std::string serr;
+            const gh::CarInfo* sinfo = gh::find_car(car_infos, j->car_id);
+            const bool have = sinfo && gh::load_cardef(pack_for(sinfo->folder), sinfo->folder, sdef, serr);
+            store_line = gh::storeroom::job_note(*sm, *j, have ? &sdef : nullptr);
+        }
+        show(gh::Dialog::job("Job Request", with_rules(*j, j->request()) + (store_line.empty() ? "" : "\n\n" + store_line) + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
                              "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}, job_caption(*j)));
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
@@ -9394,6 +9419,7 @@ int main(int argc, char** argv) {
                 sounds.play("sound/Sound16/misc/cashreg.wav");
                 stock_msg = first ? "The StoreRoom is yours: drag spare parts onto STORE." : "More shelving is up.";
                 if (first) gh::first_date(*m, "storeroom", gh::date_today());
+                if (first) ++dyno_bay_rev;  // the door to the shed goes into the bay wall
                 stock_build();
             }
         }
@@ -13443,6 +13469,7 @@ int main(int argc, char** argv) {
                             looks.trophies = gh::plans::look(*pm, "trophies");
                             looks.certificate = gh::ranks::tier(*pm);  // R4: framed on the bay wall from Novice up
                             looks.cert_step = gh::ranks::step(*pm);
+                            looks.store_door = gh::storeroom::open(*pm);
                         }
                         bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
                                                  gh::holidaydeco::today(), &calendar, looks);
@@ -15839,6 +15866,10 @@ int main(int argc, char** argv) {
                     fill(fp, hov.btn == int(gh::StockBtn::plan) ? 250 : 232, hov.btn == int(gh::StockBtn::plan) ? 214 : 180, 60);
                     edge(fp, 40, 30, 10);
                     tiny.draw(draw, "Floor Plan", fp.x + (fp.w - float(tiny.width("Floor Plan"))) / 2, fp.y + (fp.h - float(tiny.height())) / 2);
+                    const SDL_FRect sp = gh::stock_btn_rect(gh::StockBtn::spares);  // B9: the bin's spares in one go
+                    fill(sp, hov.btn == int(gh::StockBtn::spares) ? 250 : 232, hov.btn == int(gh::StockBtn::spares) ? 214 : 180, 60);
+                    edge(sp, 40, 30, 10);
+                    tiny.draw(draw, "Store Spares", sp.x + (sp.w - float(tiny.width("Store Spares"))) / 2, sp.y + (sp.h - float(tiny.height())) / 2);
                 }
                 const SDL_FRect cr = gh::stock_btn_rect(gh::StockBtn::close);
                 fill(cr, 70, 70, 70);

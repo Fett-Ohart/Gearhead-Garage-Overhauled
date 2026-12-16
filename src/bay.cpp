@@ -734,6 +734,22 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
             b.begin("bay:right:mugs2", 0.92f, 0.90f, 0.85f);
             b.cylinder({mx + 29, top, bz0 + 18}, 2.6f, 5, 10);
         }
+        if (looks.store_door && !dyno) {  // StoreRoom L3: a green steel door through to the shed, a mustard STORE plate on it
+            const float a = cx + hx * 0.30f + 0.85f * M, bb = x1 - 1.0f * M;  // past the tool chest, short of the tires
+            const float dw = std::min(0.9f * M, bb - a), xm = (a + bb) * 0.5f, dx0 = xm - dw / 2, dx1 = xm + dw / 2;
+            const float dh = 2.05f * M, z = z0;
+            b.begin("bay:left:storedoorframe", 0.30f, 0.33f, 0.31f);
+            b.box({dx0 - 6, y0, z}, {dx0, y0 + dh + 6, z + 4});
+            b.box({dx1, y0, z}, {dx1 + 6, y0 + dh + 6, z + 4});
+            b.box({dx0 - 6, y0 + dh, z}, {dx1 + 6, y0 + dh + 6, z + 4});
+            b.begin("bay:left:storedoor", 0.24f, 0.36f, 0.30f);
+            b.box({dx0, y0, z}, {dx1, y0 + dh, z + 2.5f});
+            b.begin("bay:left:storeplate", 0.85f, 0.62f, 0.12f);
+            b.box({xm - 0.22f * M, y0 + dh * 0.72f, z + 2.5f}, {xm + 0.22f * M, y0 + dh * 0.72f + 0.12f * M, z + 3.2f});
+            b.begin("bay:left:storeknob", 0.80f, 0.74f, 0.45f);
+            b.rubber_off();
+            b.box({dx0 + 8, y0 + 0.95f * M, z + 2.5f}, {dx0 + 13, y0 + 0.95f * M + 5, z + 6});
+        }
         if (looks.fridge) {  // a round-shouldered shop fridge on the left wall by the door
             const float fx0 = cx - hx * 0.62f, fx1 = fx0 + 0.7f * M, fz0 = z0 + 0.5f, fz1 = z0 + 0.68f * M, fh = 1.45f * M;
             b.begin("bay:left:fridge", 0.86f, 0.84f, 0.78f);

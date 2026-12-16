@@ -227,3 +227,46 @@ TEST(storeroom_shed_on_the_lot_grows) {
         CHECK(door && !glow_day && glow_night);
     }
 }
+
+TEST(storeroom_job_request_says_spares_are_stored) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();
+    gh::Mechanic m;
+    gh::Job j;
+    j.car_id = 9;
+    CHECK(st::job_note(m, j, &car).empty());  // no StoreRoom yet
+    m.store_level = 1;
+    CHECK(st::job_note(m, j, &car).empty());  // nothing on the shelves
+    gh::StoredPart s;
+    s.part = storeroom_part(200);
+    m.store.push_back(s);
+    CHECK(st::job_note(m, j, &car) == "You have a spare part for this one in your StoreRoom.");
+    s.part = storeroom_part(205);
+    m.store.push_back(s);
+    CHECK(st::job_note(m, j, &car) == "You have 2 spare parts for this one in your StoreRoom.");
+    gh::Job::Extra e;
+    e.kind = gh::Job::Extra::upgrade;
+    e.a = 205;
+    j.extras.push_back(e);
+    CHECK(st::job_note(m, j, &car) == "A spare Fancy Header for this one is in your StoreRoom.");
+    j.car_id = 10;
+    CHECK(st::job_note(m, j, &car).empty());
+}
+
+TEST(storeroom_restart_takes_back_parts_stored_during_the_job) {
+    namespace st = gh::storeroom;
+    gh::Mechanic m;
+    m.store_level = 2;
+    gh::StoredPart a, b;
+    a.part = storeroom_part(200);
+    b.part = storeroom_part(201);
+    b.job = 7;
+    m.store = {a, b};
+    CHECK(st::restart_job(m, 7) == 1 && m.store.size() == 1 && m.store[0].part.id == 200);
+    m.store.push_back(b);
+    const auto j = m.to_json();
+    const auto back = gh::Mechanic::from_json(j);
+    CHECK(back && back->store.size() == 2 && back->store[1].job == 7);
+    st::job_ended(m);
+    CHECK(st::restart_job(m, 7) == 0 && m.store.size() == 2);
+}

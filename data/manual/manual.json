@@ -1625,7 +1625,8 @@
    "depth": [
     "Each shelving step adds rack sets along the walls. Big parts sit on the low shelves.",
     "Tires and rims stack four high by the door.",
-    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part."
+    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part.",
+    "On the Car Lot, a tin shed by the garage grows with each step."
    ],
    "pic": {
     "file": "manual/pics/storeroom_walk.png",

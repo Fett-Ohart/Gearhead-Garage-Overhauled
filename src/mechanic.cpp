@@ -200,6 +200,7 @@ json Mechanic::to_json() const {
             e["stored_at"] = it.stored_at;
             if (it.from != "bin") e["from"] = it.from;
             if (it.keep) e["keep"] = true;
+            if (it.job >= 0) e["job"] = it.job;
             j["store"].push_back(e);
         }
         if (!store_racks.empty()) j["store_racks"] = store_racks;
@@ -397,6 +398,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 it.stored_at = std::max(0, e.value("stored_at", 0));
                 it.from = e.value("from", std::string("bin"));
                 it.keep = e.value("keep", false);
+                it.job = e.value("job", -1);
                 if (it.part.id >= 0 && it.part.car_id >= 0) m.store.push_back(it);
             }
         if (j.contains("store_racks") && j["store_racks"].is_array())
