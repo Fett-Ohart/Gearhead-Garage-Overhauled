@@ -565,9 +565,115 @@ def willys_mb():
     return m
 
 
+def land_rover_series1():
+    """1950 Land Rover Series I 80-inch: the British farm runabout in aluminum. Flat everything: a flat hood with
+    the spare wheel on it, a mesh grille in the shape of a cross between the headlamps, flat-topped wings, square
+    doors with canvas side screens, a split windshield and a canvas tilt over the back. Light green from the
+    factory, gray seats, galvanized bumper."""
+    m = Model("1950 Land Rover Series I")
+    m.engine = "four_small"
+    L, W = 214, 99
+    xf, xr = L / 2, -L / 2
+    axf, axr, R, tw = 63, -67, 23.5, 11
+    ys, yb = G + 30, G + 66
+    xa = 40
+    hw = W / 2
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 2, nose_drop=0.0, nose_r=1.5, nose_flat=0.97,
+                   tail_r=2, tail_flat=0.95, lean=0.0)
+    m.prof = prof
+    x_back = axr + R + ARCH
+    x1 = axf - R - ARCH
+    z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Tub", prof=prof,
+                   lips=False, rocker=False, nose_tuck=0.3, tail_tuck=0.3, end_rnd=0.04,
+                   doors=[("Door", x_back + 26, x1), ("Body Side", x_back, x_back + 26)])
+    s_ = tw + 4
+    galv = (0.55, 0.57, 0.56)
+    khaki = (0.52, 0.47, 0.34)
+    m.wheels(axf, axr, z, 2 * R, tw, hub=(0.40, 0.46, 0.38))
+    lid_shell(m, "Hood", prof, xa, xf - 4, rise=2.0, crown=0.6, inset=1.5, end_drop=0.2)
+    # the spare on the hood, clamped down
+    yh = prof.top(xa + 30) + 2.0
+    m.add("Spare Tire", "Wheel", (xa + 30, yh + tw / 2, 0), (2 * R, 2 * R, tw), color=(0.40, 0.46, 0.38),
+          rot=(90, 0, 0), region=GEAR)
+    m.add("Spare Clamp", "Box", (xa + 30, yh + tw + 0.8, 0), (16, 1.6, 3), color=BLACK, region=GEAR,
+          part="Spare Tire")
+    if not hasattr(m, "lib_bolts"):
+        m.lib_bolts = {}
+    m.lib_bolts["Spare Tire"] = [[round(xa + 30 + 2 * R * 0.15 * math.cos(2 * math.pi * k / 5), 2), round(yh + tw, 2),
+                                  round(2 * R * 0.15 * math.sin(2 * math.pi * k / 5), 2)] for k in range(5)]
+    # the front panel: a cross-shaped mesh grille between the headlamps, the badge on top
+    yt = prof.top(xf)
+    mesh = (0.08, 0.08, 0.08)
+    front(m, prof, "Grille", -9, 9, yt - 30, yt - 3, proud=0.6, depth=2.0, pair=False, color=mesh, finish=GRILLE)
+    front(m, prof, "Grille Wing", 9, 26, yt - 20, yt - 11, proud=0.6, depth=2.0, color=mesh, finish=GRILLE,
+          part="Grille")
+    front(m, prof, "Grille Frame", -10.5, 10.5, yt - 3, yt - 1.5, proud=1.2, depth=1.2, pair=False, color=galv,
+          part="Grille")
+    m.add("Grille Badge Bar", "Box", (xf + 1.0, yt - 6, 0), (1.2, 3.4, 10), color=(0.55, 0.12, 0.10), part="Grille")
+    x0f, _ = prof.end_x(32)
+    m.pair_at("Headlight", "Round", (x0f + 1.4, yt - 16, 33), (13, 2.4, 13), color=WHITE, finish=LIGHT, rot=(0, 0, 90))
+    m.pair_at("Headlight Ring", "Round", (x0f + 1.1, yt - 16, 33), (15, 2.0, 15), color=galv, rot=(0, 0, 90),
+              part="Headlights")
+    m.pair_at("Side Lamp", "Round", (xf - 4, yt + 2.6, hw - 6), (5, 5, 5), color=WHITE, finish=LIGHT,
+              part="Turn Signals")
+    # flat-topped wings over the front wheels, a tool box lid on each
+    yf = G + 2 * R + 8
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Wing Top", "Box", ((xf + xa) / 2, yf, sz * (hw - 6)), (xf - xa, 1.8, 24), paint=True,
+              part=f"{side} Front Fender", edge=0.4, steps=1, smooth=True)
+        m.add(f"{side} Wing Front", "Box", (xf - 1, yf - 8, sz * (hw - 6)), (1.6, 16, 24), paint=True,
+              part=f"{side} Front Fender")
+        # the canvas side screen above the door, the door top cap
+        m.add(f"{side} Side Screen", "Box", ((x_back + 26 + x1) / 2, yb + 14, sz * (hw - 1.5)),
+              (x1 - x_back - 28, 26, 1.2), color=khaki, part=f"{side} Door")
+        m.add(f"{side} Side Screen Window", "Box", ((x_back + 26 + x1) / 2 + 2, yb + 15, sz * (hw - 0.8)),
+              (x1 - x_back - 40, 16, 0.6), color=GLASS, finish=GLASSF, part=f"{side} Door")
+        m.add(f"{side} Door Hinge", "Box", (x1 - 1, yb - 10, sz * (hw + 0.4)), (3, 4, 1.2), color=galv,
+              part=f"{side} Door")
+    # the split windshield, the canvas tilt over the back
+    upright_windshield(m, xa - 1, yb + 1, yb + 28, hw - 2, frame=galv, lean=2, split=False, post_w=2.4)
+    m.add("Windshield Divider", "Box", (xa - 1.4, yb + 14.5, 0), (1.6, 27, 2.0), color=galv, part="Windshield")
+    xt0, xt1, ytop = xr + 2, xa - 4, yb + 30
+    m.span("Tilt Canvas", "Box", xt0, xt1, ytop - 1.4, ytop, -(hw - 0.5), hw - 0.5, color=khaki, edge=0.8, steps=1,
+           smooth=True, part="Convertible Top")
+    m.pair("Tilt Side", "Box", xt0, x_back + 24, yb, ytop, hw - 1.4, hw - 0.2, color=khaki, part="Convertible Top")
+    m.add("Tilt Back", "Box", (xt0 + 0.6, (yb + ytop) / 2, 0), (1.2, ytop - yb, 2 * hw - 2), color=khaki,
+          part="Convertible Top")
+    for i, x in enumerate((xt0 + 4, (xt0 + xt1) / 2, xt1 - 4)):
+        m.add(f"Tilt Hoop {i + 1}", "Box", (x, ytop - 2, 0), (1.6, 1.6, 2 * hw - 1), color=galv,
+              part="Convertible Top")
+    # galvanized bumpers, tail lamps on the back
+    m.span("Front Bumper", "Box", xf + 1, xf + 6, ys - 4, ys + 5, -(hw + 2), hw + 2, color=galv, edge=0.6, steps=1,
+           smooth=True)
+    m.span("Rear Bumper", "Box", xr - 5, xr, ys - 4, ys + 3, -(hw - 2), hw - 2, color=galv)
+    m.pair("Rear Corner Step", "Box", xr - 6, xr, ys + 3, ys + 5, hw - 14, hw - 2, color=galv, part="Rear Bumper")
+    back(m, prof, "Tail Light", 38, 44, yb - 24, yb - 18, proud=0.8, n=2, color=RED, finish=LIGHT)
+    zm = prof.side_z(yb)
+    m.add("Left Mirror", "Round", (xa - 4, yb + 12, zm + 4), (7, 1.2, 7), color=CHROME, rot=(90, 0, 0),
+          part="Left Mirror")
+    m.add("Left Mirror Arm", "Box", (xa - 3, yb + 6, zm + 1.5), (1.2, 12, 1.2), color=galv, part="Left Mirror")
+    s = engine_scale(ys, yb)
+    d = m.drivetrain(axf - 14, ys + 2, axr, 26, -22, ys + 14, 20, rwd=True, scale=s * 0.9, x_tail=xr)
+    wipers(m, xa - 1, yb + 27, hw - 12)
+    door_handles(m, [("Door", x_back + 26, x1)], yb - 6, 0, color=galv, prof=prof)
+    shl = ["Tub", "Front End", "Rear End", "Left Body Side", "Right Body Side"]
+    g = dict(kind="suv", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
+             roof=(xt0, xt1, ytop, hw - 2), classic=True, spoiler=None, solid_axle=True,
+             dice=(xa - 4, yb + 24), cb=(xr + 8, ytop, -(hw - 10)), side_pipes=False,
+             rollbar=(-40, yb, yb + 28, hw - 12), doors=["Left Door", "Right Door"],
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    m = old_finish(finish_car(m, g, d, shell=shl, parts={"Left Wing*": "Left Front Fender",
+                                                        "Right Wing*": "Right Front Fender"}))
+    for p in m.pieces:
+        if p["name"] == "Seats 4":
+            p["color"] = [0.36, 0.38, 0.38]
+    return m
+
+
 CARS = [("ford_model_t_1915", ford_model_t), ("ford_model_a_1930", ford_model_a), ("ford_model_aa_1930", ford_model_aa),
         ("dodge_power_wagon_1946", dodge_power_wagon),
-        ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb)]
+        ("moonshiner_coupe_1940", moonshiner_coupe), ("willys_mb_1943", willys_mb),
+        ("land_rover_series1_1950", land_rover_series1)]
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

@@ -866,6 +866,13 @@
    "looks": 68,
    "comfort": 18
   },
+  "land_rover_series1_1950": {
+   "class": "special",
+   "hp": 51,
+   "handling": 52,
+   "looks": 66,
+   "comfort": 22
+  },
   "gold_roadster": {
    "class": "special",
    "hp": 115,
