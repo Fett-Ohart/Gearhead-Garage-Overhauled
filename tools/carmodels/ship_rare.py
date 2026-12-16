@@ -27,7 +27,9 @@ FACTORY = {"ford_model_t_1915": [0], "ford_model_a_1930": [25, 15, 2, 3, 0], "fo
            "bmw_isetta_1955": [23, 10, 25, 2],
            "delorean_dmc12_1981": [13],
            "tucker_48_1948": [3, 2, 15, 0, 26],
-           "studebaker_avanti_1963": [26, 0, 3, 24], "bricklin_sv1_1974": [9, 21, 6, 26]}
+           "studebaker_avanti_1963": [26, 0, 3, 24], "bricklin_sv1_1974": [9, 21, 6, 26],
+           "plymouth_superbird_1970": [9, 24, 17, 18, 26], "chrysler_turbine_1963": [3],
+           "chrysler_airflow_1934": [0, 16, 13, 3], "cord_810_1936": [0, 25, 3, 15, 13]}
 # standard-list items an old car can't sensibly have (kitcheck "kit_skip")
 OPEN = {"Glass": "an open car: no side or back glass to tint"}
 SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
@@ -43,7 +45,11 @@ SKIP = {"ford_model_t_1915": {"Aero": "a 1915 tourer takes no wing", **OPEN},
                             "Doors": "the whole front is the door (the Front End part)"},
         "delorean_dmc12_1981": {},
         "tucker_48_1948": {"Aero": "a 1948 sedan takes no wing"},
-        "studebaker_avanti_1963": {"Aero": "a 1963 coupe takes no wing"}}
+        "studebaker_avanti_1963": {"Aero": "a 1963 coupe takes no wing"},
+        "plymouth_superbird_1970": {"Aero": "the big wing and nose cone come stock"},
+        "chrysler_turbine_1963": {"Aero": "a 1963 hardtop takes no wing"},
+        "chrysler_airflow_1934": {"Aero": "a 1934 sedan takes no wing"},
+        "cord_810_1936": {"Aero": "a 1936 sedan takes no wing"}}
 
 
 def main(out, gh_remodel, only=()):
