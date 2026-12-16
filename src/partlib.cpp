@@ -784,7 +784,8 @@ bool add_body_spots(const AssetPack& pack, const Model& model, const CarDef& def
         if (bump.ok()) add(body_spot(b, "tr_bumper", bump.c(), bump.s()));
         if (flaps.ok()) add(body_spot(b, "tr_flaps", flaps.c(), flaps.s()));
         if (kp.ok()) add(body_spot(b, "tr_kingpin", {kp.c().x, kp.lo.y + 4.0f, kp.c().z}, {16.0f, 8.0f, 16.0f}));
-        if (marks.ok()) add(body_spot(b, "tr_markers", marks.c(), {marks.s().x, std::max(marks.s().y, 4.0f), marks.s().z}));
+        // the marker kit runs along the lowest row of the stock markers (the side rail), not the box's middle
+        if (marks.ok()) add(body_spot(b, "tr_markers", {marks.c().x, marks.lo.y + 4.5f, marks.c().z}, {marks.s().x, 9.0f, marks.s().z}));
         // between the landing gear and the front tires: the underside of the body / deck at the sides
         if (lg.ok()) {
             const float x0 = lg.hi.x + 6.0f, x1 = w.xf - w.r - 10.0f;
