@@ -408,6 +408,174 @@
     "vehicle": "supermod_puller",
     "note": "Earl's partner signed the Triple Threat over to you. She's parked on your lot."
    }
+  },
+  {
+   "id": 320,
+   "special": true,
+   "car": "f150",
+   "face": "annie",
+   "difficulty": "Medium",
+   "fee": 520,
+   "tabs": [
+    "body"
+   ],
+   "request": "Folks at the swap meet say you take a fair trade. I'm Sal. I haul junk for a living, and it shows: the Front Seat is torn to bits and the Headliner is hanging down.",
+   "hints": [
+    "In BODY mode, REPAIR or replace the Front Seat and the Headliner.",
+    "The Carpet is worn too. Everything has to be GREEN."
+   ],
+   "thanks": "Now that's a fair trade. Here, a can of my own color. I've never traded it to anybody.",
+   "start": [
+    {
+     "part": "Front Seat",
+     "cond": 0
+    },
+    {
+     "part": "Headliner",
+     "cond": 0
+    },
+    {
+     "part": "Carpet",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "paint": "swap_teal",
+    "bonus": 300,
+    "note": "Sal left you a can of her Swap Teal. Body Paint has it now."
+   }
+  },
+  {
+   "id": 321,
+   "special": true,
+   "car": "kenworth_k100",
+   "face": "meat",
+   "difficulty": "Hard",
+   "fee": 1400,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Night shift, every night, twenty years. The other drivers say you're the only shop that treats a rig right. Mine's running hot: Radiator and Water Pump.",
+   "hints": [
+    "In ENGINE mode, REPAIR or replace the Radiator and the Water Pump.",
+    "Everything has to be GREEN."
+   ],
+   "thanks": "She runs cool as midnight. That blue on my cab? Mixed it myself. It's yours now.",
+   "start": [
+    {
+     "part": "Radiator",
+     "cond": 0
+    },
+    {
+     "part": "Water Pump",
+     "cond": 0
+    }
+   ],
+   "reward": {
+    "paint": "graveyard_blue",
+    "bonus": 500,
+    "note": "Dusty left you his Graveyard Shift Blue. Body Paint has it now."
+   }
+  },
+  {
+   "id": 322,
+   "special": true,
+   "car": "torino",
+   "face": "shaft",
+   "difficulty": "Medium",
+   "fee": 700,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Heard one of your guys turned a junker into real money. I flip cars too, and I want this one done by the best. The Carb floods and the Air Filter is a bird's nest.",
+   "hints": [
+    "In ENGINE mode, REPAIR or replace the Carb and the Air Filter.",
+    "Everything has to be GREEN."
+   ],
+   "thanks": "Clean work. I'll get top dollar. Take my lucky color, it never let me down.",
+   "start": [
+    {
+     "part": "Carb",
+     "cond": 0
+    },
+    {
+     "part": "Air Filter",
+     "cond": 0
+    }
+   ],
+   "reward": {
+    "paint": "lucky_lime",
+    "bonus": 400,
+    "note": "Lucky Lou left you his Lucky Lime. Body Paint has it now."
+   }
+  },
+  {
+   "id": 323,
+   "special": true,
+   "car": "Mustang",
+   "face": "cap",
+   "difficulty": "Hard",
+   "fee": 900,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "Word is you brought a burned out wreck all the way back. This Mustang sat in a barn fire. Both Exhausts are gone and the Transmission is cooked.",
+   "hints": [
+    "In RUNNING GEAR mode, REPAIR or replace the Left Exhaust and the Right Exhaust.",
+    "The Transmission needs a REPAIR too. Everything has to be GREEN."
+   ],
+   "thanks": "Out of the ashes. My granddad would have cried. Here, the orange he painted his hot rod.",
+   "start": [
+    {
+     "part": "Left Exhaust",
+     "cond": 0
+    },
+    {
+     "part": "Right Exhaust",
+     "cond": 0
+    },
+    {
+     "part": "Transmission",
+     "cond": 0
+    }
+   ],
+   "reward": {
+    "paint": "phoenix_orange",
+    "bonus": 600,
+    "note": "Ash left you a can of Phoenix Orange. Body Paint has it now."
+   }
+  },
+  {
+   "id": 324,
+   "special": true,
+   "car": "escort",
+   "face": "granny",
+   "difficulty": "Easy",
+   "fee": 450,
+   "tabs": [
+    "body"
+   ],
+   "request": "I've brought you more cars than I can count, dear. This is the last one. I'm moving south to my sister's, and the Doors on my old Escort won't close.",
+   "hints": [
+    "In BODY mode, REPAIR or replace the Left Door and the Right Door.",
+    "Everything has to be GREEN."
+   ],
+   "thanks": "Perfect, like always. I can't take it on the plane, so the Escort is yours. Look after it.",
+   "start": [
+    {
+     "part": "Left Door",
+     "cond": 0
+    },
+    {
+     "part": "Right Door",
+     "cond": 0
+    }
+   ],
+   "reward": {
+    "vehicle": "escort",
+    "bonus": 250,
+    "note": "Mrs. Delgado said goodbye and gave you a hug."
+   }
   }
  ]
 }

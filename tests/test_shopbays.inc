@@ -15,6 +15,8 @@
 #include "bikestand.h"
 #include "outdoor.h"
 #include "paint.h"
+#include "paintunlock.h"
+#include "career.h"
 #include <set>
 
 TEST(shopbays_one_bay_unless_enhanced) {
@@ -894,4 +896,59 @@ TEST(progress_vehicles_wait_for_ranks_and_chapters) {
     }
     for (const auto& it : gh::unlocks::collection(m, {})) rows += it.group == "Vehicles";
     CHECK(rows == (int)gh::progress_vehicles().size());
+}
+
+TEST(secret_customers_wait_for_their_conditions) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    int found = 0;
+    for (const auto& j : story) {
+        if (!gh::secret_customer(j.id)) continue;
+        ++found;
+        CHECK(j.special && (!j.reward_paint.empty() || !j.reward_vehicle.empty()));
+        if (!j.reward_paint.empty()) {
+            const int idx = gh::extra_paint_index(j.reward_paint);
+            CHECK(idx >= 0 && std::string(gh::extra_paints()[size_t(idx) - gh::kChartColors].source) == "secret");
+        }
+    }
+    if (found == 0) return;  // an older pack
+    CHECK(found == (int)gh::secret_customers().size());
+    gh::Mechanic m;
+    m.skill = 4;
+    m.chapter5_opened = true;
+    for (const auto& j : story) if (j.special && !gh::secret_customer(j.id)) m.set_job_done(j.id);
+    auto offered = [&](int id) {
+        for (int k = 0; k < 40; ++k) {
+            const gh::Job* s = gh::pick_special(story, m, cars, (float(k) + 0.5f) / 40.0f);
+            if (s && s->id == id) return true;
+        }
+        return false;
+    };
+    CHECK(gh::pick_special(story, m, cars, 0.5f) == nullptr);  // none met yet
+    m.stats["trades"] = 10;
+    CHECK(offered(320) && !offered(321));
+    m.stats["rig_jobs"] = 15;
+    m.stats["flip_big_score"] = 1;
+    m.stats["phoenix"] = 1;
+    m.random_done = 250;
+    for (int id : {321, 322, 323, 324}) CHECK(offered(id));
+    // Collection: hidden until met, then named; the paint stays off the paint list until given
+    auto secret_rows = [&](const gh::Mechanic& mm) {
+        int hidden = 0;
+        for (const auto& it : gh::unlocks::collection(mm, {})) hidden += it.group == "Secret" && it.name == "???";
+        return hidden;
+    };
+    CHECK(secret_rows(m) == 5);
+    m.set_job_done(320);
+    CHECK(secret_rows(m) == 4 && gh::secret_customer_line(m) == "Secret customer 1 of 5 met, 4 left.");
+    bool teal_listed = false;
+    for (const auto& pc : gh::paint_collection(m)) teal_listed = teal_listed || pc.name == "Swap Teal";
+    CHECK(!teal_listed);
+    m.paints.push_back("swap_teal");
+    for (const auto& pc : gh::paint_collection(m)) teal_listed = teal_listed || pc.name == "Swap Teal";
+    CHECK(teal_listed);
 }

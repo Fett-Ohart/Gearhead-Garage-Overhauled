@@ -3786,6 +3786,8 @@ int main(int argc, char** argv) {
                 gained = true;
             }
             if (gained && !j->reward_note.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + j->reward_note;
+            if (gh::secret_customer(j->id))  // shop growth U13
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + gh::secret_customer_line(*m);
             if (!car.empty() && !j->reward_vehicle.empty())  // Chapter 3: the bike comes on top of the bonus
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "They've also left you a " + car + ". It's parked in your Car Lot.";
             else if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
