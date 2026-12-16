@@ -1633,6 +1633,24 @@
    ]
   },
   {
+   "id": "storeroom_plan",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Floor Plan",
+   "basics": [
+    "Floor Plan on the stock sheet shows the room from above. Drag a rack to move it.",
+    "Right-click or R turns it. Done saves the layout."
+   ],
+   "depth": [
+    "Racks snap to the grid. A rack cannot block the door, the tire stacks or another rack.",
+    "Low shelves for big parts are set here too, with the minus and plus buttons.",
+    "New shelving keeps your layout and adds racks in free places. Reset Layout puts them all back.",
+    "Shelving steps are on the Shop Plans sheet too."
+   ],
+   "pic": {"file": "manual/pics/storeroom_plan.png", "caption": "A rack moved and turned."},
+   "see": ["storeroom", "storeroom_walk"]
+  },
+  {
    "id": "wishlist",
    "tab": "work",
    "section": "Parts and the Catalog",

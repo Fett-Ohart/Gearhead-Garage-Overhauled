@@ -573,7 +573,8 @@
     257
    ]
   },
-  {
+  {"id": "storeroom_plan", "setup": "storeroom", "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1500;key:y;wait:800;134,413;wait:800;423,148>341,148;wait:600;key:R;wait:600", "frames": 500, "crop": [80, 66, 480, 388]},
+   {
     "id": "shop_looks",
     "setup": "looks",
     "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",

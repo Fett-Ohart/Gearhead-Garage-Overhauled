@@ -401,7 +401,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("store_racks") && j["store_racks"].is_array())
             for (const auto& e : j["store_racks"])
                 if (e.is_array() && e.size() == 3 && e[0].is_number_integer() && e[1].is_number_integer() && e[2].is_number_integer())
-                    m.store_racks.push_back({e[0].get<int>(), e[1].get<int>(), e[2].get<int>() & 1});
+                    m.store_racks.push_back({e[0].get<int>(), e[1].get<int>(), e[2].get<int>() & 3});
         if (j.contains("store_notes") && j["store_notes"].is_array())
             for (const auto& e : j["store_notes"]) {
                 if (!e.is_object()) continue;

@@ -168,3 +168,62 @@ TEST(storeroom_walkin_layout_and_places) {
         CHECK(e.x > -lay.width / 2 && e.x < lay.width / 2 && e.z > 0 && e.z < lay.depth && e.y > 0 && e.y < lay.height);
     }
 }
+
+TEST(storeroom_floor_plan_racks_and_shop_plans_row) {
+    // the usual places all fit at every level; a moved rack stays where the player put it when the room grows
+    for (int lvl = 1; lvl <= 5; ++lvl) {
+        const gh::StoreLayout lay = gh::store_layout(lvl);
+        CHECK(int(lay.racks.size()) == lay.bays);
+        for (size_t i = 0; i < lay.racks.size(); ++i) CHECK(gh::store_rack_ok(lay, lay.racks, i));
+    }
+    gh::StoreLayout l2 = gh::store_layout(2);
+    std::vector<std::array<int, 3>> mine = l2.racks;
+    mine[0] = {0, 30, 1};  // across the room's middle, turned to face +x
+    CHECK(gh::store_rack_ok(l2, mine, 0));
+    const gh::StoreLayout l3 = gh::store_layout(3, mine);
+    CHECK(l3.racks.size() == size_t(l3.bays) && l3.racks[0] == mine[0]);
+    for (size_t i = 0; i < l3.racks.size(); ++i) CHECK(gh::store_rack_ok(l3, l3.racks, i));
+    // a rack in the doorway or on top of another one is refused, and fitting moves it somewhere free
+    std::vector<std::array<int, 3>> bad = l2.racks;
+    bad[0] = {0, 2, 0};
+    CHECK(!gh::store_rack_ok(l2, bad, 0));
+    bad[0] = bad[1];
+    CHECK(!gh::store_rack_ok(l2, bad, 0));
+    const auto fixed = gh::store_fit_racks(l2, bad);
+    for (size_t i = 0; i < fixed.size(); ++i) CHECK(gh::store_rack_ok(l2, fixed, i));
+    // the same spots either way
+    CHECK(gh::store_layout(3, mine).spots.size() == gh::store_layout(3).spots.size());
+    // Shop Plans lists the next shelving step once the StoreRoom is for sale, and buying it opens/grows the room
+    namespace st = gh::storeroom;
+    gh::Mechanic m;
+    m.cash = 20000;
+    CHECK(!gh::plans::find(gh::plans::steps(m), "storeroom"));
+    m.random_done = st::kUnlockJobs;
+    const auto all = gh::plans::steps(m);
+    CHECK(gh::plans::find(all, "storeroom") && gh::plans::find(all, "storeroom")->cost == 400);
+    CHECK(gh::plans::buy(m, "storeroom") && st::open(m) && int(m.cash) == 19600);
+    while (st::next_step(m)) CHECK(gh::plans::buy(m, "storeroom"));
+    CHECK(gh::plans::has(m, "storeroom") && !gh::plans::buy(m, "storeroom"));
+}
+
+#include "storeshed.h"
+
+TEST(storeroom_shed_on_the_lot_grows) {
+    CHECK(gh::make_storeroom_shed(0, false).vertices.empty());
+    float last = 0;
+    for (int lvl = 1; lvl <= 5; ++lvl) {
+        float x0, z0, x1, z1;
+        gh::storeroom_shed_box(lvl, x0, z0, x1, z1);
+        CHECK(x1 <= -868 && z1 <= 3830 && z0 > 3245 && z1 - z0 > last);  // outside the fence line, beside the garage
+        last = z1 - z0;
+        const gh::Model day = gh::make_storeroom_shed(lvl, false), night = gh::make_storeroom_shed(lvl, true);
+        CHECK(!day.vertices.empty() && day.max.x <= -860 && day.min.z >= z0 - 30 && day.max.z <= z1 + 30);
+        bool door = false, glow_day = false, glow_night = false;
+        for (const auto& p : day.parts) {
+            door = door || p.node == (lvl >= 5 ? "shed:rollup" : "shed:door");
+            glow_day = glow_day || p.glow;
+        }
+        for (const auto& p : night.parts) glow_night = glow_night || (p.glow && p.node.rfind("shed:glass", 0) == 0);
+        CHECK(door && !glow_day && glow_night);
+    }
+}

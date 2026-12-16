@@ -40,6 +40,7 @@
 #include "stocksheet.h"
 #include "storeroom.h"
 #include "storescene.h"
+#include "storeshed.h"
 #include "wishlist.h"
 #include "lotpeople.h"
 #include "autocar.h"
@@ -647,6 +648,8 @@ int main(int argc, char** argv) {
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
     std::shared_ptr<gh::GpuModel> lotfar_gpu;   // the fields round the lot
+    std::shared_ptr<gh::GpuModel> lotshed_gpu;  // the StoreRoom's lean-to shed (L2/L4), per level and lamps
+    std::string lotshed_for;
     int lot_carport_tall = 0;  // carports left out over a tall vehicle (gh::lot_carport_blocked)
     std::shared_ptr<gh::GpuModel> lotrow2_gpu;  // the bigger lot: second-row lines and numbers (ground)
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
@@ -2617,6 +2620,7 @@ int main(int argc, char** argv) {
     std::vector<gh::storeroom::Project> stock_projects;
     std::string stock_msg;  // a line on the sheet's footer after an action
     std::function<void(int)> store_walk_enter;  // the walk-in room (storescene.h), on show from the stock sheet
+    std::function<void()> store_plan_open;      // the floor plan (S2), from the stock sheet
     const SDL_FRect store_rect{337, 372, 46, 101};  // the STORE square at the Parts Bin's right end (B1b)
     const SDL_FRect clipboard_rect{356, 132, 28, 36};  // the clipboard on the Workshop wall (K1), right side of the view, under the dyno badge
     auto store_shown = [&]() {  // the STORE square and the clipboard: Enhanced, signed in, room bought or for sale
@@ -2795,6 +2799,9 @@ int main(int argc, char** argv) {
         const size_t i = size_t(std::max(0, stock_pick));
         switch (b) {
             case gh::StockBtn::close: stock_open = false; sounds.play(ui.click_sound()); return;
+            case gh::StockBtn::plan:
+                if (st::open(*m) && store_plan_open) store_plan_open();
+                return;
             case gh::StockBtn::walk:
                 if (st::open(*m) && store_walk_enter) store_walk_enter(picked ? stock_pick : -1);
                 return;
@@ -2854,6 +2861,123 @@ int main(int argc, char** argv) {
         }
         stock_build();
     };
+    // Enhanced StoreRoom floor plan (round 2 S2/S3): the room on grid paper, drag a rack to move it (it snaps to the
+    // grid), R or a right-click turns it; the walk-in room shows them where they stand. Low shelves -/+ set how much
+    // of the space is kept for big parts. Saved in Mechanic::store_racks.
+    bool plan_open = false;
+    std::vector<std::array<int, 3>> plan_racks;
+    int plan_drag = -1;
+    std::array<int, 3> plan_drag_from{0, 0, 0};
+    SDL_FPoint plan_grab{0, 0};  // the pointer's offset from the rack's middle, in room units
+    std::string plan_msg;
+    const SDL_FRect plan_area{84, 72, 472, 318};
+    const SDL_FRect plan_reset_rect{84, 426, 90, 20}, plan_done_rect{488, 426, 60, 20};
+    const SDL_FRect plan_minus_rect{300, 426, 18, 20}, plan_plus_rect{380, 426, 18, 20};
+    auto plan_layout = [&]() {
+        const gh::Mechanic* m = mech();
+        return gh::store_layout(m ? std::max(1, gh::storeroom::level(*m)) : 1, plan_racks);
+    };
+    struct PlanView { float k = 1, x0 = 0, ymid = 0; };
+    auto plan_view = [&](const gh::StoreLayout& lay) {  // the room drawn with the door on the left: plan x = room z, plan y = room x
+        PlanView v;
+        v.k = std::min((plan_area.w - 20) / lay.depth, (plan_area.h - 20) / lay.width);
+        v.x0 = plan_area.x + (plan_area.w - lay.depth * v.k) / 2;
+        v.ymid = plan_area.y + plan_area.h / 2;
+        return v;
+    };
+    auto plan_rack_rect = [&](const PlanView& v, const std::array<int, 3>& r) {
+        const float cx = float(r[0]) * gh::kPlanCell, cz = float(r[1]) * gh::kPlanCell;
+        const bool across = (r[2] & 1) == 0;
+        const float hx = (across ? gh::kRackBay : gh::kRackDepth) / 2, hz = (across ? gh::kRackDepth : gh::kRackBay) / 2;
+        return SDL_FRect{v.x0 + (cz - hz) * v.k, v.ymid + (cx - hx) * v.k, 2 * hz * v.k, 2 * hx * v.k};
+    };
+    auto plan_open_now = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !gh::storeroom::open(*m)) return;
+        plan_racks = gh::store_layout(std::max(1, gh::storeroom::level(*m)), m->store_racks).racks;
+        plan_open = true;
+        plan_drag = -1;
+        plan_msg.clear();
+        stock_open = false;
+        sounds.play("sound/Sound16/dialog/dialog8.wav");
+    };
+    auto plan_save = [&]() {
+        if (gh::Mechanic* m = mech()) { m->store_racks = plan_racks; save_mech(); }
+    };
+    auto plan_rack_at = [&](SDL_FPoint p) {
+        const gh::StoreLayout lay = plan_layout();
+        const PlanView v = plan_view(lay);
+        for (size_t i = 0; i < plan_racks.size(); ++i)
+            if (in_rect(plan_rack_rect(v, plan_racks[i]), p)) return int(i);
+        return -1;
+    };
+    auto plan_turn = [&](int i) {
+        if (i < 0 || i >= int(plan_racks.size())) return;
+        const auto was = plan_racks[size_t(i)];
+        plan_racks[size_t(i)][2] = (was[2] + 1) & 3;
+        if (!gh::store_rack_ok(plan_layout(), plan_racks, size_t(i))) {
+            plan_racks[size_t(i)] = was;
+            plan_msg = "No room to turn it there.";
+            return;
+        }
+        plan_msg.clear();
+        sounds.play("sound/Sound16/rattle/rattle12.wav");
+        if (plan_drag < 0) plan_save();
+    };
+    auto plan_follow = [&](SDL_FPoint p) {  // the dragged rack under the pointer, snapped to the grid
+        if (plan_drag < 0 || plan_drag >= int(plan_racks.size())) return;
+        const PlanView v = plan_view(plan_layout());
+        const float rz = (p.x - v.x0) / v.k - plan_grab.x, rx = (p.y - v.ymid) / v.k - plan_grab.y;
+        plan_racks[size_t(plan_drag)][0] = int(std::lround(rx / gh::kPlanCell));
+        plan_racks[size_t(plan_drag)][1] = int(std::lround(rz / gh::kPlanCell));
+    };
+    auto plan_press = [&](SDL_FPoint p) {
+        gh::Mechanic* m = mech();
+        if (!m) { plan_open = false; return; }
+        if (in_rect(plan_done_rect, p)) { plan_open = false; sounds.play(ui.click_sound()); return; }
+        if (in_rect(plan_reset_rect, p)) {
+            plan_racks = gh::store_default_racks(gh::store_layout(std::max(1, gh::storeroom::level(*m))));
+            plan_msg = "Racks back in their usual places.";
+            sounds.play(ui.click_sound());
+            plan_save();
+            return;
+        }
+        if (in_rect(plan_minus_rect, p) || in_rect(plan_plus_rect, p)) {
+            const int was = m->store_low;
+            m->store_low = std::clamp(was + (in_rect(plan_plus_rect, p) ? 1 : -1), 0, 4);
+            if (gh::storeroom::used_low_q(store_for, *m) > gh::storeroom::low_q(*m)) { m->store_low = was; plan_msg = "Big parts are using those low shelves."; return; }
+            plan_msg.clear();
+            sounds.play(ui.click_sound());
+            save_mech();
+            return;
+        }
+        const int i = plan_rack_at(p);
+        if (i >= 0) {
+            const PlanView v = plan_view(plan_layout());
+            plan_drag = i;
+            plan_drag_from = plan_racks[size_t(i)];
+            plan_grab = {(p.x - v.x0) / v.k - float(plan_drag_from[1]) * gh::kPlanCell, (p.y - v.ymid) / v.k - float(plan_drag_from[0]) * gh::kPlanCell};
+            sounds.play(ui.click_sound());
+            return;
+        }
+        if (!in_rect(gh::stock_board(), p)) plan_open = false;  // a click outside puts the plan away
+    };
+    auto plan_release = [&](SDL_FPoint p) {
+        if (plan_drag < 0) return;
+        plan_follow(p);
+        const size_t i = size_t(plan_drag);
+        plan_drag = -1;
+        if (!gh::store_rack_ok(plan_layout(), plan_racks, i)) {
+            plan_racks[i] = plan_drag_from;
+            plan_msg = "It doesn't fit there: keep racks inside the walls, off the doorway and the tire stacks.";
+            sounds.play("sound/Sound16/air/air7.wav");
+            return;
+        }
+        plan_msg.clear();
+        sounds.play("sound/Sound16/rattle/rattle12.wav");
+        plan_save();
+    };
+    store_plan_open = plan_open_now;
     gh::Catalog catalog;
     // The answer to a Buy Part box: pay, then the new part goes into the parts bin.
     // Decals: the packs on sale, and buying one (adds its copies to the mechanic's stickers).
@@ -5471,6 +5595,7 @@ int main(int argc, char** argv) {
     gh::StoreLayout store_lay;
     std::shared_ptr<gh::GpuModel> store_room_gpu;
     int store_room_level = -1;
+    std::string store_room_racks;  // the floor plan the room was built for
     struct StoreDraw { LotModel* lm = nullptr; std::vector<std::string> hidden; gh::Mat4 place; size_t item = 0; int spot = -1; std::string mesh; gh::Vec3 mid; float r = 10; };
     std::vector<StoreDraw> store_draws;  // in shelf order (spot), the order the arrows walk
     std::string store_draw_key;
@@ -5487,10 +5612,14 @@ int main(int argc, char** argv) {
         const int lvl = std::max(1, gh::storeroom::level(*m));
         std::string key = std::to_string(lvl) + "/" + std::to_string(int(draw.upscaled()));
         for (const auto& sp : m->store) key += "|" + std::to_string(sp.part.car_id) + ":" + std::to_string(sp.part.id);
+        std::string rack_key = "#";
+        for (const auto& r : m->store_racks) rack_key += std::to_string(r[0]) + "," + std::to_string(r[1]) + "," + std::to_string(r[2]) + ";";
+        key += rack_key;
         if (key == store_draw_key && store_room_gpu) return;
         store_draw_key = key;
-        if (lvl != store_room_level || !store_room_gpu) {
-            store_lay = gh::store_layout(lvl);
+        if (lvl != store_room_level || !store_room_gpu || rack_key != store_room_racks) {
+            store_room_racks = rack_key;
+            store_lay = gh::store_layout(lvl, m->store_racks);
             store_room_gpu = r3d.upload(gh::make_store_room(store_lay));
             store_room_level = lvl;
         }
@@ -9677,6 +9806,7 @@ int main(int argc, char** argv) {
         if (modeler.picker_open && ui.current_name() == "modeler") return;
         if (lot_list_open && ui.current_name() == "carlot") return;  // the Lot List takes the click on release
         if (haul_map_open) return;  // the road map closes on release
+        if (plan_open) { plan_press(p); return; }  // the StoreRoom floor plan
         if (stock_open) return;  // the StoreRoom stock sheet takes the click on release
         if (store_walk_click(p)) return;  // the StoreRoom walk-in view
         if (ui.current_name() == "modeler" && in_view3d(p)) {  // grab a point handle of the chosen piece
@@ -9754,6 +9884,7 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (job_showcase_until) return;
+        if (plan_open) { plan_release(p); ui.mouse_up(-10000, -10000); return; }
         if (walk_in_view(p) && !stock_open) { ui.mouse_up(-10000, -10000); return; }
         if (mix_drag >= 0) { mix_set(p); mix_drag = -1; ui.mouse_up(-10000, -10000); return; }
         if (bin_fold_click) { bin_fold_click = false; ui.mouse_up(-10000, -10000); return; }
@@ -11865,6 +11996,7 @@ int main(int argc, char** argv) {
                     ui.mouse_move(mouse.x, mouse.y);
                     keypic.mouse_move(mouse.x, mouse.y);
                     if (turning) (store_walk_on() ? store_cam : cam).drag(ev.motion.xrel, ev.motion.yrel);
+                    if (plan_open && plan_drag >= 0) plan_follow(mouse);
                     if (modeler_drag >= 0) modeler_drag_to(mouse);
                     if (modeler.picker_open && ui.current_name() == "modeler") modeler.picker_hover = modeler.picker_at(mouse.x, mouse.y);
                     if (spraying) spray_at(mouse);
@@ -11945,6 +12077,8 @@ int main(int argc, char** argv) {
                         else if (ev.button.button == SDL_BUTTON_RIGHT) turning = true;
                     } else if (ev.button.button == SDL_BUTTON_LEFT) {
                         press(to_view(ev.button.x, ev.button.y));
+                    } else if (ev.button.button == SDL_BUTTON_RIGHT && plan_open) {  // the floor plan: turn the rack
+                        plan_turn(plan_drag >= 0 ? plan_drag : plan_rack_at(to_view(ev.button.x, ev.button.y)));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT && drag_held) {  // Drag Lock: right-click lets go
                         drag_row = -1;
                         drag_held = false;
@@ -12099,6 +12233,15 @@ int main(int argc, char** argv) {
                             else if (k == SDLK_RETURN || k == SDLK_KP_ENTER) find_typing = false;
                             if (k != SDLK_PAGEUP && k != SDLK_PAGEDOWN && k != SDLK_F11) break;  // letters go into the box
                         }
+                    }
+                    if (plan_open && !menu.open() && !dlg.open()) {  // the floor plan: Esc puts it away, R turns a rack
+                        if (ev.key.key == SDLK_ESCAPE) {
+                            if (plan_drag >= 0) { plan_racks[size_t(plan_drag)] = plan_drag_from; plan_drag = -1; }
+                            else plan_open = false;
+                            break;
+                        }
+                        if (ev.key.key == SDLK_R) { plan_turn(plan_drag >= 0 ? plan_drag : plan_rack_at(mouse)); break; }
+                        if (ev.key.key != SDLK_F11) break;
                     }
                     if (!stock_open && store_walk_on() && !menu.open() && !dlg.open() && ev.key.key == SDLK_ESCAPE) { store_walk_leave(); break; }
                     if (stock_open && !menu.open() && !dlg.open()) {  // the stock sheet: Esc or its key closes, arrows pick
@@ -12985,6 +13128,20 @@ int main(int argc, char** argv) {
                     gh::Model far = gh::make_lot_surroundings(scene);
                     if (!far.vertices.empty()) lotfar_gpu = r3d.upload(far);
                 }
+                if (gh::Mechanic* sm = mech(); sm && settings.updated() && settings.lot_updated()) {  // the StoreRoom's shed, against the garage
+                    const int lvl = gh::storeroom::level(*sm);
+                    const bool lit = gh::outdoor_light(clock_hour).lamps > 0.3f;
+                    const std::string k = std::to_string(lvl) + (lit ? "n" : "d");
+                    if (lotshed_for != k) {
+                        lotshed_for = k;
+                        const gh::Model shed = gh::make_storeroom_shed(lvl, lit);
+                        lotshed_gpu = shed.vertices.empty() ? nullptr : r3d.upload(shed);
+                    }
+                    if (lotshed_gpu) {
+                        items.emplace_back();
+                        items.back().model = lotshed_gpu;
+                    }
+                }
                 if (lotfar_gpu) {
                     items.emplace_back();
                     items.back().model = lotfar_gpu;
@@ -13281,6 +13438,12 @@ int main(int argc, char** argv) {
             const std::string& sky_img = ui.current().sky;
             SDL_Texture* sky = ((scene_gpu || ty_on) && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
             // photo mode covers the view with its own full-screen picture: no need to draw it twice
+            if (const char* lc = std::getenv("GH_LOTCAM"); lc && ui.current_name() == "carlot") {  // pictures: x,y,z,yaw,pitch,dist
+                float v[6];
+                if (std::sscanf(lc, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6) {
+                    cam.target = {v[0], v[1], v[2]}; cam.yaw = v[3]; cam.pitch = v[4]; cam.distance = v[5];
+                }
+            }
             if (SDL_Texture* t = photo_mode && photo_room() ? nullptr : r3d.draw(tw, th, in_yard ? yard_cam : ty_on ? ty_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 tex_at(ren, draw, t, nullptr, dst);
@@ -14748,6 +14911,8 @@ int main(int argc, char** argv) {
         if (lot_list_open && (ui.current_name() != "carlot" || dlg.open() || !mech())) lot_list_open = false;
         if (stock_open && (!mech() || !settings.updated() || ui.current_name() == "signin" || ui.current_name() == "editor" || ui.current_name() == "modeler"))
             stock_open = false;
+        if (plan_open && (!mech() || !settings.updated() || ui.current_name() == "signin" || ui.current_name() == "editor" || ui.current_name() == "modeler"))
+            plan_open = false;
         if (store_walk && !store_walk_on()) { store_walk = false; store_draws.clear(); store_draw_key.clear(); }
         if (photo_mode && photo_view) {
             SDL_FRect all{0, 0, 640, 480};
@@ -15142,6 +15307,10 @@ int main(int argc, char** argv) {
                     fill(wk, hov.btn == int(gh::StockBtn::walk) ? 250 : 232, hov.btn == int(gh::StockBtn::walk) ? 214 : 180, 60);
                     edge(wk, 40, 30, 10);
                     tiny.draw(draw, "Walk In", wk.x + (wk.w - float(tiny.width("Walk In"))) / 2, wk.y + (wk.h - float(tiny.height())) / 2);
+                    const SDL_FRect fp = gh::stock_btn_rect(gh::StockBtn::plan);  // S2: arrange the racks
+                    fill(fp, hov.btn == int(gh::StockBtn::plan) ? 250 : 232, hov.btn == int(gh::StockBtn::plan) ? 214 : 180, 60);
+                    edge(fp, 40, 30, 10);
+                    tiny.draw(draw, "Floor Plan", fp.x + (fp.w - float(tiny.width("Floor Plan"))) / 2, fp.y + (fp.h - float(tiny.height())) / 2);
                 }
                 const SDL_FRect cr = gh::stock_btn_rect(gh::StockBtn::close);
                 fill(cr, 70, 70, 70);
@@ -15149,6 +15318,76 @@ int main(int argc, char** argv) {
                 font_tiny.draw(draw, "Close", cr.x + (cr.w - float(font_tiny.width("Close"))) / 2, cr.y + (cr.h - float(font_tiny.height())) / 2);
                 if (!stock_msg.empty()) ink.draw(draw, ink.fit(stock_msg, int(pp.w) - 140), pp.x + 8, card.y + card.h + 4);
             }
+        }
+        if (plan_open && mech()) {  // the StoreRoom floor plan (S2/S3): grid paper on the clipboard
+            namespace st = gh::storeroom;
+            gh::Mechanic* m = mech();
+            if (plan_drag >= 0) plan_follow(mouse);
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            auto fill = [&](SDL_FRect r, int R, int G, int B, int A = 255) { SDL_SetRenderDrawColor(ren, Uint8(R), Uint8(G), Uint8(B), Uint8(A)); fill_at(ren, draw, r); };
+            auto edge = [&](SDL_FRect r, int R, int G, int B) { SDL_SetRenderDrawColor(ren, Uint8(R), Uint8(G), Uint8(B), 255); rect_at(ren, draw, r); };
+            fill({-400, 0, 1440, 480}, 0, 0, 0, 120);
+            const gh::BitmapFont& tiny = fonts.tiny_black;
+            const SDL_FRect bd = gh::stock_board(), pp = gh::stock_paper();
+            fill(bd, 138, 96, 56);
+            edge(bd, 80, 52, 28);
+            fill({bd.x + bd.w / 2 - 40, bd.y - 6, 80, 16}, 150, 150, 156);  // the clip
+            fill(pp, 236, 240, 232);
+            fonts.signin.draw(draw, "FLOOR PLAN", pp.x + 8, pp.y + 4);
+            tiny.draw(draw, "Drag a rack to move it. R or a right-click turns it.", pp.x + 130, pp.y + 8);
+            const gh::StoreLayout lay = plan_layout();
+            const PlanView v = plan_view(lay);
+            // blue grid lines every 50 units (half a meter), the room's walls in pencil
+            const SDL_FRect room{v.x0, v.ymid - lay.width / 2 * v.k, lay.depth * v.k, lay.width * v.k};
+            for (float z = 0; z <= lay.depth + 0.1f; z += 50) fill({v.x0 + z * v.k, room.y, 1, room.h}, 150, 180, 220);
+            for (float x = -lay.width / 2; x <= lay.width / 2 + 0.1f; x += 50) fill({room.x, v.ymid + x * v.k, room.w, 1}, 150, 180, 220);
+            SDL_SetRenderDrawColor(ren, 60, 60, 66, 255);
+            for (int t = 0; t < 2; ++t) rect_at(ren, draw, {room.x - float(t), room.y - float(t), room.w + 2 * float(t), room.h + 2 * float(t)});
+            fill({v.x0 - 2, v.ymid - 45 * v.k, 4, 90 * v.k}, 236, 240, 232);  // the doorway in the front wall
+            tiny.draw(draw, "DOOR", v.x0 - 30, v.ymid - 4);
+            for (const gh::Vec3& t : gh::tire_stacks(lay)) {  // tire stacks: dark rings
+                const SDL_FRect r{v.x0 + (t.z - 20) * v.k, v.ymid + (t.x - 20) * v.k, 40 * v.k, 40 * v.k};
+                fill(r, 50, 50, 54);
+                fill({r.x + r.w * 0.3f, r.y + r.h * 0.3f, r.w * 0.4f, r.h * 0.4f}, 236, 240, 232);
+            }
+            const int hov = plan_drag >= 0 ? plan_drag : plan_rack_at(mouse);
+            for (size_t i = 0; i < plan_racks.size(); ++i) {
+                const SDL_FRect r = plan_rack_rect(v, plan_racks[i]);
+                const bool ok = gh::store_rack_ok(lay, plan_racks, i);
+                if (!ok) fill(r, 220, 70, 50);
+                else if (int(i) == hov) fill(r, 250, 214, 90);
+                else fill(r, 232, 180, 40);
+                edge(r, 40, 30, 10);
+                // the open front (the side the shelves face) in orange
+                const int t = plan_racks[i][2] & 3;
+                const float th = std::max(2.0f, 4 * v.k);
+                SDL_FRect f = r;
+                if (t == 0) { f.w = th; }                    // faces the door (-z): the left edge on paper
+                else if (t == 2) { f.x = r.x + r.w - th; f.w = th; }
+                else if (t == 1) { f.y = r.y + r.h - th; f.h = th; }  // +x is down on paper
+                else { f.h = th; }
+                fill(f, 200, 90, 20);
+                const std::string n = std::to_string(i + 1);
+                tiny.draw(draw, n, r.x + (r.w - float(tiny.width(n))) / 2, r.y + (r.h - float(tiny.height())) / 2);
+            }
+            // footer: reset, low shelves for big parts (S3), done
+            auto button = [&](SDL_FRect r, const std::string& t) {
+                const bool over = in_rect(r, mouse);
+                fill(r, over ? 250 : 232, over ? 214 : 180, 60);
+                edge(r, 40, 30, 10);
+                tiny.draw(draw, t, r.x + (r.w - float(tiny.width(t))) / 2, r.y + (r.h - float(tiny.height())) / 2);
+            };
+            button(plan_reset_rect, "Reset Layout");
+            button(plan_minus_rect, "-");
+            button(plan_plus_rect, "+");
+            const std::string low = "Low " + std::to_string(m->store_low * 25) + "%";
+            tiny.draw(draw, low, plan_minus_rect.x + plan_minus_rect.w + (plan_plus_rect.x - plan_minus_rect.x - plan_minus_rect.w - float(tiny.width(low))) / 2, plan_minus_rect.y + 6);
+            tiny.draw(draw, "Low shelves hold big parts", plan_minus_rect.x, plan_minus_rect.y - 12);
+            button(plan_done_rect, "Done");
+            const std::string info = std::to_string(plan_racks.size()) + (plan_racks.size() == 1 ? " rack, " : " racks, ") +
+                                     std::to_string(st::spots(*m)) + " spots";
+            tiny.draw(draw, info, pp.x + 8, plan_area.y + plan_area.h + 4);
+            if (!plan_msg.empty()) tiny.draw(draw, tiny.fit(plan_msg, int(pp.w) - 140), pp.x + 130, plan_area.y + plan_area.h + 4);
         }
         dlg.draw(draw, fonts);
         manual.draw(draw, fonts, SDL_GetTicks());
@@ -15309,6 +15548,7 @@ int main(int argc, char** argv) {
     lotdress_gpu.reset();
     lotrow2_gpu.reset();
     lotfar_gpu.reset();
+    lotshed_gpu.reset();
     stage_gpu.reset();
     crate_gpu.reset();
     yard_draws.clear();
