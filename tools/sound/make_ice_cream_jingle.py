@@ -25,9 +25,9 @@ def chime(f, dur, rng):
     """A music-box tine: bright attack, inharmonic partials that die fast, a long ringing fundamental."""
     t = np.arange(int((dur + 0.9) * SR)) / SR
     x = np.zeros_like(t)
-    for mult, amp, decay in ((1.0, 1.0, 2.2), (2.0, 0.35, 4.5), (3.01, 0.22, 7.0), (5.43, 0.12, 11.0), (8.9, 0.05, 18.0)):
+    for mult, amp, decay in ((1.0, 1.0, 2.2), (2.0, 0.35, 4.5), (3.01, 0.22, 7.0), (5.43, 0.04, 14.0)):
         x += amp * np.sin(2 * np.pi * f * mult * t + rng.uniform(0, 6.28)) * np.exp(-decay * t)
-    x *= 1 - np.exp(-t * 900)                  # a soft pluck, no click
+    x *= 1 - np.exp(-t * 300)                  # a soft pluck, no click
     return x
 
 
@@ -63,7 +63,7 @@ def calliope(f, dur, rng):
     t = np.arange(n) / SR
     ph = 2 * np.pi * f * t + 0.9 * np.sin(2 * np.pi * 6.5 * t) * 0.012 * f / 6.5
     x = np.sin(ph) + 0.45 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph) + 0.12 * np.sin(5 * ph)
-    x += rng.normal(0, 0.06, n)
+    x += rng.normal(0, 0.015, n)
     env = np.minimum(1, t / 0.025) * np.minimum(1, (t[-1] - t + 1e-9) / 0.05)
     return x * env * 0.7
 
@@ -72,7 +72,7 @@ def chip(f, dur, rng):
     """An 8-bit square wave, the arcade take."""
     n = int(dur * 0.85 * SR)
     t = np.arange(n) / SR
-    x = np.sign(np.sin(2 * np.pi * f * t)) * 0.5
+    x = np.tanh(2.5 * np.sin(2 * np.pi * f * t)) * 0.5   # a rounded square, not a buzz
     return x * np.minimum(1, (t[-1] - t + 1e-9) / 0.02)
 
 
@@ -100,29 +100,42 @@ def tune(notes, seed, voice='musicbox'):
                 out[a:a + k] += y[:k]
         t += b * BEAT
     tt = np.arange(len(out)) / SR
-    if voice == 'sleigh':                                 # sleigh bells shaken on every beat (the Christmas take)
+    if voice == 'sleigh':  # (quieter bells)                                 # sleigh bells shaken on every beat (the Christmas take)
         for i in range(int(sum(b for _, b in notes))):
             a = int(i * BEAT * SR)
             n = int(0.16 * SR)
             k = min(n, len(out) - a)
             nz = rng.normal(0, 1, n) * np.exp(-np.arange(n) / SR * 30)
             nz = sosfilt(butter(2, [5000, 11000], btype='band', fs=SR, output='sos'), nz)
-            out[a:a + k] += nz[:k] * (0.5 if i % 2 == 0 else 0.3)
+            out[a:a + k] += nz[:k] * (0.15 if i % 2 == 0 else 0.09)
     # the roof loudspeaker: band-limited, a little overdriven, a hint of wobble from the truck's old amp
-    drive = {'glock': 1.2, 'vibes': 1.1, 'calliope': 1.6, 'chip': 1.0, 'worn': 4.0}.get(voice, 2.2)
-    band = [600, 3200] if voice == 'worn' else [420, 4200] if voice != 'chip' else [200, 6000]
+    # (Fett: the first takes were very loud and harsh) a gentle speaker: barely any drive, the top rolled off
+    drive = {'worn': 1.2}.get(voice, 0.5)
+    band = [450, 2600] if voice == 'worn' else [250, 3000]
     out = sosfilt(butter(2, band, btype='band', fs=SR, output='sos'), out)
     wob = 0.18 if voice == 'worn' else 0.06
     out *= 1 + wob * np.sin(2 * np.pi * (1.3 if voice == 'worn' else 5.2) * tt)
     out = np.tanh(out * drive / max(np.abs(out).max(), 1e-9)) / np.tanh(drive)
     if voice == 'worn':                                   # crackle from a cracked speaker cone
-        out += (rng.random(len(out)) < 0.0015) * rng.normal(0, 0.3, len(out))
+        out += (rng.random(len(out)) < 0.0004) * rng.normal(0, 0.05, len(out))
     # a short slapback off the houses across the street
     d = int(0.085 * SR)
     out[d:] += 0.22 * out[:-d]
     fade = int(0.35 * SR)
     out[-fade:] *= np.linspace(1, 0, fade) ** 1.5
-    return out / np.abs(out).max() * 0.6                 # about the level of the original beep
+    out = sosfilt(butter(2, 3500, fs=SR, output='sos'), out)   # one more soft roll-off
+    return level(out, LOUD)
+
+
+LOUD = -26.0   # loudest 300 ms, dBFS: a little under the other new-feature sounds (sold bell -22, achievement -24)
+
+
+def level(x, db):
+    w = int(0.3 * SR)
+    c = np.concatenate([[0], np.cumsum(x ** 2)])
+    now = 10 * np.log10(((c[w:] - c[:-w]) / w).max() + 1e-12)
+    x = x * 10 ** ((db - now) / 20)
+    return np.clip(x, -0.5, 0.5)
 
 
 def write(path, x):
