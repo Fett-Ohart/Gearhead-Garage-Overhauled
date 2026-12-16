@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "parts"))
 TOUCH = 0.8     # closer than this touches (check_car allows 2; rounded edges come out up to ~1 smaller in the made mesh)
 REACH = 40.0    # farther than this is a placement bug, not a missing bracket: left for check_car to report
 DARK = (0.16, 0.16, 0.17)
+MAX_PIECES = 995   # the Model Creator holds 1000 pieces
 
 
 def _part(p):
@@ -121,8 +122,10 @@ def attach_floating(m, reach=REACH):
             q[ax] = pts[1][ax]
             corner.append(q)
         for q0, q1 in zip(corner, corner[1:]):
-            if np.linalg.norm(q1 - q0) < 0.3:
+            if np.linalg.norm(q1 - q0) < max(1.0, thick):   # a short jog: the bars' own thickness covers it
                 continue
+            if len(m.pieces) >= MAX_PIECES:
+                break
             c = (q0 + q1) / 2
             size = np.abs(q1 - q0) + thick
             name = f"{part} Mount"
