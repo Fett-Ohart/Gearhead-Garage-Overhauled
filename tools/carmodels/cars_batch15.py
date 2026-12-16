@@ -310,7 +310,7 @@ def t_top(m, bar=9.0, edge=1.5, gap=0.5):
     btops = [t if t is not None else cy + at(x)[2] for x, t in zip(bxs, btops)]
     roof["sections"] = [s_ for s_ in secs if s_[0] < a - 0.6] + [at(a - 0.5)[:6] + [], at(a)[:6]]
     rear = [at(b)[:6], at(b + 0.5)[:6]] + [s_ for s_ in secs if s_[0] > b + 0.6]
-    # shells are measured from their own centre: rebuild each from car-space sections
+    # shells are measured from their own center: rebuild each from car-space sections
     def put(name, ss, z=0.0, **kw):
         return shell(m, name, [(cx + s_[0], cy + s_[1], cy + s_[2], s_[3], s_[4], s_[5]) for s_ in ss], z=z, **kw)
     front_ss = roof["sections"]
