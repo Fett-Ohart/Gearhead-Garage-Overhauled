@@ -556,7 +556,7 @@ struct JobLook { Face face; float size; SDL_Color ink; float W, fs; };
 JobLook job_look(int look) {
     switch (look) {
         case 1: return {Face::label, 14, kCream, 470, 112};            // steel note: the 1999 box's shape, words on steel
-        case 2: return {Face::type, 13, kInk, 480, 100};              // manila work slip
+        case 2: return {Face::type, 18, kInk, 620, 124};              // manila work slip (Fett's pick, big type)
         case 3: return {Face::chalk, 17, kChalk, 490, 104};           // chalkboard
         case 4: return {Face::label, 15, kCream, 440, 72};            // name row on top, big words under it
         default: return {Face::hand, 20, kCream, 842, 112};           // 5: subtitle strip along the bottom
@@ -582,7 +582,7 @@ SDL_FRect job_words(const DialogView& v) {
 void layout_job(Kit& k, DialogView& v, float cw, size_t nb, std::vector<SDL_FRect>& rects) {
     const JobLook L = job_look(v.look);
     rects.clear();
-    constexpr float bw = 112, bh = 24, gap = 14;
+    const float bw = v.look == 2 ? 136 : 112, bh = v.look == 2 ? 30 : 24, gap = 14;
     if (v.look == 5) {  // a strip over the bottom of the screen, the buttons stacked on its right
         v.frame = {6, 0, cw - 12, 0};
         const float tw = job_words(v).w;
@@ -597,7 +597,8 @@ void layout_job(Kit& k, DialogView& v, float cw, size_t nb, std::vector<SDL_FRec
     const float th = measure(k, L.face, L.size, tw, v.text);
     float content;
     if (v.look == 4) content = L.fs + 16 + th + 14;
-    else content = std::max(L.fs + 8 + 18 + 34, th + (v.look == 2 ? 22 : 8));
+    else if (v.look == 2) content = std::max(L.fs + 8 + 5 + 19 + 38 + 4, th + 22);
+    else content = std::max(L.fs + 8 + 18 + 34, th + 8);
     const float H = std::min(420.0f, 4 + 22 + 10 + content + 12 + bh + 12);
     v.frame = {std::round(cw / 2 - L.W / 2), std::max(40.0f, std::round(244 - H / 2)), L.W, H};
     const float by = v.frame.y + H - 12 - bh, total = float(nb) * bw + float(nb ? nb - 1 : 0) * gap;
@@ -632,11 +633,11 @@ void draw_job_look(Kit& k, const DialogView& v) {
         k.chalkboard({f.x + 8, top - 4, f.w - 16, f.y + f.h - 12 - 24 - 10 - (top - 4)});
     }
     if (v.look == 2) {  // the manila slip under the words
-        const SDL_FRect slip{w.x - 10, top, f.x + f.w - 14 - (w.x - 10), f.y + f.h - 12 - 24 - 10 - top};
+        const SDL_FRect slip{w.x - 10, top, f.x + f.w - 14 - (w.x - 10), f.y + f.h - 12 - 30 - 10 - top};
         k.shadow(slip, 1, 3, 110);
         k.fill(slip, {206, 184, 136, 255});
         k.fill({slip.x, slip.y, slip.w, 3}, {176, 150, 100, 255});
-        for (float y = slip.y + 24; y < slip.y + slip.h - 4; y += 15.5f) k.fill({slip.x + 6, y, slip.w - 12, 0.6f}, {160, 136, 92, 255});
+        for (float y = w.y + L.size + 2; y < slip.y + slip.h - 4; y += L.size * 1.18f) k.fill({slip.x + 6, y, slip.w - 12, 0.6f}, {160, 136, 92, 255});
     }
     k.round_fill(ph, 3, v.look == 3 ? SDL_Color{96, 64, 36, 255} : SDL_Color{12, 12, 12, 255});
     if (v.face) {
@@ -656,21 +657,23 @@ void draw_job_look(Kit& k, const DialogView& v) {
     } else {
         float iy = ph.y + ph.h + 5;
         const float cw = ph.w;
-        if (!v.caption.empty()) { k.text_fit(v.look == 3 ? Face::chalk : Face::plate, v.look == 3 ? 13 : 10, ph.x + cw / 2, iy, cw, v.caption, v.look == 3 ? kChalk : kGold, Align::center); iy += 16; }
+        const bool big = v.look == 2;
+        if (!v.caption.empty()) { k.text_fit(v.look == 3 ? Face::chalk : Face::plate, v.look == 3 ? 13 : big ? 13 : 10, ph.x + cw / 2, iy, cw, v.caption, v.look == 3 ? kChalk : kGold, Align::center); iy += big ? 19 : 16; }
         for (const auto& [label, val] : {std::pair<const char*, const std::string*>{"Level", &v.difficulty}, {"Pay", &v.fee}}) {
             if (val->empty()) continue;
             const Face fc = v.look == 3 ? Face::chalk : Face::label;
-            k.text(fc, 11, ph.x, iy, label, dim);
-            k.text_fit(fc, 11, ph.x + cw, iy, cw - 34, *val, label[0] == 'P' ? (v.look == 3 ? SDL_Color{170, 230, 160, 255} : kMoney) : dim, Align::right);
-            iy += 15;
+            const float ls = big ? 14 : 11;
+            k.text(fc, ls, ph.x, iy, label, dim);
+            k.text_fit(fc, ls, ph.x + cw, iy, cw - (big ? 42 : 34), *val, label[0] == 'P' ? (v.look == 3 ? SDL_Color{170, 230, 160, 255} : kMoney) : dim, Align::right);
+            iy += big ? 19 : 15;
         }
     }
     // the words
-    float maxh = (v.look == 5 ? f.y + f.h - 8 : f.y + f.h - 12 - 24 - 14) - w.y;
+    float maxh = (v.look == 5 ? f.y + f.h - 8 : f.y + f.h - 12 - (v.look == 2 ? 30 : 24) - 14) - w.y;
     k.wrap(L.face, L.size, w.x, w.y, w.w, v.text, L.ink, std::max(1, int(maxh / (L.size * 1.18f))), 1.18f);
     for (size_t i = 0; i < v.buttons.size(); ++i) {
         const ButtonView& b = v.buttons[i];
-        k.plate(b.r, b.label, i == 0 ? PlateKind::gold : PlateKind::gray, b.hot, b.down, false, std::min(11.0f, b.r.h * 0.42f));
+        k.plate(b.r, b.label, i == 0 ? PlateKind::gold : PlateKind::gray, b.hot, b.down, false, std::min(v.look == 2 ? 13.0f : 11.0f, b.r.h * 0.42f));
     }
     if (v.skip.w > 0) {
         const SDL_FRect b{v.skip.x, v.skip.y + 1, 9, 9};

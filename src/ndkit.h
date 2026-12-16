@@ -43,6 +43,9 @@ public:
     float px() const { return px_; }
 
     // Text: (x, y) is the top of the line; size is the line's height in canvas units.
+    // Settings Text Size: body letters (label, hand, type, chalk, marker up to 15 units) drawn this much bigger
+    void set_text_scale(float k) { text_scale_ = k; }
+    float scaled(Face f, float size) const { return f != Face::plate && size <= 15.5f ? size * text_scale_ : size; }
     float text_w(Face f, float size, const std::string& s);
     void text(Face f, float size, float x, float y, const std::string& s, SDL_Color c, Align a = Align::left);
     // Shrinks the size (down to 60%) so the text fits w; returns the size used.
@@ -104,6 +107,7 @@ private:
 
     SDL_Renderer* r_ = nullptr;
     bool ready_ = false;
+    float text_scale_ = 1;
     float px_ = 1;
     std::vector<std::unique_ptr<FontData>> fonts_;
     std::map<std::tuple<int, int, unsigned>, Glyph> glyphs_;
