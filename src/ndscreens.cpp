@@ -15,6 +15,7 @@ SDL_Color cond_color(float f) { return f >= 0.66f ? kGreen : f >= 0.4f ? kAmber 
 std::string pct(float f) { return std::to_string(int(std::lround(std::clamp(f, 0.0f, 1.0f) * 100))) + "%"; }
 
 SDL_FRect show_plate(const SDL_FRect& c) { return {c.x + c.w - 44, c.y + 4, 38, 12}; }
+SDL_FRect log_plate(const SDL_FRect& c) { return {c.x + c.w - 84, c.y + 4, 36, 12}; }
 SDL_FRect order_button(const WorkOrderView& o) {
     return o.job ? SDL_FRect{kWorkOrder.x + kWorkOrder.w - 58, kWorkOrder.y + kWorkOrder.h - 19, 52, 13}
                  : SDL_FRect{kWorkOrder.x + 40, kWorkOrder.y + kWorkOrder.h - 30, kWorkOrder.w - 80, 20};
@@ -60,8 +61,9 @@ void draw_condition(Kit& k, const ConditionView& c, SDL_FRect cc, bool show_butt
     k.steel(cc, 3, {120, 118, 116, 255});
     k.round_frame(cc, 3, kCardEdge, 0.8f);
     k.fill({cc.x + 3, cc.y + 3, cc.w - 6, 15}, {14, 14, 14, 255});
-    k.text_fit(Face::plate, 9.5f, cc.x + 8, cc.y + 5.5f, cc.w - 60, c.car ? c.name : "NO VEHICLE", kGold);
+    k.text_fit(Face::plate, 9.5f, cc.x + 8, cc.y + 5.5f, cc.w - (c.car && c.log && show_button ? 100 : 60), c.car ? c.name : "NO VEHICLE", kGold);
     if (c.car) {
+        if (show_button && c.log) k.plate(log_plate(cc), "LOG", PlateKind::gray, c.log_hot, false, false, 6.5f);
         if (show_button) k.plate(show_plate(cc), "SHOW", c.show_on ? PlateKind::gold : PlateKind::gray, c.show_hot, c.show_on, c.show_disabled, 6.5f);
         float y = cc.y + 27;
         const float step = std::min(18.0f, (cc.h - 50) / float(std::max<size_t>(1, c.rows.size())));
@@ -209,6 +211,7 @@ std::vector<NdHit> workshop_hits(const WorkshopView& v) {
     out.push_back({order_button(v.order), "getjob"});
     if (v.order.job) out.push_back({kWorkOrder, "getjob"});
     if (v.cond.car && !v.cond.show_disabled) out.push_back({show_plate(kCondition), "condition"});
+    if (v.cond.car && v.cond.log) out.push_back({log_plate(kCondition), "logbook"});
     return out;
 }
 

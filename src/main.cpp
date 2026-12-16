@@ -13159,6 +13159,7 @@ int main(int argc, char** argv) {
     int nd_w_yard = -1, nd_w_mail = -1;
     std::string nd_w_dlg;
     // New Design: the right-click menu on a Parts Bin part (bin index, the part's id to check it's still there).
+    std::function<bool(const std::string&)> run_shortcut_fn;  // run_shortcut, for clicks handled before it is defined
     int nd_pm_idx = -1;
     int nd_pm_id = -1;
     SDL_FPoint nd_pm_at{};
@@ -13290,6 +13291,8 @@ int main(int argc, char** argv) {
             if (const int hp = dyno_car_best(); hp > 0) v.cond.extra = "Dyno " + std::to_string(hp) + " hp";
             v.cond.show_on = shop.show_condition;
             if (const gh::Button* b = ui.find("show_condition")) v.cond.show_disabled = b->disabled;
+            if (gh::Mechanic* lm = mech(); lm && settings.updated())
+                if (const gh::OwnedCar* wc = lm->workshop_car(); wc && !wc->job_car) v.cond.log = true;
         }
         // today
         if (drag_row >= 0 && !shop.status.empty()) v.hint = shop.status;  // what a dragged part is, over the tray
@@ -13366,6 +13369,7 @@ int main(int argc, char** argv) {
         for (const auto& h : gh::nd::workshop_hits(v)) {
             if (h.action == "getjob" && in_c(h.r)) v.order.button_hot = true;
             if (h.action == "condition" && in_c(h.r)) v.cond.show_hot = true;
+            if (h.action == "logbook" && in_c(h.r)) v.cond.log_hot = true;
         }
     };
     auto nd_px = [&]() {
@@ -14222,6 +14226,7 @@ int main(int argc, char** argv) {
             if (h.action == "rail") nd_rail = !nd_rail;
             else if (h.action == "getjob") get_job();
             else if (h.action == "condition") act("show_condition");
+            else if (h.action == "logbook" && run_shortcut_fn) run_shortcut_fn("logbook");
             return true;
         }
         if (nd_rail && !(c.x >= gh::nd::kRail.x - 4 && c.x < gh::nd::kRail.x + gh::nd::kRail.w + 4 && c.y >= gh::nd::kRail.y - 3 &&
@@ -14838,6 +14843,7 @@ int main(int argc, char** argv) {
             return click_action("goto:" + id);
         return false;
     };
+    run_shortcut_fn = run_shortcut;
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);

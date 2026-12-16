@@ -41,6 +41,7 @@ struct ConditionView {
     std::vector<std::pair<std::string, float>> rows;  // Engine 0..1 ...
     std::string worth, extra;  // "Worth $2,554", "Dyno 226 hp"
     bool show_on = false, show_hot = false, show_disabled = false;
+    bool log = false, log_hot = false;  // the LOG plate: the vehicle's logbook (not for job cars)
 };
 
 struct TodayView {
