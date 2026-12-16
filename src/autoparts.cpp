@@ -645,7 +645,7 @@ void build_heater(const HeaterSpot& h, std::vector<Piece>& out) {
 }
 
 void add_block_heater(const AssetPack& pack, CarDef& def) {
-    if (def.part(kBlockHeaterId) || !block_heater_kind(def, &pack)) return;
+    if (def.part(kBlockHeaterId) || !block_heater_kind(def, &pack) || (def.kind_id == "car" && !has_kit(def))) return;  // a car: with its parts kit (a player's plain copy has none)
     const PartDef* block = engine_block(def);
     if (!block) return;
     const HeaterSpot h = heater_spot(pack, def, *block);
@@ -673,7 +673,7 @@ void add_block_heater(const AssetPack& pack, CarDef& def) {
 // with a snow tire over each of its tires. Ids 1150 + 10 * slot + 9 (rigs and RVs have no kit tires on those ids).
 void add_winter_wheels(CarDef& def) {
     const bool rig = def.kind_id == "rig";
-    if ((!rig && def.kind_id != "rv") || def.wheels.empty()) return;
+    if ((!rig && def.kind_id != "rv") || def.wheels.empty() || !has_kit(def)) return;
     std::vector<PartDef> added;
     int slot = 0;
     uint64_t used = 0;

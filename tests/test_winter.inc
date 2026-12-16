@@ -2,6 +2,7 @@
 // in sensible spots): every shipped vehicle is checked, and a few of each kind are drawn.
 #include "autoparts.h"
 #include "upgrades.h"
+#include "auction.h"
 
 namespace {
 float nearest(const gh::Model& m, const std::string& node, const float* p) {
@@ -206,4 +207,18 @@ TEST(winter_wishes_in_snow_months) {
     count(7, t7, h7, w7, j7);
     std::printf("  July: %d jobs, %d winter tire asks, %d block heater asks, %d winter wheel asks\n", j7, t7, h7, w7);
     CHECK(w7 == 0 && h7 * 3 < h && t7 * 3 < t);
+}
+
+// D4 holiday sales: Haunted Auction in Halloween week, Boxing Day Clearance, Black Friday (day after Thanksgiving)
+TEST(holiday_sales_days) {
+    CHECK(gh::holiday_sale_day(2026, 12, 26, 0.9f) == gh::SaleDay::clearance);
+    CHECK(gh::holiday_sale_day(2026, 10, 31, 0.9f) == gh::SaleDay::haunted);
+    CHECK(gh::holiday_sale_day(2026, 10, 27, 0.1f) == gh::SaleDay::haunted && gh::holiday_sale_day(2026, 10, 27, 0.9f) == gh::SaleDay::none);
+    CHECK(gh::holiday_sale_day(2026, 10, 10, 0.0f) == gh::SaleDay::none && gh::holiday_sale_day(2026, 12, 25, 0.0f) == gh::SaleDay::none);
+    CHECK(gh::black_friday(2026, 11, 27) && !gh::black_friday(2026, 11, 26) && gh::black_friday(2025, 11, 28) && gh::black_friday(2024, 11, 29));
+    CHECK(!gh::black_friday(2026, 12, 27));
+    CHECK(std::string(gh::sale_day_banner(gh::SaleDay::haunted)) == "HAUNTED AUCTION");
+    CHECK(gh::sale_day_fits(gh::SaleDay::haunted, "coachman_hearse", "1959 Coachman Hearse") &&
+          !gh::sale_day_fits(gh::SaleDay::haunted, "honda_civic", "2006 Honda Civic"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::clearance, "honda_civic", "2006 Honda Civic") && gh::sale_day_fits(gh::SaleDay::clearance, "x", "a bike", true));
 }

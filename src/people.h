@@ -30,7 +30,7 @@ struct PersonLook {
     int skin = 1;                   // 0..5, light to dark (kSkinTones)
     std::string hair = "short";     // bald short long ponytail bun curly slick spiky bob combover mohawk
     uint32_t hair_colour = 0x4a3020;
-    std::string hat = "none";       // none cap cowboy flatcap beanie (= knit) sunhat police bandana ranger balaclava hardhat
+    std::string hat = "none";       // none cap cowboy flatcap beanie (= knit) sunhat police bandana ranger balaclava hardhat santa
     uint32_t hat_colour = 0x8a2a20;
     std::string top = "tshirt";     // tshirt flannel workjacket overalls blazer hoodie blouse vest suit uniform coverall racing
     uint32_t top_colour = 0x3a5070;
