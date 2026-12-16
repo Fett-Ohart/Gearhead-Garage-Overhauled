@@ -17087,7 +17087,6 @@ int main(int argc, char** argv) {
             }
             const SDL_FRect v3c = draw.place({float(v3.x), float(v3.y), float(v3.w), float(v3.h)});  // on screen
             int tw = int(std::lround(v3c.w * scale)), th = int(std::lround(v3c.h * scale));
-            if (ty_on && std::getenv("GH_DBG_TY")) SDL_Log("ty view %d x %d (v3 %d %d %d %d, place %.0f %.0f %.0f %.0f, extra %d)", tw, th, v3.x, v3.y, v3.w, v3.h, v3c.x, v3c.y, v3c.w, v3c.h, draw.layout.width());
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
             const std::string& sky_img = ui.current().sky;
             SDL_Texture* sky = ((scene_gpu || ty_on) && !sky_img.empty()) ? draw.image(sky_img) : nullptr;

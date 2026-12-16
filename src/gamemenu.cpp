@@ -975,8 +975,10 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const int t = std::atoi(b.id.c_str() + 3);
             if (t == rtab_ || pressed_ == b.id) d.fill_rect({b.rect.x + 1, b.rect.y + 1, b.rect.w - 2, b.rect.h - 2}, mark);
             d.frame_rect(b.rect, ink);
-            body.draw(d, kTabs[t], std::round(b.rect.x + (b.rect.w - float(body.width(kTabs[t]))) / 2),
-                      std::round(b.rect.y + (b.rect.h - float(body.height())) / 2));
+            // a word wider than its bookmark (big text, the narrow New Design panel) drops to the small letters
+            const BitmapFont& tf = float(body.width(kTabs[t])) > b.rect.w - 4 ? fonts.tiny_black : body;
+            tf.draw(d, kTabs[t], std::round(b.rect.x + (b.rect.w - float(tf.width(kTabs[t]))) / 2),
+                    std::round(b.rect.y + (b.rect.h - float(tf.height())) / 2));
         }
         d.fill_rect({f.x + 18, f.y + 56, f.w - 36, 1}, ink);
         if (rtab_ == kBadgesTab) {  // ten a page: the medal, its name, its goal (or ???), the date earned
