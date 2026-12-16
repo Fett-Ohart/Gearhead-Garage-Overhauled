@@ -18487,7 +18487,37 @@ int main(int argc, char** argv) {
             nd_map_build();
             gh::nd::draw_map(ndkit, nd_mapv);
         }
-        dlg.draw(draw, fonts);
+        if (dlg.open() && nd_any() && !nd_map_open) {  // New Design: the box drawn with the kit, on the box's own places
+            gh::nd::DialogView dv;
+            const SDL_FRect f = dlg.frame();
+            const float z = dlg.zoom(), cx = f.x + f.w / 2, cy = f.y + f.h / 2, dx = draw.layout.centre_dx();
+            auto cv = [&](SDL_FRect r) { return SDL_FRect{(r.x - cx) * z + cx + dx, (r.y - cy) * z + cy, r.w * z, r.h * z}; };
+            dv.frame = cv(f);
+            dv.title = dlg.title();
+            dv.text = dlg.text();
+            dv.job = dlg.style() == gh::Dialog::Style::job;
+            dv.input = dlg.is_input();
+            dv.typed = dlg.typed() + ((SDL_GetTicks() / 400) % 2 ? "_" : " ");
+            dv.caption = dlg.caption();
+            dv.difficulty = dlg.difficulty();
+            dv.fee = dlg.fee();
+            if (!dlg.image().empty()) dv.face = draw.image(dlg.image());
+            if (dlg.can_skip()) { dv.skip = cv(dlg.skip_rect()); dv.skip_on = dlg.skip(); }
+            const auto& bs = dlg.buttons();
+            for (size_t i = 0; i < bs.size(); ++i) {
+                gh::nd::ButtonView b;
+                b.r = cv(bs[i].rect);
+                std::string l = bs[i].id;
+                for (auto& ch : l) ch = ch == '_' ? ' ' : char(std::toupper(static_cast<unsigned char>(ch)));
+                b.label = l;
+                b.hot = mouse_c.x >= b.r.x && mouse_c.y >= b.r.y && mouse_c.x < b.r.x + b.r.w && mouse_c.y < b.r.y + b.r.h;
+                b.down = dlg.pressed() == int(i);
+                dv.buttons.push_back(b);
+            }
+            gh::nd::draw_dialog(ndkit, dv);
+        } else {
+            dlg.draw(draw, fonts);
+        }
         manual.draw(draw, fonts, SDL_GetTicks());
         menu.draw(draw, fonts, settings);
         { gh::Draw2D::RawScope raw(draw); keypic.draw(draw, fonts, settings, float(draw.layout.width()), SDL_GetTicks()); }

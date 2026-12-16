@@ -536,6 +536,72 @@ void draw_catalog_front(Kit& k, const CatView& v) {
     k.slot(p.slot_workshop, "workshop", "WORKSHOP", v.workshop_hot);
 }
 
+void draw_dialog(Kit& k, const DialogView& v) {
+    const SDL_FRect f = v.frame;
+    k.round_fill({0, 0, kW, kH}, 0, {0, 0, 0, 90});  // the room dims behind the box
+    k.shadow(f, 6, 8, 150);
+    k.round_fill({f.x - 1, f.y - 1, f.w + 2, f.h + 2}, 6, {8, 8, 8, 255});
+    k.steel(f, 5, {120, 118, 114, 255});
+    // the title band
+    const float th = std::min(26.0f, f.h * 0.14f);
+    k.round_fill({f.x + 4, f.y + 4, f.w - 8, th}, 4, {22, 22, 22, 255});
+    k.text_fit(Face::plate, std::min(13.0f, th * 0.55f), f.x + 14, f.y + 4 + th * 0.2f, f.w - 28, v.title, kGold);
+    for (float x : {f.x + 6, f.x + f.w - 6}) {
+        k.disc(x, f.y + f.h - 6, 1.6f, {150, 150, 150, 255});
+    }
+    float bottom = f.y + f.h - 8;
+    for (const auto& b : v.buttons) bottom = std::min(bottom, b.r.y - 6);
+    if (v.skip.w > 0) bottom = std::min(bottom, v.skip.y - 4);
+    const float top = f.y + th + 10;
+    if (v.job) {
+        // the customer's snapshot on the left, their words in a speech bubble, the job's numbers on a slip
+        const float pw = std::min(f.w * 0.3f, bottom - top - 40);
+        const SDL_FRect ph{f.x + 12, top + 2, pw, pw + 16};
+        k.shadow(ph, 1, 3, 110);
+        k.fill(ph, kCream);
+        if (v.face) {
+            const SDL_FRect in{ph.x + 5, ph.y + 5, ph.w - 10, ph.w - 10};
+            SDL_RenderTexture(k.renderer(), v.face, nullptr, &in);
+        }
+        k.disc(ph.x + ph.w / 2, ph.y + 1, 3.5f, kRed);
+        if (!v.caption.empty()) k.text_fit(Face::hand, 12, ph.x + ph.w / 2, ph.y + ph.h - 15, ph.w - 8, v.caption, kBlue, Align::center);
+        float iy = ph.y + ph.h + 8;
+        for (const auto& [label, val] : {std::pair<const char*, const std::string*>{"Level", &v.difficulty}, {"Pay", &v.fee}}) {
+            if (val->empty() || iy + 14 > bottom) continue;
+            k.text(Face::type, 8, ph.x, iy + 2, label, {230, 226, 214, 255});
+            k.text_fit(Face::label, 11, ph.x + ph.w, iy, ph.w - 36, *val, kMoney, Align::right);
+            iy += 16;
+        }
+        const SDL_FRect bub{ph.x + ph.w + 14, top + 2, f.x + f.w - 12 - (ph.x + ph.w + 14), bottom - top - 4};
+        k.round_fill(bub, 8, kCream);
+        k.poly({{bub.x, bub.y + 26}, {bub.x - 9, bub.y + 32}, {bub.x, bub.y + 38}}, kCream);
+        const float hs = v.text.size() < 300 ? 16.0f : v.text.size() < 600 ? 14.0f : 12.0f;
+        k.wrap(Face::hand, hs, bub.x + 10, bub.y + 8, bub.w - 20, v.text, kBlue, int((bub.h - 12) / (hs * 1.15f)), 1.12f);
+    } else {
+        const SDL_FRect pa{f.x + 10, top, f.w - 20, bottom - top};
+        k.paper(pa, false);
+        const float ts = v.text.size() < 140 ? 15.0f : v.text.size() < 320 ? 13.0f : 11.5f;  // short notes read bigger
+        float used = k.wrap(Face::label, ts, pa.x + 10, pa.y + 7, pa.w - 20, v.text, kInk, int((pa.h - 10) / (ts * 1.2f)), 1.15f);
+        if (v.input) {
+            const SDL_FRect box{pa.x + 10, std::min(pa.y + 12 + used, pa.y + pa.h - 20), pa.w - 20, 16};
+            k.fill(box, {255, 255, 255, 255});
+            k.round_frame(box, 2, kInk, 0.8f);
+            k.text_fit(Face::type, 10, box.x + 4, box.y + 3, box.w - 8, v.typed, kInk);
+        }
+    }
+    if (v.skip.w > 0) {
+        const SDL_FRect b{v.skip.x, v.skip.y + 1, 9, 9};
+        k.fill(b, kCream);
+        k.round_frame(b, 1, kInk, 0.8f);
+        if (v.skip_on) k.fill({b.x + 2, b.y + 2, 5, 5}, kInk);
+        k.text(Face::label, 9, b.x + 14, b.y - 1, "Don't ask again", kWhite);
+    }
+    for (size_t i = 0; i < v.buttons.size(); ++i) {
+        const ButtonView& b = v.buttons[i];
+        k.plate(b.r, b.label, i == 0 ? PlateKind::gold : PlateKind::gray, b.hot, b.down, false, std::min(11.0f, b.r.h * 0.42f));
+    }
+}
+
 void draw_captured(Kit& k, const std::vector<ButtonView>& bs) {
     for (const auto& b : bs) k.plate(b.r, b.label, b.selected ? PlateKind::gold : PlateKind::gray, b.hot, false, b.disabled, std::min(8.0f, b.r.h * 0.5f));
 }
