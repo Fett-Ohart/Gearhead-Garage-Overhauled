@@ -15,6 +15,13 @@
 #include "bikestand.h"
 #include "outdoor.h"
 #include "paint.h"
+#include "paintunlock.h"
+#include "rarehires.h"
+#include "rival.h"
+#include "rarefinds.h"
+#include "crewproject.h"
+#include "crew.h"
+#include "career.h"
 #include <set>
 
 TEST(shopbays_one_bay_unless_enhanced) {
@@ -894,4 +901,273 @@ TEST(progress_vehicles_wait_for_ranks_and_chapters) {
     }
     for (const auto& it : gh::unlocks::collection(m, {})) rows += it.group == "Vehicles";
     CHECK(rows == (int)gh::progress_vehicles().size());
+}
+
+TEST(secret_customers_wait_for_their_conditions) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    int found = 0;
+    for (const auto& j : story) {
+        if (!gh::secret_customer(j.id)) continue;
+        ++found;
+        CHECK(j.special && (!j.reward_paint.empty() || !j.reward_vehicle.empty()));
+        if (!j.reward_paint.empty()) {
+            const int idx = gh::extra_paint_index(j.reward_paint);
+            CHECK(idx >= 0 && std::string(gh::extra_paints()[size_t(idx) - gh::kChartColors].source) == "secret");
+        }
+    }
+    if (found == 0) return;  // an older pack
+    CHECK(found == (int)gh::secret_customers().size());
+    gh::Mechanic m;
+    m.skill = 4;
+    m.chapter5_opened = true;
+    for (const auto& j : story) if (j.special && !gh::secret_customer(j.id)) m.set_job_done(j.id);
+    auto offered = [&](int id) {
+        for (int k = 0; k < 40; ++k) {
+            const gh::Job* s = gh::pick_special(story, m, cars, (float(k) + 0.5f) / 40.0f);
+            if (s && s->id == id) return true;
+        }
+        return false;
+    };
+    CHECK(gh::pick_special(story, m, cars, 0.5f) == nullptr);  // none met yet
+    m.stats["trades"] = 10;
+    CHECK(offered(320) && !offered(321));
+    m.stats["rig_jobs"] = 15;
+    m.stats["flip_big_score"] = 1;
+    m.stats["phoenix"] = 1;
+    m.random_done = 250;
+    for (int id : {321, 322, 323, 324}) CHECK(offered(id));
+    // Collection: hidden until met, then named; the paint stays off the paint list until given
+    auto secret_rows = [&](const gh::Mechanic& mm) {
+        int hidden = 0;
+        for (const auto& it : gh::unlocks::collection(mm, {})) hidden += it.group == "Secret" && it.name == "???";
+        return hidden;
+    };
+    CHECK(secret_rows(m) == 5);
+    m.set_job_done(320);
+    CHECK(secret_rows(m) == 4 && gh::secret_customer_line(m) == "Secret customer 1 of 5 met, 4 left.");
+    bool teal_listed = false;
+    for (const auto& pc : gh::paint_collection(m)) teal_listed = teal_listed || pc.name == "Swap Teal";
+    CHECK(!teal_listed);
+    m.paints.push_back("swap_teal");
+    for (const auto& pc : gh::paint_collection(m)) teal_listed = teal_listed || pc.name == "Swap Teal";
+    CHECK(teal_listed);
+}
+
+TEST(rare_hires_turn_up_once_and_grow_loyal) {
+    namespace rh = gh::rarehires;
+    gh::Mechanic m;
+    m.bays = 2;
+    float seq = 0.1f;
+    auto rnd = [&] { seq = seq + 0.37f; if (seq >= 1.0f) seq -= 1.0f; return seq; };
+    CHECK(!rh::planned(m));
+    rh::plan(m, 0, {{"teen", 0}, {"oldtimer", 2}, {"second", 2}, {"prodigy", 2}, {"comeback", 2}}, [] { return 0.0f; });
+    CHECK(rh::planned(m) && rh::planned_count(m) == 3);  // roll 0: the rare third
+    gh::Mechanic one;
+    one.bays = 2;
+    rh::plan(one, 0, {{"teen", 1}, {"oldtimer", 1}, {"second", 0}, {"prodigy", 1}, {"comeback", 1}}, [] { return 0.9f; });
+    CHECK(rh::planned_count(one) == 1);  // one for sure
+    CHECK(rh::day_check(one, 5).empty());  // not yet
+    CHECK(rh::day_check(one, 400) == "second" && rh::asking(one) == "second");  // the one met least elsewhere
+    gh::Mechanic full = one;
+    full.bays = 1;  // no bay for a hire: the question still waits to be answered, taking fails
+    CHECK(!rh::take(full, "second", 400));
+    CHECK(rh::take(one, "second", 400) && rh::asking(one).empty() && one.staff.size() == 1);
+    const gh::Staff& dale = one.staff.back();
+    CHECK(rh::kind_of(dale) == "second" && dale.person == "hire_second_chance" && dale.bay == 1);
+    CHECK(rh::fee_factor(one, dale, 410) < 1.0f && rh::fee_factor(one, dale, 430) == 1.0f);  // N4: grumbling at first
+    CHECK(rh::met(*gh::Mechanic::from_json(one.to_json())) == std::vector<std::string>{"second"});
+    // N9: sent away, their story goes on a while later
+    gh::Mechanic sent;
+    sent.bays = 2;
+    rh::send(sent, "teen", 10);
+    CHECK(rh::weekly(sent, 20).empty());
+    const auto later = rh::weekly(sent, 60);
+    CHECK(later.size() == 1 && later[0].find("Courtney") != std::string::npos);
+    CHECK(rh::weekly(sent, 90).empty());  // once
+    // the old-timer: his truck first
+    gh::Mechanic roy;
+    roy.bays = 2;
+    roy.crew = {{"rare", {{"plan", {{{"kind", "oldtimer"}, {"day", 3}}}}}}};
+    CHECK(rh::day_check(roy, 3) == "oldtimer" && rh::truck_open(roy) && rh::asking(roy).empty());
+    CHECK(gh::secret_customer_open(rh::kTruckJob, roy) && gh::special_due(roy, 0.99f) == (roy.jobs_since_special >= 2));
+    rh::truck_done(roy);
+    CHECK(!rh::truck_open(roy) && rh::asking(roy) == "oldtimer");
+    CHECK(rh::take(roy, "oldtimer", 3));
+    gh::Staff& old = roy.staff.back();
+    CHECK(old.rank == 4 && rh::speed_factor(old) > 1.0f && !rh::retires(old, 50) && rh::retires(old, 120));
+    // teen: slips up more early, learns slowly, loyal fast; the old-timer helps everyone learn
+    gh::Staff teen;
+    teen.traits = {"rare:teen"};
+    teen.skill = 0.15f;
+    gh::Staff rookie;
+    rookie.skill = 0.15f;
+    CHECK(gh::crew::botch_chance(teen) > gh::crew::botch_chance(rookie));
+    CHECK(rh::learn_factor(gh::Mechanic(), teen) > 1.0f && rh::learn_factor(roy, rookie) < 1.0f);
+    CHECK(rh::loyalty_boost(teen) > 0 && rh::loyalty_boost(rookie) == 0);
+    teen.loyalty = 0.6f;
+    CHECK(rh::stars(teen) == 3 && rh::stars_text(teen) == "loyalty 3 of 5");
+    // N10
+    gh::Mechanic fam;
+    fam.bays = 3;
+    CHECK(!gh::badge_earned(fam, "family"));
+    fam.crew = {{"rare", {{"plan", nlohmann::json::array()}}}};
+    CHECK(rh::take(fam, "teen", 0));
+    fam.staff.back().rank = 3;
+    rh::weekly(fam, 10);
+    CHECK(fam.stats["rare_teen_expert"] == 1 && fam.stats.count("rare_family") == 0);
+    rh::weekly(fam, 310);
+    CHECK(fam.stats["rare_family"] == 1);
+    for (const auto& k : rh::kinds()) {
+        CHECK(std::string(k.intro).size() <= 320 && std::string(k.take).find("%d") != std::string::npos);
+        char b[400];
+        std::snprintf(b, sizeof b, k.take, 2);
+        CHECK(std::string(b).size() <= 320);
+    }
+}
+
+TEST(rival_shop_comes_in_some_careers_and_ends_in_peace) {
+    namespace rv = gh::rival;
+    gh::Mechanic none;
+    rv::plan(none, 0, [] { return 0.9f; });
+    CHECK(rv::planned(none) && rv::phase(none) == rv::Phase::none);
+    rv::plan(none, 0, [] { return 0.0f; });  // once per career
+    CHECK(rv::phase(none) == rv::Phase::none && rv::weekly(none, 300, 0, {}, "d").title.empty());
+    // the written helper: a few weeks at your counter, then his own shop, then peace
+    gh::Mechanic m;
+    rv::plan(m, 0, [] { return 0.1f; });
+    CHECK(rv::phase(m) == rv::Phase::waiting);
+    CHECK(rv::weekly(m, 10, 0, [] { return 0.5f; }, "d").title.empty());
+    auto w = rv::weekly(m, 300, 0, [] { return 0.5f; }, "d");
+    CHECK(rv::phase(m) == rv::Phase::helping && rv::name(m) == "Vince Darrow" && rv::person(m) == "rival" && !w.text.empty());
+    w = rv::weekly(m, 307, 0, [] { return 0.5f; }, "d");
+    CHECK(w.cash > 0 && w.news.size() == 1);
+    CHECK(!rv::bids_today(m, 0.0f) && !rv::takes_customer(m, 0.0f));
+    w = rv::weekly(m, 340, 5, [] { return 0.5f; }, "d");
+    CHECK(rv::phase(m) == rv::Phase::open && w.title == "Darrow Motors" && w.cash == 0);
+    CHECK(rv::bids_today(m, 0.1f) && !rv::bids_today(m, 0.9f) && rv::takes_customer(m, 0.05f));
+    rv::customer_lost(m);
+    rv::customer_lost(m);
+    w = rv::weekly(m, 347, 8, [] { return 0.5f; }, "d");
+    CHECK(w.news.size() == 1 && w.news[0].find("took 2 customers") != std::string::npos);
+    w = rv::weekly(m, 400, 10, [] { return 0.5f; }, "d");  // long enough, not enough work yet
+    CHECK(rv::phase(m) == rv::Phase::open);
+    w = rv::weekly(m, 407, 20, [] { return 0.5f; }, "d");
+    CHECK(w.peace && rv::phase(m) == rv::Phase::peace && !rv::bids_today(m, 0.0f));
+    CHECK(std::find(m.titles.begin(), m.titles.end(), "Good Neighbor") != m.titles.end());
+    CHECK(rv::phase(*gh::Mechanic::from_json(m.to_json())) == rv::Phase::peace);
+    // a hire who left sore: they open the shop themselves, no helper weeks
+    gh::Mechanic sore;
+    rv::plan(sore, 0, [] { return 0.9f; });
+    rv::sore_leaver(sore, "Pat Kowalski", "crew_012", 50, 0.1f);
+    CHECK(rv::phase(sore) == rv::Phase::waiting);
+    w = rv::weekly(sore, 80, 3, [] { return 0.5f; }, "d");
+    CHECK(rv::phase(sore) == rv::Phase::open && rv::ex_hire(sore) && rv::shop(sore) == "Kowalski Auto" && w.text.find("bad terms") != std::string::npos);
+    for (const char* t : {"A Helping Hand", "Darrow Motors", "Making Peace"}) CHECK(std::string(t).size() < 30);
+}
+
+TEST(rare_finds_are_earned_and_turn_up_for_sure) {
+    namespace rf = gh::rarefinds;
+    auto all = [](const std::string&) { return true; };
+    auto none = [](const std::string&) { return false; };
+    std::set<std::string> ids, prizes;
+    for (const auto& f : rf::finds()) {
+        CHECK(ids.insert(f.id).second);
+        CHECK(std::string(f.text).size() <= 320 && std::string(f.after).size() <= 320 && std::string(f.title).size() < 30);
+        for (const char* t : f.tips) CHECK(std::string(t).size() <= 320);
+        if (!rf::prize(f).empty()) prizes.insert(rf::prize(f));
+        CHECK((f.route == rf::Route::rumor) == !f.tips.empty());
+    }
+    CHECK(prizes.size() == 30 && rf::collection(gh::Mechanic()).size() == 30);  // every rare vehicle has a way in
+    // nothing before its moment, nothing whose vehicle isn't in the pack
+    gh::Mechanic m;
+    CHECK(!rf::visit_due(m, 10, all, [] { return 0.0f; }));
+    m.dates["badge:barn_red"] = "d";
+    m.skill = 2;
+    CHECK(!rf::visit_due(m, 10, none, [] { return 0.0f; }));
+    const rf::Find* hank = rf::visit_due(m, 10, all, [] { return 0.0f; });
+    CHECK(hank && std::string(hank->id) == "model_t");
+    rf::set_active(m, "model_t");
+    CHECK(!rf::visit_due(m, 10, all, [] { return 0.0f; }));  // one visit at a time
+    const auto a = rf::visit_done(m, "model_t", 12);
+    CHECK(a.folder == "ford_model_t_1915" && a.price == 0 && !rf::done(m, "model_t"));  // waits until it's in the lot
+    rf::owe(m, "model_t");  // the lot was full
+    auto w = rf::weekly(m, 14, all, [] { return 0.99f; });
+    CHECK(w.offer && std::string(w.offer->id) == "model_t" && w.owed);
+    rf::delivered(m, "model_t", 15);
+    CHECK(rf::done(m, "model_t") && rf::collection(m)[0].found && rf::collection(m)[0].name == "Ford Model T");
+    // U21: Hank's second visit, 20 random jobs later
+    float r = 0.0f;
+    auto rnd = [&] { return r; };
+    CHECK(!rf::open(m, *rf::find("model_aa"), 20));
+    m.random_done += 20;
+    CHECK(rf::open(m, *rf::find("model_aa"), 20));
+    // U24: the chance grows with every job once it's open, sure in the end
+    gh::Mechanic c;
+    c.skill = 2;
+    c.random_done = 30;  // the collector's first visit is open
+    const rf::Find* col = rf::find("collector_1");
+    CHECK(rf::open(c, *col, 5));
+    r = 0.9f;
+    bool came = false;
+    for (int k = 0; k < 60 && !came; ++k) {
+        const rf::Find* v = rf::visit_due(c, 5, all, rnd);
+        came = v != nullptr;
+        ++c.random_done;
+    }
+    CHECK(came && rf::chance(c, *col) > 0.9f);
+    // a visit that leaves nothing yet: done at once; the collector's return wants 25 more jobs
+    rf::visit_done(c, "collector_1", 6);
+    CHECK(rf::done(c, "collector_1") && !rf::open(c, *rf::find("collector_2"), 6));
+    // U23: rumor tips, one a week, then the barn
+    gh::Mechanic t;
+    t.skill = 2;
+    t.random_done = 50;
+    int tips = 0;
+    const rf::Find* offer = nullptr;
+    for (int wk = 0; wk < 12 && !offer; ++wk) {
+        const auto tw = rf::weekly(t, wk * 7, all, [] { return 0.1f; });
+        for (const auto& n : tw.news) tips += n.find("headlight") != std::string::npos || n.find("Tucker") != std::string::npos || n.find("Miller") != std::string::npos;
+        if (tw.offer && std::string(tw.offer->id) == "tucker") offer = tw.offer;
+    }
+    CHECK(tips == 3 && offer && offer->price > 0);
+    rf::declined(t, "tucker", 80);  // the barn can wait
+    CHECK(!rf::done(t, "tucker") && !rf::open(t, *offer, 100) && rf::open(t, *offer, 140));
+    // a passed-up offer is gone; two routes to one car give it only once
+    gh::Mechanic p;
+    p.dates["badge:two_wheel_legend"] = "d";
+    rf::declined(p, "vincent", 1);
+    CHECK(rf::done(p, "vincent") && !rf::collection(p)[22].found);
+    gh::Mechanic tw2;
+    tw2.skill = 3;
+    tw2.random_done = 200;
+    tw2.crew = {{"rival", {{"phase", "peace"}}}};
+    CHECK(rf::open(tw2, *rf::find("turbine_lead"), 400) && !rf::open(tw2, *rf::find("turbine_rumor"), 400));  // a rival story: the lead
+    rf::delivered(tw2, "turbine_lead", 401);
+    CHECK(!rf::open(tw2, *rf::find("avanti_lot"), 500));
+    gh::Mechanic sb;
+    sb.sandbox = true;
+    CHECK(!rf::visit_due(sb, 900, all, [] { return 0.0f; }) && !rf::weekly(sb, 900, all, [] { return 0.0f; }).offer);
+}
+
+TEST(crew_project_pools_spare_time_on_one_car) {
+    namespace cp = gh::crewproject;
+    gh::Mechanic m;
+    m.cash = 1000;
+    CHECK(!cp::running(m) && !cp::start(m, 3, "Cord 810", 2000, 10));  // short of the parts money
+    CHECK(cp::start(m, 3, "Cord 810", 800, 10) && m.cash == 200 && cp::running(m));
+    CHECK(!cp::start(m, 4, "Other", 10, 1));  // one at a time
+    const float need = cp::get(m).need;
+    CHECK(need == cp::seconds_for(10) && cp::tick(m, 0).empty());
+    std::string line;
+    int secs = 0;
+    while (line.empty() && secs < 10000) { line = cp::tick(m, 2); ++secs; }  // two hires: half the time
+    CHECK(line.find("Cord 810") != std::string::npos && secs == int(std::ceil(need / 2)));
+    CHECK(cp::get(*gh::Mechanic::from_json(m.to_json())).ready);
+    cp::finish(m);
+    CHECK(!cp::running(m));
 }

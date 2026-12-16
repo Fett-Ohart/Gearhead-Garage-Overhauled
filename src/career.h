@@ -155,6 +155,17 @@ bool random_car_due(const Mechanic& m, float roll);
 inline constexpr int kSpecialOdds = 40, kSpecialGap = 10;
 bool special_due(const Mechanic& m, float roll);
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
+// Shop growth U13: secret customers (story/farm.json 320-324), special customers who only come once a hidden
+// condition is met (sandbox: always). The line says how many of them the career has met.
+struct SecretCustomer {
+    int id;
+    const char* name;
+    const char* how;
+};
+const std::vector<SecretCustomer>& secret_customers();
+bool secret_customer(int id);
+bool secret_customer_open(int id, const Mechanic& m);
+std::string secret_customer_line(const Mechanic& m);
 // Why a customer would hand over a car (picked by roll), and the question that follows.
 std::string car_offer_text(const std::string& car_name, float fee, float roll);
 // The cars a random customer may bring (0x44f98d): those the skill allows. Original: the original game's own cars only
