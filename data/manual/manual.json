@@ -317,6 +317,34 @@
    ]
   },
   {
+   "id": "updates",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Installing Updates",
+   "basics": [
+    "Fixes and new things after 1.0 come as a small update file, one for Windows (.exe) and one for Linux (.sh). Put it in the game folder, open it, read what is new and click UPDATE."
+   ],
+   "depth": [
+    "The updater finds the game by itself, checks its version, keeps a copy of every file it replaces in the backups folder and never touches your saves. If anything goes wrong, it puts every file back.",
+    "On a game that is already up to date it offers UNDO UPDATE to go back. MUSIC ON/OFF mutes its little tune.",
+    "On Linux, allow the .sh file to run (Properties, Permissions) or choose Run when you open it. Windows may warn about an unknown program: click More info, then Run anyway."
+   ],
+   "pic": {
+    "file": "manual/pics/updater.png",
+    "caption": "The updater window."
+   },
+   "see": [
+    "saves",
+    "settings"
+   ],
+   "words": [
+    "update",
+    "patch",
+    "version",
+    "undo"
+   ]
+  },
+  {
    "id": "esc_menu",
    "tab": "start",
    "section": "Settings",

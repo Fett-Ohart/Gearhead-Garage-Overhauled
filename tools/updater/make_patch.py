@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Make a Gearhead Garage: Overhauled update (patch) from an old release and a new release folder.
+
+Writes, in --out:
+  <name>-Windows.exe   the updater window for Windows with the patch inside
+  <name>-Linux.sh      the same for Linux (a small shell script + the Linux updater + the patch)
+  <name>.ghpatch       just the patch (gh_updater --payload <file> applies it; handy for tests)
+
+Only files that changed (by sha256) are carried; files gone from the new release are removed; the version stamp
+(VERSION.txt) is written last. The look, music and sounds come from a skin folder (tools/updater/skins/<name>).
+
+  python3 -I tools/updater/make_patch.py --old-list 1.0.sha256 --new <new release folder> --from 1.0 --to 1.1 \
+      --notes notes-1.1.md --skin tools/updater/skins/workbench --linux-bin <build>/gh_updater \
+      --windows-bin <winbuild>/gh_updater.exe --out <dir>
+
+  python3 -I tools/updater/make_patch.py --hash-list <release folder> > 1.0.sha256   (do this for every release)
+
+--old-list is a sha256sum-style list ("<sha256>  <path>" per line) of the old release; --old <folder> hashes a folder
+instead. Folders userdata/ and backups/ are never touched.
+"""
+import argparse, fnmatch, hashlib, json, os, stat, struct, sys, time, zlib
+
+NEVER = ("userdata/", "backups/")
+STORED = (".png", ".jpg", ".jpeg", ".ogg", ".mp3", ".mp4", ".gz", ".zst", ".xz", ".zip", ".webp", ".appimage")
+TRAILER = b"GHPATCH1"
+
+
+def sha_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def walk(root, exclude):
+    out = {}
+    for d, dirs, files in os.walk(root):
+        dirs.sort()
+        for fn in sorted(files):
+            full = os.path.join(d, fn)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            if rel.startswith(NEVER) or any(fnmatch.fnmatch(rel, x) for x in exclude) or os.path.islink(full):
+                continue
+            out[rel] = full
+    return out
+
+
+def read_list(path):
+    old = {}
+    with open(path, encoding="utf-8") as f:
+        for ln in f:
+            ln = ln.rstrip("\n")
+            if not ln or ln.startswith("#"):
+                continue
+            sha, rel = ln.split(None, 1)
+            old[rel.lstrip("*").lstrip("./")] = sha.lower()
+    return old
+
+
+def hash_list(root, exclude):
+    for rel, full in walk(root, exclude).items():
+        print(f"{sha_file(full)}  {rel}")
+
+
+class Writer:
+    """Payload body: blobs appended to a temp file; offsets count from the start of the body."""
+
+    def __init__(self, path):
+        self.f = open(path, "wb")
+        self.pos = 0
+
+    def add(self, data, name):
+        sha = hashlib.sha256(data).hexdigest()
+        if name.lower().endswith(STORED) or len(data) < 64:
+            body, deflate = data, False
+        else:
+            c = zlib.compressobj(9, zlib.DEFLATED, -15)
+            body = c.compress(data) + c.flush()
+            deflate = len(body) < len(data) * 0.95
+            if not deflate:
+                body = data
+        off = self.pos
+        self.f.write(body)
+        self.pos += len(body)
+        return {"off": off, "csize": len(body), "size": len(data), "deflate": deflate, "sha": sha}
+
+
+def build_payload(args, tmpdir):
+    exclude = args.exclude or []
+    new = walk(args.new, exclude)
+    if args.old_list:
+        old = read_list(args.old_list)
+    elif args.old:
+        old = {rel: sha_file(full) for rel, full in walk(args.old, exclude).items()}
+    else:
+        sys.exit("need --old-list or --old")
+    stamp = args.stamp
+    body_path = os.path.join(tmpdir, "body.bin")
+    w = Writer(body_path)
+    files, deletes = [], []
+    for rel, full in new.items():
+        if rel == stamp:
+            continue
+        sha = sha_file(full)
+        if old.get(rel) == sha:
+            continue
+        with open(full, "rb") as f:
+            data = f.read()
+        e = {"path": rel, "old": old.get(rel, "")}
+        e.update(w.add(data, rel))
+        if os.stat(full).st_mode & stat.S_IXUSR:
+            e["exec"] = True
+        files.append(e)
+    for rel, sha in sorted(old.items()):
+        if rel not in new and rel != stamp and not rel.startswith(NEVER):
+            deletes.append({"path": rel, "old": sha})
+    stamp_path = os.path.join(args.new, stamp)
+    stamp_text = open(stamp_path, encoding="utf-8").read() if os.path.exists(stamp_path) else f"version {args.to}\n"
+    ui = {}
+    skin = json.load(open(os.path.join(args.skin, "skin.json"), encoding="utf-8"))
+    if args.music:
+        skin.setdefault("music", {})["file"] = os.path.basename(args.music)
+    if args.no_music:
+        skin["music"] = {}
+    # every file name the skin mentions, looked up in the skin folder, then the shared fonts / music / sound folders
+    here = os.path.dirname(os.path.abspath(__file__))
+    look = [args.skin, os.path.join(here, "fonts"), os.path.join(here, "..", "skins", "fonts"), os.path.join(here, "music"),
+            os.path.join(here, "sfx")]
+    if args.music:
+        look.insert(0, os.path.dirname(os.path.abspath(args.music)))
+    wanted = set()
+
+    def scan(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                scan(x)
+        elif isinstance(v, list):
+            for x in v:
+                scan(x)
+        elif isinstance(v, str) and "." in v and "/" not in v and v.rsplit(".", 1)[1].lower() in ("png", "jpg", "ttf", "otf", "ogg", "wav"):
+            wanted.add(v)
+    scan(skin)
+    wanted.add("icon.png")
+    ui["skin.json"] = w.add(json.dumps(skin, indent=1).encode(), "skin.json")
+    for name in sorted(wanted):
+        src = next((os.path.join(d, name) for d in look if os.path.isfile(os.path.join(d, name))), None)
+        if not src:
+            sys.exit(f"skin file not found: {name}")
+        ui[name] = w.add(open(src, "rb").read(), name)
+    w.f.close()
+    notes = open(args.notes, encoding="utf-8").read() if args.notes else ""
+    man = {
+        "format": 1, "game": args.game, "from": args.from_, "to": args.to,
+        "title": args.title or f"{args.game} Update {args.to}", "notes": notes,
+        "date": args.date or time.strftime("%Y-%m-%d"), "stamp": stamp, "stamp_text": stamp_text,
+        "files": files, "deletes": deletes, "ui": ui,
+    }
+    # blob offsets count from the end of the manifest (the "body")
+    mj = json.dumps(man, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload = os.path.join(tmpdir, "payload.bin")
+    with open(payload, "wb") as o, open(body_path, "rb") as b:
+        o.write(struct.pack("<I", len(mj)))
+        o.write(mj)
+        while True:
+            c = b.read(1 << 20)
+            if not c:
+                break
+            o.write(c)
+    os.remove(body_path)
+    return payload, man
+
+
+def append_payload(out_path, head, payload):
+    with open(out_path, "wb") as o:
+        if isinstance(head, (bytes, bytearray)):
+            o.write(head)
+        elif head:
+            with open(head, "rb") as h:
+                while c := h.read(1 << 20):
+                    o.write(c)
+        base = o.tell()
+        size = 0
+        with open(payload, "rb") as p:
+            while c := p.read(1 << 20):
+                o.write(c)
+                size += len(c)
+        o.write(TRAILER + struct.pack("<QQ", base, size) + b"GHPEND\0\0")
+
+
+SH = """#!/bin/sh
+# {title}
+# Double-click this file (choose Run), or run:  sh "{fname}"
+# Keep it inside or next to the game folder. Add --apply to install without a window, --help for more.
+S="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+for D in "${{TMPDIR:-/tmp}}" "${{XDG_CACHE_HOME:-$HOME/.cache}}" "$(dirname "$S")"; do
+  T="$(mktemp -d "$D/ghupdate.XXXXXX" 2>/dev/null)" || continue
+  tail -c +{off:012d} "$S" | head -c {size:012d} > "$T/gh_updater" && chmod +x "$T/gh_updater" && "$T/gh_updater" --help >/dev/null 2>&1 && break
+  rm -rf "$T"; T=""
+done
+[ -n "$T" ] || {{ echo "Couldn't unpack the updater (is the disk full?)"; exit 1; }}
+"$T/gh_updater" --payload "$S" "$@"
+R=$?
+rm -rf "$T"
+exit $R
+"""
+
+
+def make_sh(out_path, linux_bin, payload, title):
+    fname = os.path.basename(out_path)
+    size = os.path.getsize(linux_bin)
+    head = SH.format(title=title, fname=fname, off=0, size=size).encode()
+    head = SH.format(title=title, fname=fname, off=len(head) + 1, size=size).encode()  # same length (fixed width)
+    with open(linux_bin, "rb") as f:
+        head += f.read()
+    append_payload(out_path, head, payload)
+    os.chmod(out_path, 0o755)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--hash-list", metavar="FOLDER")
+    ap.add_argument("--old")
+    ap.add_argument("--old-list")
+    ap.add_argument("--new")
+    ap.add_argument("--from", dest="from_", action="append", default=[])
+    ap.add_argument("--to")
+    ap.add_argument("--notes")
+    ap.add_argument("--title")
+    ap.add_argument("--date")
+    ap.add_argument("--game", default="Gearhead Garage: Overhauled")
+    ap.add_argument("--stamp", default="VERSION.txt")
+    ap.add_argument("--skin", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skins", "workbench"))
+    ap.add_argument("--music", help="use this .ogg instead of the skin's tune")
+    ap.add_argument("--no-music", action="store_true")
+    ap.add_argument("--exclude", action="append", help="glob of paths to leave out")
+    ap.add_argument("--linux-bin")
+    ap.add_argument("--windows-bin")
+    ap.add_argument("--out", default=".")
+    ap.add_argument("--name")
+    a = ap.parse_args()
+    if a.hash_list:
+        hash_list(a.hash_list, a.exclude or [])
+        return
+    if not (a.new and a.to and a.from_):
+        ap.error("--new, --from and --to are needed")
+    os.makedirs(a.out, exist_ok=True)
+    name = a.name or f"Gearhead-Garage-Overhauled-Update-{a.to}"
+    tmp = os.path.join(a.out, ".ghp-tmp")
+    os.makedirs(tmp, exist_ok=True)
+    payload, man = build_payload(a, tmp)
+    title = man["title"]
+    outs = []
+    p = os.path.join(a.out, name + ".ghpatch")
+    append_payload(p, None, payload)
+    outs.append(p)
+    if a.linux_bin:
+        p = os.path.join(a.out, name + "-Linux.sh")
+        make_sh(p, a.linux_bin, payload, title)
+        outs.append(p)
+    if a.windows_bin:
+        p = os.path.join(a.out, name + "-Windows.exe")
+        append_payload(p, a.windows_bin, payload)
+        outs.append(p)
+    os.remove(payload)
+    os.rmdir(tmp)
+    total = sum(f["size"] for f in man["files"])
+    print(f"{title}: {len(man['files'])} files ({total / 1e6:.1f} MB unpacked), {len(man['deletes'])} removed")
+    for o in outs:
+        print(f"  {o}  {os.path.getsize(o) / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

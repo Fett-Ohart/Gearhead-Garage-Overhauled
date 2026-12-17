@@ -1,0 +1,206 @@
+{
+ "bg_color": "#ece8dc",
+ "fonts": {
+  "title": {
+   "file": "LiberationSans-Bold.ttf",
+   "px": 18
+  },
+  "body": {
+   "file": "LiberationSans-Regular.ttf",
+   "px": 13
+  },
+  "head": {
+   "file": "LiberationSans-Bold.ttf",
+   "px": 13
+  },
+  "button": {
+   "file": "VT323-Regular.ttf",
+   "px": 21
+  },
+  "small": {
+   "file": "LiberationSans-Regular.ttf",
+   "px": 11
+  },
+  "label": {
+   "file": "LiberationSans-Bold.ttf",
+   "px": 10.5
+  }
+ },
+ "texts": [
+  {
+   "text": "UPDATE:",
+   "font": "title",
+   "color": "#5a5a5a",
+   "rect": [
+    12,
+    40,
+    90,
+    22
+   ]
+  },
+  {
+   "text": "{from}  \u2192  {to}   Choose UPDATE to bring your shop up to date.",
+   "font": "body",
+   "color": "#5a5a5a",
+   "rect": [
+    100,
+    41,
+    490,
+    22
+   ]
+  },
+  {
+   "text": "WHAT'S NEW",
+   "font": "label",
+   "color": "#555555",
+   "rect": [
+    10,
+    66,
+    400,
+    18
+   ],
+   "align": "center"
+  },
+  {
+   "text": "COMMANDS",
+   "font": "label",
+   "color": "#555555",
+   "rect": [
+    420,
+    66,
+    170,
+    18
+   ],
+   "align": "center"
+  },
+  {
+   "text": "\u00a9 1999 Ratloop, Inc. Update by the Overhauled crew.",
+   "font": "small",
+   "color": "#777777",
+   "rect": [
+    10,
+    338,
+    400,
+    16
+   ]
+  }
+ ],
+ "notes": {
+  "rect": [
+   11,
+   85,
+   398,
+   220
+  ],
+  "color": "#333333",
+  "head_color": "#8a2a1a",
+  "font": "body",
+  "head_font": "head",
+  "track": "#e2ded2",
+  "thumb": "#a8a49a",
+  "scrollbar": 8,
+  "pad": 8
+ },
+ "progress": {
+  "rect": [
+   430,
+   236,
+   150,
+   22
+  ],
+  "style": "blocks",
+  "fill": "#6a6a6a",
+  "back": "#f4f2ea",
+  "border": "#5a5a5a",
+  "block": 8,
+  "gap": 3,
+  "pad": 4
+ },
+ "status": {
+  "rect": [
+   430,
+   262,
+   150,
+   40
+  ],
+  "font": "small",
+  "color": "#555555",
+  "align": "left",
+  "ready": "Your shop: {have}. Ready.",
+  "working": "Working... "
+ },
+ "buttons": {
+  "main": {
+   "fill": "#f4f2ea",
+   "fill_hover": "#ffffff",
+   "border": "#5a5a5a",
+   "border_w": 1.5,
+   "color": "#6a6a6a",
+   "color_hover": "#202020",
+   "font": "button",
+   "rect": [
+    440,
+    96,
+    130,
+    30
+   ]
+  },
+  "music": {
+   "fill": "#f4f2ea",
+   "fill_hover": "#ffffff",
+   "border": "#5a5a5a",
+   "border_w": 1.5,
+   "color": "#6a6a6a",
+   "color_hover": "#202020",
+   "font": "button",
+   "rect": [
+    440,
+    136,
+    130,
+    30
+   ]
+  },
+  "quit": {
+   "fill": "#f4f2ea",
+   "fill_hover": "#ffffff",
+   "border": "#5a5a5a",
+   "border_w": 1.5,
+   "color": "#6a6a6a",
+   "color_hover": "#202020",
+   "font": "button",
+   "rect": [
+    440,
+    176,
+    130,
+    30
+   ]
+  }
+ },
+ "music": {
+  "file": "o1_signin_loop.ogg",
+  "volume": 0.55
+ },
+ "sfx": {
+  "start": "gamego.wav",
+  "done": "victory2.wav",
+  "volume": 0.5
+ },
+ "size": [
+  600,
+  360
+ ],
+ "play_linux": "Play.sh",
+ "play_windows": "gearhead.exe",
+ "min_seconds": 2.5,
+ "images": [
+  {
+   "file": "bg.png",
+   "rect": [
+    0,
+    0,
+    600,
+    360
+   ]
+  }
+ ]
+}

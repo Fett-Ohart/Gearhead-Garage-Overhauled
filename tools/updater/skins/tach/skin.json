@@ -1,0 +1,174 @@
+{
+ "bg_color": "#161618",
+ "fonts": {
+  "title": {
+   "file": "Orbitron.ttf",
+   "px": 12
+  },
+  "body": {
+   "file": "LiberationSans-Regular.ttf",
+   "px": 13
+  },
+  "head": {
+   "file": "Oswald.ttf",
+   "px": 15
+  },
+  "button": {
+   "file": "Orbitron.ttf",
+   "px": 10.5
+  },
+  "small": {
+   "file": "Oswald.ttf",
+   "px": 12
+  },
+  "gauge": {
+   "file": "Orbitron.ttf",
+   "px": 16
+  }
+ },
+ "texts": [
+  {
+   "text": "SERVICE TICKET  \u2022  {have} \u2192 {to}",
+   "font": "title",
+   "color": "#303030",
+   "rect": [
+    24,
+    76,
+    280,
+    20
+   ]
+  }
+ ],
+ "notes": {
+  "rect": [
+   16,
+   98,
+   296,
+   244
+  ],
+  "color": "#2a2a2a",
+  "head_color": "#b01e1e",
+  "font": "body",
+  "head_font": "head",
+  "track": "#00000010",
+  "thumb": "#00000060",
+  "scrollbar": 6,
+  "pad": 8
+ },
+ "progress": {
+  "rect": [
+   352,
+   22,
+   200,
+   200
+  ],
+  "style": "gauge",
+  "cy": 0.5,
+  "radius": 0.4,
+  "tick": "#ffffff",
+  "needle": "#ff3a2a",
+  "hub": "#c8c8c8",
+  "label": {
+   "text": "{pct}",
+   "font": "gauge",
+   "color": "#ffffff",
+   "align": "center",
+   "rect": [
+    412,
+    160,
+    80,
+    22
+   ]
+  }
+ },
+ "status": {
+  "rect": [
+   330,
+   228,
+   250,
+   34
+  ],
+  "font": "small",
+  "color": "#e0e0e0",
+  "align": "center",
+  "ready": "Turn the key: {have} \u2192 {to}",
+  "working": "Revving up... "
+ },
+ "buttons": {
+  "main": {
+   "rect": [
+    415,
+    268,
+    74,
+    74
+   ],
+   "image": "start.png",
+   "image_hover": "start_h.png",
+   "image_down": "start_d.png",
+   "color": "#ffffff",
+   "font": "button",
+   "color_disabled": "#ffb0b0",
+   "label_update": "START",
+   "label_working": "...",
+   "label_play": "DRIVE",
+   "label_done": "DONE",
+   "label_find": "FIND",
+   "label_undo": "UNDO",
+   "label_undo_sure": "SURE?",
+   "label_retry": "RETRY"
+  },
+  "music": {
+   "rect": [
+    330,
+    300,
+    78,
+    24
+   ],
+   "image": "pill.png",
+   "image_hover": "pill_h.png",
+   "color": "#d8d8d8",
+   "font": "small",
+   "label_on": "RADIO ON",
+   "label_off": "RADIO OFF"
+  },
+  "quit": {
+   "rect": [
+    500,
+    300,
+    78,
+    24
+   ],
+   "image": "pill.png",
+   "image_hover": "pill_h.png",
+   "color": "#d8d8d8",
+   "font": "small"
+  }
+ },
+ "music": {
+  "file": "t4_surf_twang.ogg",
+  "volume": 0.55
+ },
+ "sfx": {
+  "start": "gamego.wav",
+  "done": "victory2.wav",
+  "volume": 0.5
+ },
+ "size": [
+  600,
+  360
+ ],
+ "play_linux": "Play.sh",
+ "play_windows": "gearhead.exe",
+ "min_seconds": 2.5,
+ "images": [
+  {
+   "file": "bg.png",
+   "rect": [
+    0,
+    0,
+    600,
+    360
+   ]
+  }
+ ]
+}

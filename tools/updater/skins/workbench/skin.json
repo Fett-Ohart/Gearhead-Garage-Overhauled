@@ -1,0 +1,192 @@
+{
+ "bg_color": "#3a3c40",
+ "fonts": {
+  "title": {
+   "file": "RussoOne-Regular.ttf",
+   "px": 13
+  },
+  "big": {
+   "file": "BlackOpsOne-Regular.ttf",
+   "px": 30
+  },
+  "body": {
+   "file": "SpecialElite-Regular.ttf",
+   "px": 12.5
+  },
+  "head": {
+   "file": "RussoOne-Regular.ttf",
+   "px": 13
+  },
+  "button": {
+   "file": "RussoOne-Regular.ttf",
+   "px": 14
+  },
+  "small": {
+   "file": "Oswald.ttf",
+   "px": 12
+  }
+ },
+ "texts": [
+  {
+   "text": "WORK ORDER  \u2022  WHAT'S NEW IN {to}",
+   "font": "title",
+   "color": "#ffffff",
+   "rect": [
+    24,
+    78,
+    310,
+    22
+   ]
+  },
+  {
+   "text": "YOUR SHOP",
+   "font": "small",
+   "color": "#f3c94a",
+   "rect": [
+    372,
+    104,
+    100,
+    18
+   ]
+  },
+  {
+   "text": "{have}  \u2192  {to}",
+   "font": "big",
+   "color": "#f3c94a",
+   "rect": [
+    370,
+    126,
+    206,
+    52
+   ],
+   "align": "center",
+   "shadow": "#000000"
+  }
+ ],
+ "notes": {
+  "rect": [
+   16,
+   102,
+   326,
+   242
+  ],
+  "color": "#2a2a2a",
+  "head_color": "#a8241f",
+  "font": "body",
+  "head_font": "head",
+  "track": "#00000018",
+  "thumb": "#a8241fa0",
+  "scrollbar": 7,
+  "pad": 9,
+  "bullet": "\u2022"
+ },
+ "progress": {
+  "rect": [
+   370,
+   196,
+   206,
+   26
+  ],
+  "style": "bar",
+  "back": "#0c0c0c",
+  "image": "stripes.png",
+  "pad": 2,
+  "label": {
+   "text": "{pct}%",
+   "font": "small",
+   "color": "#ffffff",
+   "shadow": "#000000",
+   "align": "center",
+   "rect": [
+    370,
+    196,
+    206,
+    26
+   ]
+  }
+ },
+ "status": {
+  "rect": [
+   370,
+   224,
+   206,
+   34
+  ],
+  "font": "small",
+  "color": "#ffe9c0",
+  "align": "left",
+  "ready": "Ready to install {to}. Takes a few seconds.",
+  "working": "Working on "
+ },
+ "buttons": {
+  "main": {
+   "rect": [
+    370,
+    262,
+    206,
+    34
+   ],
+   "image": "main.png",
+   "image_hover": "main_h.png",
+   "image_down": "main_d.png",
+   "color": "#2a1d00",
+   "font": "button",
+   "color_disabled": "#6a5a30"
+  },
+  "music": {
+   "rect": [
+    370,
+    304,
+    100,
+    26
+   ],
+   "image": "sec.png",
+   "image_hover": "sec_h.png",
+   "image_down": "sec_d.png",
+   "color": "#202020",
+   "font": "small",
+   "color_disabled": "#6a5a30"
+  },
+  "quit": {
+   "rect": [
+    476,
+    304,
+    100,
+    26
+   ],
+   "image": "sec.png",
+   "image_hover": "sec_h.png",
+   "image_down": "sec_d.png",
+   "color": "#202020",
+   "font": "small",
+   "color_disabled": "#6a5a30"
+  }
+ },
+ "music": {
+  "file": "t1_tracker_garage.ogg",
+  "volume": 0.55
+ },
+ "sfx": {
+  "start": "gamego.wav",
+  "done": "victory2.wav",
+  "volume": 0.5
+ },
+ "size": [
+  600,
+  360
+ ],
+ "play_linux": "Play.sh",
+ "play_windows": "gearhead.exe",
+ "min_seconds": 2.5,
+ "images": [
+  {
+   "file": "bg.png",
+   "rect": [
+    0,
+    0,
+    600,
+    360
+   ]
+  }
+ ]
+}
