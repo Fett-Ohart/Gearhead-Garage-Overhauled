@@ -36,6 +36,8 @@ Costs costs(const Mechanic& m) {
     const bool bike = bays::has_bike_bay(m);  // shop growth G9: the bike side bay runs at half a full bay's bills
     Costs c{t.power[rank] + t.power_bay * extra + (bike ? t.power_bay / 2 : 0) + t.power_equip * econ::equipment_count(m),
             t.rent[rank] + t.rent_bay * extra + (bike ? t.rent_bay / 2 : 0)};
+    for (const auto& s : m.staff)  // F4: insurance and tools for each hire in your bays
+        if (s.role == StaffRole::crew) c.rent += t.crew_week;
     if (m.owner) {
         c.power = int(std::lround(float(c.power) * t.owner_bills));
         c.rent = int(std::lround(float(c.rent) * t.owner_bills));
@@ -71,7 +73,7 @@ std::vector<Event> day(Mechanic& m, int d, bool chapter1_done, bool mid_job) {
         if (m.cash >= float(amount) && b.owed <= 0) {
             m.cash -= float(amount);
             m.stats["bills_paid"] += float(amount);
-            econ::book(m, std::string(what) == "Equipment Service" ? econ::line::upkeep : econ::line::bills, -float(amount));
+            econ::book(m, std::string(what) == "Equipment Service" ? econ::line::upkeep : std::string(what) == "Mekada Fee" ? "Mekada Certification" : econ::line::bills, -float(amount));
             out.push_back({Kind::paid, what, std::string(what) + ": " + dollars(float(amount)) + " paid.", float(amount)});
             return;
         }
@@ -79,13 +81,18 @@ std::vector<Event> day(Mechanic& m, int d, bool chapter1_done, bool mid_job) {
         if (b.late_since == 0) {
             b.late_since = d;
             out.push_back({Kind::late_notice, "Late Notice",
-                           std::string("The ") + (std::string(what) == "Rent" ? "rent" : std::string(what) == "Power" ? "power bill" : "equipment service") + " is due and you're short. You owe " +
+                           std::string("The ") + (std::string(what) == "Rent" ? "rent" : std::string(what) == "Power" ? "power bill" : std::string(what) == "Mekada Fee" ? "Mekada payment" : "equipment service") + " is due and you're short. You owe " +
                                dollars(b.owed) + ". It gets paid by itself once the cash is there. After a week there's a late fee.",
                            b.owed});
         }
     };
     if (d > 1 && cal::weekday(d) == 1) due(c.power, "Power");
     if (d > 1 && cal::weekday(d) == 4) due(c.rent, "Rent");
+    if (auto it = m.stats.find("mekada_owed"); it != m.stats.end() && it->second > 0.5 && d > 1 && cal::weekday(d) == 4) {  // F5
+        const float part = std::min(float(it->second), econ::mekada_due_now(m));
+        it->second -= part;
+        due(int(std::lround(part)), "Mekada Fee");
+    }
     if (const int up = econ::upkeep_total(m); up > 0 && d > 1 && (d - 1) % cal::kMonthDays == 0) due(up, "Equipment Service");
     if (b.owed <= 0) return out;
     const int late = d - b.late_since;

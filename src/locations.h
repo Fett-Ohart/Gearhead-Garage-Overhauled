@@ -26,7 +26,7 @@ using Rng = std::function<float()>;  // 0..1
 
 constexpr int kMaxShops = 3;
 struct Tuning {
-    int down[kMaxShops] = {40000, 90000, 175000};   // L10 down payments
+    int down[kMaxShops] = {25000, 60000, 120000};   // L10 down payments (economy audit F2: pays back in about 8 game weeks)
     int rank[kMaxShops] = {3, 4, 4};                // X1: Expert, Mekada, Mekada + Chapter 2 done
     int rent[kMaxShops] = {650, 1050, 1650};        // L10: rent and power a week, per shop (bigger part of town)
     int wages[kMaxShops] = {850, 1300, 1950};       // the shop's own crew, a week
@@ -36,6 +36,8 @@ struct Tuning {
     float town_cut = 0.15f;                         // L11: less per other extra shop you own
     float own_cap = 0.5f;                           // L13: all shops bring in at most this much of your own week
     float own_floor = 2500;                         // ... of at least this much
+    float per_shop_cap = 3500;                      // F3: ... or this much a week per shop open, whichever is more
+    int opening_weeks = 3;                          // F1: the opening budget covers rent and crew wages these first weeks
     int streak_needed = 4;                          // L12
     int under_weeks = 6;                            // L14: losing weeks in a row before a shop goes under
 };
