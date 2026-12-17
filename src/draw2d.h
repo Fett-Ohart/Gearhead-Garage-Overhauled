@@ -60,7 +60,7 @@ public:
     bool draw(const std::string& rel, float x, float y, Key key);
     // Draws an image so its pixel (ox, oy) sits on the point (ax, ay): pointers and arrows stay on their spot
     // when the layout moves a screen's regions by different amounts.
-    bool draw_anchored(const std::string& rel, float ax, float ay, float ox, float oy, Key key);
+    bool draw_anchored(const std::string& rel, float ax, float ay, float ox, float oy, Key key, const SDL_FRect* area = nullptr);
     // Draws part of an image: src rectangle in image pixels, placed at (x, y).
     bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black = false) {
         return draw_part(rel, src, x, y, key_black ? Key::black : Key::none);
@@ -101,6 +101,13 @@ public:
     SDL_FRect place(SDL_FRect r) const { return raw_ ? r : layout.map_rect(r); }
     float place_x(float x, float y) const { return raw_ ? x : layout.map_x(x, y); }
     SDL_FPoint place_pt(float x, float y) const { return raw_ ? SDL_FPoint{x, y} : layout.map_pt(x, y); }
+    // A point inside an area (a 3D view), placed the way the whole area is: small things moved out of the area
+    // by the layout (badges, buttons drawn over the view) don't drag a bolt or arrow along with them.
+    SDL_FPoint place_in(SDL_FRect area, float x, float y) const {
+        if (raw_ || area.w <= 0 || area.h <= 0) return place_pt(x, y);
+        const SDL_FRect r = place(area);
+        return {r.x + (x - area.x) * r.w / area.w, r.y + (y - area.y) * r.h / area.h};
+    }
     float zoom() const { return raw_ ? 1.0f : layout.zoom(); }  // big pop-up boxes: sizes drawn this much bigger
     // The screen's 640x480 background, widened by its plan (or centered, garage wall beside it).
     void draw_background(const std::string& rel);

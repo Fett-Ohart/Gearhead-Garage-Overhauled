@@ -399,7 +399,7 @@
    ],
    "depth": [
     "The Changes List in Settings names every change and addition, with what the original did. Your mechanics and cars carry over both ways.",
-    "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new."
+    "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new.", "With the Overhauled Workshop, the bay stays in view between jobs."
    ],
    "see": [
     "settings",
@@ -3149,7 +3149,7 @@
   "Tooltips": "comfort",
   "Overhauled or Classic at first launch": "enhanced_original",
   "Settings panel": "settings",
-  "Modern screens": "settings",
+  "Modern screens": "settings", "Part glow": "show_condition", "Empty bay": "enhanced_original",
   "Frame rate cap": "settings",
   "Keyboard shortcuts": "keys",
   "Camera views": "camera",
