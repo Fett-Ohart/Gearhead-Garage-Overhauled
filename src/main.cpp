@@ -3735,6 +3735,10 @@ int main(int argc, char** argv) {
     // seconds (0x44f2fa: 1.2566 rad/s, input ignored) before the Job Complete box; the car leaves when that's closed.
     Uint64 job_showcase_until = 0, job_showcase_last = 0;
     bool view_was_on = false;           // remember-the-view: the workshop car was showing last frame
+    // The empty Workshop bay: a stand-in space about a classic car's size (the Mustang's bounds, rounded out)
+    static constexpr gh::Vec3 kEmptyBayMin{-160, -46, -72}, kEmptyBayMax{176, 56, 72};
+    bool empty_bay_framed = false;  // the stand-in is set up and the camera framed on it
+    bool drive_out_left = false;    // the last car just drove out of the bay (keep the player's view on the empty room)
     const gh::OwnedCar* view_car = nullptr;
     bool job_car_leaving = false;
     // Enhanced (N10): once the Job Complete boxes are closed the bay door rolls up, the finished car starts and
@@ -15340,7 +15344,7 @@ int main(int argc, char** argv) {
                 }
             } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveStyles[drive_style].total) || ui.current_name() != "workshop") {
                 if (drive_out_at && !engine_sound_now.empty()) { sounds.stop(engine_sound_now); engine_sound_now.clear(); }
-                if (drive_out_at) { cam.yaw = drive_cam_from[0]; cam.pitch = drive_cam_from[1]; cam.distance = drive_cam_from[2]; cam.target = drive_target_from; cam.fov_y = drive_cam_from[3]; }
+                if (drive_out_at) { cam.yaw = drive_cam_from[0]; cam.pitch = drive_cam_from[1]; cam.distance = drive_cam_from[2]; cam.target = drive_target_from; cam.fov_y = drive_cam_from[3]; drive_out_left = true; }
                 drive_out_at = 0;
                 bay_xf.clear();
                 job_car_leaving = false;
@@ -16353,6 +16357,31 @@ int main(int argc, char** argv) {
                 fonts.dialog_title.draw(draw, w, 445.5f - float(fonts.dialog_title.width(w)) / 2, 336);
             }
         const SDL_Rect& v3 = ui.current().view3d;
+        // Enhanced: an empty Workshop (no job taken yet, or the last car just left) still shows the bay room, around a
+        // car-sized space, with the camera where a car's starting view puts it, so the room never goes gray
+        const bool empty_bay = !car_gpu && ui.current_name() == "workshop" && settings.updated() && settings.workshop_bay() &&
+                               r3d.ok() && mech() && !dyno_bay_on && !photo_mode;
+        if (empty_bay && !empty_bay_framed) {
+            car = gh::Model{};
+            car.min = kEmptyBayMin;
+            car.max = kEmptyBayMax;
+            car_hidden.clear();
+            car_place = gh::Mat4{};
+            car_rest = car.min.y;
+            lift_up = false;
+            const gh::Camera was = cam;
+            cam.frame(car.center(), car.radius());
+            if (drive_out_left) {  // the car just drove out: keep the view the player had, only the room's limits change
+                cam.yaw = was.yaw;
+                cam.pitch = std::clamp(was.pitch, gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
+                cam.distance = std::clamp(was.distance, cam.min_distance, cam.max_distance);
+                cam.fov_y = was.fov_y;
+                cam.target = was.target;
+            }
+            drive_out_left = false;
+            empty_bay_framed = true;
+        }
+        if (car_gpu) empty_bay_framed = false;
         const bool in_yard = ui.current_name() == "junkyard";
         const bool yard_rows = in_yard && settings.updated();  // Enhanced: the wreck rows (yardscene.h)
         const bool walk_now = store_walk_on() && v3.w > 0;
@@ -16398,7 +16427,7 @@ int main(int argc, char** argv) {
             ty_glide_at = now;
             ty_cam = gh::truckyard::glide(ty_from, ty_want, ty_glide);
         }
-        if (!walk_now && v3.w > 0 && (car_gpu || ty_on) && (!in_yard || yard_rows || !yard_list().empty())) {
+        if (!walk_now && v3.w > 0 && (car_gpu || ty_on || empty_bay) && (!in_yard || yard_rows || !yard_list().empty())) {
             // Draw at the real pixel size of the view window, then place it in 640x480 coordinates.
             int ow = 0, oh = 0;
             SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
@@ -16744,7 +16773,7 @@ int main(int argc, char** argv) {
                             if (const gh::Mechanic* pm = mech(); pm && settings.updated())
                                 for (const auto& w : pm->pull_wall) cell.pull_sheets.push_back(gh::dyno_sheet_picture(w.sheet, unsigned(w.car_id) + 7u));
                         }
-                        gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
+                        gh::set_bay_painted_shadow(!car_gpu ? 0.0f : gh::look3_active() ? 0.12f : 0.45f);  // the empty bay: no car, no shadow  // look 3: the real shadow does it
                         gh::set_bay_trophies(settings.updated() && mech() && mech()->job_done(302) ? gh::kTrophyPedalTractor : 0u);  // L4: Earl's line done
                         const gh::talk::When today = gh::talk::When::now();  // the wall calendar: the PC's month, today ringed
                         const gh::Image calendar = gh::holidaydeco::calendar_image(today.year, today.month, today.day,
@@ -16779,6 +16808,7 @@ int main(int argc, char** argv) {
                     items.emplace_back();
                     items.back().model = bay_gpu;
                     items.back().hidden_nodes = &bay_hide;
+                    items.back().scene = true;  // the room, never a shadow caster (with no car inside it, look 3 couldn't tell)
                     if (lift_off > 0) items.back().transform = gh::translate({0, -lift_off, 0});
                     if (drive_out_at) {  // N10: the door rolls up into its housing
                         const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
@@ -18923,7 +18953,8 @@ int main(int argc, char** argv) {
                 std::string cash = gh::format_cash(m->cash);
                 cash.erase(std::remove(cash.begin(), cash.end(), ','), cash.end());
                 const gh::Button* tab = ui.current_name() == "workshop" ? ui.find("view_interior") : nullptr;
-                if (tab && !tab->hidden)   // Enhanced: the INTERIOR tab sits where the money goes; it moves up a line
+                if (nd_ws()) {  // New Design: the cash is on the top bar (the old money spot would land in the 3D view)
+                } else if (tab && !tab->hidden)   // Enhanced: the INTERIOR tab sits where the money goes; it moves up a line
                     font_std.draw(draw, cash, 628 - float(font_std.width(cash)), 31);
                 else
                     fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
