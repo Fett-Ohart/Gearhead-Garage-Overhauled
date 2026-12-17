@@ -78,6 +78,7 @@ struct WishPart {
 struct SellItem {
     OwnedPart part;
     bool keep_ok = false;
+    int job = -1;  // put there from the bin during this job: RESTART / walking out takes it back (storeroom::restart_job)
 };
 
 // Enhanced JunkYard (yardstock.h): one wreck in the rows, any model or type. parts: what nobody has pulled yet.
@@ -176,6 +177,7 @@ struct Mechanic {
     int last_car_num = 0;         // MECH_LASTAUTONUM
     int job_request = 0;          // MECH_AUTOJOBREQUEST
     int job = -1;                 // the job being worked on (its car is the one marked job_car), -1 = none
+    float job_spent = 0;          // what this job's parts and repairs cost, less scrap sold (budget check, RESTART refund)
     float job_start_cash = 0;     // cash and parts bin when the job began, for RESTART
     std::vector<OwnedPart> job_start_bin;
     nlohmann::json random_job;    // the random customer job being worked on (jobgen), null when none

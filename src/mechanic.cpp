@@ -154,6 +154,7 @@ json Mechanic::to_json() const {
     j["job_request"] = job_request;
     j["job"] = job;
     j["job_start_cash"] = job_start_cash;
+    j["job_spent"] = job_spent;
     j["job_start_bin"] = parts_json(job_start_bin);
     if (!random_job.is_null()) j["random_job"] = random_job;
     j["random_done"] = random_done;
@@ -190,6 +191,7 @@ json Mechanic::to_json() const {
         for (const auto& it : sell_pile) {
             json e = part_json(it.part);
             if (it.keep_ok) e["keep_ok"] = true;
+            if (it.job >= 0) e["job"] = it.job;
             j["sell_pile"].push_back(e);
         }
     }
@@ -348,6 +350,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.job_request = j.value("job_request", 0);
         m.job = j.value("job", -1);
         m.job_start_cash = j.value("job_start_cash", 0.0f);
+        m.job_spent = j.contains("job_spent") && j["job_spent"].is_number() ? j["job_spent"].get<float>()
+                      : std::max(0.0f, m.job_start_cash - m.cash);  // 1.0-1.2 saves
         m.job_start_bin = parts_from(j, "job_start_bin");
         if (j.contains("random_job")) m.random_job = j["random_job"];
         m.random_done = std::max(0, j.value("random_done", 0));
@@ -395,6 +399,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 SellItem it;
                 it.part = part_from(e);
                 it.keep_ok = e.value("keep_ok", false);
+                if (e.contains("job") && e["job"].is_number_integer()) it.job = e["job"].get<int>();
                 if (it.part.id >= 0 && it.part.car_id >= 0 && m.sell_pile.size() < 12) m.sell_pile.push_back(it);  // sellpile::kCap
             }
         if (j.contains("store_level") && j["store_level"].is_number_integer()) m.store_level = std::clamp(j["store_level"].get<int>(), 0, 5);
@@ -563,7 +568,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.worn = std::clamp(c.value("worn", 0), 0, 3);
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
-                o.parked_bay = std::clamp(c.value("parked_bay", -1), -1, 3);
+                o.parked_bay = std::clamp(c.value("parked_bay", -1), -1, 4);  // 4 full bays + the Bike Bay = index 4
                 o.kit = c.value("kit", false);
                 if (c.contains("dyno")) o.dyno = dyno_from_json(c["dyno"]);
                 o.dyno_runs = std::max(0, c.value("dyno_runs", 0));

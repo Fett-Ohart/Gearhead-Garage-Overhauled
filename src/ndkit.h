@@ -39,7 +39,11 @@ public:
     bool ready() const { return ready_; }
     void release();
     // Window pixels per canvas unit this frame (text is drawn at this size, so it stays sharp).
-    void begin(float px_per_unit) { px_ = px_per_unit > 0.1f ? px_per_unit : 1.0f; }
+    void begin(float px_per_unit) {
+        px_ = px_per_unit > 0.1f ? px_per_unit : 1.0f;
+        if (pages_.size() > 6) drop_glyphs();  // resizing bakes text at new sizes: old pages go (4 MB each)
+    }
+    void drop_glyphs();
     float px() const { return px_; }
 
     // Text: (x, y) is the top of the line; size is the line's height in canvas units.

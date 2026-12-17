@@ -72,7 +72,7 @@ bool select(Mechanic& m, int bay, bool enhanced) {
     park = {};
     park.job = m.job;
     park.random_job = m.random_job;
-    park.spent = m.job >= 0 ? m.job_start_cash - m.cash : 0.0f;
+    park.spent = m.job >= 0 ? m.job_spent : 0.0f;
     park.start_bin = std::move(m.job_start_bin);
     park.start_time = m.job_start_time;
     park.paint = m.job_paint;
@@ -87,6 +87,7 @@ bool select(Mechanic& m, int bay, bool enhanced) {
     m.job = take.job;
     m.random_job = take.random_job;
     m.job_start_cash = m.cash + take.spent;
+    m.job_spent = take.job >= 0 ? take.spent : 0.0f;
     m.job_start_bin = std::move(take.start_bin);
     m.job_start_time = take.job >= 0 ? take.start_time : m.work_time;
     m.job_paint = take.paint;

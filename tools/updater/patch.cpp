@@ -363,7 +363,10 @@ Report apply(const Payload& p, const fs::path& game, Progress& prog) {
     const char* fail_env = getenv("GHP_TEST_FAIL_AT");  // test hook: pretend writing this file fails
     fs::path bdir = backup_dir(p, game, have);
     std::error_code ec;
-    fs::remove_all(bdir / "files", ec);
+    // A finished earlier try left undo.json: its copies are stale. Without one, an earlier try was cut off (or
+    // couldn't put everything back): its copies are the only old versions of files it already wrote, so they stay.
+    const bool resumed = fs::exists(bdir / "files", ec) && !fs::exists(bdir / "undo.json", ec);
+    if (!resumed) fs::remove_all(bdir / "files", ec);
     fs::create_directories(bdir / "files", ec);
     if (ec) { r.r = Result::Failed; r.msg = "Can't write in the game folder: " + ec.message(); return r; }
     Undo u;
@@ -389,12 +392,15 @@ Report apply(const Payload& p, const fs::path& game, Progress& prog) {
         if (exists) sha256_file(dst, cur);
         if (exists && cur == o.blob.sha) {
             r.log.push_back("  same already: " + o.path);
+            if (resumed && fs::is_regular_file(bdir / "files" / u8(o.path), ec)) u.restore.push_back(o.path);  // written by the cut-off try
+            else if (resumed && o.old_sha.empty()) u.remove.push_back(o.path);  // a new file the cut-off try added
         } else {
             std::string data;
             if (!p.read_blob(o.blob, data, err)) return fail(err);
             if (exists) {
                 if (!o.old_sha.empty() && cur != o.old_sha) { r.replaced_changed++; r.log.push_back("  (was changed by hand/mod) " + o.path); }
-                if (!copy_into(dst, bdir / "files" / u8(o.path), err)) return fail(err);
+                if (!(resumed && fs::is_regular_file(bdir / "files" / u8(o.path), ec)) && !copy_into(dst, bdir / "files" / u8(o.path), err))
+                    return fail(err);
                 u.restore.push_back(o.path);
             } else {
                 u.remove.push_back(o.path);
@@ -415,6 +421,8 @@ Report apply(const Payload& p, const fs::path& game, Progress& prog) {
             fs::remove(dst, ec);
             if (ec) return fail("Can't remove " + d.path + ". Close the game and try again.");
             r.log.push_back("  removed " + d.path);
+        } else if (resumed && fs::is_regular_file(bdir / "files" / u8(d.path), ec)) {
+            u.restore.push_back(d.path);  // removed by the cut-off try: its copy is in the backup
         }
         prog.done_files++;
     }

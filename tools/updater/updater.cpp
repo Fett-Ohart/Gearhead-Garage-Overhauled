@@ -484,7 +484,10 @@ struct App {
         if (id == "music") return muted ? L("label_off", "MUSIC OFF") : L("label_on", "MUSIC ON");
         return L("label", "");
     }
-    bool enabled(const std::string& id) { return !(id == "main" && (st == Working || st == Checking)); }
+    bool enabled(const std::string& id) {
+        if (id == "main" && st == UpToDate && !ghp::can_undo(pay, game)) return false;  // no backup here: nothing to undo
+        return !(id == "main" && (st == Working || st == Checking));
+    }
 
     void draw_button(const std::string& id, const json& b) {
         R r = rect(b);
@@ -974,9 +977,9 @@ int main(int argc, char** argv) {
                 a.pressed.clear();
             } else if (e.type == SDL_EVENT_MOUSE_WHEEL) {
                 a.notes_scroll -= e.wheel.y * 30;
-            } else if (e.type == SDL_EVENT_KEY_DOWN) {
+            } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {  // held keys don't confirm twice
                 if (e.key.key == SDLK_ESCAPE && a.st != App::Working) run = false;
-                if (e.key.key == SDLK_RETURN) run = a.click("main", now);
+                if (e.key.key == SDLK_RETURN && a.enabled("main")) run = a.click("main", now);
                 if (e.key.key == SDLK_M) a.click("music", now);
                 if (e.key.key == SDLK_DOWN || e.key.key == SDLK_PAGEDOWN) a.notes_scroll += e.key.key == SDLK_DOWN ? 20 : 150;
                 if (e.key.key == SDLK_UP || e.key.key == SDLK_PAGEUP) a.notes_scroll -= e.key.key == SDLK_UP ? 20 : 150;

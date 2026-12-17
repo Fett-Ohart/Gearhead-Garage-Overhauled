@@ -48,7 +48,7 @@ Staff Staff::from_json(const nlohmann::json& j) {
     s.hired_day = std::max(0, j.value("hired_day", 0));
     s.jobs = std::max(0, j.value("jobs", 0));
     s.location = std::max(-1, j.value("location", -1));
-    s.bay = std::clamp(j.value("bay", -1), -1, 3);
+    s.bay = std::clamp(j.value("bay", -1), -1, 4);
     s.raise_asked = j.value("raise_asked", false);
     if (j.contains("waiting") && j["waiting"].is_array())
         for (const auto& dj : j["waiting"]) {

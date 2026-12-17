@@ -1,6 +1,7 @@
 #include "bills.h"
 
 #include "locations.h"
+#include "haul.h"
 
 #include <algorithm>
 #include <cmath>
@@ -175,6 +176,7 @@ void fresh_start(Mechanic& m) {
     m.cash = 1000;
     m.lot_spaces = 0;
     locs::lose_all(m);  // the extra shops go with the rest
+    haul::set_trips(m, {});  // and the loads on the road with the rigs the bank took
     reset_late(m.bills);
     m.bills.loan = 0;
     ++m.bills.fresh_starts;

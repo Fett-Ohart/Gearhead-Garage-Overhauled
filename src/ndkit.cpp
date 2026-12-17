@@ -70,6 +70,13 @@ SDL_Color mix(SDL_Color a, SDL_Color b, float t) {
 Kit::Kit() = default;
 Kit::~Kit() { release(); }
 
+void Kit::drop_glyphs() {
+    glyphs_.clear();
+    for (SDL_Texture* t : pages_) SDL_DestroyTexture(t);
+    pages_.clear();
+    page_x_ = page_y_ = page_row_ = 0;
+}
+
 void Kit::release() {
     glyphs_.clear();
     for (SDL_Texture* t : pages_) SDL_DestroyTexture(t);

@@ -105,7 +105,13 @@ SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, int w, int h, const uint8_t* rg
     tbi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
     tbi.size = Uint32(w * h * 4);
     SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(dev, &tbi);
-    std::memcpy(SDL_MapGPUTransferBuffer(dev, tb, false), rgba, size_t(w) * h * 4);
+    void* map = tb ? SDL_MapGPUTransferBuffer(dev, tb, false) : nullptr;
+    if (!map) {  // out of graphics memory: no texture rather than a crash
+        if (tb) SDL_ReleaseGPUTransferBuffer(dev, tb);
+        SDL_ReleaseGPUTexture(dev, t);
+        return nullptr;
+    }
+    std::memcpy(map, rgba, size_t(w) * h * 4);
     SDL_UnmapGPUTransferBuffer(dev, tb);
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev);
     SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
@@ -340,7 +346,7 @@ bool Renderer3D::make_targets(int w, int h, int ss) {
     t.w = w;
     t.h = h;
     t.ss = ss;
-    if (!t.color || !t.depth || (ss > 1 && !t.big)) { error_ = SDL_GetError(); return false; }
+    if (!t.color || !t.depth || (ss > 1 && !t.big)) { error_ = SDL_GetError(); t.w = t.h = t.ss = 0; return false; }  // tried again next frame
     SDL_SetTextureScaleMode(t.color, SDL_SCALEMODE_LINEAR);
     return true;
 }

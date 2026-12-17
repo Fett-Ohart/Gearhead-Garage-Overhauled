@@ -264,13 +264,16 @@ std::string job_note(const Mechanic& m, const Job& j, const CarDef* def) {
 
 int restart_job(Mechanic& m, int job_id) {
     const size_t was = m.store.size();
-    if (job_id >= 0)
+    if (job_id >= 0) {
         m.store.erase(std::remove_if(m.store.begin(), m.store.end(), [&](const StoredPart& s) { return s.job == job_id; }), m.store.end());
+        m.sell_pile.erase(std::remove_if(m.sell_pile.begin(), m.sell_pile.end(), [&](const SellItem& s) { return s.job == job_id; }), m.sell_pile.end());
+    }
     return int(was - m.store.size());
 }
 
 void job_ended(Mechanic& m) {
     for (StoredPart& s : m.store) s.job = -1;
+    for (SellItem& s : m.sell_pile) s.job = -1;
 }
 
 int match_model(const DefFor& def, const Mechanic& m) {
