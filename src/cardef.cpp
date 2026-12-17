@@ -1,5 +1,6 @@
 #include "cardef.h"
 
+#include <cctype>
 #include <set>
 #include "autoparts.h"
 #include "kinds.h"
@@ -122,6 +123,30 @@ std::vector<int> default_factory_colors(const std::string& folder) {
     };
     auto it = table.find(folder);
     return it == table.end() ? std::vector<int>{} : it->second;
+}
+
+bool mirrored_original(int car_id) {
+    static const int ids[] = {0, 4, 6, 8, 20, 21, 23, 31, 33, 37, 60, 88, 127, 1225};
+    return std::find(std::begin(ids), std::end(ids), car_id) != std::end(ids);
+}
+
+std::string swap_left_right(const std::string& s, bool names) {
+    std::string out;
+    out.reserve(s.size());
+    auto word_char = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; };
+    for (size_t i = 0; i < s.size();) {
+        const bool start = i == 0 || !word_char(s[i - 1]);
+        const size_t n = s.compare(i, 4, "Left") == 0 ? 4 : s.compare(i, 5, "Right") == 0 ? 5 : 0;
+        const bool whole = n && (i + n == s.size() || !word_char(s[i + n]));
+        const bool before_name = n && i + n + 1 < s.size() && s[i + n] == ' ' && std::isupper(static_cast<unsigned char>(s[i + n + 1]));
+        if (start && whole && (names || before_name)) {
+            out += n == 4 ? "Right" : "Left";
+            i += n;
+        } else {
+            out += s[i++];
+        }
+    }
+    return out;
 }
 
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit) {
@@ -309,6 +334,8 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         error = "car " + folder + " has no parts";
         return false;
     }
+    if (const std::string src = doc.value("source", std::string()); mirrored_original(out.id) && src.size() > 4 && src.ends_with(".car"))
+        for (auto& d : out.parts) d.name = swap_left_right(d.name, true);
     return true;
 }
 

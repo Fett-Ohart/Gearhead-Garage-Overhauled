@@ -915,6 +915,9 @@ int main(int argc, char** argv) {
     };
     list_car_infos();
     std::vector<gh::Job> jobs = gh::load_jobs(pack);
+    for (auto& j : jobs)  // the original vehicles are drawn mirrored: their jobs say the side the player sees (cardef.h)
+        if (gh::mirrored_original(j.car_id))
+            for (auto& ph : j.phases) ph.text = gh::swap_left_right(ph.text, false);
     {  // Chapter 2 (Enhanced only; career.h): numbers 100 and up, skipped in Original
         std::string err;
         if (!gh::load_story(pack, car_infos, jobs, err)) SDL_Log("chapter 2: %s", err.c_str());
@@ -12658,7 +12661,7 @@ int main(int argc, char** argv) {
             return;
         }
         if (a.empty() && ui.current_name() == "workshop" && store_shown() && !paint_picker &&
-            (in_rect(store_rect, p) || (in_rect(clipboard_rect, p) && in_view3d(p)))) {  // the STORE square, the wall clipboard
+            (in_rect(store_rect, p) || (in_rect(clipboard_rect, p) && ui.current().view3d.w > 0 && !store_walk))) {  // the STORE square, the wall clipboard
             stock_open_sheet();
             return;
         }
@@ -16323,6 +16326,12 @@ int main(int argc, char** argv) {
             if (nd_photo()) draw.layout.set_extra(gh::Layout::kFull);  // New Design photo mode: the whole 16:9 canvas
         }
         draw.begin_frame();
+        if (opt.clicks.empty() && !fixed_pointer) {  // this frame's screen layout: the pointer read again through it (after a
+            float wx = 0, wy = 0;                      // screen change the old letterbox mapped it wrong until it moved)
+            SDL_GetMouseState(&wx, &wy);
+            mouse = to_view(wx, wy);
+            mouse_c = draw.window_to_canvas(wx, wy);
+        }
         if (SDL_GetTicks() < splash_until || pending_signin >= 0) {
             if (SDL_GetTicks() < logo_until && pending_signin < 0) {
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
