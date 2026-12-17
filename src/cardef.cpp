@@ -1,3 +1,4 @@
+#include <cstring>
 #include "cardef.h"
 
 #include <cctype>
@@ -134,8 +135,29 @@ std::string swap_left_right(const std::string& s, bool names) {
     std::string out;
     out.reserve(s.size());
     auto word_char = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; };
+    // job text also says "back left wheel": lowercase sides count before a part word
+    static const char* const kPartWords[] = {"wheel", "tire", "fender", "door", "headlight", "taillight", "mirror", "rim",
+                                             "seat", "window", "quarter", "brake", "exhaust", "muffler", "indicator", "light"};
     for (size_t i = 0; i < s.size();) {
         const bool start = i == 0 || !word_char(s[i - 1]);
+        // "Left and Right" names both sides: stays as it is
+        for (const char* both : {"Left and Right", "Right and Left", "left and right", "right and left"})
+            if (start && s.compare(i, std::strlen(both), both) == 0) {
+                out += both;
+                i += std::strlen(both);
+                goto next;
+            }
+        if (!names && start) {
+            const size_t ln = s.compare(i, 4, "left") == 0 ? 4 : s.compare(i, 5, "right") == 0 ? 5 : 0;
+            if (ln && i + ln < s.size() && s[i + ln] == ' ')
+                for (const char* w : kPartWords)
+                    if (s.compare(i + ln + 1, std::strlen(w), w) == 0) {
+                        out += ln == 4 ? "right" : "left";
+                        i += ln;
+                        goto next;
+                    }
+        }
+        {
         const size_t n = s.compare(i, 4, "Left") == 0 ? 4 : s.compare(i, 5, "Right") == 0 ? 5 : 0;
         const bool whole = n && (i + n == s.size() || !word_char(s[i + n]));
         const bool before_name = n && i + n + 1 < s.size() && s[i + n] == ' ' && std::isupper(static_cast<unsigned char>(s[i + n + 1]));
@@ -145,6 +167,8 @@ std::string swap_left_right(const std::string& s, bool names) {
         } else {
             out += s[i++];
         }
+        }
+    next:;
     }
     return out;
 }
