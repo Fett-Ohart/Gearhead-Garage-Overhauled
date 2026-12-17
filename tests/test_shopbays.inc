@@ -170,7 +170,7 @@ TEST(bills_paid_by_themselves_when_the_cash_is_there) {
     CHECK(gh::bills::costs(up).rent > gh::bills::costs(m).rent);  // a better street as you rank up
     gh::Mechanic own = m;
     own.owner = true;
-    CHECK(gh::bills::costs(own).rent > gh::bills::costs(m).rent);  // T4: Owner mode pays more
+    CHECK(gh::bills::costs(own).rent >= gh::bills::costs(m).rent);  // T4: Owner mode pays no less (option C: the same bills, less pay)
     CHECK(gh::bills::day(m, 30, true, false).empty());  // nothing due on other days
     gh::Mechanic sb;
     sb.sandbox = true;

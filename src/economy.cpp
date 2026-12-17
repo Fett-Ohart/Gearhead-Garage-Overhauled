@@ -132,7 +132,7 @@ bool after_job(Mechanic& m, const Job& j, const CarDef& def, float roll, float r
     if (!list.is_array()) list = nlohmann::json::array();
     if (list.size() >= 3) return false;  // never a pile of them
     nlohmann::json c{{"car", j.car_id}, {"part", part}, {"name", def.part(part)->name},
-                     {"due", cal::day(m) + 7 + int(roll2 * 14.0f)}, {"images", j.images}};
+                     {"due", cal::day(m) + 7 + int(roll2 * 14.0f)}, {"images", j.images}, {"fee", j.fee}};
     list.push_back(c);
     m.stats["comebacks_set"] += 1;
     return true;
@@ -150,6 +150,7 @@ std::optional<Comeback> take_due(Mechanic& m) {
         out.part = c.value("part", -1);
         out.part_name = c.value("name", "");
         out.due_day = c.value("due", 0);
+        out.fee = c.value("fee", 0.0f);
         if (c.contains("images") && c["images"].is_array())
             for (const auto& im : c["images"]) out.images.push_back(im.get<std::string>());
         list.erase(list.begin() + long(i));
@@ -181,10 +182,13 @@ Job comeback_job(const Comeback& c, const CarDef& def, float roll) {
     put("%v", def.kind == VehicleKind::bike ? std::string("bike") : v);
     put("%p", part);
     job.phases.push_back({0, ask, 0});
-    job.phases.push_back({1, "A comeback: your " + part + " gave out. Fit a good one. There's no fee this time.", 0});
+    const float refund = std::round(c.fee * tuning().comeback_refund);
+    job.phases.push_back({1, "A comeback: your " + part + " gave out. Fit a good one. There's no fee this time" +
+                                 (refund > 0 ? ", and $" + std::to_string(int(refund)) + " back off the first bill for the trouble." : std::string(".")), 0});
     job.phases.push_back({2, "That's more like it. Thanks for standing behind your work.", 1});
     job.talk = nlohmann::json::object();
     job.talk["comeback"] = c.part_name;
+    if (refund > 0) job.talk["refund"] = refund;
     return job;
 }
 

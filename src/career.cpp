@@ -917,6 +917,13 @@ float extras_tip(const Job& job, int seconds_on_job) {
     return tip;
 }
 
+bool missed_deadline(const Job& job, int seconds_on_job) {
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::deadline && e.pay > 0)
+            if (const int mins = deadline_minutes(job, e); mins > 0 && seconds_on_job > mins * 60) return true;
+    return false;
+}
+
 std::string extras_list(const Job& job, const CarDef& def, const std::vector<DecalDef>& decals) {
     std::string out;
     for (const auto& e : job.extras) {

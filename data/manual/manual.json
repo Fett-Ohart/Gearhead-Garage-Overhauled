@@ -2281,7 +2281,7 @@
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good. A few secret ones wait until you have done something special.",
-    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
+    "A deadline gives more minutes on bigger vehicles (up to 4x on a semi); miss it and they take a tenth off the fee. Settings Job Timers can lengthen or drop deadlines."
    ],
    "see": [
     "jobs_basics",
@@ -2917,8 +2917,8 @@
    ],
    "depth": [
     "Labor pays more as your skill goes up. Every job uses a little of the shop's supplies.",
-    "A repaired part can give out within a few weeks: the customer comes back and you fit a good one for free. New parts never come back.",
-    "Mekada's test costs $25,000 (Owner: a quarter now, the rest weekly). Owner pays less, bills more.",
+    "A repaired part can fail within weeks: you fit a good one free and refund a fifth of the bill. New parts never do.",
+    "Mekada's test costs $25,000 (Owner: a quarter now, the rest weekly). Owner pays a tenth less.",
     "Garage Records, Money: what came in and went out each week."
    ],
    "pic": {
