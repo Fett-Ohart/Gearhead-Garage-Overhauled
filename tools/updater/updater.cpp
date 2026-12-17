@@ -105,7 +105,7 @@ struct Font {
             bmp.assign((size_t)tw * th, 0);
             stbtt_pack_context pc;
             stbtt_PackBegin(&pc, bmp.data(), tw, th, 0, 1, nullptr);
-            stbtt_PackSetOversampling(&pc, 2, 2);
+            stbtt_PackSetOversampling(&pc, 1, 1);  // 1:1 glyphs drawn on whole pixels: crisp, not smeared
             bool ok = true;
             ch.clear();
             for (auto& r : ranges) {
@@ -127,6 +127,7 @@ struct Font {
         SDL_Surface* s = SDL_CreateSurfaceFrom(tw, th, SDL_PIXELFORMAT_ARGB8888, rgba.data(), tw * 4);
         tex = SDL_CreateTextureFromSurface(ren, s);
         SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
         SDL_DestroySurface(s);
     }
     // characters the font lacks become plain stand-ins (an arrow becomes "->")
@@ -186,7 +187,7 @@ struct App {
     SDL_AudioStream* sfx = nullptr;
     std::vector<short> music_pcm;
     int music_rate = 44100;
-    float music_vol = 0.5f;
+    float music_vol = 0.25f;
     std::string prefs_file;
 
     const std::string* file(const std::string& name) {
@@ -240,7 +241,10 @@ struct App {
     }
 
     // ---- drawing (design coordinates)
-    SDL_FRect px(R r) const { return {r.x * S, r.y * S, r.w * S, r.h * S}; }
+    SDL_FRect px(R r) const {  // whole pixels, so lines and bevels stay sharp at any display scale
+        float x0 = std::round(r.x * S), y0 = std::round(r.y * S);
+        return {x0, y0, std::round((r.x + r.w) * S) - x0, std::round((r.y + r.h) * S) - y0};
+    }
     void fill(R r, Col c) { if (!c.set) return; SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a); SDL_FRect f = px(r); SDL_RenderFillRect(ren, &f); }
     void frame(R r, Col c, float t = 1) {
         if (!c.set) return;
@@ -266,14 +270,14 @@ struct App {
         if (shadow.set) text(fk, s, x + 1, y + 1, shadow);
         SDL_SetTextureColorMod(f->tex, c.r, c.g, c.b);
         SDL_SetTextureAlphaMod(f->tex, c.a);
-        float cx = x * S, cy = y * S + f->ascent;
+        float cx = std::round(x * S), cy = std::round(y * S + f->ascent);
         for (uint32_t cp : f->glyphs(s)) {
             auto it = f->ch.find(cp);
             if (it == f->ch.end()) it = f->ch.find('?');
             if (it == f->ch.end()) continue;
             stbtt_aligned_quad q;
             float qx = cx, qy = cy;
-            stbtt_GetPackedQuad(&it->second, f->tw, f->th, 0, &qx, &qy, &q, 0);
+            stbtt_GetPackedQuad(&it->second, f->tw, f->th, 0, &qx, &qy, &q, 1);
             SDL_FRect src{q.s0 * f->tw, q.t0 * f->th, (q.s1 - q.s0) * f->tw, (q.t1 - q.t0) * f->th};
             SDL_FRect dst{q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0};
             SDL_RenderTexture(ren, f->tex, &src, &dst);
@@ -573,7 +577,7 @@ struct App {
     }
     void audio_start() {
         json m = skin.value("music", json::object());
-        music_vol = m.value("volume", 0.5f);
+        music_vol = m.value("volume", 0.25f);
         if (const std::string* d = file(m.value("file", ""))) {
             int ch = 0, rate = 0;
             short* out = nullptr;
@@ -886,7 +890,14 @@ int main(int argc, char** argv) {
     a.load_skin();
     float scale = shot.empty() ? std::max(1.0f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay())) : (float)shot_scale;
     std::string wt = a.pay.m.title;
-    a.win = SDL_CreateWindow(wt.c_str(), (int)(a.W * scale), (int)(a.H * scale), shot.empty() ? 0 : SDL_WINDOW_HIDDEN);
+    a.win = SDL_CreateWindow(wt.c_str(), (int)(a.W * scale), (int)(a.H * scale),
+                             SDL_WINDOW_HIGH_PIXEL_DENSITY | (shot.empty() ? 0 : SDL_WINDOW_HIDDEN));
+    // native pixels on scaled Wayland screens (no blurry stretch by the desktop): there window sizes count in
+    // points, so shrink by the pixel density to keep the same size on screen
+    if (a.win && shot.empty()) {
+        float dens = SDL_GetWindowPixelDensity(a.win);
+        if (dens > 1.01f) SDL_SetWindowSize(a.win, (int)(a.W * scale / dens + 0.5f), (int)(a.H * scale / dens + 0.5f));
+    }
     a.ren = a.win ? SDL_CreateRenderer(a.win, shot.empty() ? nullptr : "software") : nullptr;
     if (!a.ren) {
         fprintf(stderr, "Can't open a window (%s); installing in text mode.\n", SDL_GetError());
