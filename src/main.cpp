@@ -947,11 +947,43 @@ int main(int argc, char** argv) {
     gh::KeyPicture keypic;  // the keyboard and mouse picture (Settings > Keys > Picture, Esc menu Keys)
     bool keypic_save = false;  // Save Picture: written after the next frame is drawn
     // Window sizes offered: the ones that fit the screen the window is on.
+    // Windowed, Borderless (fullscreen at the desktop's resolution) or Fullscreen (the chosen resolution, the
+    // monitor's nearest mode). A maximized or snapped window is restored first: resizing one does nothing on X11/Wayland.
+    auto apply_display = [&] {
+        if (!settings.fullscreen) {
+            SDL_SetWindowFullscreen(win, false);
+            SDL_RestoreWindow(win);
+            SDL_SetWindowSize(win, settings.width, settings.height);
+            SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        } else {
+            SDL_DisplayMode m{};
+            SDL_DisplayID dpy = SDL_GetDisplayForWindow(win);
+            const bool have = settings.exclusive && dpy &&
+                              SDL_GetClosestFullscreenDisplayMode(dpy, settings.width, settings.height, 0.0f, true, &m);
+            SDL_SetWindowFullscreenMode(win, have ? &m : nullptr);  // nullptr: borderless at the desktop's size
+            SDL_SetWindowFullscreen(win, true);
+        }
+        SDL_SyncWindow(win);
+        SDL_Log("display: %s %dx%d", !settings.fullscreen ? "windowed" : settings.exclusive ? "fullscreen" : "borderless",
+                settings.width, settings.height);
+    };
+    if (settings.fullscreen && settings.exclusive) apply_display();  // the window opened borderless: now the chosen mode
     auto menu_sizes = [&] {
         SDL_Rect b{};
         SDL_DisplayID dpy = SDL_GetDisplayForWindow(win);
         if (!dpy || !SDL_GetDisplayBounds(dpy, &b)) b = {};
-        menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
+        std::vector<SDL_Point> modes;  // the monitor's own modes, in pixels (a scaled desktop's bounds are smaller: 4K at 150% is 2560x1440)
+        int n = 0;
+        if (SDL_DisplayMode** dm = dpy ? SDL_GetFullscreenDisplayModes(dpy, &n) : nullptr) {
+            for (int i = 0; i < n; ++i) modes.push_back({dm[i]->w, dm[i]->h});
+            SDL_free(dm);
+        }
+        if (const SDL_DisplayMode* d = dpy ? SDL_GetDesktopDisplayMode(dpy) : nullptr) {
+            modes.push_back({d->w, d->h});
+            b.w = std::max(b.w, d->w);
+            b.h = std::max(b.h, d->h);
+        }
+        menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height, modes));
     };
     std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
     std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent color (Style Options)
@@ -3675,6 +3707,7 @@ int main(int argc, char** argv) {
     auto start_job = [&](const gh::Job& j, bool restart) {
         gh::Mechanic* m = mech();
         if (!m) return;
+        const int jid = j.id;  // j may be the offer, which is reset below
         if (restart) {
             m->cash = m->job_start_cash;
             if (settings.updated()) gh::storeroom::restart_job(*m, j.id);  // B10: the bin comes back as it was
@@ -3712,7 +3745,7 @@ int main(int argc, char** argv) {
             job_offer.reset();
         }
         { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); std::filesystem::remove(gh::u8path(paint_path(c) + ".finish.png"), ec); }  // the customer's own paint, not the last one's
-        m->job = j.id;
+        m->job = jid;
         m->job_paint = -1;
         m->job_worn = -1;
         m->job_finish = m->job_style = -1;
@@ -3740,6 +3773,17 @@ int main(int argc, char** argv) {
     static constexpr gh::Vec3 kEmptyBayMin{-160, -46, -72}, kEmptyBayMax{176, 56, 72};
     bool empty_bay_framed = false;  // the stand-in is set up and the camera framed on it
     bool drive_out_left = false;    // the last car just drove out of the bay (keep the player's view on the empty room)
+    gh::Camera empty_cam;           // the empty bay's view last frame (a car that arrives keeps its angle)
+    // Workshop camera glide: a car arriving or the drive-out ending eases the view over instead of jumping
+    gh::Camera ws_from, ws_to;
+    float ws_glide = 1;
+    Uint64 ws_glide_at = 0;
+    auto ws_start_glide = [&](const gh::Camera& from, const gh::Camera& to) {
+        ws_from = from;
+        ws_to = to;
+        ws_glide = 0;
+        ws_glide_at = SDL_GetTicks();
+    };
     const gh::OwnedCar* view_car = nullptr;
     bool job_car_leaving = false;
     // Enhanced (N10): once the Job Complete boxes are closed the bay door rolls up, the finished car starts and
@@ -3837,10 +3881,10 @@ int main(int argc, char** argv) {
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
-        if (job_showcase_until || job_car_leaving) return;
+        if (job_showcase_until || job_car_leaving || shop.ratchet_on()) return;  // never mid-ratchet
         if (!j || !car_state || car_def.id != j->car_id || !gh::job_done(*j, *car_state)) return;
-        for (const auto& f : car_state->fitted())
-            if (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty()) return;
+        for (const auto& f : car_state->fitted())  // every bolt in (one bolt in used to count, so jobs ended early)
+            if (const gh::PartDef* d = car_def.part(f.id); d && !d->bolts.empty() && (f.bolts_out & gh::all_bolts(*d)) != 0) return;
         if (settings.updated() && j->paint >= 0 && m->job_paint != j->paint) return;  // paint job: not yet
         if (settings.updated() && !gh::extras_done(*j, *car_state, *m)) return;      // extras still to do
         if (settings.updated() && gh::over_budget(*j, m->job_start_cash - m->cash)) {
@@ -3861,6 +3905,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j) return;
+        if (shop.ratchet_on()) { if (car_state) shop.cancel_ratchet(*car_state); else shop.ratchet = {}; ratchet_done(); }
         float fee = job_fee(*j);
         float job_supplies = 0;  // economy X2, taken from the fee below
         const bool random = j->id == gh::kRandomJobId;
@@ -8279,10 +8324,12 @@ int main(int argc, char** argv) {
     auto check_complete = [&]() {
         gh::Mechanic* m = mech();
         gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
-        if (!c || c->job_car || c->complete_shown || !car_is_workshop || !car_state || car_def.id != c->car_id) return;
+        if (!c || c->job_car || c->complete_shown || !car_is_workshop || !car_state || car_def.id != c->car_id || shop.ratchet_on()) return;
         if (!gh::car_complete(*car_state, 0)) return;
-        for (const auto& f : car_state->fitted())
-            if (f.condition < 3 || (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty())) return;
+        for (const auto& f : car_state->fitted()) {
+            if (f.condition < 3) return;
+            if (const gh::PartDef* d = car_def.part(f.id); d && !d->bolts.empty() && (f.bolts_out & gh::all_bolts(*d)) != 0) return;
+        }
         c->complete_shown = true;
         sounds.music(victory_jingle(), false);  // 0x4609f3
         save_mech();
@@ -11730,12 +11777,10 @@ int main(int argc, char** argv) {
             return;
         }
         if (r == "size") {
-            if (!settings.fullscreen) {
-                SDL_SetWindowSize(win, settings.width, settings.height);
-                SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-            }
+            if (settings.fullscreen) settings.exclusive = true;  // a picked resolution in fullscreen: use it (borderless keeps the desktop's)
+            apply_display();
         } else if (r == "screen") {
-            SDL_SetWindowFullscreen(win, settings.fullscreen);
+            apply_display();
         } else if (r == "scale") {
             gh::parse_scale_mode(settings.scale, mode);
             draw.set_scale_mode(mode);
@@ -14102,7 +14147,35 @@ int main(int argc, char** argv) {
         if (v.hot == "close") v.hot.clear();
         nd_mapv = std::move(v);
     };
-    auto nd_wall_map_shown = [&]() { return ((nd_ws() && !dyno_bay_on && !store_walk && !paint_picker && !camera_mode) || nd_lot() || (nd_yard() && !yard_pull.on()) || nd_auc()) && mech() && !nd_map_open; };
+    auto nd_wall_map_shown = [&]() { return ((nd_ws() && !dyno_bay_on && !store_walk && !paint_picker && !camera_mode && !drive_out_at && !job_showcase_until && !interior_zoomed) || nd_lot() || (nd_yard() && !yard_pull.on()) || nd_auc()) && mech() && !nd_map_open; };
+    // The Workshop's wall map hangs on the bay's left wall (-z) over the tool chest: projected through the camera each
+    // frame, so it stays on the wall as the view turns. Empty rect when that wall is out of sight (or the lift is up).
+    auto nd_wall_map_rect = [&]() -> SDL_FRect {
+        if (!settings.workshop_bay() || lift_e > 0) return {};
+        const float M = gh::kUnitsPerMetre;
+        const gh::Vec3 lo = car.min, hi = car.max;
+        const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
+        const float hx = std::max(4.0f * M, (hi.x - lo.x) * 0.5f + 1.6f * M), hz = std::max(3.0f * M, (hi.z - lo.z) * 0.5f + 1.8f * M);
+        const float z = cz - hz + 1.0f, mx = cx + hx * 0.30f + 0.375f * M, my = bay_floor_y + 1.75f * M;  // bay.cpp make_bay's chest
+        const float w = 0.95f * M, h = w * gh::nd::kWallMap.h / gh::nd::kWallMap.w;
+        const gh::Vec3 eye = cam.eye();
+        if (eye.z <= z + 4) return {};  // behind the wall (the bay leaves it out)
+        const SDL_FRect& kv = gh::nd::kView;
+        const gh::Mat4 vp = gh::perspective(cam.fov_y, kv.w / kv.h, std::max(1.0f, cam.distance * 0.02f), cam.distance * 20 + 40000) *
+                            gh::look_at(eye, cam.target, {0, 1, 0});
+        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+        for (int k = 0; k < 4; ++k) {
+            const gh::Vec3 p{mx + (k & 1 ? w : -w) * 0.5f, my + (k & 2 ? h : -h) * 0.5f, z};
+            const float cxp = vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3);
+            const float cyp = vp.at(1, 0) * p.x + vp.at(1, 1) * p.y + vp.at(1, 2) * p.z + vp.at(1, 3);
+            const float cw = vp.at(3, 0) * p.x + vp.at(3, 1) * p.y + vp.at(3, 2) * p.z + vp.at(3, 3);
+            if (cw <= 1) return {};
+            const float sx = kv.x + (cxp / cw * 0.5f + 0.5f) * kv.w, sy = kv.y + (0.5f - cyp / cw * 0.5f) * kv.h;
+            x0 = std::min(x0, sx); x1 = std::max(x1, sx); y0 = std::min(y0, sy); y1 = std::max(y1, sy);
+        }
+        if (x1 - x0 < 14 || x0 < kv.x || y0 < kv.y + 30 || x1 > kv.x + kv.w || y1 > kv.y + kv.h) return {};  // too small, or off the view
+        return {x0, y0, x1 - x0, y1 - y0};
+    };
     auto nd_map_go = [&](const std::string& id) {  // a click on a place
         for (const auto& pl : nd_mapv.places)
             if (pl.id == id && pl.locked) {
@@ -14355,8 +14428,8 @@ int main(int argc, char** argv) {
             return false;
         }
         if (!nd_ws() || !nd_free()) return false;
-        if (nd_wall_map_shown() && c.x >= gh::nd::kWallMap.x && c.y >= gh::nd::kWallMap.y && c.x < gh::nd::kWallMap.x + gh::nd::kWallMap.w &&
-            c.y < gh::nd::kWallMap.y + gh::nd::kWallMap.h) {
+        if (const SDL_FRect wm = nd_wall_map_shown() ? nd_wall_map_rect() : SDL_FRect{};
+            wm.w > 0 && c.x >= wm.x && c.y >= wm.y && c.x < wm.x + wm.w && c.y < wm.y + wm.h) {
             sounds.play(ui.click_sound());
             nd_map_open = true;
             nd_rail = false;
@@ -15179,7 +15252,7 @@ int main(int argc, char** argv) {
             static const char* kChatter = "sound/Sound16/misc/chatter.wav";
             const std::string& now_screen = ui.current_name();
             if (now_screen != ambient_screen && SDL_GetTicks() >= splash_until) {
-                if (now_screen == "signin") sounds.music("sound/Sound16/music/loop1.wav", true);
+                if (now_screen == "signin") sounds.music("sound/Sound16/music/loop1.wav", true, 1800);  // eased in over the intro's tune
                 else if (now_screen == "credits") sounds.music("sound/Sound16/music/loop4.wav", true);
                 else if (now_screen == "workshop") sounds.stop_music();
                 sounds.stop(kField);
@@ -15364,7 +15437,13 @@ int main(int argc, char** argv) {
                 }
             } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveStyles[drive_style].total) || ui.current_name() != "workshop") {
                 if (drive_out_at && !engine_sound_now.empty()) { sounds.stop(engine_sound_now); engine_sound_now.clear(); }
-                if (drive_out_at) { cam.yaw = drive_cam_from[0]; cam.pitch = drive_cam_from[1]; cam.distance = drive_cam_from[2]; cam.target = drive_target_from; cam.fov_y = drive_cam_from[3]; drive_out_left = true; }
+                if (drive_out_at) {  // back to the player's own view, eased (it used to jump there in one frame)
+                    gh::Camera to = cam;
+                    to.yaw = drive_cam_from[0]; to.pitch = drive_cam_from[1]; to.distance = drive_cam_from[2];
+                    to.target = drive_target_from; to.fov_y = drive_cam_from[3];
+                    ws_start_glide(cam, to);
+                    drive_out_left = true;
+                }
                 drive_out_at = 0;
                 bay_xf.clear();
                 job_car_leaving = false;
@@ -15421,7 +15500,7 @@ int main(int argc, char** argv) {
             if (!has_car || t != 2 || job_on) paint_picker = false;
             // The wrench is in hand whenever no other tool is (0x41cd57 picks it on every tab).
             shop.wrench = has_car && !camera_mode && !paint_picker && decal_mode == 0;
-            if (shop.ratchet_on() && (!has_car || !shop.wrench)) { shop.cancel_ratchet(*car_state); ratchet_done(); }
+            if (shop.ratchet_on() && (!has_car || !shop.wrench)) { if (car_state) shop.cancel_ratchet(*car_state); else shop.ratchet = {}; ratchet_done(); }
         }
         if (shop.ratchet_on() && (ui.current_name() != "workshop" || !car_state)) {
             if (car_state) shop.cancel_ratchet(*car_state); else shop.ratchet = {};
@@ -16037,7 +16116,7 @@ int main(int argc, char** argv) {
                         }
                         case SDLK_F11:
                             settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN);
-                            SDL_SetWindowFullscreen(win, settings.fullscreen);
+                            apply_display();
                             save_settings();
                             break;
                         default: break;
@@ -16379,6 +16458,21 @@ int main(int argc, char** argv) {
         const SDL_Rect& v3 = ui.current().view3d;
         // Enhanced: an empty Workshop (no job taken yet, or the last car just left) still shows the bay room, around a
         // car-sized space, with the camera where a car's starting view puts it, so the room never goes gray
+        if (ws_glide < 1) {  // the Workshop camera easing to a new view (cancelled by leaving or turning it)
+            if (ui.current_name() != "workshop" || turning || drive_out_at) {
+                ws_glide = 1;
+            } else {
+                const Uint64 now = SDL_GetTicks();
+                ws_glide = std::min(1.0f, ws_glide + float(now - std::min(now, ws_glide_at)) / 600.0f);
+                ws_glide_at = now;
+                const float e = ws_glide * ws_glide * (3 - 2 * ws_glide);
+                cam.target = ws_from.target + (ws_to.target - ws_from.target) * e;
+                cam.distance = ws_from.distance + (ws_to.distance - ws_from.distance) * e;
+                cam.yaw = ws_from.yaw + std::remainder(ws_to.yaw - ws_from.yaw, 6.2831853f) * e;
+                cam.pitch = ws_from.pitch + (ws_to.pitch - ws_from.pitch) * e;
+                cam.fov_y = ws_from.fov_y + (ws_to.fov_y - ws_from.fov_y) * e;
+            }
+        }
         const bool empty_bay = !car_gpu && ui.current_name() == "workshop" && settings.updated() && settings.workshop_bay() &&
                                r3d.ok() && mech() && !dyno_bay_on && !photo_mode;
         if (empty_bay && !empty_bay_framed) {
@@ -16391,17 +16485,31 @@ int main(int argc, char** argv) {
             lift_up = false;
             const gh::Camera was = cam;
             cam.frame(car.center(), car.radius());
-            if (drive_out_left) {  // the car just drove out: keep the view the player had, only the room's limits change
+            if (drive_out_left) {  // the car just drove out: keep the view (and its glide), only the room's limits change
                 cam.yaw = was.yaw;
                 cam.pitch = std::clamp(was.pitch, gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
                 cam.distance = std::clamp(was.distance, cam.min_distance, cam.max_distance);
                 cam.fov_y = was.fov_y;
                 cam.target = was.target;
+                ws_to.distance = std::clamp(ws_to.distance, cam.min_distance, cam.max_distance);
             }
             drive_out_left = false;
             empty_bay_framed = true;
         }
-        if (car_gpu) empty_bay_framed = false;
+        if (empty_bay) empty_cam = cam;
+        if (car_gpu && empty_bay_framed && ui.current_name() == "workshop" && settings.updated()) {
+            // a car arrives in the empty bay: it keeps the angle the player was looking from and eases in to frame it
+            gh::Camera to = cam;
+            to.yaw = empty_cam.yaw;
+            to.pitch = std::clamp(empty_cam.pitch, gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
+            to.fov_y = cam.fov_y;
+            gh::Camera from = empty_cam;
+            from.min_distance = cam.min_distance;
+            from.max_distance = cam.max_distance;
+            cam = from;
+            ws_start_glide(from, to);
+        }
+        if (car_gpu) { empty_bay_framed = false; drive_out_left = false; }
         const bool in_yard = ui.current_name() == "junkyard";
         const bool yard_rows = in_yard && settings.updated();  // Enhanced: the wreck rows (yardscene.h)
         const bool walk_now = store_walk_on() && v3.w > 0;
@@ -19740,10 +19848,8 @@ int main(int argc, char** argv) {
         const bool nd_sheet_up = stock_open || plans_open || plan_open || pc_open;  // the stock sheet / Shop Plans sheet already cover the screen
         if (nd_now && nd_ws() && !nd_sheet_up && !store_walk_on()) {  // (the walk-in StoreRoom has its own plates)
             gh::nd::draw_workshop_front(ndkit, nd_view);  // tabs and tool badges on the view
-            if (nd_wall_map_shown()) {
-                const SDL_FRect& w = gh::nd::kWallMap;
-                gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h);
-            }
+            if (const SDL_FRect w = nd_wall_map_shown() ? nd_wall_map_rect() : SDL_FRect{}; w.w > 0)
+                gh::nd::draw_wall_map(ndkit, nd_free() && mouse_c.x >= w.x && mouse_c.y >= w.y && mouse_c.x < w.x + w.w && mouse_c.y < w.y + w.h, w);
             if (nd_paint) nd_paint_draw();  // Body Paint: the PAINT CAN card over the right column
         }
         if (nd_lot_now && nd_lot() && !nd_sheet_up) {

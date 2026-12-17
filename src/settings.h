@@ -15,6 +15,7 @@ namespace gh {
 struct Settings {
     int width = 1280, height = 960;  // window size when not fullscreen
     bool fullscreen = false;
+    bool exclusive = false;          // fullscreen at the chosen resolution (else borderless at the desktop's)
     std::string scale = "sharp";     // sharp | smooth | pixel
     bool vsync = true;
     int fps_cap = 0;                 // frames per second limit, 0 = none (the panel offers 60, 75, 120, 144, 240)
