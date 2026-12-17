@@ -7436,7 +7436,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         int n = 0;
         if (m)
-            for (const auto& it : m->sell_pile) n += include_keep || it.keep_ok || !gh::sellpile::keep_flag(pile_def, it.part);
+            for (const auto& it : m->sell_pile) n += gh::sellpile::goes(pile_def, it, include_keep);  // (not a job's parts while it's open)
         return n;
     };
     // J5: the yard man's one offer for the whole Sell Pile at the JunkYard counter (Enhanced). The offer is
@@ -7463,7 +7463,9 @@ int main(int argc, char** argv) {
         yard_pile_mood = "smug";
         yard_pile.parts = pile_count(false);
         if (yard_pile.parts == 0) {
+            const bool job_parts = std::any_of(m->sell_pile.begin(), m->sell_pile.end(), [](const gh::SellItem& it) { return it.job >= 0; });
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Yard Man", m->sell_pile.empty() ? "Your Sell Pile is empty." :
+                                     job_parts ? "The parts on your Sell Pile can go once your job is done." :
                                      "Everything in your Sell Pile is marked keep?. OK them in the Workshop first."));
             return;
         }
@@ -8301,7 +8303,7 @@ int main(int argc, char** argv) {
             for (const auto& ci : car_infos)
                 if (ci.id == it.part.car_id) pi.vehicle = gh::talk::vehicle_group(gh::kind_key(ci));
             pi.worth = gh::sellpile::part_worth(def, it.part);
-            pi.keep = gh::sellpile::keep_flag(def, it.part) && !it.keep_ok;
+            pi.keep = (gh::sellpile::keep_flag(def, it.part) && !it.keep_ok) || it.job >= 0;  // a parked job's parts aren't for sale yet
             items.push_back(pi);
         }
         auto st = gh::talk::State::from_json(m->talk);

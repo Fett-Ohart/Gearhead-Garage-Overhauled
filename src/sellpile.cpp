@@ -11,10 +11,6 @@ const PartDef* part_def(const DefFor& def, const OwnedPart& p) {
     const CarDef* c = def ? def(p.car_id) : nullptr;
     return c ? c->part(p.id) : nullptr;
 }
-bool goes(const DefFor& def, const SellItem& it, bool include_keep) {
-    if (it.job >= 0) return false;  // off a job still open: it sells once the job is done (RESTART takes it back)
-    return include_keep || it.keep_ok || !keep_flag(def, it.part);
-}
 }  // namespace
 
 bool keep_flag(const PartDef& d) { return (d.custom && d.cost_max >= kRareCustom) || d.cost_max >= kRarePart; }
@@ -22,6 +18,11 @@ bool keep_flag(const PartDef& d) { return (d.custom && d.cost_max >= kRareCustom
 bool keep_flag(const DefFor& def, const OwnedPart& p) {
     const PartDef* d = part_def(def, p);
     return d && keep_flag(*d);
+}
+
+bool goes(const DefFor& def, const SellItem& it, bool include_keep) {
+    if (it.job >= 0) return false;  // off a job still open: it sells once the job is done (RESTART takes it back)
+    return include_keep || it.keep_ok || !keep_flag(def, it.part);
 }
 
 float part_worth(const DefFor& def, const OwnedPart& p) {

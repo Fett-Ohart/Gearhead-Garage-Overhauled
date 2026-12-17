@@ -1,5 +1,6 @@
 // Enhanced sell pile (src/sellpile.h): save round trip, the cap, taking a part back, keep? parts, the price.
 #include "sellpile.h"
+#include "storeroom.h"
 
 namespace {
 gh::CarDef sellpile_car() {
@@ -75,4 +76,31 @@ TEST(sellpile_parts_crate_fits_the_turntable) {
         CHECK(!m.vertices.empty() && !m.textures.empty());
         CHECK(m.min.y >= -0.01f && m.max.y < 100 && m.min.x > -95 && m.max.x < 95 && m.min.z > -65 && m.max.z < 65);
     }
+}
+
+// Parts put on the pile during an open job wait for it: no whole-pile sale counts or sells them (the JunkYard
+// counter once offered "$1 for 3 parts" and sold none), and they go once the job ends.
+TEST(sellpile_open_job_parts_wait_for_the_job) {
+    namespace sp = gh::sellpile;
+    const gh::CarDef car = sellpile_car();
+    const sp::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    m.cash = 500;
+    m.job = 4;
+    for (int k = 0; k < 3; ++k) {
+        gh::SellItem it;
+        it.part.id = 100;
+        it.part.car_id = car.id;
+        it.part.condition = 3;
+        it.job = 4;
+        m.sell_pile.push_back(it);
+    }
+    int counted = 0;
+    for (const auto& it : m.sell_pile) counted += sp::goes(def, it, false) + sp::goes(def, it, true);
+    CHECK(counted == 0);
+    CHECK(sp::offer(def, m, 0.65f, true) == 0);
+    CHECK(sp::sell_all(m, def, 1, true) == 0 && m.sell_pile.size() == 3 && m.cash == 500);
+    gh::storeroom::job_ended(m);
+    CHECK(sp::goes(def, m.sell_pile[0], false));
+    CHECK(sp::sell_all(m, def, 30, false) == 3 && m.sell_pile.empty());
 }

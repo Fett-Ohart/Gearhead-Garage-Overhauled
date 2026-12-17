@@ -23,6 +23,9 @@ bool keep_flag(const PartDef& d);
 bool keep_flag(const DefFor& def, const OwnedPart& p);
 // What the part is worth in its condition (the same value as the Parts Bin and the auction's guide); 0 if unknown.
 float part_worth(const DefFor& def, const OwnedPart& p);
+// Does this pile item go in a whole-pile sale? Not a part from a job still open, and keep? parts only when OK'd
+// (or include_keep).
+bool goes(const DefFor& def, const SellItem& it, bool include_keep);
 // Extra for selling many parts at once: nothing for one, rising to 15% of the worth for a full pile.
 float pile_bonus(int count);
 // The pile's price: the sum of part_worth x rate (callers pick 0.6..0.8), times 1 + pile_bonus(count). Parts with the
