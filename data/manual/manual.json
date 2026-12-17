@@ -322,10 +322,10 @@
    "section": "Getting Started",
    "title": "Installing Updates",
    "basics": [
-    "Updates come as a small file (.exe for Windows, .sh for Linux). Put it in the game folder, open it and click UPDATE."
+    "Open Update.exe (Windows) or Update.sh (Linux) in the game folder. It checks for new versions, shows what is new and installs every one you missed."
    ],
    "depth": [
-    "Your saves are never touched, and replaced files go to the backups folder. UNDO UPDATE puts the old version back.",
+    "Single update files (.exe or .sh) work the same way offline. Saves are never touched; UNDO UPDATE puts the old version back.",
     "Linux: choose Run, or allow the file to run in its Properties. Windows: click More info, then Run anyway."
    ],
    "pic": {

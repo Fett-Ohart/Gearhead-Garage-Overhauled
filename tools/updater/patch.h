@@ -22,6 +22,7 @@ namespace fs = std::filesystem;
 std::string sha256_hex(const void* data, size_t n);
 bool sha256_file(const fs::path& p, std::string& out);
 fs::path u8(const std::string& s);       // UTF-8 string -> path
+extern fs::path self_exe;               // the running updater (Windows: may be replaced by moving it aside first)
 std::string u8s(const fs::path& p);     // path -> UTF-8 string
 
 struct Blob {
@@ -53,6 +54,7 @@ struct Manifest {
     std::vector<FileOp> files;
     std::vector<DelOp> deletes;
     std::map<std::string, Blob> ui;  // updater look: skin.json, art, fonts, music
+    std::string online_repo;         // set on the Update.exe / Update.sh in the game folder: check GitHub for patches
     uint64_t total_bytes = 0;
 };
 
