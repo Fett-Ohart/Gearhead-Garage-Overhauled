@@ -4,7 +4,7 @@ results file by file. Uses the real gh_updater binary (Linux).
 
   python3 -I tools/updater/test_updater.py --bin <build>/gh_updater [--gui]   (--gui also runs the window under xvfb)
 """
-import argparse, filecmp, hashlib, os, shutil, stat, subprocess, sys, tempfile
+import argparse, filecmp, hashlib, json, os, shutil, stat, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAKE = os.path.join(HERE, "make_patch.py")
@@ -81,6 +81,7 @@ def main():
         write(os.path.join(old, "userdata", "save.dat"), "my save")
         notes = os.path.join(tmp, "notes.md")
         write(notes, "# Fixes\n- One\n- Two\n")
+        os.environ["GHP_HISTORY"] = os.path.join(tmp, "history.json")  # never the repo's own list
         lst = os.path.join(tmp, "1.0.sha256")
         r, out = run([sys.executable, "-I", MAKE, "--hash-list", old])
         write(lst, out)
@@ -189,6 +190,8 @@ def main():
         r, out = run([sys.executable, "-I", MAKE, "--old-list", lst11, "--new", new2, "--from", "1.1", "--to", "1.2", "--notes", notes,
                       "--skin", SKIN, "--out", rel, "--name", "U12", "--no-updater"])
         check(r == 0, "1.2 patch builds: " + out)
+        hist = json.load(open(os.environ["GHP_HISTORY"], encoding="utf-8"))
+        check([h["to"] for h in hist] == ["1.1", "1.2"], "history lists every update, oldest first in the file")
         shutil.copy(patch, os.path.join(rel, "U11.ghpatch"))
         api = os.path.join(tmp, "releases.json")
         rels = [{"tag_name": f"v{v}", "draft": False, "prerelease": False, "body": "",
@@ -220,7 +223,7 @@ def main():
         write(api, _json.dumps(rels))
         r, out = run(["sh", os.path.join(g, "Update.sh"), "--apply"], env=env, cwd=tmp)
         got2 = {k: v for k, v in tree(g).items() if not k.startswith("userdata") and k != "Update.sh"}
-        check(r == 0 and got2 == want2 and "# Version 1.1" not in out, f"online: one patch for 1.0 and 1.1 = one step: {r} {out[-300:]}")
+        check(r == 0 and got2 == want2 and out.count("# Version 1.2") == 1, f"online: one patch for 1.0 and 1.1 = one step: {r} {out[-300:]}")
         # a patch without notes is refused
         r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--new", new, "--from", "1.0", "--to", "1.1", "--out", rel])
         check(r != 0, "make_patch refuses an update without notes")

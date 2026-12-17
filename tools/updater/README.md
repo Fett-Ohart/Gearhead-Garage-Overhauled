@@ -47,6 +47,11 @@ python3 -I tools/updater/make_patch.py --old-list 1.0.sha256 --new <new release 
 `--from` can be given more than once (one 1.2 patch for both 1.0 and 1.1 players, as long as it carries every
 file that changed since the oldest). `--music <file.ogg>` or `--no-music` overrides the look's tune.
 
+What's New keeps a running list (Fett, Dec 17): `--history` (default `tools/updater/history.json`) holds every update's notes since
+the last major version. Each patch shows its own notes at the top, then the earlier ones newest first, and adds its entry to
+the file (commit it). A new major version (2.0) starts the list over. The manifest's `cumulative` flag tells the online
+updater to show those notes as they are instead of joining the missed versions.
+
 Patch notes are plain text: `# Heading`, `- bullet`, blank lines. Every patch's notes end with an "About the Windows warning" section (the exe is unsigned: signing needs a
 paid Microsoft certificate, so Windows shows "protected your PC"; More info, Run anyway); `--no-windows-note` leaves it out. `--notes` is required and may not be empty,
 so every update says what's new.

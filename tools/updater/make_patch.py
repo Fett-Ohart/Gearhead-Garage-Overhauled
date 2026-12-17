@@ -93,6 +93,10 @@ WINDOWS_NOTE = ("## About the Windows warning\n"
                 "Click More info, then Run anyway. Linux does not show this.\n")
 
 
+def vkey(v):
+    return [int(x) if x.isdigit() else 0 for x in v.split(".")]
+
+
 def build_payload(args, tmpdir):
     exclude = args.exclude or []
     new = walk(args.new, exclude)
@@ -177,6 +181,20 @@ def build_payload(args, tmpdir):
     notes = open(args.notes, encoding="utf-8").read() if args.notes else ""
     if not args.online_updater and not notes.strip():
         sys.exit("--notes is empty: every update must say what's new")
+    history = None
+    if not args.online_updater and args.history:
+        # What's New lists every update since the last major version, newest at the top (Fett, Dec 17):
+        # this update's notes first, then the earlier ones from the history file; a new major version starts over.
+        history = json.load(open(args.history, encoding="utf-8")) if os.path.exists(args.history) else []
+        major = args.to.split(".")[0]
+        date = args.date or time.strftime("%Y-%m-%d")
+        history = [h for h in history if h["to"] != args.to]
+        older = sorted((h for h in history if h["to"].split(".")[0] == major and vkey(h["to"]) < vkey(args.to)),
+                       key=lambda h: vkey(h["to"]), reverse=True)
+        parts = [f"# Version {args.to}  ({date})\n" + notes.strip()]
+        parts += [f"# Version {h['to']}  ({h['date']})\n" + h["notes"].strip() for h in older]
+        history.append({"to": args.to, "date": date, "notes": notes.strip()})
+        notes = "\n\n".join(parts)
     if not args.online_updater and not args.no_windows_note:
         notes = notes.rstrip() + "\n\n" + WINDOWS_NOTE
     man = {
@@ -185,6 +203,11 @@ def build_payload(args, tmpdir):
         "date": args.date or time.strftime("%Y-%m-%d"), "stamp": stamp, "stamp_text": stamp_text,
         "files": files, "deletes": deletes, "ui": ui,
     }
+    if history is not None:
+        man["cumulative"] = True  # the notes already hold every earlier update: show them as they are
+        with open(args.history, "w", encoding="utf-8") as f:
+            json.dump(sorted(history, key=lambda h: vkey(h["to"])), f, indent=1)
+            f.write("\n")
     if args.online_updater:
         man.update({"from": [], "to": "", "title": f"{args.game} Updater", "online": {"repo": args.repo}})
     # blob offsets count from the end of the manifest (the "body")
@@ -260,6 +283,8 @@ def main():
     ap.add_argument("--from", dest="from_", action="append", default=[])
     ap.add_argument("--to")
     ap.add_argument("--notes")
+    ap.add_argument("--history", default=os.environ.get("GHP_HISTORY") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "history.json"),
+                    help="every update's notes since the last major version (read, and this update added); '' for none")
     ap.add_argument("--title")
     ap.add_argument("--date")
     ap.add_argument("--game", default="Gearhead Garage: Overhauled")

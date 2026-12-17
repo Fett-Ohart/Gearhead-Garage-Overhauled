@@ -49,6 +49,7 @@ struct Manifest {
     std::string title;              // window title / heading
     std::string notes;              // patch notes, light markup ("# heading", "- bullet")
     std::string date;
+    bool cumulative = false;        // notes already list every update since the last major version, newest first
     std::string stamp = "VERSION.txt";
     std::string stamp_text;          // the whole new VERSION.txt
     std::vector<FileOp> files;
