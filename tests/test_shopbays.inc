@@ -50,6 +50,7 @@ TEST(shopbays_switching_keeps_each_bays_car_and_job) {
     m.job = 12;
     m.job_start_cash = 1000;
     m.cash = 900;  // $100 spent on the job so far
+    m.job_spent = 100;
     m.job_start_time = 50;
     m.job_paint = 4;
     CHECK((int(m.lot_cars().size())) == (1));
@@ -75,6 +76,7 @@ TEST(shopbays_switching_keeps_each_bays_car_and_job) {
     CHECK(m.workshop_car() == &m.cars[0]);
     CHECK((m.cars[0].parked_bay) == (-1));
     CHECK((int(m.job_start_cash)) == (2100));  // RESTART gives back only what this job cost
+    CHECK((int(m.job_spent)) == (100));
     CHECK(!gh::bays::select(m, 0, true));   // already there
     CHECK(!gh::bays::select(m, 5, true));
 }

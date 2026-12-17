@@ -12,6 +12,7 @@ const PartDef* part_def(const DefFor& def, const OwnedPart& p) {
     return c ? c->part(p.id) : nullptr;
 }
 bool goes(const DefFor& def, const SellItem& it, bool include_keep) {
+    if (it.job >= 0) return false;  // off a job still open: it sells once the job is done (RESTART takes it back)
     return include_keep || it.keep_ok || !keep_flag(def, it.part);
 }
 }  // namespace

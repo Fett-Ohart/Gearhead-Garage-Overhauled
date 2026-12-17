@@ -11250,7 +11250,12 @@ int main(int argc, char** argv) {
                                               ". You don't have enough cash.");
                 return false;
             }
-            if (cost > 0 && pm) { pm->cash -= float(cost); gh::add_stat(*pm, "spent", cost); gh::econ::book(*pm, gh::econ::line::parts, -float(cost)); }
+            if (cost > 0 && pm) {
+                pm->cash -= float(cost);
+                gh::add_stat(*pm, "spent", cost);
+                gh::econ::book(*pm, gh::econ::line::parts, -float(cost));
+                if (pm->job >= 0 && car_is_workshop) pm->job_spent += float(cost);  // a paint job's finish counts toward it
+            }
             if (pm) gh::add_stat(*pm, "finish:" + std::to_string(bf));
             stroke_paid = true;
         }
@@ -12672,7 +12677,12 @@ int main(int argc, char** argv) {
                                                           ". You don't have enough cash.");
                             return;
                         }
-                        if (cost > 0) { pm->cash -= float(cost); gh::add_stat(*pm, "spent", cost); gh::econ::book(*pm, gh::econ::line::parts, -float(cost)); }
+                        if (cost > 0) {
+                            pm->cash -= float(cost);
+                            gh::add_stat(*pm, "spent", cost);
+                            gh::econ::book(*pm, gh::econ::line::parts, -float(cost));
+                            if (pm->job >= 0 && car_is_workshop) pm->job_spent += float(cost);
+                        }
                     }
                     if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
                         if (gh::Mechanic* pm = mech()) pm->job_paint = i;  // paint jobs check this color
@@ -14757,7 +14767,11 @@ int main(int argc, char** argv) {
     };
     // One second on the shop floor (Enhanced, not Sandbox or practice).
     auto crew_second = [&](gh::Mechanic& m) {
-        if (m.slot != crew_news_owner) { crew_news.clear(); crew_news_at = 0; crew_news_owner = m.slot; }
+        if (m.slot != crew_news_owner) {  // another mechanic: the news queued for the last one isn't theirs
+            if (crew_news_owner >= 0) crew_news.clear();
+            crew_news_at = 0;
+            crew_news_owner = m.slot;
+        }
         if (const std::string k = gh::rarehires::asking(m); !k.empty() && k != rare_shown && !gh::rarehires::waiting(m) && !dlg.open() && !menu.open() &&
             !shop.ratchet_on() && !job_showcase_until && !photo_mode)
             if (const gh::rarehires::Kind* kd = gh::rarehires::kind(k)) {  // N1: a rare hire turns up

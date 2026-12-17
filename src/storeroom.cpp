@@ -144,6 +144,7 @@ float scrap(const DefFor& def, Mechanic& m, size_t i) {
     if (i >= m.store.size()) return 0;
     const PartDef* d = part_def(def, m.store[i].part);
     const float pay = d ? junk_value(*d, m.store[i].part.condition, m.store[i].part.wiggle) : 0.0f;
+    if (m.store[i].job >= 0 && m.store[i].job == m.job) m.job_spent -= pay;  // RESTART takes the scrap money back too
     m.store.erase(m.store.begin() + long(i));
     m.cash += pay;
     add_stat(m, "earned", pay);
@@ -155,6 +156,7 @@ bool to_sell_pile(Mechanic& m, size_t i) {
     if (i >= m.store.size() || int(m.sell_pile.size()) >= sellpile::kCap) return false;
     SellItem it;
     it.part = m.store[i].part;
+    it.job = m.store[i].job;  // still the open job's: RESTART takes it back
     m.store.erase(m.store.begin() + long(i));
     m.sell_pile.push_back(it);
     return true;
