@@ -522,7 +522,7 @@ def skin_terminal():
 
 ALL = {
     "classic": lambda: skin_classic("classic", Image.open(os.path.join(ART, "boxart_1999.png")).convert("RGBA"), "o1_signin_loop.ogg"),
-    "classic_crest": lambda: skin_classic("classic_crest", classic_overhauled_art(), "t3_shop_radio.ogg"),
+    "classic_crest": lambda: skin_classic("classic_crest", classic_overhauled_art(), "t2_chip_jingle.ogg"),
     "paper": skin_paper,
     "workbench": skin_workbench,
     "tach": skin_tach,

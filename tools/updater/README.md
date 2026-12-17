@@ -40,7 +40,7 @@ strip /tmp/upd-linux/gh_updater; x86_64-w64-mingw32-strip /tmp/upd-win/gh_update
 
 # the update itself: only files that differ from the old list go in
 python3 -I tools/updater/make_patch.py --old-list 1.0.sha256 --new <new release folder> \
-    --from 1.0 --to 1.1 --notes notes-1.1.md --skin tools/updater/skins/workbench \
+    --from 1.0 --to 1.1 --notes notes-1.1.md --skin tools/updater/skins/classic_crest \
     --linux-bin /tmp/upd-linux/gh_updater --windows-bin /tmp/upd-win/gh_updater.exe --out <dir>
 ```
 
@@ -50,6 +50,10 @@ file that changed since the oldest). `--music <file.ogg>` or `--no-music` overri
 Patch notes are plain text: `# Heading`, `- bullet`, blank lines.
 
 ## Looks (skins)
+
+Fett picked (Dec 16): **classic_crest** (the 1999 dialog with the Overhauled crest) with the **t2 chip jingle**; that is
+the default. The other looks stay available with `--skin`.
+
 
 `tools/updater/skins/make_skins.py` draws the looks; each is `skins/<name>/skin.json` plus its art. Fonts, music and
 sounds are shared (`tools/skins/fonts`, `tools/updater/fonts`, `music/`, `sfx/`) and `make_patch.py` packs only the

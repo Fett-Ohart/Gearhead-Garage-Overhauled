@@ -230,7 +230,7 @@ def main():
     ap.add_argument("--date")
     ap.add_argument("--game", default="Gearhead Garage: Overhauled")
     ap.add_argument("--stamp", default="VERSION.txt")
-    ap.add_argument("--skin", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skins", "workbench"))
+    ap.add_argument("--skin", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skins", "classic_crest"))
     ap.add_argument("--music", help="use this .ogg instead of the skin's tune")
     ap.add_argument("--no-music", action="store_true")
     ap.add_argument("--exclude", action="append", help="glob of paths to leave out")

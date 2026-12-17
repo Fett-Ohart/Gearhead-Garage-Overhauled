@@ -8,7 +8,7 @@ import argparse, filecmp, hashlib, os, shutil, stat, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAKE = os.path.join(HERE, "make_patch.py")
-SKIN = os.path.join(HERE, "skins", "workbench")
+SKIN = os.path.join(HERE, "skins", "classic_crest")
 fails = 0
 checks = 0
 
