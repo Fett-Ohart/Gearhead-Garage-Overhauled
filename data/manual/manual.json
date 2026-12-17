@@ -373,7 +373,7 @@
     "Settings sets the window, sound and how the game looks and plays, from the sign-in screen or the Esc menu. Five tabs: Look, Sound, Game, Keys and Access."
    ],
    "depth": [
-    "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
+    "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects, music and customer voices.",
     "Game: Overhauled or Classic, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Job Box Text, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
@@ -2534,10 +2534,10 @@
     "Every customer has a mood. Angry ones want it fast, smug ones check the paint, excited ones tip. Quick, careful work sends them home happy."
    ],
    "depth": [
-    "Some phone mid-job with one more wish, some haggle, some only describe a noise (Job Help gets clearer each time).",
+    "Some phone mid-job with one more wish, some haggle, some only describe a noise.",
     "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends.",
-    "Old cars mostly come with older owners. Now and then someone unexpected turns up with one, and there is always a story behind it.",
-    "Holidays bring their own visitors (see Holidays)."
+    "Old cars mostly come with older owners, but now and then someone unexpected brings one, with a story.",
+    "They babble as the box opens (Settings, Sound: Customer Voices). Holidays bring their own visitors."
    ],
    "pic": {
     "file": "manual/pics/job_twist.png",
@@ -3105,6 +3105,7 @@
   "Remember the view": "saves",
   "More photos": "photo_mode",
   "New faces": "none",
+  "Customer voices": "customers",
   "Titles": "mechanics",
   "Job extras": "job_extras",
   "Chapter 2": "ch2",
