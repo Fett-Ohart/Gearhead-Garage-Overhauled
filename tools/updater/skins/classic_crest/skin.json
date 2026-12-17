@@ -164,7 +164,7 @@
  },
  "music": {
   "file": "t2_chip_jingle.ogg",
-  "volume": 0.55
+  "volume": 0.25
  },
  "sfx": {
   "start": "gamego.wav",
