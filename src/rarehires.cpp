@@ -107,7 +107,7 @@ void plan(Mechanic& m, int day, const std::map<std::string, int>& met_elsewhere,
     }
     std::sort(order.begin(), order.end());
     json plan = json::array();
-    int at = day + 20 + int(r01(rnd) * 100.0f);  // a random time: weeks 3 to 17 for the first
+    int at = day + 20 + int(r01(rnd) * 36.0f);  // a random time: weeks 3 to 8 for the first (C3: short careers meet them too)
     for (int i = 0; i < n; ++i) {
         plan.push_back({{"kind", order[size_t(i)].second}, {"day", at}});
         at += 40 + int(r01(rnd) * 120.0f);
@@ -137,7 +137,7 @@ std::string day_check(Mechanic& m, int day) {
     if (m.crew.is_object() && m.crew.contains("rare") && m.crew["rare"].contains("plan")) p = &m.crew["rare"]["plan"];
     if (!p || !p->is_array() || p->empty()) return {};
     const json next = (*p)[0];
-    if (next.value("day", 0) > day || !free_bay(m)) return {};
+    if (next.value("day", 0) > day || m.bays <= 1) return {};  // C1: they turn up even when every bay is taken
     const std::string k = next.value("kind", std::string());
     p->erase(0);
     if (!kind(k)) return {};
@@ -191,9 +191,22 @@ void send(Mechanic& m, const std::string& k, int day) {
 std::vector<std::string> met(const Mechanic& m) { return strings(m, "met"); }
 std::vector<std::string> taken(const Mechanic& m) { return strings(m, "taken"); }
 
+void wait(Mechanic& m) { state(m)["waiting"] = true; }
+bool waiting(const Mechanic& m) {
+    const json* w = field(m, "waiting");
+    return w && w->is_boolean() && w->get<bool>() && !asking(m).empty();
+}
+
 std::vector<std::string> weekly(Mechanic& m, int day) {
     std::vector<std::string> lines;
     if (!m.crew.is_object() || !m.crew.contains("rare")) return lines;
+    if (waiting(m) && free_bay(m)) {  // C1: a bay came free
+        const std::string k = asking(m);
+        if (take(m, k, day)) {
+            state(m).erase("waiting");
+            if (const Kind* kd = kind(k)) lines.push_back(std::string(kd->name) + " started in Bay " + std::to_string(m.staff.back().bay + 1) + ", as promised.");
+        }
+    }
     json& st = state(m);
     json& told = st["told"];
     if (!told.is_object()) told = json::object();

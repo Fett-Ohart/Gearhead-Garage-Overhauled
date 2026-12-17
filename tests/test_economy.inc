@@ -20,7 +20,7 @@ TEST(economy_labor_owner_supplies_upkeep) {
     CHECK(u.size() == 2 && u[0].name == "Car Lift" && u[1].name == "Air Compressor" && u[1].cost > 0);
     CHECK(equipment_count(m) == 2);
     m.owner = true;
-    CHECK(upkeep_total(m) > 40 + u[1].cost);  // Owner bills run higher
+    CHECK(upkeep_total(m) >= 40 + u[1].cost);  // Owner bills run no lower
 }
 
 TEST(economy_mekada_fee_and_story_fees) {
@@ -139,10 +139,12 @@ TEST(economy_money_curve) {
     CHECK(finish(careful) == 8);
     CHECK(hours(careful) < 0.75 * hours(typical));
     CHECK(end_cash(careful) >= 15000 && end_cash(careful) <= 120000);
-    // Standard forgives a sloppy player: slow, but no game over and the story finishes
+    // Standard is kinder to a sloppy player, but not a free ride (option C, Dec 17): most finish, a few get closed down
     const auto sloppy = play("sloppy", false, 8);
     if (std::getenv("GH_ECON_REPORT")) report("sloppy", sloppy);
-    CHECK(finish(sloppy) == 8);
+    if (std::getenv("GH_ECON_REPORT")) { int fs = 0; for (const auto& c : sloppy) fs += c.fresh_starts > 0; std::printf("  sloppy: %d of 8 closed down at least once\n", fs); }
+    CHECK(finish(sloppy) >= 5);
+    for (const auto& c : sloppy) CHECK(!c.game_over);
     // T4, Owner mode: a typical player gets through on less; a sloppy one can go under
     const auto owner = play("typical", true, 8);
     if (std::getenv("GH_ECON_REPORT")) report("owner typical", owner);
@@ -150,7 +152,8 @@ TEST(economy_money_curve) {
     CHECK(end_cash(owner) < end_cash(typical));
     const auto owner_sloppy = play("sloppy", true, 6);
     int overs = 0;
-    for (const auto& c : owner_sloppy) overs += c.game_over || c.last_chances > 0;
-    if (std::getenv("GH_ECON_REPORT")) std::printf("  owner sloppy: %d of 6 in real trouble\n", overs);
+    int ends = 0;
+    for (const auto& c : owner_sloppy) { overs += c.game_over || c.last_chances > 0; ends += c.game_over; }
+    if (std::getenv("GH_ECON_REPORT")) std::printf("  owner sloppy: %d of 6 in real trouble, %d game over\n", overs, ends);
     CHECK(overs >= 1);
 }

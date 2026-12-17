@@ -1,0 +1,159 @@
+{
+ "bg_color": "#7a3a2c",
+ "fonts": {
+  "sign": {
+   "file": "BlackOpsOne-Regular.ttf",
+   "px": 18
+  },
+  "body": {
+   "file": "ArchitectsDaughter-Regular.ttf",
+   "px": 12.5
+  },
+  "head": {
+   "file": "PermanentMarker-Regular.ttf",
+   "px": 14
+  },
+  "button": {
+   "file": "RussoOne-Regular.ttf",
+   "px": 12
+  },
+  "small": {
+   "file": "Oswald.ttf",
+   "px": 11.5
+  }
+ },
+ "texts": [
+  {
+   "text": "NOW INSTALLING: {to}",
+   "font": "sign",
+   "color": "#f3c94a",
+   "rect": [
+    270,
+    10,
+    300,
+    38
+   ],
+   "align": "center",
+   "shadow": "#000000"
+  },
+  {
+   "text": "Fixed & added in {to}",
+   "font": "head",
+   "color": "#a8241f",
+   "rect": [
+    30,
+    48,
+    200,
+    18
+   ]
+  }
+ ],
+ "notes": {
+  "rect": [
+   24,
+   68,
+   210,
+   232
+  ],
+  "color": "#26304a",
+  "head_color": "#a8241f",
+  "font": "body",
+  "head_font": "head",
+  "track": "#00000010",
+  "thumb": "#26304a80",
+  "scrollbar": 6,
+  "pad": 6
+ },
+ "progress": {
+  "rect": [
+   266,
+   60,
+   308,
+   268
+  ],
+  "style": "door",
+  "door": "door.png",
+  "behind": "behind.png",
+  "pad": 2,
+  "back": "#0e0e10"
+ },
+ "status": {
+  "rect": [
+   12,
+   331,
+   250,
+   26
+  ],
+  "font": "small",
+  "color": "#ffffff",
+  "align": "left",
+  "ready": "Shop's on {have}. Open the door for {to}?",
+  "working": "Rolling up... "
+ },
+ "buttons": {
+  "main": {
+   "rect": [
+    270,
+    332,
+    96,
+    24
+   ],
+   "image": "btn.png",
+   "image_hover": "btn_h.png",
+   "color": "#f3c94a",
+   "font": "button",
+   "label_update": "OPEN UP"
+  },
+  "music": {
+   "rect": [
+    372,
+    332,
+    96,
+    24
+   ],
+   "image": "btn.png",
+   "image_hover": "btn_h.png",
+   "color": "#f3c94a",
+   "font": "button"
+  },
+  "quit": {
+   "rect": [
+    474,
+    332,
+    96,
+    24
+   ],
+   "image": "btn.png",
+   "image_hover": "btn_h.png",
+   "color": "#f3c94a",
+   "font": "button"
+  }
+ },
+ "music": {
+  "file": "t5_blues_shuffle.ogg",
+  "volume": 0.25
+ },
+ "sfx": {
+  "start": "gamego.wav",
+  "done": "victory2.wav",
+  "volume": 0.5
+ },
+ "size": [
+  600,
+  360
+ ],
+ "play_linux": "Play.sh",
+ "play_windows": "gearhead.exe",
+ "min_seconds": 2.5,
+ "images": [
+  {
+   "file": "bg.png",
+   "rect": [
+    0,
+    0,
+    600,
+    360
+   ]
+  }
+ ]
+}

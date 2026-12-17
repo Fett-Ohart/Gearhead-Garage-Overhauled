@@ -9,6 +9,7 @@ say() {
 set -- *.tar.gz.part00
 [ -f "$1" ] || { say "No parts found next to this script."; exit 1; }
 name=${1%.part00}
+[ -f SHA256SUMS ] || { say "SHA256SUMS is missing. Download it from the same release page into this folder, then run this again."; exit 1; }
 cat "$name".part* > "$name" || { say "Couldn't join the parts (disk full?)."; exit 1; }
 if ! sha256sum -c SHA256SUMS >/dev/null 2>&1; then
     rm -f "$name"

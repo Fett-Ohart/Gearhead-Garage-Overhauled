@@ -1,0 +1,172 @@
+{
+ "bg_color": "#0e0c0a",
+ "fonts": {
+  "title": {
+   "file": "VT323-Regular.ttf",
+   "px": 22
+  },
+  "body": {
+   "file": "VT323-Regular.ttf",
+   "px": 17
+  },
+  "head": {
+   "file": "VT323-Regular.ttf",
+   "px": 19
+  },
+  "button": {
+   "file": "VT323-Regular.ttf",
+   "px": 20
+  },
+  "small": {
+   "file": "VT323-Regular.ttf",
+   "px": 17
+  }
+ },
+ "texts": [
+  {
+   "text": "C:\\GHG> UPDATE.EXE /TO {to}",
+   "font": "title",
+   "color": "#7dff8a",
+   "rect": [
+    34,
+    22,
+    520,
+    22
+   ]
+  },
+  {
+   "text": "{game}  -  installed: {have}",
+   "font": "small",
+   "color": "#4fcf5f",
+   "rect": [
+    34,
+    44,
+    520,
+    18
+   ]
+  }
+ ],
+ "notes": {
+  "rect": [
+   30,
+   66,
+   540,
+   186
+  ],
+  "color": "#7dff8a",
+  "head_color": "#d8ffd8",
+  "font": "body",
+  "head_font": "head",
+  "bullet": ">",
+  "track": "#103010",
+  "thumb": "#3a9a48",
+  "scrollbar": 6,
+  "pad": 6,
+  "border": "#2f7a3a"
+ },
+ "progress": {
+  "rect": [
+   30,
+   258,
+   540,
+   18
+  ],
+  "style": "blocks",
+  "fill": "#7dff8a",
+  "back": "#061206",
+  "border": "#2f7a3a",
+  "block": 7,
+  "gap": 2,
+  "pad": 3
+ },
+ "status": {
+  "rect": [
+   34,
+   278,
+   536,
+   20
+  ],
+  "font": "small",
+  "color": "#4fcf5f",
+  "align": "left",
+  "ready": "READY. PRESS ENTER OR CLICK [ UPDATE ]_",
+  "working": "COPYING "
+ },
+ "buttons": {
+  "main": {
+   "color": "#7dff8a",
+   "color_hover": "#e8ffe8",
+   "font": "button",
+   "color_disabled": "#2f7a3a",
+   "rect": [
+    34,
+    302,
+    150,
+    22
+   ],
+   "label_update": "[ UPDATE ]",
+   "label_working": "[ WAIT... ]",
+   "label_play": "[ RUN GAME ]",
+   "label_done": "[ DONE ]",
+   "label_find": "[ FIND GAME ]",
+   "label_undo": "[ UNDO ]",
+   "label_undo_sure": "[ SURE? Y ]",
+   "label_retry": "[ RETRY ]"
+  },
+  "music": {
+   "color": "#7dff8a",
+   "color_hover": "#e8ffe8",
+   "font": "button",
+   "color_disabled": "#2f7a3a",
+   "rect": [
+    220,
+    302,
+    150,
+    22
+   ],
+   "label_on": "[ MUSIC: ON ]",
+   "label_off": "[ MUSIC: OFF ]"
+  },
+  "quit": {
+   "color": "#7dff8a",
+   "color_hover": "#e8ffe8",
+   "font": "button",
+   "color_disabled": "#2f7a3a",
+   "rect": [
+    406,
+    302,
+    150,
+    22
+   ],
+   "label": "[ QUIT ]",
+   "label_close": "[ EXIT ]"
+  }
+ },
+ "music": {
+  "file": "t2_chip_jingle.ogg",
+  "volume": 0.25
+ },
+ "sfx": {
+  "start": "gamego.wav",
+  "done": "victory2.wav",
+  "volume": 0.5
+ },
+ "size": [
+  600,
+  360
+ ],
+ "play_linux": "Play.sh",
+ "play_windows": "gearhead.exe",
+ "min_seconds": 2.5,
+ "images": [
+  {
+   "file": "bg.png",
+   "rect": [
+    0,
+    0,
+    600,
+    360
+   ]
+  }
+ ]
+}

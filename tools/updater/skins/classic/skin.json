@@ -1,0 +1,192 @@
+{
+ "bg_color": "#c0c0c0",
+ "fonts": {
+  "title": {
+   "file": "LiberationSans-Bold.ttf",
+   "px": 17
+  },
+  "body": {
+   "file": "LiberationSans-Regular.ttf",
+   "px": 12
+  },
+  "head": {
+   "file": "LiberationSans-Bold.ttf",
+   "px": 12
+  },
+  "button": {
+   "file": "LiberationSans-Regular.ttf",
+   "px": 12
+  },
+  "small": {
+   "file": "LiberationSans-Regular.ttf",
+   "px": 11
+  }
+ },
+ "texts": [
+  {
+   "text": "{game}",
+   "font": "title",
+   "color": "#000000",
+   "rect": [
+    272,
+    12,
+    318,
+    22
+   ]
+  },
+  {
+   "text": "Update {to}  ({date})",
+   "font": "body",
+   "color": "#000000",
+   "rect": [
+    272,
+    34,
+    318,
+    16
+   ]
+  },
+  {
+   "text": "What's new:",
+   "font": "head",
+   "color": "#000000",
+   "rect": [
+    272,
+    56,
+    318,
+    16
+   ]
+  }
+ ],
+ "notes": {
+  "rect": [
+   272,
+   74,
+   318,
+   168
+  ],
+  "bg": "#ffffff",
+  "bevel": true,
+  "light": "#ffffff",
+  "dark": "#808080",
+  "border": "#404040",
+  "color": "#000000",
+  "head_color": "#000080",
+  "font": "body",
+  "head_font": "head",
+  "track": "#dfdfdf",
+  "thumb": "#c0c0c0",
+  "scrollbar": 12,
+  "pad": 6
+ },
+ "progress": {
+  "rect": [
+   272,
+   252,
+   318,
+   20
+  ],
+  "style": "blocks",
+  "fill": "#000080",
+  "back": "#c0c0c0",
+  "bevel": true,
+  "light": "#ffffff",
+  "dark": "#808080",
+  "block": 8,
+  "gap": 2,
+  "pad": 3
+ },
+ "status": {
+  "rect": [
+   272,
+   276,
+   318,
+   36
+  ],
+  "font": "small",
+  "color": "#000000",
+  "align": "left"
+ },
+ "buttons": {
+  "main": {
+   "fill": "#c0c0c0",
+   "bevel": true,
+   "light": "#ffffff",
+   "dark": "#808080",
+   "light2": "#dfdfdf",
+   "dark2": "#404040",
+   "border": "#000000",
+   "color": "#000000",
+   "color_disabled": "#808080",
+   "font": "button",
+   "rect": [
+    318,
+    330,
+    86,
+    23
+   ]
+  },
+  "music": {
+   "fill": "#c0c0c0",
+   "bevel": true,
+   "light": "#ffffff",
+   "dark": "#808080",
+   "light2": "#dfdfdf",
+   "dark2": "#404040",
+   "border": "#000000",
+   "color": "#000000",
+   "color_disabled": "#808080",
+   "font": "button",
+   "rect": [
+    410,
+    330,
+    86,
+    23
+   ]
+  },
+  "quit": {
+   "fill": "#c0c0c0",
+   "bevel": true,
+   "light": "#ffffff",
+   "dark": "#808080",
+   "light2": "#dfdfdf",
+   "dark2": "#404040",
+   "border": "#000000",
+   "color": "#000000",
+   "color_disabled": "#808080",
+   "font": "button",
+   "rect": [
+    502,
+    330,
+    86,
+    23
+   ]
+  }
+ },
+ "music": {
+  "file": "o1_signin_loop.ogg",
+  "volume": 0.25
+ },
+ "sfx": {
+  "start": "gamego.wav",
+  "done": "victory2.wav",
+  "volume": 0.5
+ },
+ "size": [
+  600,
+  360
+ ],
+ "play_linux": "Play.sh",
+ "play_windows": "gearhead.exe",
+ "min_seconds": 2.5,
+ "images": [
+  {
+   "file": "bg.png",
+   "rect": [
+    0,
+    0,
+    600,
+    360
+   ]
+  }
+ ]
+}

@@ -152,7 +152,7 @@ bool random_car_due(const Mechanic& m, float roll);
 // Special customers (Enhanced): rare hand-written jobs ("special": true in the story file) that come in place of a
 // random customer, from Handy up, about 1 in 40, never within 10 random jobs of the last one, each only once. Each
 // unlocks something for good (a sticker in the catalog, the Pearl finish).
-inline constexpr int kSpecialOdds = 40, kSpecialGap = 10;
+inline constexpr int kSpecialOdds = 40, kSpecialGap = 10, kSpecialOddsLate = 25;  // late: once Chapter 5 opens (C2)
 bool special_due(const Mechanic& m, float roll);
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
 // Shop growth U13: secret customers (story/farm.json 320-324), special customers who only come once a hidden
@@ -225,6 +225,8 @@ bool extra_done(const Job::Extra& e, const Job& job, const Auto& car, const Mech
 bool extras_done(const Job& job, const Auto& car, const Mechanic& m);
 // The tip earned on time (0 when late or none asked).
 float extras_tip(const Job& job, int seconds_on_job);
+// Option C: a deadline with a tip on it was missed (Off has no deadlines, so never).
+bool missed_deadline(const Job& job, int seconds_on_job);
 // Enhanced dyno: a horsepower ask the car's current dyno sheet proves (dyno.h) earns a tip on top: a quarter of that
 // extra's pay, at least $40. 0 without a current sheet or when the sheet falls short.
 float dyno_tip(const Job& job, const DynoSheet& sheet, const Perf& now);

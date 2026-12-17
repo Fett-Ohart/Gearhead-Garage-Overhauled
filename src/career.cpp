@@ -174,7 +174,8 @@ bool story_car_due(const Mechanic& m, const Job& j, float roll) {
 
 bool special_due(const Mechanic& m, float roll) {
     if (rarehires::truck_open(m) && m.jobs_since_special >= 2) return true;  // N3: Roy's truck comes in soon
-    return m.skill >= 2 && m.jobs_since_special >= kSpecialGap && roll < 1.0f / float(kSpecialOdds);
+    const int odds = m.chapter5_opened ? kSpecialOddsLate : kSpecialOdds;  // C2: more often late in the career
+    return m.skill >= 2 && m.jobs_since_special >= kSpecialGap && roll < 1.0f / float(odds);
 }
 
 const std::vector<SecretCustomer>& secret_customers() {
@@ -220,7 +221,15 @@ const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const s
             left.push_back(&j);  // month 0 = no clock set (tests, Original): any month
     if (left.empty()) return nullptr;
     for (const Job* j : left) if (j->id == rarehires::kTruckJob) return j;  // Roy doesn't wait behind the others
-    return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
+    // C2 (economy audit): a story already started (Farmer Earl's tractors...) goes on first, so chains get finished
+    std::vector<const Job*> next_step;
+    for (const Job* j : left) if (j->needs >= 0) next_step.push_back(j);
+    if (!next_step.empty() && roll < 0.6f) {  // usually, not always: seasonal and other customers still get a turn
+        const float r = roll / 0.6f;
+        return next_step[std::min(next_step.size() - 1, size_t(r * float(next_step.size())))];
+    }
+    const float r = next_step.empty() ? roll : (roll - 0.6f) / 0.4f;
+    return left[std::min(left.size() - 1, size_t(r * float(left.size())))];
 }
 
 bool random_car_due(const Mechanic& m, float roll) { return m.skill >= 2 && m.jobs_since_car >= kCarCooldown && roll < 1.0f / 150.0f; }
@@ -906,6 +915,13 @@ float extras_tip(const Job& job, int seconds_on_job) {
     for (const auto& e : job.extras)
         if (const int mins = deadline_minutes(job, e); mins > 0 && seconds_on_job <= mins * 60) tip += e.pay;
     return tip;
+}
+
+bool missed_deadline(const Job& job, int seconds_on_job) {
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::deadline && e.pay > 0)
+            if (const int mins = deadline_minutes(job, e); mins > 0 && seconds_on_job > mins * 60) return true;
+    return false;
 }
 
 std::string extras_list(const Job& job, const CarDef& def, const std::vector<DecalDef>& decals) {
