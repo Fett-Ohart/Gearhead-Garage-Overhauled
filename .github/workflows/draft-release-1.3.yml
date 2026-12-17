@@ -1,4 +1,4 @@
-# One-off: keeps only the 1.0-style files (two parts, unpacker, SHA256SUMS) plus the .ghpatch on the v1.3 DRAFT release (they ship inside the game folder).
+# One-off (desc v2): keeps only the 1.0-style files (two parts, unpacker, SHA256SUMS) plus the .ghpatch on the v1.3 DRAFT release (they ship inside the game folder).
 # This branch is deleted afterwards.
 name: Draft v1.3 release - remove extra files
 on:

@@ -1,6 +1,6 @@
-**Already playing 1.1 or 1.2?** Open `Update.exe` (Windows) or `Update.sh` (Linux) in your game folder.
+**Already playing?** Open `Update.exe` (Windows) or `Update.sh` (Linux) in your game folder.
 
-**New player, or still on 1.0?** Download both `.part00` and `.part01` files, `SHA256SUMS`, and `join-and-unpack.exe` (Windows) or `join-and-unpack.sh` (Linux) into one folder, then open the join-and-unpack file. Coming from 1.0: move your old `userdata` folder into the new game folder to keep your saves.
+**New player?** Download both `.part00` and `.part01` files, `SHA256SUMS`, and `join-and-unpack.exe` (Windows) or `join-and-unpack.sh` (Linux) into one folder, then open the join-and-unpack file.
 
 # Fixes
 - Fixed a crash when quitting the game.
