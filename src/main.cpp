@@ -3735,6 +3735,7 @@ int main(int argc, char** argv) {
     // seconds (0x44f2fa: 1.2566 rad/s, input ignored) before the Job Complete box; the car leaves when that's closed.
     Uint64 job_showcase_until = 0, job_showcase_last = 0;
     bool view_was_on = false;           // remember-the-view: the workshop car was showing last frame
+    std::map<std::string, std::array<float, 4>> hover_tints;  // the part under the wrench (original hover)
     // The empty Workshop bay: a stand-in space about a classic car's size (the Mustang's bounds, rounded out)
     static constexpr gh::Vec3 kEmptyBayMin{-160, -46, -72}, kEmptyBayMax{176, 56, 72};
     bool empty_bay_framed = false;  // the stand-in is set up and the camera framed on it
@@ -16537,6 +16538,33 @@ int main(int argc, char** argv) {
                         cond_tints[d->mesh] = {c[0], c[1], c[2], c[3]};
                     }
                 items[0].tints = &cond_tints;
+            }
+            // The part under the wrench lights up in its condition color, like the original (0x4204cc / 0x420eaf): on
+            // Complete every fitted part of the tab a click would open, on the other tabs just that part. Flat color,
+            // no timer; Show Condition's own colors stay as they are.
+            if (car_state && car_is_workshop && shop.wrench && ui.current_name() == "workshop" && !in_yard && !shop.show_condition &&
+                !turning && drag_row < 0 && !shop.ratchet_on() && !paint_picker && decal_mode == 0 && !drive_out_at && !dlg.open() &&
+                !menu.open() && !photo_mode && !job_showcase_until && in_view3d(mouse)) {
+                const float nx = (mouse.x - float(v3.x)) / float(v3.w) * 2 - 1, ny = 1 - (mouse.y - float(v3.y)) / float(v3.h) * 2;
+                const int hit = gh::pick_part(car, items[0].transform, cam, view_aspect(v3), nx, ny, [&](const gh::DrawPart& dp) {
+                    if (dp.photo_model && !show_photo_model) return false;
+                    return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+                });
+                const gh::PartDef* hp = nullptr;
+                if (hit >= 0)
+                    for (const auto& pd : car_def.parts)
+                        if (pd.mesh == car.parts[size_t(hit)].node && car_state->is_fitted(pd.id)) { hp = &pd; break; }
+                if (hp) {
+                    hover_tints = items[0].tints ? *items[0].tints : std::map<std::string, std::array<float, 4>>{};
+                    const int region = std::clamp(int(hp->region), 1, 3);
+                    for (const auto& f : car_state->fitted())
+                        if (const gh::PartDef* d = car_def.part(f.id); d && !d->mesh.empty() &&
+                            (shop.tab == 0 ? std::clamp(int(d->region), 1, 3) == region : d == hp)) {
+                            const float* c = gh::Workshop::condition_color(f.condition);
+                            hover_tints[d->mesh] = {c[0], c[1], c[2], c[3]};
+                        }
+                    items[0].tints = &hover_tints;
+                }
             }
             // Attach Glow (Settings, gap check C2): while a Parts Bin part is dragged, the spot it goes on glows softly,
             // gold when it can go on now, a pale steel blue when something is still missing or in the way.
