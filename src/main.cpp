@@ -1356,8 +1356,8 @@ int main(int argc, char** argv) {
             const auto asked = m->stats.find("mekada_asked");
             if (asked == m->stats.end() || done >= int(asked->second) + 5) {
                 m->stats["mekada_asked"] = done;
-                const std::string fee = gh::econ::dollars(gh::econ::tuning().mekada_fee);
-                if (m->cash >= gh::econ::tuning().mekada_fee)
+                const std::string fee = gh::econ::mekada_fee_text(*m);
+                if (m->cash >= gh::econ::mekada_due_now(*m))
                     show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Mekada Test",
                                              "Mekada will test you for their top rank. The test and certificate cost " + fee + ". Take it now?",
                                              "mekadafee"));
@@ -7895,9 +7895,24 @@ int main(int argc, char** argv) {
             save_paint_for(c);
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
+            std::string semi_note;  // F6 (economy audit): the first semi's broker rebate, and where it can haul from
+            if (settings.updated() && !m->sandbox && car_def.id >= gh::kFirstRigId && car_def.id < 800) {
+                if (m->stats["semis_bought"]++ < 1) {
+                    const float back = std::round(float(price) / 3.0f / 10.0f) * 10.0f;
+                    m->cash += back;
+                    gh::econ::book(*m, gh::econ::line::hauling, back);
+                    semi_note += " A freight broker covers a third of your first semi ($" + money(back) + ") for first look at your loads.";
+                }
+                int semis = 0;
+                for (const auto& oc : m->cars) semis += !oc.job_car && oc.car_id >= gh::kFirstRigId && oc.car_id < 800;
+                const int slots = gh::plans::haul_slots(*m);
+                if (slots == 0) semi_note += " Semis haul freight once the shop has a Heavy Bay (Shop Plans).";
+                else if (semis > slots)
+                    semi_note += " Only " + std::to_string(slots) + (slots == 1 ? " semi" : " semis") + " can be out hauling at a time; another Heavy Bay lets one more go.";
+            }
             show(gh::Dialog::message(gh::Dialog::Style::game, "Winning Bid!",
                 std::string("You've won the bid for this car! It's waiting for you in your ") +
-                (c.in_workshop ? "Workshop." : to_yard ? "Truck Yard." : "Car Lot.")));
+                (c.in_workshop ? "Workshop." : to_yard ? "Truck Yard." : "Car Lot.") + semi_note));
             check_skill();
             auction_note.clear();
             auction_after_hammer();
@@ -10491,8 +10506,9 @@ int main(int argc, char** argv) {
                 char b[400];
                 std::snprintf(b, sizeof b, kd->take, m->staff.back().bay + 1);
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", b));
-            } else if (kd && button == "yes") {
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", std::string(kd->name) + " will wait until a bay is free."));
+            } else if (kd && button == "yes") {  // C1: every bay taken: they start in the first one that frees
+                gh::rarehires::wait(*m);
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", std::string(kd->name) + " will start as soon as a bay is free. Let a hire go in Crew to make room sooner."));
             } else if (kd) {
                 gh::rarehires::send(*m, k, gh::cal::day(*m));
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Crew", kd->send));
@@ -14600,7 +14616,7 @@ int main(int argc, char** argv) {
     };
     // One second on the shop floor (Enhanced, not Sandbox or practice).
     auto crew_second = [&](gh::Mechanic& m) {
-        if (const std::string k = gh::rarehires::asking(m); !k.empty() && k != rare_shown && !dlg.open() && !menu.open() &&
+        if (const std::string k = gh::rarehires::asking(m); !k.empty() && k != rare_shown && !gh::rarehires::waiting(m) && !dlg.open() && !menu.open() &&
             !shop.ratchet_on() && !job_showcase_until && !photo_mode)
             if (const gh::rarehires::Kind* kd = gh::rarehires::kind(k)) {  // N1: a rare hire turns up
                 rare_shown = k;

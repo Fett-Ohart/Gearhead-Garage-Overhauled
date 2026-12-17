@@ -1,5 +1,6 @@
 #include "haul.h"
 
+#include "cardef.h"
 #include "crew.h"
 
 #include <algorithm>
@@ -173,7 +174,12 @@ bool on_road(const Mechanic& m, int cn) {
     return false;
 }
 
-bool open(const Mechanic& m) { return m.chapter5_opened || m.sandbox; }
+// F6 (economy audit): also before Chapter 5, as soon as the shop has a Heavy Bay and a semi of its own.
+bool open(const Mechanic& m) {
+    if (m.chapter5_opened || m.sandbox) return true;
+    if (std::find(m.unlocks.begin(), m.unlocks.end(), "equip:heavy_bay") == m.unlocks.end()) return false;
+    return std::any_of(m.cars.begin(), m.cars.end(), [](const OwnedCar& c) { return !c.job_car && c.car_id >= kFirstRigId && c.car_id < 800; });  // semis 750-799
+}
 int max_out(const Mechanic&, int heavy_bays) { return std::max(1, heavy_bays); }
 bool player_picks(const Mechanic& m) { return cstate(m).value("player_picks", false); }
 void set_player_picks(Mechanic& m, bool on) { state(m)["player_picks"] = on; }

@@ -22,12 +22,15 @@ struct Tuning {
     float part_secs = 13, bolt_secs = 1.5f;  // bench time: a part, a bolt (the original story plays in about an hour)
     float min_labor = 20;                    // the smallest job still pays this for its labor
     // T4: Owner mode earns less and pays more.
-    float owner_pay = 0.9f, owner_bills = 1.4f;
+    float owner_pay = 0.9f, owner_bills = 1.2f;
     // X2: shop supplies, a share of every fee.
     float supplies = 0.04f;
     // X1: power and rent, every week, by rank; each extra bay adds; each piece of equipment adds power.
-    int power[5] = {40, 55, 75, 100, 125}, rent[5] = {160, 230, 330, 450, 575};
-    int power_bay = 45, rent_bay = 140, power_equip = 15;
+    // Economy audit F4 (Dec 17): about 3x, so bills are 6-10% of a week's income instead of 2%; each hire adds
+    // insurance and tools to the rent.
+    int power[5] = {120, 165, 225, 300, 375}, rent[5] = {480, 690, 990, 1350, 1725};
+    int power_bay = 135, rent_bay = 420, power_equip = 45;
+    int crew_week = 75;
     // W2: the Mekada test's fee, paid once. Handy and Expert still ask for cash in hand (career.cpp).
     float mekada_fee = 25000;
     float hold_handy = 10000, hold_expert = 25000;
@@ -55,6 +58,9 @@ int equipment_count(const Mechanic& m);
 // W2: the Mekada test asks for a fee instead of $100,000 held. Paid = stats "mekada_fee" set.
 bool mekada_fee_paid(const Mechanic& m);
 bool pay_mekada_fee(Mechanic& m);  // false when the cash isn't there
+// F5: Owner mode pays a quarter now and the rest in three weekly payments (bills.cpp, on rent day).
+float mekada_due_now(const Mechanic& m);
+std::string mekada_fee_text(const Mechanic& m);  // "$25,000" or "$25,000: $6,250 now and three weekly payments of $6,250"
 
 // R1 comebacks: a part you rebuilt (repaired instead of fitting new, junkyard finds included) can give out within a
 // few weeks. The customer brings the car back and you fix it for free; a clean redo keeps them happy.

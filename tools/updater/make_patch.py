@@ -86,6 +86,13 @@ class Writer:
         return {"off": off, "csize": len(body), "size": len(data), "deflate": deflate, "sha": sha}
 
 
+# added to every update's notes: why Windows shows a warning before the updater runs
+WINDOWS_NOTE = ("## About the Windows warning\n"
+                "Windows may say it protected your PC when you open Update.exe. That is because the file is not signed: "
+                "signing needs a paid Microsoft developer certificate, which costs a lot of money for a free fan project. "
+                "Click More info, then Run anyway. Linux does not show this.\n")
+
+
 def build_payload(args, tmpdir):
     exclude = args.exclude or []
     new = walk(args.new, exclude)
@@ -169,6 +176,8 @@ def build_payload(args, tmpdir):
     notes = open(args.notes, encoding="utf-8").read() if args.notes else ""
     if not args.online_updater and not notes.strip():
         sys.exit("--notes is empty: every update must say what's new")
+    if not args.online_updater and not args.no_windows_note:
+        notes = notes.rstrip() + "\n\n" + WINDOWS_NOTE
     man = {
         "format": 1, "game": args.game, "from": args.from_, "to": args.to,
         "title": args.title or f"{args.game} Update {args.to}", "notes": notes,
@@ -262,6 +271,7 @@ def main():
     ap.add_argument("--windows-bin")
     ap.add_argument("--out", default=".")
     ap.add_argument("--name")
+    ap.add_argument("--no-windows-note", action="store_true", help="leave out the 'About the Windows warning' section")
     ap.add_argument("--no-updater", action="store_true",
                     help="don't put Update.sh / Update.exe into the game folder (every patch should, so the next update works)")
     a = ap.parse_args()

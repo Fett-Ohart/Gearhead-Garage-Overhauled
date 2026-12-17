@@ -56,6 +56,9 @@ void truck_done(Mechanic& m);
 // The answer. Taken: a Staff in the first free bay (false when no bay is free: the question waits). Sent: N9.
 bool take(Mechanic& m, const std::string& kind, int day);
 void send(Mechanic& m, const std::string& kind, int day);
+// C1 (economy audit): said yes with every bay taken: they wait and start in the first bay that frees (weekly()).
+void wait(Mechanic& m);
+bool waiting(const Mechanic& m);
 // Kinds met this career (taken or sent).
 std::vector<std::string> met(const Mechanic& m);
 std::vector<std::string> taken(const Mechanic& m);

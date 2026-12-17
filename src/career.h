@@ -152,7 +152,7 @@ bool random_car_due(const Mechanic& m, float roll);
 // Special customers (Enhanced): rare hand-written jobs ("special": true in the story file) that come in place of a
 // random customer, from Handy up, about 1 in 40, never within 10 random jobs of the last one, each only once. Each
 // unlocks something for good (a sticker in the catalog, the Pearl finish).
-inline constexpr int kSpecialOdds = 40, kSpecialGap = 10;
+inline constexpr int kSpecialOdds = 40, kSpecialGap = 10, kSpecialOddsLate = 25;  // late: once Chapter 5 opens (C2)
 bool special_due(const Mechanic& m, float roll);
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
 // Shop growth U13: secret customers (story/farm.json 320-324), special customers who only come once a hidden

@@ -233,6 +233,8 @@ def main():
         r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--new", newu, "--from", "1.0", "--to", "1.1", "--notes", notes,
                       "--skin", SKIN, "--linux-bin", a.bin, "--windows-bin", a.bin, "--out", rel, "--name", "U11u"])
         check(r == 0 and "6 files" in out, "patch carries Update.sh + Update.exe: " + out)
+        r, out = run([a.bin, "--payload", os.path.join(rel, "U11u.ghpatch"), "--info"])
+        check("About the Windows warning" in out and "More info" in out, "patch notes explain the Windows warning: " + out[-300:])
         g = fresh()
         r, out = run([a.bin, "--payload", os.path.join(rel, "U11u.ghpatch"), "--apply", "--dir", g])
         check(r == 0 and os.access(os.path.join(g, "Update.sh"), os.X_OK) and os.path.exists(os.path.join(g, "Update.exe")),
