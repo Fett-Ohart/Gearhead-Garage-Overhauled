@@ -43,7 +43,7 @@ struct Line {
     const char* label;
 };
 const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, Access)
-    {nullptr, "Look"},    {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
+    {nullptr, "Look"},    {"size", "Resolution"}, {"screen", "Display"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {"art", "Artwork"},   {"style", "UI Style"}, {"layout", "Layout"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
@@ -110,13 +110,16 @@ void draw_frame9(Draw2D& d, const std::string& rel, SDL_FPoint img, SDL_FRect in
         }
 }
 
-std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h) {
+std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h, const std::vector<SDL_Point>& extra) {
     static const SDL_Point common[] = {{640, 480},   {800, 600},   {1024, 768},  {1280, 720},  {1280, 960},
                                        {1366, 768},  {1440, 1080}, {1600, 900},  {1600, 1200}, {1920, 1080},
                                        {1920, 1440}, {2560, 1440}, {2560, 1920}, {3840, 2160}};
     std::vector<SDL_Point> out;
     for (auto p : common)
         if (max_w <= 0 || (p.x <= max_w && p.y <= max_h)) out.push_back(p);
+    for (auto p : extra)
+        if (p.x >= 640 && p.y >= 480 && std::none_of(out.begin(), out.end(), [&](SDL_Point q) { return q.x == p.x && q.y == p.y; }))
+            out.push_back(p);
     if (out.empty()) out.push_back({640, 480});
     bool have = std::any_of(out.begin(), out.end(), [&](SDL_Point p) { return p.x == cur_w && p.y == cur_h; });
     if (!have && cur_w > 0 && cur_h > 0) out.push_back({cur_w, cur_h});
@@ -346,7 +349,7 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
 
 std::string GameMenu::value_text(const std::string& row, const Settings& s) const {
     if (row == "size") return std::to_string(s.width) + " x " + std::to_string(s.height);
-    if (row == "screen") return s.fullscreen ? "Fullscreen" : "Window";
+    if (row == "screen") return !s.fullscreen ? "Windowed" : s.exclusive ? "Fullscreen" : "Borderless";
     if (row == "scale") return cap(s.scale);
     if (row == "vsync") return s.vsync ? "On" : "Off";
     if (row == "fps") return s.fps_cap > 0 ? std::to_string(s.fps_cap) + " fps" : "Off";
@@ -408,8 +411,10 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         }
         s.width = sizes_[size_t(at)].x;
         s.height = sizes_[size_t(at)].y;
-    } else if (row == "screen") {
-        s.fullscreen = !s.fullscreen;
+    } else if (row == "screen") {  // Windowed, Borderless (the desktop's resolution), Fullscreen (the chosen one)
+        const int at = (!s.fullscreen ? 0 : s.exclusive ? 2 : 1) + (dir > 0 ? 1 : 2);
+        s.fullscreen = at % 3 != 0;
+        s.exclusive = at % 3 == 2;
     } else if (row == "scale") {
         int at = 0;
         for (int i = 0; i < 3; ++i)

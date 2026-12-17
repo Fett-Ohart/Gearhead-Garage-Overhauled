@@ -131,6 +131,7 @@ TEST(partlib_save_and_load) {
 }
 
 TEST(partlib_mount_snap) {
+    gh::ScopedNoSideSwap raw_names;  // compares against the kit data's own names
     gh::MountSpot s;
     s.pos = {10, 20, 30};
     s.size = {20, 10, 40};
@@ -252,6 +253,7 @@ TEST(partlib_fit_reproduces_kit_part) {
 }
 
 TEST(partlib_fit_to_many_ids_and_rules) {
+    gh::ScopedNoSideSwap raw_names;  // compares against the kit data's own names
     const std::string dir = lib_pack_dir();
     if (dir.empty()) return;
     gh::AssetPack pack;

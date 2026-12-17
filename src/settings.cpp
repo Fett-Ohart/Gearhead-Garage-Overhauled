@@ -64,6 +64,8 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "fullscreen") {
             if (!to_bool(v, b)) { bad("bad fullscreen"); continue; }
             s.fullscreen = b;
+        } else if (k == "fullscreen_mode") {
+            s.exclusive = v == "exclusive";
         } else if (k == "vsync") {
             if (!to_bool(v, b)) { bad("bad vsync"); continue; }
             s.vsync = b;
@@ -218,6 +220,8 @@ std::string Settings::to_text() const {
       << "# Window size when not fullscreen (F11 switches)\n"
       << "width = " << width << "\nheight = " << height << "\n"
       << "fullscreen = " << (fullscreen ? "true" : "false") << "\n"
+      << "# borderless (the desktop's resolution) or exclusive (the resolution above)\n"
+      << "fullscreen_mode = " << (exclusive ? "exclusive" : "borderless") << "\n"
       << "# sharp, smooth or pixel (F1, F2, F3)\n"
       << "scale = " << scale << "\n"
       << "vsync = " << (vsync ? "true" : "false") << "\n"

@@ -829,7 +829,7 @@ bool Roster::save(const Mechanic& m) const {
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) { error_ = "can't write " + u8str(tmp); return false; }
-        f << m.to_json().dump(1);
+        f << m.to_json().dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
         if (!f) { error_ = "can't write " + u8str(tmp); return false; }
     }
     {   // check the new file reads back before it replaces the old one (gap check P4)

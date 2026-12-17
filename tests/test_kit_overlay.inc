@@ -52,6 +52,7 @@ std::string overlay_user_root(const char* name) {
 }  // namespace
 
 TEST(kit_overlay_merge_rules) {
+    gh::ScopedNoSideSwap raw_names;  // compares against the kit data's own names
     const std::string dir = kit_pack_dir();
     if (dir.empty()) return;
     OverlayOff guard;

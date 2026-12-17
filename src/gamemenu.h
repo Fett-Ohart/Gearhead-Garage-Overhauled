@@ -23,7 +23,8 @@ struct Settings;
 void draw_frame9(Draw2D& d, const std::string& rel, SDL_FPoint img, SDL_FRect inset, SDL_FRect dst);
 
 // Window sizes to offer: common 4:3 and wide sizes that fit in max_w x max_h, plus the current size.
-std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
+// extra: the monitor's own modes (pixels), offered too (4K, ultrawide...)
+std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h, const std::vector<SDL_Point>& extra = {});
 
 class GameMenu {
 public:
