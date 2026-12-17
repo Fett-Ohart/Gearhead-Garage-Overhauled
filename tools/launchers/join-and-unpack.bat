@@ -6,6 +6,7 @@ set "first="
 for %%f in (*.tar.gz.part00) do set "first=%%f"
 if not defined first (echo No parts found next to this file. & pause & exit /b 1)
 set "name=!first:.part00=!"
+if not exist SHA256SUMS (echo SHA256SUMS is missing. Download it from the same release page into this folder, then run this again. & pause & exit /b 1)
 set "list="
 for /f "delims=" %%f in ('dir /b /on "!name!.part*"') do (
   if defined list (set "list=!list!+"%%f"") else (set "list="%%f"")
