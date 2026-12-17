@@ -915,13 +915,13 @@ int main(int argc, char** argv) {
     };
     list_car_infos();
     std::vector<gh::Job> jobs = gh::load_jobs(pack);
-    for (auto& j : jobs)  // the original vehicles are drawn mirrored: their jobs say the side the player sees (cardef.h)
-        if (gh::mirrored_original(j.car_id))
-            for (auto& ph : j.phases) ph.text = gh::swap_left_right(ph.text, false);
     {  // Chapter 2 (Enhanced only; career.h): numbers 100 and up, skipped in Original
         std::string err;
         if (!gh::load_story(pack, car_infos, jobs, err)) SDL_Log("chapter 2: %s", err.c_str());
     }
+    for (auto& j : jobs)  // the original vehicles are drawn mirrored: their jobs say the side the player sees (cardef.h)
+        if (gh::mirrored_original(j.car_id))
+            for (auto& ph : j.phases) ph.text = gh::swap_left_right(ph.text, false);
     SDL_Log("jobs: %zu", jobs.size());
     // Random customer jobs, once the scripted ones are done: the one running, and the one being offered.
     gh::CommentBook comment_book;
