@@ -16488,7 +16488,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v3 = ui.current().view3d;
         // Enhanced: an empty Workshop (no job taken yet, or the last car just left) still shows the bay room, around a
         // car-sized space, with the camera where a car's starting view puts it, so the room never goes gray
-        if (ws_glide < 1) {  // the Workshop camera easing to a new view (cancelled by leaving or turning it)
+        if (ws_glide < 1) {  // the Workshop camera easing to a new view (canceled by leaving or turning it)
             auto moved = [&](float a, float b) { return std::fabs(a - b) > 1e-4f * std::max(1.0f, std::fabs(b)); };
             if (ui.current_name() != "workshop" || turning || drive_out_at || moved(cam.yaw, ws_wrote.yaw) || moved(cam.pitch, ws_wrote.pitch) ||
                 moved(cam.distance, ws_wrote.distance) || moved(cam.fov_y, ws_wrote.fov_y)) {  // the player took the camera
