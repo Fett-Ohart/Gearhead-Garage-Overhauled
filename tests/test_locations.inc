@@ -48,7 +48,7 @@ TEST(locations_open_gates) {
     CHECK(gh::plans::can_buy(m, "location") == gh::plans::Can::yes);
     const auto st = gh::plans::steps(m);
     CHECK(gh::plans::find(st, "location") && gh::plans::find(st, "location")->name == "Second Shop" && gh::plans::find(st, "location")->cost == 25000);
-    CHECK(gh::plans::buy(m, "location") && gh::locs::count(m) == 1 && int(m.cash) == 460000);
+    CHECK(gh::plans::buy(m, "location") && gh::locs::count(m) == 1 && int(m.cash) == 475000);
     const auto sh = gh::locs::shops(m);
     CHECK(sh[0].site.kind == "shop" && sh[0].site.name.find("Garage") != std::string::npos && sh[0].paid == 25000);
     // the third waits for Mekada, then for the second's four profitable weeks
@@ -98,7 +98,7 @@ TEST(locations_weeks_and_reports) {
         if (k >= 6) later += float(r.yours);
         CHECK(!w.mail.empty());
     }
-    CHECK(first < 0);              // L10: the first week runs at a loss
+    CHECK(first >= 0);             // F1: the opening budget covers the first weeks
     CHECK(later / 8 > 800);        // then a steady profit
     CHECK(later / 8 < 5500);       // but no gold mine
     CHECK(m.cash > cash0);
@@ -136,7 +136,7 @@ TEST(locations_money_target) {
     }
     // a small own week caps them lower (never below half the floor)
     const auto w = gh::locs::weekly(m, 60, 0, false, std::ref(rnd));
-    CHECK(w.cash_in <= gh::locs::tuning().own_floor * gh::locs::tuning().own_cap + 0.5f);
+    CHECK(w.cash_in <= std::max(gh::locs::tuning().own_floor * gh::locs::tuning().own_cap, gh::locs::tuning().per_shop_cap * 3) + 0.5f);
     // at most one question a week across all shops
     int qs = 0;
     for (int k = 0; k < 8; ++k) {

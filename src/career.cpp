@@ -224,8 +224,12 @@ const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const s
     // C2 (economy audit): a story already started (Farmer Earl's tractors...) goes on first, so chains get finished
     std::vector<const Job*> next_step;
     for (const Job* j : left) if (j->needs >= 0) next_step.push_back(j);
-    if (!next_step.empty()) return next_step[std::min(next_step.size() - 1, size_t(roll * float(next_step.size())))];
-    return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
+    if (!next_step.empty() && roll < 0.6f) {  // usually, not always: seasonal and other customers still get a turn
+        const float r = roll / 0.6f;
+        return next_step[std::min(next_step.size() - 1, size_t(r * float(next_step.size())))];
+    }
+    const float r = next_step.empty() ? roll : (roll - 0.6f) / 0.4f;
+    return left[std::min(left.size() - 1, size_t(r * float(left.size())))];
 }
 
 bool random_car_due(const Mechanic& m, float roll) { return m.skill >= 2 && m.jobs_since_car >= kCarCooldown && roll < 1.0f / 150.0f; }
