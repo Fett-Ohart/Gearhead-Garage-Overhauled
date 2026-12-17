@@ -54,7 +54,10 @@ def read_list(path):
             if not ln or ln.startswith("#"):
                 continue
             sha, rel = ln.split(None, 1)
-            old[rel.lstrip("*").lstrip("./")] = sha.lower()
+            rel = rel.lstrip("*")  # sha256sum's binary-mode mark
+            if rel.startswith("./"):
+                rel = rel[2:]  # (only the "./" prefix: a hidden file like .gearhead.png keeps its dot)
+            old[rel] = sha.lower()
     return old
 
 

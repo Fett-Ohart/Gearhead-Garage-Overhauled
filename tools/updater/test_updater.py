@@ -70,6 +70,7 @@ def main():
         for i in range(30):
             write(os.path.join(old, "assets", "gfx", f"p{i}.txt"), f"part {i}\n" * 50)
         write(os.path.join(old, "assets", "gone.txt"), "old only")
+        write(os.path.join(old, ".gearhead.png"), "hidden, unchanged")  # a dot file keeps its dot in the hash list
         write(os.path.join(old, "assets", "ünïcode näme.txt"), "utf8 path")
         shutil.copytree(old, new)
         write(os.path.join(new, "VERSION.txt"), "Gearhead Garage: Overhauled\nversion 1.1\ncommit abc1.1\n")
@@ -92,7 +93,7 @@ def main():
         check(r == 0, "make_patch runs: " + out)
         patch = os.path.join(outdir, "Upd.ghpatch")
         sh = os.path.join(outdir, "Upd-Linux.sh")
-        check("4 files" in out and "1 removed" in out, "patch carries only changed files: " + out)
+        check("4 files" in out and "1 removed" in out, "patch carries only changed files (an unchanged dot file stays out): " + out)
         want = tree(new)
         before = tree(old)
 
