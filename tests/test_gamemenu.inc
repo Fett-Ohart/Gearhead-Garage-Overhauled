@@ -132,6 +132,8 @@ TEST(original_cars_swap_left_and_right) {
     CHECK(gh::swap_left_right("Can you fix my Back Left Fender?", false) == "Can you fix my Back Right Fender?");
     CHECK(gh::swap_left_right("That's all right. Turn left.", false) == "That's all right. Turn left.");
     CHECK(gh::swap_left_right("Lefty Righteous", true) == "Lefty Righteous");
+    CHECK(gh::swap_left_right("Left and Right Boosters", true) == "Left and Right Boosters");
+    CHECK(gh::swap_left_right("Change the back left wheel, then turn left.", false) == "Change the back right wheel, then turn left.");
     CHECK(gh::mirrored_original(4) && !gh::mirrored_original(281));
 }
 

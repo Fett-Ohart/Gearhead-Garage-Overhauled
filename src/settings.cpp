@@ -50,7 +50,8 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
     };
     while (std::getline(in, line)) {
         ++n;
-        if (auto h = line.find('#'); h != std::string::npos) line.resize(h);
+        if (auto h = line.find('#'); h != std::string::npos && !(h > 0 && line.find('=') < h && line.find_first_not_of(" \t", line.find('=') + 1) == h))
+            line.resize(h);  // a comment; but "key.x = #" keeps the # key as its value
         line = trim(line);
         if (line.empty()) continue;
         auto eq = line.find('=');
@@ -301,6 +302,9 @@ std::string Settings::to_text() const {
     if (!keys.empty()) {
         o << "# shortcuts changed on the Keys page\n";
         for (const auto& [id, kc] : keys) o << "key." << id << " = " << SDL_GetKeyName(SDL_Keycode(kc)) << "\n";
+    }
+    if (!pad.empty()) {  // controller buttons remapped (written even when no keyboard shortcut changed)
+        o << "# controller buttons changed on the Keys page\n";
         for (const auto& [id, a] : pad) o << "pad." << id << " = " << a << "\n";
     }
     return o.str();

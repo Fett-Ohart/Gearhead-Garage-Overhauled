@@ -20345,6 +20345,7 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (shop.ratchet_on()) { if (car_state) shop.cancel_ratchet(*car_state); else shop.ratchet = {}; }  // no half-turned bolt in the save
     save_mech();
     if (size_changed) save_settings();
     if (photo_view) SDL_DestroyTexture(photo_view);
