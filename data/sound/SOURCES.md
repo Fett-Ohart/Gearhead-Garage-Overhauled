@@ -169,3 +169,6 @@ Trimmed to Fett's keeps (Dec 13 2026). Air horns sit 6 dB under the car start (F
 - truckyard_f: Freesound 361823 "Truck Door Open and Close" by Jofae, CC0 (https://freesound.org/people/Jofae/sounds/361823/)
 - truckyard_g: Freesound 451935 "truck mack transport semi trailer idle at red light and pull" by kyles, CC0 (https://freesound.org/people/kyles/sounds/451935/)
 - holiday_fireworks_a-c: Freesound 453131 "fireworks small pops Montreal, Canada.flac" by kyles, CC0 (https://freesound.org/people/kyles/sounds/453131/)
+
+## babble/ (customer babble voice letters a-z)
+Made by us with espeak-ng (GPL program; its spoken output is our own audio, no recording involved), voice en-us+f2, speed 230, pitch 60, one letter name per file, trimmed. Generator and notes: project files gearhead-rebuild-builds/faces-fresh-set/toy-3d/live/animalese/.

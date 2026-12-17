@@ -98,6 +98,24 @@ float Audio::play(const std::string& in, float pitch) {
     return length(rel) / pitch;
 }
 
+void Audio::play_samples(const std::string& name, const std::vector<float>& mono, int freq, float gain) {
+    if (!open_device()) return;
+    Voice& v = voices_[name];
+    if (!v.stream) {
+        SDL_AudioSpec spec{SDL_AUDIO_F32, 1, freq};
+        v.stream = SDL_CreateAudioStream(&spec, nullptr);
+        if (!v.stream || !SDL_BindAudioStream(dev_, v.stream)) {
+            if (v.stream) SDL_DestroyAudioStream(v.stream);
+            voices_.erase(name);
+            return;
+        }
+    }
+    v.looping = false;
+    SDL_ClearAudioStream(v.stream);
+    SDL_SetAudioStreamGain(v.stream, fx_vol_ * gain);
+    if (!mono.empty()) SDL_PutAudioStreamData(v.stream, mono.data(), int(mono.size() * sizeof(float)));
+}
+
 void Audio::loop(const std::string& rel) {
     if (rel.empty()) return;
     const auto& s = get(rel);

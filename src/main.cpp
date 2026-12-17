@@ -101,6 +101,8 @@
 #include "mechanic.h"
 #include "signin.h"
 #include "feltportraits.h"
+#include "babble.h"
+#include "storyfaces.h"
 #include "font.h"
 #include "gamemenu.h"
 #include "gamepad.h"
@@ -15163,8 +15165,45 @@ int main(int argc, char** argv) {
         ndkit.plate(r, b.label, st == 1 ? gh::nd::PlateKind::gold : gh::nd::PlateKind::gray, hot, false, st == 2, std::min(9.0f, r.h * 0.42f));
         return true;
     };
+    // Overhauled customer babble (babble.h): when a box with a customer's face opens or changes, they say it.
+    gh::babble::Letters babble_letters;
+    bool babble_loaded = false;
+    std::map<std::string, float> babble_pitch;  // person id -> voice pitch (people.json)
+    std::string babble_said;
+    auto babble_frame = [&] {
+        const bool on = dlg.open() && !dlg.image().empty() && settings.updated() && settings.voice_volume > 0 && !std::getenv("GH_NO_BABBLE");
+        if (!on) { babble_said.clear(); return; }
+        const auto [id, mood] = gh::felt_portrait_parts(dlg.image());
+        const std::string key = dlg.image() + "|" + dlg.text();
+        if (id.empty() || key == babble_said) return;
+        babble_said = key;
+        if (!babble_loaded) {
+            babble_loaded = true;
+            for (int c = 0; c < 26; ++c) {
+                const auto snd = pack.load_sound("hd/sound/babble/" + std::string(1, char('a' + c)) + ".wav");
+                if (!snd || snd->format != SDL_AUDIO_S16 || snd->channels != 1) continue;
+                const auto* p = reinterpret_cast<const int16_t*>(snd->data.data());
+                const size_t n = snd->data.size() / 2;
+                auto& v = babble_letters[size_t(c)];
+                v.resize(n);
+                for (size_t k = 0; k < n; ++k) v[k] = float(p[k]) / 32768.0f;
+            }
+            if (auto j = pack.load_json("people/people.json"); j && j->is_array())
+                for (const auto& e : *j) {
+                    const std::string pid = e.value("id", std::string());
+                    const std::string b = e.value("build", std::string());
+                    babble_pitch[pid] = gh::babble::person_pitch(pid, e.value("sex", std::string()) == "f", e.value("age", std::string()),
+                                                                 b == "heavy" ? 2 : b == "slim" ? 0 : 1);
+                }
+        }
+        const auto it = babble_pitch.find(id);
+        const float pitch = it != babble_pitch.end() ? it->second : gh::babble::person_pitch(id, false, "adult", 1);
+        const auto clip = gh::babble::make(babble_letters, dlg.text(), mood, pitch, float(settings.voice_speed) / 100.0f);
+        sounds.play_samples("babble", clip, gh::babble::kRate, float(settings.voice_volume) / 100.0f);
+    };
     for (int n = 0; running; ++n) {
         sounds.update();
+        babble_frame();
         {
             const bool warm = settings.new_design() && settings.updated();
             gh::editor_warm_look(warm);
