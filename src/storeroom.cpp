@@ -134,6 +134,7 @@ std::string repair(const DefFor& def, Mechanic& m, size_t i) {
     const float price = repair_price(def, m, i);
     if (m.cash < price) return "You don't have the cash!";
     m.cash -= price;
+    if (m.store[i].job >= 0 && m.store[i].job == m.job) m.job_spent += price;  // a job's part: its budget, and RESTART gives it back
     add_stat(m, "spent", price);
     add_stat(m, "parts_repaired");
     p.condition = 3;

@@ -272,6 +272,29 @@ TEST(storeroom_restart_takes_back_parts_stored_during_the_job) {
     CHECK(st::restart_job(m, 7) == 0 && m.store.size() == 2);
 }
 
+// A job's part repaired or scrapped on the shelf counts toward that job's spending (budget, RESTART refund);
+// another part doesn't.
+TEST(storeroom_job_part_repair_and_scrap_count_as_job_spending) {
+    namespace st = gh::storeroom;
+    const gh::CarDef car = storeroom_car();
+    const st::DefFor def = [&](int id) -> const gh::CarDef* { return id == car.id ? &car : nullptr; };
+    gh::Mechanic m;
+    m.store_level = 2;
+    m.cash = 1000;
+    m.job = 7;
+    gh::StoredPart mine, other;
+    mine.part = storeroom_part(200, 1);
+    mine.job = 7;
+    other.part = storeroom_part(201, 1);
+    m.store = {mine, other};
+    const float p0 = st::repair_price(def, m, 0), p1 = st::repair_price(def, m, 1);
+    CHECK(p0 > 0 && p1 > 0);
+    CHECK(st::repair(def, m, 0).empty() && std::fabs(m.job_spent - p0) < 0.01f);
+    CHECK(st::repair(def, m, 1).empty() && std::fabs(m.job_spent - p0) < 0.01f);  // not the job's
+    const float pay = st::scrap(def, m, 0);
+    CHECK(pay > 0 && std::fabs(m.job_spent - (p0 - pay)) < 0.01f);
+}
+
 TEST(storeroom_car_to_go_with_your_parts) {
     namespace st = gh::storeroom;
     const gh::CarDef car = storeroom_car();  // 5 stock parts, 1 custom
