@@ -1,0 +1,43 @@
+# One-off: makes the v1.3 release as a DRAFT from the files on this temporary branch.
+# A person publishes it on GitHub. This branch is deleted afterwards.
+name: Draft v1.3 release
+on:
+  push:
+    branches: [release-transfer-1.3]
+    paths: [.github/workflows/draft-release-1.3.yml]
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join and check the files
+        working-directory: c
+        run: |
+          sha256sum -c pieces.sha256
+          N=Gearhead-Garage-Overhauled-v1.3.tar.gz
+          cat p00.* > "$N.part00"
+          cat p01.* > "$N.part01"
+          rm p00.* p01.*
+          cat "$N.part00" "$N.part01" | sha256sum | cut -c1-64 > got.txt
+          cut -c1-64 SHA256SUMS > want.txt
+          cmp got.txt want.txt
+      - name: Create the draft release
+        working-directory: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.3 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A v1.3 release already exists: not touching it."; exit 1
+          fi
+          gh release create v1.3 --repo "$GITHUB_REPOSITORY" --draft \
+            --target 8188f070069514364c557055b793385fdd9181e6 \
+            --title "1.3" --notes-file release-notes-1.3.md \
+            Gearhead-Garage-Overhauled-Update-1.3.ghpatch \
+            Gearhead-Garage-Overhauled-Update-1.3-Windows.exe \
+            Gearhead-Garage-Overhauled-Update-1.3-Linux.sh \
+            Update.exe Update.sh \
+            Gearhead-Garage-Overhauled-v1.3.tar.gz.part00 \
+            Gearhead-Garage-Overhauled-v1.3.tar.gz.part01 \
+            SHA256SUMS join-and-unpack.exe join-and-unpack.sh
