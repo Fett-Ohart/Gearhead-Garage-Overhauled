@@ -156,6 +156,14 @@ void gh_bin_view(const gh::PartDef& d, gh::Vec3 lo, gh::Vec3 hi, float& turn, fl
     if (wide > 0 && h < wide * 0.18f) tilt = -1.15f;
 }
 bool fill_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderFillRect(r, &x); }
+// A square of half-size h around a point of a 3D view, placed with the view (bolt dots)
+bool fill_in_view(SDL_Renderer* r, const gh::Draw2D& d, const SDL_Rect& v, SDL_FPoint at, float h) {
+    const SDL_FRect vf{float(v.x), float(v.y), float(v.w), float(v.h)};
+    const SDL_FPoint c = d.place_in(vf, at.x, at.y);
+    const float k = v.w > 0 ? d.place(vf).w / vf.w : 1.0f;
+    const SDL_FRect x{c.x - h * k, c.y - h * k, 2 * h * k, 2 * h * k};
+    return SDL_RenderFillRect(r, &x);
+}
 // Enhanced performance stars (upgrades.h perf_stars): `stars` 0.5-5 in half steps, drawn as filled five-point stars
 // `size` canvas pixels tall, gold where earned and dark gray for the rest. Returns the width drawn.
 float draw_stars(SDL_Renderer* r, const gh::Draw2D& d, float x, float y, float size, float stars) {
@@ -18189,17 +18197,20 @@ int main(int argc, char** argv) {
             };
             if (yard_pull.on()) {  // O1: the part's bolts on the wreck (white = in, black = out), the BOLT arrow, the Air Ratchet box
                 for (const auto& sp : yard_pull_spots()) {
-                    SDL_FRect o{sp.at.x - 3, sp.at.y - 3, 6, 6}, r{sp.at.x - 2, sp.at.y - 2, 4, 4};
                     const bool tried = ((yard_pull.tried >> sp.bolt) & 1u) && sp.in;
                     SDL_SetRenderDrawColor(ren, tried ? 170 : 120, tried ? 60 : 120, tried ? 30 : 120, 255);
-                    fill_at(ren, draw, o);
+                    fill_in_view(ren, draw, ui.current().view3d, sp.at, 3);
                     const Uint8 c = sp.in ? 255 : 0;
                     SDL_SetRenderDrawColor(ren, c, c, c, 255);
-                    fill_at(ren, draw, r);
+                    fill_in_view(ren, draw, ui.current().view3d, sp.at, 2);
                 }
                 if (const int b = yard_pull_under(mouse); b >= 0)
                     for (const auto& sp : yard_pull_spots())
-                        if (sp.bolt == b) draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", sp.at.x, sp.at.y, 133, 121, gh::Key::black);
+                        if (sp.bolt == b) {
+                            const SDL_Rect& yv = ui.current().view3d;
+                            const SDL_FRect yvf{float(yv.x), float(yv.y), float(yv.w), float(yv.h)};
+                            draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", sp.at.x, sp.at.y, 133, 121, gh::Key::black, &yvf);
+                        }
                 SDL_FRect box{float(v3.x) + 4, float(v3.y) + 56, float(v3.w) - 8, 36};
                 SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 190);
@@ -18440,14 +18451,17 @@ int main(int argc, char** argv) {
             // "BOLT" arrow on the nearest one still to turn, and the Air Ratchet box with what to do.
             auto spots = bolt_spots();
             for (const auto& s : spots) {
-                SDL_FRect o{s.at.x - 3, s.at.y - 3, 6, 6}, r{s.at.x - 2, s.at.y - 2, 4, 4};
                 SDL_SetRenderDrawColor(ren, 120, 120, 120, 255);
-                fill_at(ren, draw, o);
+                fill_in_view(ren, draw, ui.current().view3d, s.at, 3);
                 Uint8 c = s.in ? 255 : 0;
                 SDL_SetRenderDrawColor(ren, c, c, c, 255);
-                fill_at(ren, draw, r);
+                fill_in_view(ren, draw, ui.current().view3d, s.at, 2);
             }
-            if (auto b = bolt_under(mouse)) draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", b->at.x, b->at.y, 133, 121, gh::Key::black);
+            if (auto b = bolt_under(mouse)) {
+                const SDL_Rect& bv = ui.current().view3d;
+                const SDL_FRect bvf{float(bv.x), float(bv.y), float(bv.w), float(bv.h)};
+                draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", b->at.x, b->at.y, 133, 121, gh::Key::black, &bvf);
+            }
             if (shop.ratchet_on()) {
                 const SDL_Rect& rv = ui.current().view3d;
                 SDL_FRect box{float(rv.x) + 4, float(rv.y + rv.h) - 40, float(rv.w) - 8, 36};

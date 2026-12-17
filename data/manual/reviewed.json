@@ -1,4 +1,6 @@
 {
+ "Part glow": "1fc81f8d",
+ "Empty bay": "9e1cf5d8",
  "Rare vehicles": "2625a6b0",
  "Winter tires and block heaters": "b3a876ff",
  "Hauling": "804dfb5a",
@@ -75,8 +77,8 @@
  "Shop Manual": "c714a238",
  "Tooltips": "8641ae94",
  "Overhauled or Classic at first launch": "b3cf9e24",
- "Settings panel": "73e1c7ba",
- "Modern screens": "79b82a0d",
+ "Settings panel": "484f7d43",
+ "Modern screens": "7ec8d2f0",
  "Frame rate cap": "7c1f9e3c",
  "Keyboard shortcuts": "169ff294",
  "Camera views": "8575affe",

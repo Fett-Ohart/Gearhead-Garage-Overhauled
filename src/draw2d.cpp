@@ -337,12 +337,12 @@ bool Draw2D::draw(const std::string& rel, float x, float y, Key key) {
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
-bool Draw2D::draw_anchored(const std::string& rel, float ax, float ay, float ox, float oy, Key key) {
+bool Draw2D::draw_anchored(const std::string& rel, float ax, float ay, float ox, float oy, Key key, const SDL_FRect* area) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
     const float z = zoom();
     const float w = float(t.t->w) / t.scale, h = float(t.t->h) / t.scale;
-    const SDL_FPoint p = place_pt(ax, ay);
+    const SDL_FPoint p = area ? place_in(*area, ax, ay) : place_pt(ax, ay);
     SDL_FRect dst{p.x - ox * z, p.y - oy * z, w * z, h * z};
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
