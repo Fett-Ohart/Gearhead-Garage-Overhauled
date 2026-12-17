@@ -4185,6 +4185,13 @@ int main(int argc, char** argv) {
                 gh::econ::book(*m, gh::econ::line::tips, tip);
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for getting it done so fast.";
             }
+            if (!santa_took_it && !m->sandbox && fee > 0 && gh::missed_deadline(*j, m->work_time - m->job_start_time)) {  // option C
+                const float cut = std::round(fee * gh::econ::tuning().late_cut);
+                m->cash -= cut;
+                gh::add_stat(*m, "earned", -cut);
+                gh::econ::book(*m, gh::econ::line::tips, -cut);
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "Late: they knocked $" + money(cut) + " off for the wait.";
+            }
         }
         if (settings.updated() && j->eggs > 0 && !santa_took_it) {  // J2: the painted eggs found on the car
             const int n = gh::egghunt::count(gh::egghunt::found(*m, j->id));
@@ -4215,7 +4222,14 @@ int main(int argc, char** argv) {
         if (settings.updated() && !m->sandbox && random && !santa_took_it && !gh::econ::is_comeback(*j) && car_def.id == j->car_id &&
             gh::econ::after_job(*m, *j, car_def, SDL_randf(), SDL_randf()))  // economy R1: a rebuilt part may come back
             SDL_Log("comeback set up");
-        if (settings.updated() && !m->sandbox && gh::econ::is_comeback(*j)) gh::add_stat(*m, "comebacks");
+        if (settings.updated() && !m->sandbox && gh::econ::is_comeback(*j)) {
+            gh::add_stat(*m, "comebacks");
+            if (const float refund = j->talk.value("refund", 0.0f); refund > 0) {  // option C: the goodwill refund
+                m->cash -= refund;
+                gh::econ::book(*m, gh::econ::line::other, -refund);
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "Refunded $" + money(refund) + " to make it right.";
+            }
+        }
         if (settings.updated() && !m->sandbox && !santa_took_it) {  // economy X2: the job used a little of the shop's supplies
             const float sup = gh::econ::supplies(fee);
             fee -= sup;

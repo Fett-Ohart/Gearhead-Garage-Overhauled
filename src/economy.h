@@ -22,17 +22,21 @@ struct Tuning {
     float part_secs = 13, bolt_secs = 1.5f;  // bench time: a part, a bolt (the original story plays in about an hour)
     float min_labor = 20;                    // the smallest job still pays this for its labor
     // T4: Owner mode earns less and pays more.
-    float owner_pay = 0.9f, owner_bills = 1.2f;
+    // Option C (Dec 17): Owner bills eased as the base went up, so Owner stays near where it was (careless: ~1 in 4 fail).
+    float owner_pay = 0.9f, owner_bills = 1.0f;
     // X2: shop supplies, a share of every fee.
     float supplies = 0.04f;
     // X1: power and rent, every week, by rank; each extra bay adds; each piece of equipment adds power.
     // Economy audit F4 (Dec 17): about 3x, so bills are 6-10% of a week's income instead of 2%; each hire adds
     // insurance and tools to the rent.
-    int power[5] = {120, 165, 225, 300, 375}, rent[5] = {480, 690, 990, 1350, 1725};
-    int power_bay = 135, rent_bay = 420, power_equip = 45;
+    // Option C (Dec 17): 1.2x again, so a careless Standard shop can go under too (aim: about 1 in 6 careless players).
+    int power[5] = {144, 198, 270, 360, 450}, rent[5] = {576, 828, 1188, 1620, 2070};
+    int power_bay = 162, rent_bay = 504, power_equip = 45;
     int crew_week = 75;
     // W2: the Mekada test's fee, paid once. Handy and Expert still ask for cash in hand (career.cpp).
     float mekada_fee = 25000;
+    // Option C: a comeback costs a goodwill refund of the first bill; a missed deadline knocks some off the fee.
+    float comeback_refund = 0.2f, late_cut = 0.1f;
     float hold_handy = 10000, hold_expert = 25000;
     // W3: the price list. Bays 2, 3 and 4.
     int bay_price[3] = {10000, 22000, 40000};
@@ -68,6 +72,7 @@ struct Comeback {
     int car_id = -1, part = -1;
     std::string part_name;
     int due_day = 0;
+    float fee = 0;  // the first job's fee (option C: the goodwill refund is a share of it)
     std::vector<std::string> images;  // the customer's faces, as on the first job
 };
 void note_repair(Mechanic& m, int part);  // a part repaired in the workshop (cleared when a job is paid)
