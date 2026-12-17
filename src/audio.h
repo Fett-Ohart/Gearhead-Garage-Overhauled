@@ -32,7 +32,8 @@ public:
     bool playing(const std::string& rel) const;
     void stop_all();
     // Music: one tune at a time; loop = keep repeating (the original's loop1/2/4), else play once.
-    void music(const std::string& rel, bool loop);
+    // fade_ms > 0: the tune playing now fades out while the new one fades in over that long (a crossfade).
+    void music(const std::string& rel, bool loop, int fade_ms = 0);
     void stop_music();
     const std::string& music_now() const { return music_; }
     // Keeps loops fed; call once a frame.
@@ -68,6 +69,8 @@ private:
     std::map<std::string, Voice> voices_;
     std::string music_;
     bool music_loop_ = false;
+    struct Fade { std::string rel; Uint64 start = 0; int ms = 0; bool in = false; };
+    std::vector<Fade> fades_;  // crossfading tunes: the old one going out, the new one coming in
     float fx_vol_ = 1, music_vol_ = 1;
     bool improved_ = false;
     float variety_ = 0.35f;

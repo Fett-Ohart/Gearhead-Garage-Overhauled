@@ -133,8 +133,9 @@ def build_payload(args, tmpdir):
         o = old.get(rel, "")
         e = {"path": rel, "old": "" if ":" in o else o}  # "" when the old releases differ: no "changed by hand" note
         e.update(w.add(data, rel))
-        if os.stat(full).st_mode & stat.S_IXUSR:
-            e["exec"] = True
+        base = os.path.basename(rel)
+        if os.stat(full).st_mode & stat.S_IXUSR or base in ("gearhead", "Update") or base.endswith((".sh", ".AppImage")):
+            e["exec"] = True  # the shared folder drops run bits: the game's programs are marked by name too
         files.append(e)
     for rel, sha in sorted(old.items()):
         if rel not in new and rel != stamp and not rel.startswith(NEVER):

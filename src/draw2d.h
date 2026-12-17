@@ -58,6 +58,9 @@ public:
         return draw(rel, x, y, key_black ? Key::black : Key::none);
     }
     bool draw(const std::string& rel, float x, float y, Key key);
+    // Draws an image so its pixel (ox, oy) sits on the point (ax, ay): pointers and arrows stay on their spot
+    // when the layout moves a screen's regions by different amounts.
+    bool draw_anchored(const std::string& rel, float ax, float ay, float ox, float oy, Key key);
     // Draws part of an image: src rectangle in image pixels, placed at (x, y).
     bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black = false) {
         return draw_part(rel, src, x, y, key_black ? Key::black : Key::none);

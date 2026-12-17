@@ -23,6 +23,12 @@ VehicleKind vehicle_kind_from(const std::string& s);  // the type's built-in beh
 const char* vehicle_kind_name(VehicleKind k);
 // Save ids: shipped cars below 500 (the official ones below 200, the 2002-2010 cars 200-299), shipped bikes 500-599,
 // the player's own vehicles 1000 and up.
+// The original game's vehicles (converted from their .car files) are drawn mirrored left to right (the conversion
+// negates one axis), so the part the 1999 data calls "Left" shows on the car's right. Their part names and their
+// story jobs' texts swap Left and Right so the words match what the player sees. ids: the 13 cars and the sleigh.
+bool mirrored_original(int car_id);
+// Swaps the words Left and Right. names: every whole word; else only before a capitalized word ("Back Left Fender").
+std::string swap_left_right(const std::string& s, bool names);
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
 // Shipped minibikes (bike kind, ids 542-549) and dune buggies (car kind, 470-479, "enhanced"): the off-road line-up.
@@ -87,10 +93,18 @@ struct WheelPoint {
     float radius = 0;
 };
 
+struct CarDef;
+// On a mirror_sides car: swaps Left/Right in its part names (kit_only: just the kit's, the rest done already).
+void swap_part_sides(CarDef& d, bool kit_only);
+// Tests that compare a car against its raw kit data turn the swap off (ScopedNoSideSwap).
+extern bool g_swap_sides;
+struct ScopedNoSideSwap { bool was = g_swap_sides; ScopedNoSideSwap() { g_swap_sides = false; } ~ScopedNoSideSwap() { g_swap_sides = was; } };
+
 struct CarDef {
     std::string folder;             // folder in the pack, e.g. "Mustang"
     std::string name;               // CD_NAME
     int id = -1;                    // CD_ID: the number saves use for this model
+    bool mirror_sides = false;      // an original vehicle drawn mirrored: part names say the side the player sees
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behavior of its type (kinds.h)
     std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)

@@ -183,6 +183,7 @@ TEST(tyres_in_the_kits_swap_with_the_wheel) {
 }
 
 TEST(tyres_fit_like_the_kit) {
+    gh::ScopedNoSideSwap raw_names;  // compares against the kit data's own names
     // The kit pipeline (tools/parts/fitlib.py) and the game's fit_part give the same parts.
     const std::string dir = lib_pack_dir();
     if (dir.empty()) return;

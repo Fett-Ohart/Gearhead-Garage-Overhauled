@@ -6,6 +6,8 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <chrono>
+#include <thread>
 
 extern "C" char* stbi_zlib_decode_noheader_malloc(const char* buffer, int len, int* outlen);
 extern "C" void stbi_image_free(void* p);
@@ -263,8 +265,18 @@ static bool write_file(const fs::path& dst, const std::string& data, bool exec, 
         o.flush();
         if (!o) { err = "Disk full? Couldn't write " + u8s(dst); fs::remove(tmp, ec); return false; }
     }
+    {   // the file it replaces keeps its permissions (a program stays runnable even when the patch lost its run bit)
+        std::error_code pe;
+        const fs::perms had = fs::status(dst, pe).permissions();
+        if (!pe && had != fs::perms::unknown) fs::permissions(tmp, had, fs::perm_options::replace, ec);
+    }
     if (exec) fs::permissions(tmp, fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
     fs::rename(tmp, dst, ec);
+    for (int tries = 0; ec && tries < 10; ++tries) {  // Windows: a virus scan may hold the new file a moment
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        ec.clear();
+        fs::rename(tmp, dst, ec);
+    }
     std::error_code ec2;
     if (ec && !self_exe.empty() && fs::equivalent(dst, self_exe, ec2)) {
         // Windows won't overwrite the running Update.exe but lets it be renamed: move it aside, it's removed next start

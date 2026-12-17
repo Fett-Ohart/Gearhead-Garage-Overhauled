@@ -30,7 +30,7 @@ static bool curl_to(const std::string& url, const fs::path& dst, uint64_t size, 
     part += ".part";
     fs::remove(part, ec);
     std::string out = u8s(part);
-    const char* args[] = {"curl", "-fsSL", "--retry", "2", "--connect-timeout", "15", "--max-time", "900",
+    const char* args[] = {"curl", "-fsSL", "--retry", "2", "--connect-timeout", "15", "--speed-limit", "512", "--speed-time", "90",  // slow lines finish; a stalled one stops
                           "-H", "Accept: application/vnd.github+json", "-o", out.c_str(), url.c_str(), nullptr};
     SDL_PropertiesID pr = SDL_CreateProperties();
     SDL_SetPointerProperty(pr, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void*)args);

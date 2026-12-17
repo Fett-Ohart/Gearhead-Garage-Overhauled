@@ -1085,6 +1085,7 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 std::string err;
                 if (!load_cardef(pack, info->folder, d, err, false)) { error = where + err; return false; }
                 apply_parts_kit(kits ? *kits : pack, info->folder, d);  // a car with no kit stays as it is
+                swap_part_sides(d, true);  // the kit's own parts on a mirrored original car (cardef.h)
                 defs[info->folder] = std::move(d);
             }
             const CarDef& def = defs[info->folder];

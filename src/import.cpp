@@ -948,7 +948,7 @@ bool write_car_model(const ImportedModel& m, const std::string& dir_s, const std
     }
     {
         std::ofstream o(dir / u8path(folder + ".gltf"), std::ios::trunc);
-        o << gl.dump();
+        o << gl.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
         if (!o) { error = "can't write the model"; return false; }
     }
     return true;
@@ -1010,7 +1010,7 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
         for (const auto& [k, v] : spec.extra.items())
             if (!car.contains(k)) car[k] = v;
     std::ofstream o(dir / "car.json", std::ios::trunc);
-    o << car.dump(1);
+    o << car.dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
     if (!o) { error = "can't write car.json"; return false; }
     o.close();
     return write_custom_index(custom_root, error);

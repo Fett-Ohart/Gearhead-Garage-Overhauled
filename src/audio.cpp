@@ -150,22 +150,47 @@ void Audio::stop_all() {
     }
 }
 
-void Audio::music(const std::string& rel, bool repeat) {
+void Audio::music(const std::string& rel, bool repeat, int fade_ms) {
     if (rel == music_ && repeat && music_loop_ && playing(rel)) return;
-    stop_music();
+    const Uint64 now = SDL_GetTicks();
+    std::erase_if(fades_, [&](const Fade& f) { return f.rel == rel; });
+    if (fade_ms > 0 && !music_.empty() && music_ != rel && playing(music_)) {
+        fades_.push_back({music_, now, fade_ms, false});  // the old tune keeps playing while it fades out
+        music_.clear();
+        music_loop_ = false;
+    } else {
+        stop_music();
+    }
     music_ = rel;
     music_loop_ = repeat;
     if (repeat) loop(rel);
     else play(rel);
+    if (fade_ms > 0) {
+        fades_.push_back({rel, now, fade_ms, true});
+        if (auto it = voices_.find(rel); it != voices_.end() && it->second.stream) SDL_SetAudioStreamGain(it->second.stream, 0.0f);
+    }
 }
 
 void Audio::stop_music() {
+    for (const auto& f : fades_)
+        if (!f.in) stop(f.rel);
+    fades_.clear();
     if (!music_.empty()) stop(music_);
     music_.clear();
     music_loop_ = false;
 }
 
 void Audio::update() {
+    if (!fades_.empty()) {
+        const Uint64 now = SDL_GetTicks();
+        std::erase_if(fades_, [&](const Fade& f) {
+            const float t = std::clamp(float(now - f.start) / float(f.ms), 0.0f, 1.0f);
+            auto it = voices_.find(f.rel);
+            if (it != voices_.end() && it->second.stream) SDL_SetAudioStreamGain(it->second.stream, music_vol_ * (f.in ? t : 1 - t));
+            if (t >= 1 && !f.in) stop(f.rel);
+            return t >= 1;
+        });
+    }
     for (auto& [rel, v] : voices_) {
         if (!v.looping || !v.stream) continue;
         const auto& s = get(rel);
