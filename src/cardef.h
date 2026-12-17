@@ -29,6 +29,8 @@ const char* vehicle_kind_name(VehicleKind k);
 bool mirrored_original(int car_id);
 // Swaps the words Left and Right. names: every whole word; else only before a capitalized word ("Back Left Fender").
 std::string swap_left_right(const std::string& s, bool names);
+// On a mirror_sides car: swaps Left/Right in its part names (kit_only: just the kit's, the rest done already).
+void swap_part_sides(CarDef& d, bool kit_only);
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
 // Shipped minibikes (bike kind, ids 542-549) and dune buggies (car kind, 470-479, "enhanced"): the off-road line-up.
@@ -97,6 +99,7 @@ struct CarDef {
     std::string folder;             // folder in the pack, e.g. "Mustang"
     std::string name;               // CD_NAME
     int id = -1;                    // CD_ID: the number saves use for this model
+    bool mirror_sides = false;      // an original vehicle drawn mirrored: part names say the side the player sees
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behavior of its type (kinds.h)
     std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)

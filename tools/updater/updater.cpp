@@ -864,6 +864,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     a.init_texts();
+    for (const auto& [name, blob] : a.pay.m.ui) a.file(name);  // read now: the carrier may be replaced by the update itself
     ghp::self_exe = ghp::u8(carrier);
     {
         std::error_code ec;

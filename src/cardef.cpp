@@ -172,7 +172,14 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         add_auto_parts(pack, out);  // autoparts.h: stance kits by class
         drop_locked_parts(out);     // D1/G4: parts still locked stay out
     }
+    swap_part_sides(out, false);
     return true;
+}
+
+void swap_part_sides(CarDef& d, bool kit_only) {
+    if (!d.mirror_sides) return;
+    for (auto& p : d.parts)
+        if (!kit_only || p.kit) p.name = swap_left_right(p.name, true);
 }
 
 bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarDef& out, std::string& error) {
@@ -335,7 +342,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         return false;
     }
     if (const std::string src = doc.value("source", std::string()); mirrored_original(out.id) && src.size() > 4 && src.ends_with(".car"))
-        for (auto& d : out.parts) d.name = swap_left_right(d.name, true);
+        out.mirror_sides = true;  // names swapped once the kit is in (load_cardef), so the kit's own parts match
     return true;
 }
 

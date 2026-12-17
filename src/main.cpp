@@ -919,8 +919,8 @@ int main(int argc, char** argv) {
         std::string err;
         if (!gh::load_story(pack, car_infos, jobs, err)) SDL_Log("chapter 2: %s", err.c_str());
     }
-    for (auto& j : jobs)  // the original vehicles are drawn mirrored: their jobs say the side the player sees (cardef.h)
-        if (gh::mirrored_original(j.car_id))
+    for (auto& j : jobs)  // the original vehicles are drawn mirrored: the 1999 jobs say the side the player sees (cardef.h);
+        if (j.id < gh::kChapter2First && gh::mirrored_original(j.car_id))  // later chapters name parts as the game does
             for (auto& ph : j.phases) ph.text = gh::swap_left_right(ph.text, false);
     SDL_Log("jobs: %zu", jobs.size());
     // Random customer jobs, once the scripted ones are done: the one running, and the one being offered.
@@ -1799,6 +1799,12 @@ int main(int argc, char** argv) {
     auto in_view3d = [&](SDL_FPoint p) {
         const SDL_Rect& v = ui.current().view3d;
         return car_gpu && !store_walk && v.w > 0 && p.x >= v.x && p.y >= v.y && p.x < v.x + v.w && p.y < v.y + v.h;
+    };
+    bool empty_bay_framed = false;  // the empty Workshop bay is on show (set where it is drawn)
+    auto in_view3d_cam = [&](SDL_FPoint p) {  // turning and zooming: the empty bay too (picking still needs a car)
+        const SDL_Rect& v = ui.current().view3d;
+        return in_view3d(p) || (empty_bay_framed && !car_gpu && ui.current_name() == "workshop" && !store_walk && v.w > 0 &&
+                                p.x >= v.x && p.y >= v.y && p.x < v.x + v.w && p.y < v.y + v.h);
     };
     gh::Fonts fonts;
     if (!fonts.load(pack)) SDL_Log("some fonts are missing");
@@ -3774,11 +3780,10 @@ int main(int argc, char** argv) {
     std::map<std::string, std::array<float, 4>> hover_tints;  // the part under the wrench (original hover)
     // The empty Workshop bay: a stand-in space about a classic car's size (the Mustang's bounds, rounded out)
     static constexpr gh::Vec3 kEmptyBayMin{-160, -46, -72}, kEmptyBayMax{176, 56, 72};
-    bool empty_bay_framed = false;  // the stand-in is set up and the camera framed on it
     bool drive_out_left = false;    // the last car just drove out of the bay (keep the player's view on the empty room)
     gh::Camera empty_cam;           // the empty bay's view last frame (a car that arrives keeps its angle)
     // Workshop camera glide: a car arriving or the drive-out ending eases the view over instead of jumping
-    gh::Camera ws_from, ws_to;
+    gh::Camera ws_from, ws_to, ws_wrote;  // ws_wrote: the view the glide last set (the player moving it stops the glide)
     float ws_glide = 1;
     Uint64 ws_glide_at = 0;
     auto ws_start_glide = [&](const gh::Camera& from, const gh::Camera& to) {
@@ -3786,6 +3791,7 @@ int main(int argc, char** argv) {
         ws_to = to;
         ws_glide = 0;
         ws_glide_at = SDL_GetTicks();
+        ws_wrote = from;
     };
     const gh::OwnedCar* view_car = nullptr;
     bool job_car_leaving = false;
@@ -13191,8 +13197,8 @@ int main(int argc, char** argv) {
                 const SDL_FRect r = draw.place(bin_slot_rect(k));
                 const float cx = r.x + r.w / 2 - (bp.x + bp.w / 2), cy = r.y + (r.h - 10) / 2 - (bp.y + bp.h / 2);
                 const gh::Vec3 at{0, -cy * units_per_px, -cx * units_per_px};
-                // a turned part never shows its whole box diagonal: 0.8 of it fills the slot without touching the next one
-                const float radius = std::max(0.5f, gh::length(hi - lo) * 0.4f);
+                // a turned part never shows its whole box diagonal: 0.9 of it fills the slot without touching the next one
+                const float radius = std::max(0.5f, gh::length(hi - lo) * 0.45f);
                 const float fit = std::min(r.w, r.h - 10) * 0.5f * units_per_px / radius;
                 gh::Mat4 sc;
                 sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
@@ -14154,7 +14160,8 @@ int main(int argc, char** argv) {
     // The Workshop's wall map hangs on the bay's left wall (-z) over the tool chest: projected through the camera each
     // frame, so it stays on the wall as the view turns. Empty rect when that wall is out of sight (or the lift is up).
     auto nd_wall_map_rect = [&]() -> SDL_FRect {
-        if (!settings.workshop_bay() || lift_e > 0) return {};
+        if (!settings.workshop_bay()) return gh::nd::kWallMap;  // Classic Gray: no room, the map where it always was
+        if (lift_e > 0) return {};
         const float M = gh::kUnitsPerMetre;
         const gh::Vec3 lo = car.min, hi = car.max;
         const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
@@ -15826,7 +15833,7 @@ int main(int argc, char** argv) {
                                 nd_photo_act(std::string("dial:") + char('0' + i) + (ev.wheel.y > 0 ? ":+" : ":-"));
                         }
                     }
-                    else if ((in_view3d(p) || photo_mode) && mouse_camera()) cam.zoom(ev.wheel.y);
+                    else if ((in_view3d_cam(p) || photo_mode) && mouse_camera()) cam.zoom(ev.wheel.y);
                     break;
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -15855,7 +15862,7 @@ int main(int argc, char** argv) {
                     } else if (ev.button.button == SDL_BUTTON_RIGHT && !dlg.open() && !menu.open() && bay_plate_right(to_view(ev.button.x, ev.button.y))) {
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = !menu.open() && !manual.is_open() && mouse_camera() &&
-                                  (in_view3d(to_view(ev.button.x, ev.button.y)) || (walk_in_view(to_view(ev.button.x, ev.button.y)) && !stock_open));
+                                  (in_view3d_cam(to_view(ev.button.x, ev.button.y)) || (walk_in_view(to_view(ev.button.x, ev.button.y)) && !stock_open));
                     } else if (ev.button.button == SDL_BUTTON_MIDDLE && !menu.open() && !dlg.open() &&
                                (ui.current_name() == "workshop" || ui.current_name() == "carlot")) {
                         zoom_to_part(to_view(ev.button.x, ev.button.y));
@@ -16468,7 +16475,9 @@ int main(int argc, char** argv) {
         // Enhanced: an empty Workshop (no job taken yet, or the last car just left) still shows the bay room, around a
         // car-sized space, with the camera where a car's starting view puts it, so the room never goes gray
         if (ws_glide < 1) {  // the Workshop camera easing to a new view (cancelled by leaving or turning it)
-            if (ui.current_name() != "workshop" || turning || drive_out_at) {
+            auto moved = [&](float a, float b) { return std::fabs(a - b) > 1e-4f * std::max(1.0f, std::fabs(b)); };
+            if (ui.current_name() != "workshop" || turning || drive_out_at || moved(cam.yaw, ws_wrote.yaw) || moved(cam.pitch, ws_wrote.pitch) ||
+                moved(cam.distance, ws_wrote.distance) || moved(cam.fov_y, ws_wrote.fov_y)) {  // the player took the camera
                 ws_glide = 1;
             } else {
                 const Uint64 now = SDL_GetTicks();
@@ -16480,6 +16489,7 @@ int main(int argc, char** argv) {
                 cam.yaw = ws_from.yaw + std::remainder(ws_to.yaw - ws_from.yaw, 6.2831853f) * e;
                 cam.pitch = ws_from.pitch + (ws_to.pitch - ws_from.pitch) * e;
                 cam.fov_y = ws_from.fov_y + (ws_to.fov_y - ws_from.fov_y) * e;
+                ws_wrote = cam;
             }
         }
         const bool empty_bay = !car_gpu && ui.current_name() == "workshop" && settings.updated() && settings.workshop_bay() &&
@@ -16501,6 +16511,7 @@ int main(int argc, char** argv) {
                 cam.fov_y = was.fov_y;
                 cam.target = was.target;
                 ws_to.distance = std::clamp(ws_to.distance, cam.min_distance, cam.max_distance);
+                ws_wrote = cam;
             }
             drive_out_left = false;
             empty_bay_framed = true;
@@ -16680,7 +16691,8 @@ int main(int argc, char** argv) {
             // no timer; Show Condition's own colors stay as they are.
             if (car_state && car_is_workshop && shop.wrench && ui.current_name() == "workshop" && !in_yard && !shop.show_condition &&
                 !turning && drag_row < 0 && !shop.ratchet_on() && !paint_picker && decal_mode == 0 && !drive_out_at && !dlg.open() &&
-                !menu.open() && !photo_mode && !job_showcase_until && in_view3d(mouse)) {
+                !menu.open() && !photo_mode && !job_showcase_until && !manual.is_open() && !nd_map_open && !nd_pm_open() &&
+                !stock_open && !plans_open && !plan_open && !pc_open && in_view3d(mouse)) {
                 const float nx = (mouse.x - float(v3.x)) / float(v3.w) * 2 - 1, ny = 1 - (mouse.y - float(v3.y)) / float(v3.h) * 2;
                 const int hit = gh::pick_part(car, items[0].transform, cam, view_aspect(v3), nx, ny, [&](const gh::DrawPart& dp) {
                     if (dp.photo_model && !show_photo_model) return false;

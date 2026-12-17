@@ -104,6 +104,37 @@ TEST(gamemenu_window_sizes) {
     CHECK(t.size() == 1);
 }
 
+TEST(gamemenu_display_modes_and_monitor_sizes) {
+    // the monitor's own modes join the list (a 4K monitor on a scaled desktop reports smaller bounds)
+    auto v = gh::window_sizes(2560, 1440, 1280, 960, {{3840, 2160}, {3440, 1440}, {1280, 720}});
+    CHECK(std::any_of(v.begin(), v.end(), [](SDL_Point p) { return p.x == 3840 && p.y == 2160; }));
+    CHECK(std::any_of(v.begin(), v.end(), [](SDL_Point p) { return p.x == 3440 && p.y == 1440; }));
+    CHECK(std::count_if(v.begin(), v.end(), [](SDL_Point p) { return p.x == 1280 && p.y == 720; }) == 1);
+    // Display: Windowed -> Borderless -> Fullscreen -> Windowed, and back
+    gh::GameMenu m;
+    gh::Settings s;
+    CHECK(m.value_text("screen", s) == "Windowed");
+    m.change("screen", 1, s);
+    CHECK(s.fullscreen && !s.exclusive && m.value_text("screen", s) == "Borderless");
+    m.change("screen", 1, s);
+    CHECK(s.fullscreen && s.exclusive && m.value_text("screen", s) == "Fullscreen");
+    m.change("screen", 1, s);
+    CHECK(!s.fullscreen && m.value_text("screen", s) == "Windowed");
+    m.change("screen", -1, s);
+    CHECK(s.fullscreen && s.exclusive);
+    const gh::Settings r = gh::Settings::parse(s.to_text());  // saved and read back
+    CHECK(r.fullscreen && r.exclusive);
+}
+
+TEST(original_cars_swap_left_and_right) {
+    CHECK(gh::swap_left_right("Back Left Fender", true) == "Back Right Fender");
+    CHECK(gh::swap_left_right("Front Right Door", true) == "Front Left Door");
+    CHECK(gh::swap_left_right("Can you fix my Back Left Fender?", false) == "Can you fix my Back Right Fender?");
+    CHECK(gh::swap_left_right("That's all right. Turn left.", false) == "That's all right. Turn left.");
+    CHECK(gh::swap_left_right("Lefty Righteous", true) == "Lefty Righteous");
+    CHECK(gh::mirrored_original(4) && !gh::mirrored_original(281));
+}
+
 TEST(gamemenu_game_switch_and_changes_list) {
     gh::GameMenu m;
     gh::Settings s;
