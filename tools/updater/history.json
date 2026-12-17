@@ -8,5 +8,10 @@
   "to": "1.1",
   "date": "2026-12-17",
   "notes": "# New\n- Customers talk now: each one has their own babble voice while they speak. Settings has a Customer Voices volume and a Voice Speed.\n- Display setting: Windowed, Borderless or Fullscreen. The resolution list now offers your monitor's own sizes, 4K included.\n- Parts glow when you point at them, like the 1999 game: the color shows the part's condition.\n- The sign-in music now fades in smoothly from the intro tune.\n\n# Fixes\n- Fixed a crash at the end of a job, just as the car rolled out.\n- A job now waits until every bolt is back in. Before, one bolt could finish it.\n- Left and right parts on the original cars had swapped names, and their job texts were swapped too. Both now match the side you see.\n- The Workshop no longer turns gray before you take a job or after one is done: the empty bay shows instead.\n- The camera eases smoothly when a car drives in or out, instead of jumping.\n- The town map stays on the Workshop wall when you turn the camera.\n- The \"BOLT\" arrow now sits right on the bolt under your pointer. The car arrow on the lot is lined up too.\n- Parts Bin pictures are bigger and centered.\n- Changing the resolution works on Linux now.\n- Smaller fixes to saves and settings: no half-turned bolt is saved when you quit, controller button changes are kept, and the # key can be used as a shortcut.\n- The updater keeps the game runnable after patching and handles slow downloads better."
+ },
+ {
+  "to": "1.2",
+  "date": "2026-12-17",
+  "notes": "# Fixes\n- The bolt dots and the \"BOLT\" arrow stay on the car even where a badge or button sits over the 3D view.\n- The Changes list and the Shop Manual now cover the Display setting, the part glow and the empty Workshop bay."
  }
 ]
