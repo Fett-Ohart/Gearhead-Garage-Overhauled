@@ -1,4 +1,4 @@
-# One-off: removes Update.exe and Update.sh from the v1.3 DRAFT release (they ship inside the game folder).
+# One-off: keeps only the 1.0-style files (two parts, unpacker, SHA256SUMS) plus the .ghpatch on the v1.3 DRAFT release (they ship inside the game folder).
 # This branch is deleted afterwards.
 name: Draft v1.3 release - remove extra files
 on:
@@ -17,6 +17,7 @@ jobs:
         run: |
           gh release view v1.3 --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq '.isDraft, (.assets[].name)'
           [ "$(gh release view v1.3 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ] || { echo "not a draft any more: leaving it"; exit 1; }
-          gh release delete-asset v1.3 Update.exe --repo "$GITHUB_REPOSITORY" --yes
-          gh release delete-asset v1.3 Update.sh --repo "$GITHUB_REPOSITORY" --yes
+          for f in Update.exe Update.sh Gearhead-Garage-Overhauled-Update-1.3-Windows.exe Gearhead-Garage-Overhauled-Update-1.3-Linux.sh; do
+            gh release delete-asset v1.3 "$f" --repo "$GITHUB_REPOSITORY" --yes || echo "($f already gone)"
+          done
           gh release view v1.3 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
