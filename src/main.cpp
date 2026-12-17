@@ -13113,8 +13113,10 @@ int main(int argc, char** argv) {
         bc.pitch = 0;
         bc.fov_y = 0.25f;
         bc.distance = 3000;
-        const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / bin_rect.h;
         const SDL_FRect bp = draw.place(bin_rect);  // slots are placed in screen units (the bin may be stretched)
+        // the picture is drawn over bp, so a screen unit is the view's height over bp's (not the 640 bin's: the New
+        // Design's tray is a different size, which drew the parts small and bunched toward the middle)
+        const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / bp.h;
         std::vector<gh::Renderer3D::Item> items;
         if (car_gpu && r3d.ok())
             for (int k = 0; k < shop.shown(); ++k) {
@@ -13125,7 +13127,8 @@ int main(int argc, char** argv) {
                 const SDL_FRect r = draw.place(bin_slot_rect(k));
                 const float cx = r.x + r.w / 2 - (bp.x + bp.w / 2), cy = r.y + (r.h - 10) / 2 - (bp.y + bp.h / 2);
                 const gh::Vec3 at{0, -cy * units_per_px, -cx * units_per_px};
-                const float radius = std::max(0.5f, gh::length(hi - lo) / 2);
+                // a turned part never shows its whole box diagonal: 0.8 of it fills the slot without touching the next one
+                const float radius = std::max(0.5f, gh::length(hi - lo) * 0.4f);
                 const float fit = std::min(r.w, r.h - 10) * 0.5f * units_per_px / radius;
                 gh::Mat4 sc;
                 sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
