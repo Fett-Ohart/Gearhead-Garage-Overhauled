@@ -664,12 +664,18 @@ Week weekly(Mechanic& m, int day, float own_week, bool owner, const Rng& rnd) {
             // L4: a dishonest manager keeps some back; underpaid ones more
             float skim = 0;
             if (mg->honesty < 0.55f) {
-                skim = std::round(gross * (0.55f - mg->honesty) * 0.35f * (s.share_level == 0 ? 1.5f : s.share_level == 2 ? 0.6f : 1.0f));
+                skim = std::round(gross * (0.55f - mg->honesty) * 0.8f * (s.share_level == 0 ? 1.5f : s.share_level == 2 ? 0.6f : 1.0f));
                 j["skimmed"] = j.value("skimmed", 0.0f) + skim;
                 if (skim > 0 && rnd() < 0.45f) r.notes.push_back("The bank deposit came up " + money(skim) + " short of the register tape.");
             }
             takings = std::round(gross - skim);
             wages = std::round(float(t.wages[s.index]) * mod_mult(j, "wages") * owner_bills);
+            // F1 soft opening: the first weeks' rent and crew wages come out of the down payment (opening budget)
+            if (weeks <= t.opening_weeks) {
+                bills = 0;
+                wages = 0;
+                r.notes.push_back("Opening weeks: the rent and crew wages come out of the opening budget.");
+            }
             base = std::round(area_here || has_trait(*mg, "area") ? mg->base_pay * 0.5f : mg->base_pay);
             r.jobs = std::max(1, int(std::lround(takings / float(230 + 60 * s.index))));
             if (rating < 0.4f && rnd() < 0.25f) r.notes.push_back("One of the mechanics quit.");
@@ -720,7 +726,7 @@ Week weekly(Mechanic& m, int day, float own_week, bool owner, const Rng& rnd) {
     // L13: all shops together bring in at most about half of your own week
     float pos = 0;
     for (const auto& rw : rows) if (rw.pos > 0) pos += rw.pos;
-    const float cap = t.own_cap * std::max(own_week, t.own_floor);
+    const float cap = std::max(t.own_cap * std::max(own_week, t.own_floor), t.per_shop_cap * float(std::max(1, open_count)));  // F3
     const float k = pos > cap && pos > 0 ? cap / pos : 1.0f;
     float week_total = 0;
     for (auto& rw : rows) {

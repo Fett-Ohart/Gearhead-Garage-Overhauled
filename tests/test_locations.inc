@@ -42,18 +42,18 @@ TEST(locations_open_gates) {
     m.skill = 2;
     CHECK(gh::locs::next(m, false, false).waiting.find("Office Computer") != std::string::npos);
     auto n = gh::locs::next(m, true, false);
-    CHECK(n.index == 0 && n.price == 40000 && n.waiting.find("Expert") != std::string::npos);
+    CHECK(n.index == 0 && n.price == 25000 && n.waiting.find("Expert") != std::string::npos);
     CHECK(gh::plans::can_buy(m, "location") == gh::plans::Can::rank);
     m.skill = 3;
     CHECK(gh::plans::can_buy(m, "location") == gh::plans::Can::yes);
     const auto st = gh::plans::steps(m);
-    CHECK(gh::plans::find(st, "location") && gh::plans::find(st, "location")->name == "Second Shop" && gh::plans::find(st, "location")->cost == 40000);
+    CHECK(gh::plans::find(st, "location") && gh::plans::find(st, "location")->name == "Second Shop" && gh::plans::find(st, "location")->cost == 25000);
     CHECK(gh::plans::buy(m, "location") && gh::locs::count(m) == 1 && int(m.cash) == 460000);
     const auto sh = gh::locs::shops(m);
-    CHECK(sh[0].site.kind == "shop" && sh[0].site.name.find("Garage") != std::string::npos && sh[0].paid == 40000);
+    CHECK(sh[0].site.kind == "shop" && sh[0].site.name.find("Garage") != std::string::npos && sh[0].paid == 25000);
     // the third waits for Mekada, then for the second's four profitable weeks
     n = gh::locs::next(m, true, false);
-    CHECK(n.index == 1 && n.price == 90000 && n.waiting.find("Mekada") != std::string::npos);
+    CHECK(n.index == 1 && n.price == 60000 && n.waiting.find("Mekada") != std::string::npos);
     m.skill = 4;
     n = gh::locs::next(m, true, false);
     CHECK(n.waiting.find("4 weeks") != std::string::npos && gh::plans::can_buy(m, "location") == gh::plans::Can::wait);
@@ -63,7 +63,7 @@ TEST(locations_open_gates) {
     // the fourth also needs Chapter 2
     m.crew["locs"][gh::locs::shops(m)[1].site.id]["streak"] = 5;
     n = gh::locs::next(m, true, false);
-    CHECK(n.index == 2 && n.price == 175000 && n.waiting.find("Chapter 2") != std::string::npos);
+    CHECK(n.index == 2 && n.price == 120000 && n.waiting.find("Chapter 2") != std::string::npos);
     CHECK(gh::locs::open_next(m, 30, true, true) && gh::locs::count(m) == 3);
     CHECK(gh::locs::next(m, true, true).index < 0 && gh::plans::has(m, "location"));
     // names differ, and the semis thread's store yards see them
@@ -212,7 +212,7 @@ TEST(locations_sell_close_bank) {
     loc_hire(m, 1, 0.5f, 0.9f, 2);
     CHECK(gh::sites::build_store_yard(m, 3) && gh::sites::count_kind(m, "yard") == 1);
     const int v = gh::locs::sell_value(m, 0);
-    CHECK(v >= 24000 && v < 40000);
+    CHECK(v >= 15000 && v < 25000);
     const std::string second = gh::locs::shops(m)[1].site.name;
     const float cash = m.cash;
     CHECK(gh::locs::sell(m, 0, 10) == v && int(m.cash - cash) == v);
@@ -223,6 +223,7 @@ TEST(locations_sell_close_bank) {
     CHECK(managers == 1);
     // closed: rent only, no takings
     gh::locs::set_closed(m, 0, true);
+    m.crew["locs"][gh::locs::shops(m)[0].site.id]["weeks"] = 10; // past the opening weeks
     LocRng rnd(9);
     auto w = gh::locs::weekly(m, 15, 20000, false, std::ref(rnd));
     CHECK(w.cash_in == 0 && w.cash_out > 0 && w.cash_out < float(gh::locs::tuning().rent[0]));
