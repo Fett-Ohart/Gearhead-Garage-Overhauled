@@ -326,7 +326,7 @@
    ],
    "depth": [
     "Single update files (.exe or .sh) work the same way offline. Saves are never touched; UNDO UPDATE puts the old version back.",
-    "Linux: choose Run, or allow the file to run in its Properties. Windows: click More info, then Run anyway."
+    "Linux: allow the file to run in its Properties. Windows warns because the file is not signed (that needs a paid certificate): click More info, then Run anyway."
    ],
    "pic": {
     "file": "manual/pics/updater.png",

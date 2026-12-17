@@ -47,7 +47,8 @@ python3 -I tools/updater/make_patch.py --old-list 1.0.sha256 --new <new release 
 `--from` can be given more than once (one 1.2 patch for both 1.0 and 1.1 players, as long as it carries every
 file that changed since the oldest). `--music <file.ogg>` or `--no-music` overrides the look's tune.
 
-Patch notes are plain text: `# Heading`, `- bullet`, blank lines. `--notes` is required and may not be empty,
+Patch notes are plain text: `# Heading`, `- bullet`, blank lines. Every patch's notes end with an "About the Windows warning" section (the exe is unsigned: signing needs a
+paid Microsoft certificate, so Windows shows "protected your PC"; More info, Run anyway); `--no-windows-note` leaves it out. `--notes` is required and may not be empty,
 so every update says what's new.
 
 ## The updater in the game folder (Update.exe / Update.sh)
