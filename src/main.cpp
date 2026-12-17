@@ -3743,9 +3743,7 @@ int main(int argc, char** argv) {
         if (!m) return;
         const int jid = j.id;  // j may be the offer, which is reset below
         if (restart) {
-            m->cash += m->job_spent;  // RESTART gives back what the job cost, not other money since (crew pay, a rig)
-            m->job_spent = 0;
-            m->job_start_cash = m->cash;
+            gh::restart_job_cash(*m, settings.updated());  // Classic: the 1999 rule; Overhauled: only the job's own spending
             if (settings.updated()) gh::storeroom::restart_job(*m, j.id);  // B10: the bin comes back as it was
         } else {
             m->job_start_cash = m->cash;

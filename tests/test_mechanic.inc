@@ -247,3 +247,19 @@ TEST(car_keeps_its_workshop_view) {
     auto clamped = gh::Mechanic::from_json(j);
     CHECK(clamped && clamped->cars[0].view_tab == 3);
 }
+
+// RESTART's money (Fett, Dec 17): Classic plays like 1999 (cash back to what it was when the job began);
+// Overhauled gives back only the job's own spending, so other money since stays.
+TEST(mechanic_restart_cash_classic_1999_rule_overhauled_job_only) {
+    gh::Mechanic c;
+    c.job_start_cash = 5000;
+    c.cash = 3200;  // $800 on the job, $1,000 on something else
+    c.job_spent = 800;
+    gh::restart_job_cash(c, false);
+    CHECK(c.cash == 5000 && c.job_spent == 0 && c.job_start_cash == 5000);
+    gh::Mechanic o = c;
+    o.cash = 3200;
+    o.job_spent = 800;
+    gh::restart_job_cash(o, true);
+    CHECK(o.cash == 4000 && o.job_spent == 0 && o.job_start_cash == 4000);
+}

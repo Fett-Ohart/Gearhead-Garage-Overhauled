@@ -315,6 +315,11 @@ private:
 };
 
 // Keeps a typed name to what the sign-in font can draw (letters, digits, a few symbols), at most 20 long.
+// RESTART's money: Overhauled gives back what this job cost (job_spent), so other money since (crew pay, a sale)
+// stays; Classic puts cash back to what it was when the job began, as the 1999 game did. Starts the job's
+// spending over either way.
+void restart_job_cash(Mechanic& m, bool overhauled);
+
 std::string clean_mechanic_name(const std::string& s);
 
 // Titles (Fett: never take one away): every title earned stays. The one on the sign-in screen is the player's pick,

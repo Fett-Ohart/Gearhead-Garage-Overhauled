@@ -878,4 +878,11 @@ std::string title_on_show(const Mechanic& m) {
     return best;
 }
 
+void restart_job_cash(Mechanic& m, bool overhauled) {
+    if (overhauled) m.cash += m.job_spent;
+    else m.cash = m.job_start_cash;  // the 1999 rule
+    m.job_spent = 0;
+    m.job_start_cash = m.cash;
+}
+
 }  // namespace gh
