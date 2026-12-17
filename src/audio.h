@@ -42,6 +42,8 @@ public:
     // Volume 0..1 for effects and for music (settings.ini).
     void set_volumes(float effects, float music);
     float length(const std::string& rel);   // seconds, 0 if missing
+    // A clip made in the game (the customer babble): mono floats, played on its own voice at effects volume x gain.
+    void play_samples(const std::string& name, const std::vector<float>& mono, int freq, float gain);
     // Improved sounds (part 5.8): play hd/<path> instead of <path> when the pack has it (Enhanced mode).
     void set_improved(bool on);
     bool improved() const { return improved_; }

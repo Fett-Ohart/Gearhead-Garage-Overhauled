@@ -82,6 +82,12 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "art") {
             if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
             s.art = v;
+        } else if (k == "voice_volume") {
+            if (!to_int(v, i) || i < 0 || i > 100) { bad("bad voice_volume"); continue; }
+            s.voice_volume = i;
+        } else if (k == "voice_speed") {
+            if (!to_int(v, i) || i < 50 || i > 150) { bad("bad voice_speed"); continue; }
+            s.voice_speed = i;
         } else if (k == "sound_volume" || k == "music_volume") {
             if (!to_int(v, i) || i < 0 || i > 100) { bad("bad " + k); continue; }
             (k == "sound_volume" ? s.sound_volume : s.music_volume) = i;
@@ -235,7 +241,8 @@ std::string Settings::to_text() const {
       << "# false: ask Overhauled or Classic when the game starts\n"
       << "game_chosen = " << (game_chosen ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
-      << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
+      << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n"
+      << "voice_volume = " << voice_volume << "\nvoice_speed = " << voice_speed << "\n";
     o << "# comfort: pause while the window is in the background, bigger small text, color-blind condition colors\n"
       << "pause_unfocused = " << (pause_unfocused ? "true" : "false") << "\n"
       << "large_text = " << (large_text ? "true" : "false") << "\n"

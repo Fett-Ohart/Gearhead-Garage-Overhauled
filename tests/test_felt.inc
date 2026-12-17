@@ -47,3 +47,20 @@ TEST(felt_faces_in_pack) {  // when the pack has felt people, it has everyone, a
     CHECK(n >= 700);
     CHECK(checked >= 10);
 }
+
+#include "../src/babble.h"
+TEST(babble_voice_makes_a_short_quiet_clip) {
+    gh::babble::Letters L;
+    for (auto& v : L) { v.resize(4000); for (size_t k = 0; k < v.size(); ++k) v[k] = 0.5f * std::sin(float(k) * 0.1f); }
+    const auto a = gh::babble::make(L, "Morning. My car makes a funny noise when I turn left.", "neutral", 0.95f, 1.0f);
+    CHECK(a.size() > size_t(2 * gh::babble::kRate) && a.size() < size_t(12 * gh::babble::kRate));
+    float pk = 0; for (float s : a) pk = std::max(pk, std::fabs(s));
+    CHECK(pk > 0.01f && pk <= 0.9f);
+    const auto slow = gh::babble::make(L, "Morning. My car makes a funny noise when I turn left.", "neutral", 0.95f, 0.5f);
+    CHECK(slow.size() > a.size());  // Voice Speed slower = longer
+    std::string longtext(2000, 'a');
+    for (size_t k = 5; k < longtext.size(); k += 6) longtext[k] = ' ';
+    CHECK(gh::babble::make(L, longtext, "happy", 1.0f, 1.0f).size() < size_t(15 * gh::babble::kRate));  // long lines babble only their start
+    CHECK(gh::babble::make(L, "...!?", "happy", 1.0f, 1.0f).empty());
+    CHECK(gh::babble::person_pitch("x", true, "teen", 1) <= 1.3f && gh::babble::person_pitch("y", false, "senior", 2) >= 0.75f);
+}

@@ -24,6 +24,8 @@ struct Settings {
     bool game_chosen = false;        // the first-launch Enhanced / Original box has been answered (asked once)
     int sound_volume = 100;          // 0..100, sound effects
     int music_volume = 100;          // 0..100, music
+    int voice_volume = 60;           // 0..100, the customers' babble voice (Overhauled; 0 = off)
+    int voice_speed = 100;           // 50..150 percent, how fast customers babble
     bool pause_unfocused = true;     // the clock and auction stop while the window is in the background
     bool large_text = false;         // the small white text (hints, status line, hover info) in the bigger font
     std::string job_text = "normal"; // New Design Job Request words: small, normal, large or huge (Access: Job Box Text)

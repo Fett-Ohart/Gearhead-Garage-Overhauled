@@ -46,7 +46,7 @@ const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, 
     {nullptr, "Look"},    {"size", "Resolution"}, {"screen", "Display"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {"art", "Artwork"},   {"style", "UI Style"}, {"layout", "Layout"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
-    {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
+    {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"}, {"voices", "Customer Voices"}, {"voicespeed", "Voice Speed"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"away", "Pause When Away"}, {"ask", "Ask Again"},
     {"holidays", "Holiday Events"}, {"timers", "Job Timers"},
     {nullptr, "Keys"},  {"keys", "Keys"}, {"drag", "Drag Lock"}, {"pad", "Controller"},
@@ -355,6 +355,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "fps") return s.fps_cap > 0 ? std::to_string(s.fps_cap) + " fps" : "Off";
     if (row == "sound") return std::to_string(s.sound_volume);
     if (row == "music") return std::to_string(s.music_volume);
+    if (row == "voices") return s.voice_volume > 0 ? std::to_string(s.voice_volume) : "Off";
+    if (row == "voicespeed") return std::to_string(s.voice_speed) + "%";
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
     if (row == "bay") return s.workshop == "gray" ? "Classic Gray" : "Bay";
     if (row == "lot") return s.carlot == "classic" ? "Classic" : "Updated";
@@ -439,8 +441,12 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
             at = (at + (dir > 0 ? 1 : n - 1)) % n;
         }
         s.fps_cap = caps[at];
-    } else if (row == "sound" || row == "music") {
-        int& v = row == "sound" ? s.sound_volume : s.music_volume;
+    } else if (row == "voicespeed") {
+        const int nv = std::clamp(s.voice_speed + (dir > 0 ? 10 : -10), 50, 150);
+        if (nv == s.voice_speed) return {};
+        s.voice_speed = nv;
+    } else if (row == "sound" || row == "music" || row == "voices") {
+        int& v = row == "sound" ? s.sound_volume : row == "music" ? s.music_volume : s.voice_volume;
         int nv = std::clamp((v + 5) / 10 * 10 + (dir > 0 ? 10 : -10), 0, 100);
         if (nv == v) return {};
         v = nv;
@@ -674,7 +680,7 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
             s.scale = d.scale; s.vsync = d.vsync; s.fps_cap = d.fps_cap; s.art = d.art; s.ui_style = d.ui_style;
             s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin; s.layout = d.layout;
             break;
-        case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
+        case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; s.voice_volume = d.voice_volume; s.voice_speed = d.voice_speed; break;
         case 2:  // Game (Overhauled or Classic stays)
             s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
