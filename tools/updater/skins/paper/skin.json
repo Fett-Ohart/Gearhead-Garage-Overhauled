@@ -178,7 +178,7 @@
  },
  "music": {
   "file": "o1_signin_loop.ogg",
-  "volume": 0.55
+  "volume": 0.25
  },
  "sfx": {
   "start": "gamego.wav",

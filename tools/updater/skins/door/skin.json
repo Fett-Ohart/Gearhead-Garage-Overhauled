@@ -131,7 +131,7 @@
  },
  "music": {
   "file": "t5_blues_shuffle.ogg",
-  "volume": 0.55
+  "volume": 0.25
  },
  "sfx": {
   "start": "gamego.wav",

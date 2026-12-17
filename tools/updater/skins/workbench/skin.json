@@ -164,7 +164,7 @@
  },
  "music": {
   "file": "t1_tracker_garage.ogg",
-  "volume": 0.55
+  "volume": 0.25
  },
  "sfx": {
   "start": "gamego.wav",

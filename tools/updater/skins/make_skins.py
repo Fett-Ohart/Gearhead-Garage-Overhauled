@@ -167,7 +167,7 @@ def save_skin(name, bg, skin, extra=None, fonts=(), music=None, sfx=("gamego.wav
     for f in fonts:
         fontfile(f)
     if music:
-        skin["music"] = {"file": music, "volume": 0.55}
+        skin["music"] = {"file": music, "volume": 0.25}  # Fett: quieter (was 0.55)
     skin["sfx"] = {"start": sfx[0], "done": sfx[1], "volume": 0.5}
     icon = logo("crest.png", 128 / K)
     sq = Image.new("RGBA", (icon.width, icon.width), (0, 0, 0, 0))
