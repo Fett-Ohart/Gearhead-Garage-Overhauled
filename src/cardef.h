@@ -29,8 +29,6 @@ const char* vehicle_kind_name(VehicleKind k);
 bool mirrored_original(int car_id);
 // Swaps the words Left and Right. names: every whole word; else only before a capitalized word ("Back Left Fender").
 std::string swap_left_right(const std::string& s, bool names);
-// On a mirror_sides car: swaps Left/Right in its part names (kit_only: just the kit's, the rest done already).
-void swap_part_sides(CarDef& d, bool kit_only);
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
 // Shipped minibikes (bike kind, ids 542-549) and dune buggies (car kind, 470-479, "enhanced"): the off-road line-up.
@@ -94,6 +92,13 @@ struct WheelPoint {
     std::array<float, 3> at{0, 0, 0};
     float radius = 0;
 };
+
+struct CarDef;
+// On a mirror_sides car: swaps Left/Right in its part names (kit_only: just the kit's, the rest done already).
+void swap_part_sides(CarDef& d, bool kit_only);
+// Tests that compare a car against its raw kit data turn the swap off (ScopedNoSideSwap).
+extern bool g_swap_sides;
+struct ScopedNoSideSwap { bool was = g_swap_sides; ScopedNoSideSwap() { g_swap_sides = false; } ~ScopedNoSideSwap() { g_swap_sides = was; } };
 
 struct CarDef {
     std::string folder;             // folder in the pack, e.g. "Mustang"

@@ -17987,7 +17987,7 @@ int main(int argc, char** argv) {
             if (editor.bolt_mode && in_view3d(mouse))
                 if (int b = editor_bolt_at(mouse); b >= 0) {
                     SDL_FPoint s = editor_bolts()[size_t(b)];
-                    draw.draw("gfx/Gfx24/overlays/boltarrow.png", s.x - 133, s.y - 121, true);
+                    draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", s.x, s.y, 133, 121, gh::Key::black);
                 }
             editor.draw(draw, fonts);
             ui.draw(draw);
@@ -18146,7 +18146,7 @@ int main(int argc, char** argv) {
                 }
                 if (const int b = yard_pull_under(mouse); b >= 0)
                     for (const auto& sp : yard_pull_spots())
-                        if (sp.bolt == b) draw.draw("gfx/Gfx24/overlays/boltarrow.png", sp.at.x - 133, sp.at.y - 121, true);
+                        if (sp.bolt == b) draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", sp.at.x, sp.at.y, 133, 121, gh::Key::black);
                 SDL_FRect box{float(v3.x) + 4, float(v3.y) + 56, float(v3.w) - 8, 36};
                 SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 190);
@@ -18394,7 +18394,7 @@ int main(int argc, char** argv) {
                 SDL_SetRenderDrawColor(ren, c, c, c, 255);
                 fill_at(ren, draw, r);
             }
-            if (auto b = bolt_under(mouse)) draw.draw("gfx/Gfx24/overlays/boltarrow.png", b->at.x - 133, b->at.y - 121, true);
+            if (auto b = bolt_under(mouse)) draw.draw_anchored("gfx/Gfx24/overlays/boltarrow.png", b->at.x, b->at.y, 133, 121, gh::Key::black);
             if (shop.ratchet_on()) {
                 const SDL_Rect& rv = ui.current().view3d;
                 SDL_FRect box{float(rv.x) + 4, float(rv.y + rv.h) - 40, float(rv.w) - 8, 36};
@@ -19025,7 +19025,7 @@ int main(int argc, char** argv) {
             if (!lot.empty() && car_gpu && v3.w > 0 &&
                 gh::project_point(car_place, cam, view_aspect(v3), car.center(), nx, ny)) {
                 float ax = std::clamp(float(v3.x) + (nx + 1) * 0.5f * float(v3.w), float(v3.x) + 16, float(v3.x + v3.w) - 16);
-                draw.draw("gfx/Gfx24/overlays/cararrow.png", ax - 16, float(v3.y + v3.h) - 32, true);
+                draw.draw_anchored("gfx/Gfx24/overlays/cararrow.png", ax, float(v3.y + v3.h), 16, 32, gh::Key::black);
             }
             if (!lot.empty() && lot_pos < lot.size()) {  // Number, Orig Cost, Repair Time, Repair Cost boxes
                 const gh::OwnedCar& c = *lot[lot_pos];

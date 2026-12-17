@@ -176,8 +176,10 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
     return true;
 }
 
+bool g_swap_sides = true;
+
 void swap_part_sides(CarDef& d, bool kit_only) {
-    if (!d.mirror_sides) return;
+    if (!d.mirror_sides || !g_swap_sides) return;
     for (auto& p : d.parts)
         if (!kit_only || p.kit) p.name = swap_left_right(p.name, true);
 }
