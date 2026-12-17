@@ -88,6 +88,8 @@ bool sha256_file(const fs::path& p, std::string& out) {
     return true;
 }
 
+fs::path self_exe;
+
 fs::path u8(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 std::string u8s(const fs::path& p) {
     auto x = p.u8string();
@@ -157,6 +159,7 @@ bool open_payload(const std::string& carrier, Payload& p, std::string& err) {
     m.date = j.value("date", std::string());
     m.stamp = j.value("stamp", m.stamp);
     m.stamp_text = j.value("stamp_text", std::string());
+    if (j.contains("online") && j["online"].is_object()) m.online_repo = j["online"].value("repo", std::string());
     if (!safe_rel(m.stamp)) { err = "The update file is damaged."; return false; }
     for (auto& e : j.value("files", nlohmann::json::array())) {
         FileOp o;
@@ -262,6 +265,15 @@ static bool write_file(const fs::path& dst, const std::string& data, bool exec, 
     }
     if (exec) fs::permissions(tmp, fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
     fs::rename(tmp, dst, ec);
+    std::error_code ec2;
+    if (ec && !self_exe.empty() && fs::equivalent(dst, self_exe, ec2)) {
+        // Windows won't overwrite the running Update.exe but lets it be renamed: move it aside, it's removed next start
+        fs::path old = dst;
+        old += ".old";
+        fs::remove(old, ec2);
+        fs::rename(dst, old, ec2);
+        if (!ec2) fs::rename(tmp, dst, ec);
+    }
     if (ec) {
         // Windows can refuse to replace a file that is open (the game is running).
         fs::remove(tmp, ec);

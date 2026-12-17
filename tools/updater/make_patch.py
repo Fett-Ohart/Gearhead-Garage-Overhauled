@@ -18,7 +18,7 @@ Only files that changed (by sha256) are carried; files gone from the new release
 --old-list is a sha256sum-style list ("<sha256>  <path>" per line) of the old release; --old <folder> hashes a folder
 instead. Folders userdata/ and backups/ are never touched.
 """
-import argparse, fnmatch, hashlib, json, os, stat, struct, sys, time, zlib
+import argparse, fnmatch, hashlib, json, os, shutil, stat, struct, sys, time, zlib
 
 NEVER = ("userdata/", "backups/")
 STORED = (".png", ".jpg", ".jpeg", ".ogg", ".mp3", ".mp4", ".gz", ".zst", ".xz", ".zip", ".webp", ".appimage")
@@ -36,7 +36,7 @@ def sha_file(p):
 def walk(root, exclude):
     out = {}
     for d, dirs, files in os.walk(root):
-        dirs.sort()
+        dirs[:] = sorted(x for x in dirs if x != ".ghp-tmp")
         for fn in sorted(files):
             full = os.path.join(d, fn)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
@@ -86,11 +86,32 @@ class Writer:
         return {"off": off, "csize": len(body), "size": len(data), "deflate": deflate, "sha": sha}
 
 
+# added to every update's notes: why Windows shows a warning before the updater runs
+WINDOWS_NOTE = ("## About the Windows warning\n"
+                "Windows may say it protected your PC when you open Update.exe. That is because the file is not signed: "
+                "signing needs a paid Microsoft developer certificate, which costs a lot of money for a free fan project. "
+                "Click More info, then Run anyway. Linux does not show this.\n")
+
+
 def build_payload(args, tmpdir):
     exclude = args.exclude or []
     new = walk(args.new, exclude)
-    if args.old_list:
-        old = read_list(args.old_list)
+    if args.online_updater:
+        old = {}
+    elif args.old_list:
+        # several old releases (one patch for 1.0 and 1.1 players): a file is left out only if every one has it as-is
+        lists = [read_list(p) for p in args.old_list]
+        old = dict(lists[0])
+        for l in lists[1:]:
+            for rel, sha in l.items():
+                if rel not in old:
+                    old[rel] = sha
+                elif old[rel] != sha:
+                    old[rel] = "mixed:" + old[rel]
+        for l in lists:
+            for rel in list(old):
+                if rel not in l and not old[rel].startswith("missing:"):
+                    old[rel] = "missing:" + old[rel]
     elif args.old:
         old = {rel: sha_file(full) for rel, full in walk(args.old, exclude).items()}
     else:
@@ -99,6 +120,8 @@ def build_payload(args, tmpdir):
     body_path = os.path.join(tmpdir, "body.bin")
     w = Writer(body_path)
     files, deletes = [], []
+    if args.online_updater:
+        new = {}
     for rel, full in new.items():
         if rel == stamp:
             continue
@@ -107,14 +130,15 @@ def build_payload(args, tmpdir):
             continue
         with open(full, "rb") as f:
             data = f.read()
-        e = {"path": rel, "old": old.get(rel, "")}
+        o = old.get(rel, "")
+        e = {"path": rel, "old": "" if ":" in o else o}  # "" when the old releases differ: no "changed by hand" note
         e.update(w.add(data, rel))
         if os.stat(full).st_mode & stat.S_IXUSR:
             e["exec"] = True
         files.append(e)
     for rel, sha in sorted(old.items()):
         if rel not in new and rel != stamp and not rel.startswith(NEVER):
-            deletes.append({"path": rel, "old": sha})
+            deletes.append({"path": rel, "old": sha.split(":")[-1]})
     stamp_path = os.path.join(args.new, stamp)
     stamp_text = open(stamp_path, encoding="utf-8").read() if os.path.exists(stamp_path) else f"version {args.to}\n"
     ui = {}
@@ -150,12 +174,18 @@ def build_payload(args, tmpdir):
         ui[name] = w.add(open(src, "rb").read(), name)
     w.f.close()
     notes = open(args.notes, encoding="utf-8").read() if args.notes else ""
+    if not args.online_updater and not notes.strip():
+        sys.exit("--notes is empty: every update must say what's new")
+    if not args.online_updater and not args.no_windows_note:
+        notes = notes.rstrip() + "\n\n" + WINDOWS_NOTE
     man = {
         "format": 1, "game": args.game, "from": args.from_, "to": args.to,
         "title": args.title or f"{args.game} Update {args.to}", "notes": notes,
         "date": args.date or time.strftime("%Y-%m-%d"), "stamp": stamp, "stamp_text": stamp_text,
         "files": files, "deletes": deletes, "ui": ui,
     }
+    if args.online_updater:
+        man.update({"from": [], "to": "", "title": f"{args.game} Updater", "online": {"repo": args.repo}})
     # blob offsets count from the end of the manifest (the "body")
     mj = json.dumps(man, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     payload = os.path.join(tmpdir, "payload.bin")
@@ -220,8 +250,11 @@ def make_sh(out_path, linux_bin, payload, title):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--hash-list", metavar="FOLDER")
+    ap.add_argument("--online-updater", metavar="FOLDER",
+                    help="write Update.exe / Update.sh (checks GitHub Releases for .ghpatch files) into FOLDER, e.g. a release folder")
+    ap.add_argument("--repo", default="Fett-Ohart/Gearhead-Garage-Overhauled")
     ap.add_argument("--old")
-    ap.add_argument("--old-list")
+    ap.add_argument("--old-list", action="append", help="hash list of an old release (give one per --from version)")
     ap.add_argument("--new")
     ap.add_argument("--from", dest="from_", action="append", default=[])
     ap.add_argument("--to")
@@ -230,7 +263,7 @@ def main():
     ap.add_argument("--date")
     ap.add_argument("--game", default="Gearhead Garage: Overhauled")
     ap.add_argument("--stamp", default="VERSION.txt")
-    ap.add_argument("--skin", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skins", "workbench"))
+    ap.add_argument("--skin", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "skins", "classic_crest"))
     ap.add_argument("--music", help="use this .ogg instead of the skin's tune")
     ap.add_argument("--no-music", action="store_true")
     ap.add_argument("--exclude", action="append", help="glob of paths to leave out")
@@ -238,12 +271,48 @@ def main():
     ap.add_argument("--windows-bin")
     ap.add_argument("--out", default=".")
     ap.add_argument("--name")
+    ap.add_argument("--no-windows-note", action="store_true", help="leave out the 'About the Windows warning' section")
+    ap.add_argument("--no-updater", action="store_true",
+                    help="don't put Update.sh / Update.exe into the game folder (every patch should, so the next update works)")
     a = ap.parse_args()
     if a.hash_list:
         hash_list(a.hash_list, a.exclude or [])
         return
+    if a.online_updater:
+        if not (a.linux_bin or a.windows_bin):
+            ap.error("--online-updater needs --linux-bin and/or --windows-bin")
+        os.makedirs(a.online_updater, exist_ok=True)
+        tmp = os.path.join(a.online_updater, ".ghp-tmp")
+        os.makedirs(tmp, exist_ok=True)
+        a.new = tmp
+        payload, man = build_payload(a, tmp)
+        if a.linux_bin:
+            make_sh(os.path.join(a.online_updater, "Update.sh"), a.linux_bin, payload, man["title"])
+        if a.windows_bin:
+            append_payload(os.path.join(a.online_updater, "Update.exe"), a.windows_bin, payload)
+        shutil.rmtree(tmp)
+        print("online updater written to", a.online_updater)
+        return
     if not (a.new and a.to and a.from_):
         ap.error("--new, --from and --to are needed")
+    if not a.notes:
+        ap.error("--notes is needed: every update must say what's new")
+    if not a.no_updater:
+        # every patch drops the in-folder updater (Update.sh + Update.exe) into the game folder, so the next
+        # update can be run from there; built fresh into the new release folder so it ships as normal files
+        if not (a.linux_bin and a.windows_bin):
+            ap.error("--linux-bin and --windows-bin are needed to put the updater in the game folder (or --no-updater)")
+        import copy
+        u = copy.copy(a)
+        u.online_updater, u.notes = a.new, None
+        tmpu = os.path.join(a.new, ".ghp-tmp")
+        os.makedirs(tmpu, exist_ok=True)
+        u.new = tmpu
+        payload_u, man_u = build_payload(u, tmpu)
+        make_sh(os.path.join(a.new, "Update.sh"), a.linux_bin, payload_u, man_u["title"])
+        append_payload(os.path.join(a.new, "Update.exe"), a.windows_bin, payload_u)
+        shutil.rmtree(tmpu)
+        print("in-folder updater written to", a.new, "(Update.sh, Update.exe)")
     os.makedirs(a.out, exist_ok=True)
     name = a.name or f"Gearhead-Garage-Overhauled-Update-{a.to}"
     tmp = os.path.join(a.out, ".ghp-tmp")

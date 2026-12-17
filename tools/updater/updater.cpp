@@ -13,6 +13,7 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 
+#include "online.h"
 #include "patch.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -157,7 +158,15 @@ struct App {
     std::map<std::string, Font> fonts;
     std::map<std::string, SDL_Texture*> tex;
     // state
-    enum St { Ready, NoGame, Wrong, UpToDate, Working, Done, Failed, Undone } st = Ready;
+    enum St { Ready, NoGame, Wrong, UpToDate, Working, Done, Failed, Undone, Checking, NoUpdate, Offline } st = Ready;
+    // what the window shows: this patch's notes and versions, or (online) every step of the plan
+    std::string notes_text, to_ver, from_txt;
+    bool online = false;
+    ghp::Plan plan;
+    bool plan_ok = false;
+    std::string plan_err;
+    int step_i = 0, step_n = 1;
+    bool allow_check = true;  // off for pictures (--shot) and the text mode
     bool undoing = false, undo_armed = false;
     std::vector<fs::path> games;
     fs::path game;
@@ -304,8 +313,8 @@ struct App {
 
     std::map<std::string, std::string> vars() {
         std::string from;
-        for (auto& f : pay.m.from) from += (from.empty() ? "" : ", ") + f;
-        return {{"game", pay.m.game}, {"to", pay.m.to}, {"from", from}, {"have", have.empty() ? "?" : have},
+        from = from_txt;
+        return {{"game", pay.m.game}, {"to", to_ver.empty() ? "?" : to_ver}, {"from", from}, {"have", have.empty() ? "?" : have},
                 {"title", pay.m.title}, {"date", pay.m.date}, {"pct", std::to_string((int)std::lround(shown * 100))}};
     }
 
@@ -326,7 +335,7 @@ struct App {
         SDL_Rect clip{(int)(r.x * S), (int)((r.y + 2) * S), (int)(r.w * S), (int)((r.h - 4) * S)};
         SDL_SetRenderClipRect(ren, &clip);
         float y = in.y - notes_scroll;
-        std::string notes = pay.m.notes;
+        std::string notes = notes_text;
         size_t i = 0;
         while (i <= notes.size()) {
             size_t j = notes.find('\n', i);
@@ -462,13 +471,16 @@ struct App {
                 case Done: return pay.m.ui.count("play") || play_cmd().size() ? L("label_play", "PLAY") : L("label_done", "DONE");
                 case Failed: return L("label_retry", "TRY AGAIN");
                 case Undone: return L("label_redo", "UPDATE");
+                case Checking: return L("label_checking", "CHECKING...");
+                case NoUpdate: return L("label_recheck", "CHECK AGAIN");
+                case Offline: return L("label_retry", "TRY AGAIN");
             }
         }
         if (id == "quit") return st == Done ? L("label_close", "CLOSE") : L("label", "QUIT");
         if (id == "music") return muted ? L("label_off", "MUSIC OFF") : L("label_on", "MUSIC ON");
         return L("label", "");
     }
-    bool enabled(const std::string& id) { return !(id == "main" && st == Working); }
+    bool enabled(const std::string& id) { return !(id == "main" && (st == Working || st == Checking)); }
 
     void draw_button(const std::string& id, const json& b) {
         R r = rect(b);
@@ -513,6 +525,9 @@ struct App {
             case Done: return undoing ? status : L("done", "All done! Your game is now {to}.") + (rep.replaced_changed ? "  (" + std::to_string(rep.replaced_changed) + " changed files replaced)" : "");
             case Failed: return status;
             case Undone: return status;
+            case Checking: return L("checking", "Checking GitHub for updates...");
+            case NoUpdate: return L("noupdate", "You have the newest version ({have}).");
+            case Offline: return status;
         }
         return "";
     }
@@ -623,6 +638,7 @@ struct App {
         undo_armed = false;
         if (game.empty()) { st = NoGame; return; }
         have = ghp::read_stamp(game, pay.m.stamp);
+        if (online) { if (allow_check) start_check(); else st = Checking; return; }
         if (have == pay.m.to) { st = UpToDate; shown = 1; return; }
         if (std::find(pay.m.from.begin(), pay.m.from.end(), have) == pay.m.from.end()) {
             std::string list = vars()["from"];
@@ -633,6 +649,36 @@ struct App {
         st = Ready;
         shown = 0;
     }
+    void init_texts() {
+        online = !pay.m.online_repo.empty();
+        notes_text = online ? "" : pay.m.notes;
+        to_ver = online ? "" : pay.m.to;
+        from_txt.clear();
+        for (auto& f : pay.m.from) from_txt += (from_txt.empty() ? "" : ", ") + f;
+    }
+    // online: ask GitHub, download what's needed (worker thread), then finish_check() in the main loop
+    void start_check() {
+        if (worker.joinable()) worker.join();
+        st = Checking;
+        work_done = false;
+        prog.frac = 0;
+        shown = 0;
+        worker = std::thread([this] {
+            plan_ok = ghp::plan_online(pay.m.online_repo, game, have, plan, &prog.frac, plan_err);
+            work_done = true;
+        });
+    }
+    void finish_check() {
+        worker.join();
+        shown = 0;
+        if (!plan_ok) { st = Offline; status = plan_err; return; }
+        if (plan.chain.empty()) { st = NoUpdate; notes_text.clear(); to_ver = have; return; }
+        to_ver = plan.to;
+        from_txt = have;
+        notes_text = plan.notes;
+        notes_scroll = 0;
+        st = Ready;
+    }
     void start_work(bool undo_it, double now) {
         undoing = undo_it;
         st = Working;
@@ -642,8 +688,26 @@ struct App {
         shown = 0;
         work_t0 = now;
         play_sfx("start");
+        if (worker.joinable()) worker.join();
+        step_i = 0;
+        step_n = online ? (int)plan.chain.size() : 1;
         worker = std::thread([this, undo_it] {
-            rep = undo_it ? ghp::undo(pay, game, prog) : ghp::apply(pay, game, prog);
+            if (!online) {
+                rep = undo_it ? ghp::undo(pay, game, prog) : ghp::apply(pay, game, prog);
+            } else {
+                // one patch after another; each is all-or-nothing on its own
+                std::string done_to;
+                for (step_i = 0; step_i < step_n; step_i++) {
+                    prog.frac = 0;
+                    rep = ghp::apply(plan.chain[step_i], game, prog);
+                    if (rep.r != ghp::Result::Ok) {
+                        if (!done_to.empty()) rep.msg = "Updated to " + done_to + ", then: " + rep.msg;
+                        break;
+                    }
+                    done_to = plan.chain[step_i].m.to;
+                }
+                step_i = std::min(step_i, step_n - 1);
+            }
             work_done = true;
         });
     }
@@ -704,7 +768,9 @@ struct App {
         }
         if (id != "main") return true;
         switch (st) {
-            case Ready: case Failed: case Undone: start_work(false, now); break;
+            case Ready: case Undone: start_work(false, now); break;
+            case Failed: if (online) refresh(); else start_work(false, now); break;
+            case NoUpdate: case Offline: case Checking: refresh(); break;
             case NoGame: case Wrong: SDL_ShowOpenFolderDialog(folder_cb, this, win, nullptr, false); break;
             case UpToDate:
                 if (!undo_armed) undo_armed = true;
@@ -735,11 +801,30 @@ static int console(App& a, const std::string& mode, const fs::path& dir) {
                (unsigned long long)m.total_bytes, m.notes.c_str());
         return 0;
     }
+    a.allow_check = false;
     a.pick_game(dir);
     if (a.game.empty()) { fprintf(stderr, "Can't find the game folder (no %s) near %s\n", m.stamp.c_str(), ghp::u8s(dir).c_str()); return 3; }
-    ghp::Report r = mode == "undo" ? ghp::undo(a.pay, a.game, a.prog) : ghp::apply(a.pay, a.game, a.prog);
+    ghp::Report r;
+    if (a.online) {
+        // the in-folder updater: ask GitHub, then apply each step
+        printf("Game: %s. Checking GitHub for updates...\n", a.have.c_str());
+        std::string err;
+        if (!ghp::plan_online(m.online_repo, a.game, a.have, a.plan, nullptr, err)) { fprintf(stderr, "%s\n", err.c_str()); return 5; }
+        if (a.plan.chain.empty()) { printf("You have the newest version (%s).\n", a.have.c_str()); return 0; }
+        printf("%s\n", a.plan.notes.c_str());
+        for (auto& p : a.plan.chain) {
+            r = ghp::apply(p, a.game, a.prog);
+            for (auto& l : r.log) printf("%s\n", l.c_str());
+            printf("%s\n", r.msg.c_str());
+            if (r.r != ghp::Result::Ok) break;
+        }
+    } else {
+        r = mode == "undo" ? ghp::undo(a.pay, a.game, a.prog) : ghp::apply(a.pay, a.game, a.prog);
+    }
+    if (a.online) goto done;
     for (auto& l : r.log) printf("%s\n", l.c_str());
     printf("%s\n", r.msg.c_str());
+done:
     switch (r.r) {
         case ghp::Result::Ok: case ghp::Result::AlreadyUpToDate: return 0;
         case ghp::Result::WrongVersion: return 2;
@@ -778,6 +863,14 @@ int main(int argc, char** argv) {
         fprintf(stderr, "%s\n", err.c_str());
         return 1;
     }
+    a.init_texts();
+    ghp::self_exe = ghp::u8(carrier);
+    {
+        std::error_code ec;
+        fs::path old = ghp::self_exe;
+        old += ".old";
+        fs::remove(old, ec);  // left by a self-update on Windows
+    }
     if (!have_dir) {
         dir = ghp::u8(carrier).parent_path();
         if (dir.empty()) dir = fs::current_path();
@@ -810,17 +903,21 @@ int main(int argc, char** argv) {
         }
     }
     SDL_SetRenderVSync(a.ren, 1);
+    if (!shot.empty()) a.allow_check = false;
     a.pick_game(dir);
 
     if (!shot.empty()) {  // render one state to a picture (for mockups and tests)
         static const std::map<std::string, App::St> sm = {{"ready", App::Ready}, {"nogame", App::NoGame}, {"wrong", App::Wrong},
-            {"uptodate", App::UpToDate}, {"working", App::Working}, {"done", App::Done}, {"failed", App::Failed}};
+            {"uptodate", App::UpToDate}, {"working", App::Working}, {"done", App::Done}, {"failed", App::Failed},
+            {"checking", App::Checking}, {"noupdate", App::NoUpdate}, {"offline", App::Offline}};
         if (sm.count(shot_state)) a.st = sm.at(shot_state);
         if (a.have.empty()) a.have = a.pay.m.from.empty() ? "1.0" : a.pay.m.from[0];
         if (a.st == App::Working) { a.shown = shot_frac; a.prog.current = a.pay.m.files.empty() ? "" : a.pay.m.files[a.pay.m.files.size() / 2].path; }
         if (a.st == App::Done || a.st == App::UpToDate) a.shown = 1;
         if (a.st == App::Failed) a.status = "Can't replace gearhead.exe. Close the game and try again. Nothing was changed.";
         if (a.st == App::Wrong) a.status = "This update is for version 1.0; the game here is 0.9.";
+        if (a.st == App::Offline) a.status = "Can't reach GitHub. Check the internet connection and try again.";
+        if (a.st == App::Checking) a.shown = shot_frac;
         a.hot = shot_state == "ready" ? "main" : "";
         a.draw(1.0);
         SDL_Surface* s = SDL_RenderReadPixels(a.ren, nullptr);
@@ -878,15 +975,19 @@ int main(int argc, char** argv) {
                 SDL_free(d);
             }
         }
+        if (a.st == App::Checking) {
+            a.shown = a.prog.frac.load();
+            if (a.work_done) a.finish_check();
+        }
         if (a.st == App::Working) {
             // the bar never runs ahead of the real work, and takes at least min_seconds, like the old updaters
             double paced = std::min(1.0, (now - a.work_t0) / min_s);
-            double real = a.work_done ? 1.0 : a.prog.frac.load();
+            double real = a.work_done ? 1.0 : (a.step_i + a.prog.frac.load()) / a.step_n;
             a.shown = std::min(paced, real);
             if (a.work_done && a.shown >= 1.0) a.finish_work();
         }
         if (autoclick) {
-            if (!clicked && now > 0.5) { clicked = true; a.click("main", now); }
+            if (!clicked && now > 0.5 && a.st != App::Checking) { clicked = true; a.click("main", now); }
             if (clicked && (a.st == App::Done || a.st == App::Failed || a.st == App::UpToDate || a.st == App::Wrong || a.st == App::NoGame)) {
                 exit_code = a.st == App::Done ? 0 : 1;
                 run = false;

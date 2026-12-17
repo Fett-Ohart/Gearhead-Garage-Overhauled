@@ -8,7 +8,7 @@ import argparse, filecmp, hashlib, os, shutil, stat, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAKE = os.path.join(HERE, "make_patch.py")
-SKIN = os.path.join(HERE, "skins", "workbench")
+SKIN = os.path.join(HERE, "skins", "classic_crest")
 fails = 0
 checks = 0
 
@@ -87,7 +87,7 @@ def main():
         check("userdata" not in out, "hash list skips userdata")
         outdir = os.path.join(tmp, "out")
         r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--new", new, "--from", "1.0", "--to", "1.1", "--notes", notes,
-                      "--skin", SKIN, "--linux-bin", a.bin, "--out", outdir, "--name", "Upd"])
+                      "--skin", SKIN, "--linux-bin", a.bin, "--out", outdir, "--name", "Upd", "--no-updater"])
         check(r == 0, "make_patch runs: " + out)
         patch = os.path.join(outdir, "Upd.ghpatch")
         sh = os.path.join(outdir, "Upd-Linux.sh")
@@ -176,7 +176,79 @@ def main():
         shutil.copy(sh, os.path.join(tmp, "Upd-Linux.sh"))
         r, out = run(["sh", os.path.join(tmp, "Upd-Linux.sh"), "--apply"])
         check(r == 0, ".sh beside the game folder finds it: " + out[-300:])
-        # 13) the window: press UPDATE (test hook) under xvfb, dummy audio
+        # 13) the online updater in the game folder (Update.sh): 1.0 -> 1.1 -> 1.2 in two steps, from a fake GitHub
+        import json as _json
+        new2 = os.path.join(tmp, "new2")
+        shutil.copytree(new, new2)
+        write(os.path.join(new2, "VERSION.txt"), "Gearhead Garage: Overhauled\nversion 1.2\ncommit abc1.2\n")
+        write(os.path.join(new2, "assets", "gfx", "p7.txt"), "part 7 fixed in 1.2\n")
+        lst11 = os.path.join(tmp, "1.1.sha256")
+        r, out = run([sys.executable, "-I", MAKE, "--hash-list", new])
+        write(lst11, out)
+        rel = os.path.join(tmp, "rel")
+        r, out = run([sys.executable, "-I", MAKE, "--old-list", lst11, "--new", new2, "--from", "1.1", "--to", "1.2", "--notes", notes,
+                      "--skin", SKIN, "--out", rel, "--name", "U12", "--no-updater"])
+        check(r == 0, "1.2 patch builds: " + out)
+        shutil.copy(patch, os.path.join(rel, "U11.ghpatch"))
+        api = os.path.join(tmp, "releases.json")
+        rels = [{"tag_name": f"v{v}", "draft": False, "prerelease": False, "body": "",
+                 "assets": [{"name": n, "size": os.path.getsize(os.path.join(rel, n)), "browser_download_url": "file://" + os.path.join(rel, n)}]}
+                for v, n in (("1.2", "U12.ghpatch"), ("1.1", "U11.ghpatch"))]
+        rels.append({"tag_name": "v1.0", "assets": []})
+        rels.append({"tag_name": "v1.3", "draft": True, "assets": [{"name": "x.ghpatch", "size": 1, "browser_download_url": "file:///nope"}]})
+        write(api, _json.dumps(rels))
+        g = fresh()
+        r, out = run([sys.executable, "-I", MAKE, "--online-updater", g, "--linux-bin", a.bin, "--skin", SKIN])
+        check(r == 0 and os.path.exists(os.path.join(g, "Update.sh")), "online updater written: " + out)
+        env = {"GHP_TEST_API_URL": "file://" + api}
+        r, out = run(["sh", os.path.join(g, "Update.sh"), "--apply"], env=env, cwd=tmp)
+        want2 = {k: v for k, v in tree(new2).items() if not k.startswith("userdata")}
+        got2 = {k: v for k, v in tree(g).items() if not k.startswith("userdata") and k != "Update.sh"}
+        check(r == 0 and got2 == want2, f"online: 1.0 -> 1.1 -> 1.2 in order: {r} {out[-400:]}")
+        check("# Version 1.2" in out and "# Version 1.1" in out and out.index("# Version 1.2") < out.index("# Version 1.1"),
+              "online notes list every step, newest first")
+        r, out = run(["sh", os.path.join(g, "Update.sh"), "--apply"], env=env, cwd=tmp)
+        check(r == 0 and "newest version (1.2)" in out, "online: newest already: " + out[-200:])
+        r, out = run(["sh", os.path.join(g, "Update.sh"), "--apply"], env={"GHP_TEST_API_URL": "file://" + tmp + "/missing.json"}, cwd=tmp)
+        check(r == 5, "online: no connection -> exit 5")
+        # one patch that covers both 1.0 and 1.1: a single step
+        r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--old-list", lst11, "--new", new2, "--from", "1.0", "--from", "1.1",
+                      "--to", "1.2", "--notes", notes, "--skin", SKIN, "--out", rel, "--name", "U12", "--no-updater"])
+        g = fresh()
+        run([sys.executable, "-I", MAKE, "--online-updater", g, "--linux-bin", a.bin, "--skin", SKIN])
+        rels[0]["assets"][0]["size"] = os.path.getsize(os.path.join(rel, "U12.ghpatch"))
+        write(api, _json.dumps(rels))
+        r, out = run(["sh", os.path.join(g, "Update.sh"), "--apply"], env=env, cwd=tmp)
+        got2 = {k: v for k, v in tree(g).items() if not k.startswith("userdata") and k != "Update.sh"}
+        check(r == 0 and got2 == want2 and "# Version 1.1" not in out, f"online: one patch for 1.0 and 1.1 = one step: {r} {out[-300:]}")
+        # a patch without notes is refused
+        r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--new", new, "--from", "1.0", "--to", "1.1", "--out", rel])
+        check(r != 0, "make_patch refuses an update without notes")
+        # every patch puts the in-folder updater (Update.sh + Update.exe) into the game folder
+        r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--new", new, "--from", "1.0", "--to", "1.1", "--notes", notes,
+                      "--skin", SKIN, "--out", rel, "--name", "U11u"])
+        check(r != 0, "make_patch refuses a patch without both updater builds (unless --no-updater)")
+        newu = os.path.join(tmp, "newu")
+        shutil.copytree(new, newu)
+        r, out = run([sys.executable, "-I", MAKE, "--old-list", lst, "--new", newu, "--from", "1.0", "--to", "1.1", "--notes", notes,
+                      "--skin", SKIN, "--linux-bin", a.bin, "--windows-bin", a.bin, "--out", rel, "--name", "U11u"])
+        check(r == 0 and "6 files" in out, "patch carries Update.sh + Update.exe: " + out)
+        r, out = run([a.bin, "--payload", os.path.join(rel, "U11u.ghpatch"), "--info"])
+        check("About the Windows warning" in out and "More info" in out, "patch notes explain the Windows warning: " + out[-300:])
+        g = fresh()
+        r, out = run([a.bin, "--payload", os.path.join(rel, "U11u.ghpatch"), "--apply", "--dir", g])
+        check(r == 0 and os.access(os.path.join(g, "Update.sh"), os.X_OK) and os.path.exists(os.path.join(g, "Update.exe")),
+              "after a patch the game folder has Update.sh (runnable) + Update.exe: " + out[-200:])
+        r, out = run(["sh", os.path.join(g, "Update.sh"), "--apply"], env=env, cwd=tmp)
+        check(r == 0 and "version 1.2" in open(os.path.join(g, "VERSION.txt")).read(), "the Update.sh a patch brought updates on to 1.2: " + out[-300:])
+        if a.gui:
+            g = fresh()
+            run([sys.executable, "-I", MAKE, "--online-updater", g, "--linux-bin", a.bin, "--skin", SKIN])
+            r, out = run(["xvfb-run", "-a", "sh", os.path.join(g, "Update.sh")],
+                         env={"GHP_TEST_AUTOCLICK": "1", "SDL_AUDIO_DRIVER": "dummy", "SDL_VIDEO_DRIVER": "x11", **env})
+            got2 = {k: v for k, v in tree(g).items() if not k.startswith("userdata") and k != "Update.sh"}
+            check(r == 0 and got2 == want2, f"online window updates to 1.2: {r} {out[-300:]}")
+        # 14) the window: press UPDATE (test hook) under xvfb, dummy audio
         if a.gui:
             g = fresh()
             shutil.rmtree(os.path.join(tmp, "game2"), ignore_errors=True)

@@ -27,7 +27,7 @@ FetchContent_Declare(SDL3
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(SDL3)
 
-set(SRC updater.cpp patch.cpp stb_vorbis_impl.c)
+set(SRC updater.cpp patch.cpp online.cpp stb_vorbis_impl.c)
 if(WIN32)
   list(APPEND SRC updater.rc)
 endif()

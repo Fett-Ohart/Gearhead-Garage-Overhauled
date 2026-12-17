@@ -40,16 +40,50 @@ strip /tmp/upd-linux/gh_updater; x86_64-w64-mingw32-strip /tmp/upd-win/gh_update
 
 # the update itself: only files that differ from the old list go in
 python3 -I tools/updater/make_patch.py --old-list 1.0.sha256 --new <new release folder> \
-    --from 1.0 --to 1.1 --notes notes-1.1.md --skin tools/updater/skins/workbench \
+    --from 1.0 --to 1.1 --notes notes-1.1.md --skin tools/updater/skins/classic_crest \
     --linux-bin /tmp/upd-linux/gh_updater --windows-bin /tmp/upd-win/gh_updater.exe --out <dir>
 ```
 
 `--from` can be given more than once (one 1.2 patch for both 1.0 and 1.1 players, as long as it carries every
 file that changed since the oldest). `--music <file.ogg>` or `--no-music` overrides the look's tune.
 
-Patch notes are plain text: `# Heading`, `- bullet`, blank lines.
+Patch notes are plain text: `# Heading`, `- bullet`, blank lines. Every patch's notes end with an "About the Windows warning" section (the exe is unsigned: signing needs a
+paid Microsoft certificate, so Windows shows "protected your PC"; More info, Run anyway); `--no-windows-note` leaves it out. `--notes` is required and may not be empty,
+so every update says what's new.
+
+## The updater in the game folder (Update.exe / Update.sh)
+
+Every patch also drops `Update.exe` and `Update.sh` into the game folder (`make_patch` builds them into the new
+release folder before it compares, so they ship like any other changed file; `--no-updater` skips that, but
+then later updates can't be run from the folder). Players who never visit GitHub just open `Update.exe` /
+`Update.sh`: it reads this repo's GitHub Releases (the repo must be public), keeps every `*.ghpatch` asset of a
+published release (drafts and pre-releases are skipped), and
+
+- tries the newest patch first (it may cover several old versions in one step),
+- otherwise applies each missed version in order (1.0 -> 1.1 -> 1.2), each with its own backup and undo,
+- shows What's New for every version the player missed, newest first, taken from the patches themselves,
+  so the notes always match what gets installed.
+
+Downloads go to `backups/downloads/` and are reused. It needs `curl` (built into Windows 10 1803+ and every
+Linux desktop). Offline it says so and changes nothing (exit 5).
+
+1.0 shipped without it, so 1.0 players download `Update.exe` / `Update.sh` once from the Releases page (attach
+them to the 1.1 release) and put it in the game folder. To build them alone:
+
+```sh
+python3 -I tools/updater/make_patch.py --online-updater <dir> \
+    --linux-bin /tmp/upd-linux/gh_updater --windows-bin /tmp/upd-win/gh_updater.exe [--repo owner/name]
+```
+
+Release checklist for each update: build the patch (`<name>.ghpatch`, `-Linux.sh`, `-Windows.exe`), publish a
+GitHub release tagged `v<to>` with at least the `.ghpatch` attached (that's what the in-folder updater reads), and
+make the next full release folder from the same tree so it already has `Update.exe` / `Update.sh` and `VERSION.txt`.
 
 ## Looks (skins)
+
+Fett picked (Dec 16): **classic_crest** (the 1999 dialog with the Overhauled crest) with the **t2 chip jingle**; that is
+the default. The other looks stay available with `--skin`.
+
 
 `tools/updater/skins/make_skins.py` draws the looks; each is `skins/<name>/skin.json` plus its art. Fonts, music and
 sounds are shared (`tools/skins/fonts`, `tools/updater/fonts`, `music/`, `sfx/`) and `make_patch.py` packs only the
