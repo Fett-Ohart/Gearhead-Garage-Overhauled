@@ -21,3 +21,11 @@ jobs:
             gh release delete-asset v1.3 "$f" --repo "$GITHUB_REPOSITORY" --yes || echo "($f already gone)"
           done
           gh release view v1.3 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: c/release-notes-1.3.md
+          sparse-checkout-cone-mode: false
+      - name: New description
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit v1.3 --repo "$GITHUB_REPOSITORY" --draft=true --notes-file c/release-notes-1.3.md
