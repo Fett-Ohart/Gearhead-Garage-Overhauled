@@ -143,6 +143,10 @@ bool plan_online(const std::string& repo, const fs::path& game, const std::strin
     }
     if (frac) *frac = 1.0;
     plan.to = plan.chain.back().m.to;
+    if (plan.chain.back().m.cumulative) {  // the newest update's notes already list all the earlier ones
+        plan.notes = plan.chain.back().m.notes;
+        return true;
+    }
     for (auto it = plan.chain.rbegin(); it != plan.chain.rend(); ++it) {
         plan.notes += "# Version " + it->m.to + (it->m.date.empty() ? "" : "  (" + it->m.date + ")") + "\n";
         plan.notes += it->m.notes;

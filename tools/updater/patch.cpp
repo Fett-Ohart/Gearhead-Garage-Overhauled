@@ -159,6 +159,7 @@ bool open_payload(const std::string& carrier, Payload& p, std::string& err) {
     m.title = j.value("title", m.game + " " + m.to);
     m.notes = j.value("notes", std::string());
     m.date = j.value("date", std::string());
+    m.cumulative = j.value("cumulative", false);
     m.stamp = j.value("stamp", m.stamp);
     m.stamp_text = j.value("stamp_text", std::string());
     if (j.contains("online") && j["online"].is_object()) m.online_repo = j["online"].value("repo", std::string());
