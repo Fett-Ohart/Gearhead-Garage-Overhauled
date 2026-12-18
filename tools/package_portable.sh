@@ -8,6 +8,13 @@
 set -e
 name=$1; bin=$2; exe=$3; pack=$4; out=$5
 [ -n "$out" ] || { echo "usage: package_portable.sh name linux-binary windows-exe pack outdir"; exit 2; }
+# The 4x upscaled art (tools/upscale_art.py, hd/gfx/...) is what keeps letters, pointers and screens sharp; every
+# release through 1.3 went out without it and players saw blocky, pixelated text. GH_NO_HD=1 packs without it on purpose.
+if [ -z "$GH_NO_HD" ]; then
+    for f in hd/gfx/Gfx24/fonts/standard.png hd/gfx/Gfx24/fonts/tinywhite.png hd/gfx/Gfx24/pointers/wrench.png hd/gfx/Gfx24/workshop.png; do
+        [ -f "$pack/$f" ] || { echo "package_portable.sh: $pack has no $f (the upscaled art is missing; see tools/upscale_art.py, or GH_NO_HD=1)"; exit 3; }
+    done
+fi
 work=$(mktemp -d)
 dst="$work/$name"
 mkdir -p "$dst/userdata" "$dst/assets"
