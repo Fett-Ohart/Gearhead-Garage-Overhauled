@@ -192,6 +192,7 @@ json Mechanic::to_json() const {
             json e = part_json(it.part);
             if (it.keep_ok) e["keep_ok"] = true;
             if (it.job >= 0) e["job"] = it.job;
+            if (it.job >= 0 && it.job_bay >= 0) e["job_bay"] = it.job_bay;
             j["sell_pile"].push_back(e);
         }
     }
@@ -205,11 +206,23 @@ json Mechanic::to_json() const {
             if (it.from != "bin") e["from"] = it.from;
             if (it.keep) e["keep"] = true;
             if (it.job >= 0) e["job"] = it.job;
+            if (it.job >= 0 && it.job_bay >= 0) e["job_bay"] = it.job_bay;
             if (it.cars > 0) e["cars"] = it.cars;
             if (it.rusted) e["rusted"] = true;
             j["store"].push_back(e);
         }
         if (!store_racks.empty()) j["store_racks"] = store_racks;
+    }
+    for (const auto& it : job_taken) {
+        json e = part_json(it.part);
+        e["stored_at"] = it.stored_at;
+        if (it.from != "bin") e["from"] = it.from;
+        if (it.keep) e["keep"] = true;
+        e["job"] = it.job;
+        e["job_bay"] = it.job_bay;
+        if (it.cars > 0) e["cars"] = it.cars;
+        if (it.rusted) e["rusted"] = true;
+        j["job_taken"].push_back(e);
     }
     if (!store_notes.empty()) {
         j["store_notes"] = json::array();
@@ -400,6 +413,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 it.part = part_from(e);
                 it.keep_ok = e.value("keep_ok", false);
                 if (e.contains("job") && e["job"].is_number_integer()) it.job = e["job"].get<int>();
+                if (e.contains("job_bay") && e["job_bay"].is_number_integer()) it.job_bay = e["job_bay"].get<int>();
                 if (it.part.id >= 0 && it.part.car_id >= 0 && m.sell_pile.size() < 12) m.sell_pile.push_back(it);  // sellpile::kCap
             }
         if (j.contains("store_level") && j["store_level"].is_number_integer()) m.store_level = std::clamp(j["store_level"].get<int>(), 0, 5);
@@ -413,9 +427,24 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 it.from = e.value("from", std::string("bin"));
                 it.keep = e.value("keep", false);
                 it.job = e.value("job", -1);
+                it.job_bay = e.value("job_bay", -1);
                 it.cars = e.value("cars", 0);
                 it.rusted = e.value("rusted", false);
                 if (it.part.id >= 0 && it.part.car_id >= 0) m.store.push_back(it);
+            }
+        if (j.contains("job_taken") && j["job_taken"].is_array())
+            for (const auto& e : j["job_taken"]) {
+                if (!e.is_object()) continue;
+                StoredPart it;
+                it.part = part_from(e);
+                it.stored_at = std::max(0, e.value("stored_at", 0));
+                it.from = e.value("from", std::string("bin"));
+                it.keep = e.value("keep", false);
+                it.job = e.value("job", -1);
+                it.job_bay = e.value("job_bay", -1);
+                it.cars = e.value("cars", 0);
+                it.rusted = e.value("rusted", false);
+                if (it.part.id >= 0 && it.part.car_id >= 0 && it.job >= 0) m.job_taken.push_back(it);
             }
         if (j.contains("store_racks") && j["store_racks"].is_array())
             for (const auto& e : j["store_racks"])

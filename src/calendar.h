@@ -16,6 +16,9 @@ constexpr int kMonthDays = 28;       // a shop month: rent and loan payments
 
 // The game day, 1 on a new career.
 int day(const Mechanic& m);
+// Classic, practice and sandbox play: move the calendar along without running the day hooks, so switching back
+// to Overhauled doesn't bill every missed day at once.
+void skip(Mechanic& m);
 // Day of the week 1..7 and the shop month (1-based) the day falls in.
 int weekday(int day);
 int month(int day);

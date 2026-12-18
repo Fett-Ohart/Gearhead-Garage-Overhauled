@@ -56,7 +56,7 @@ template <class T> int index_of(const std::vector<T>& v, const T& x) {
 }
 int color_index(const std::vector<Named>& v, uint32_t c) {
     int best = 0;
-    long bd = 1L << 40;
+    long long bd = 1LL << 40;  // long is 32-bit on Windows
     for (size_t i = 0; i < v.size(); ++i) {
         const long dr = long((v[i].c >> 16) & 255) - long((c >> 16) & 255), dg = long((v[i].c >> 8) & 255) - long((c >> 8) & 255),
                    db = long(v[i].c & 255) - long(c & 255);

@@ -141,8 +141,9 @@ int main(int argc, char** argv) {
     std::vector<Career> all;
     int stalled = 0;
     Ledger total[5][2];
+    const int first = std::getenv("GH_BOT_FIRST") ? std::max(0, std::atoi(std::getenv("GH_BOT_FIRST"))) : 0;  // split a big run over processes
     for (int run = 0; run < careers; ++run) {
-        Career c = sim::run(w, o, unsigned(run * 7919 + 17));
+        Career c = sim::run(w, o, unsigned((first + run) * 7919 + 17));
         for (int l = 0; l < 5; ++l)
             for (int k = 0; k < 2; ++k) {
                 const Ledger& a = c.ledger[l][k];
@@ -194,6 +195,11 @@ int main(int argc, char** argv) {
                 median(lows), median(peaks));
     std::printf("trouble (median): %.0f late notices, %.0f power cuts, %.0f cars seized, %.0f fresh starts, %.0f last chances; "
                 "game over in %d of %d\n", median(lates), median(cuts), median(seizes), median(fresh), median(lasts), overs, careers);
+    {
+        int closed = 0;
+        for (const auto& c : all) closed += c.fresh_starts > 0 || c.game_over;
+        std::printf("closed down at least once (or game over) in %d of %d\n", closed, careers);
+    }
     std::printf("bays built (median): %.0f\n", median(bays));
     {
         std::vector<double> h, l, cj, cp, cy, cparts;
