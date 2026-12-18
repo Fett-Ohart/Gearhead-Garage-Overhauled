@@ -1,5 +1,7 @@
 # Handoff notes (while Fett is away, Dec 17-22)
 
+**Start with `FOR-FETT-TUESDAY.md`:** everything found Dec 18 that still needs fixing, shipping or a decision.
+
 Work happens on `main` (Fett's call: no extra branches). Bug checks and bug fixes only.
 
 ## Where the bug check stands
