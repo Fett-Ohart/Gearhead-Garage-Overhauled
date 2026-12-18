@@ -33,6 +33,10 @@ void on_new_month(Hook h) { hooks().month.push_back(std::move(h)); }
 void on_pc_month(Hook h) { hooks().pc.push_back(std::move(h)); }
 void clear_hooks() { hooks() = {}; }
 
+void skip(Mechanic& m) {
+    if (m.cal_day > 0) m.cal_day = std::max(m.cal_day, day(m));
+}
+
 int tick(Mechanic& m, int pc_month) {
     const int now = day(m);
     if (m.cal_day <= 0) m.cal_day = now;  // a new career (or a save from before the calendar) starts counting here

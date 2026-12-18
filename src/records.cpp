@@ -116,6 +116,19 @@ std::string photo_dir(const std::string& userdir, const std::string& mechanic_na
     std::string who = mechanic_name.empty() ? "Shots" : mechanic_name;
     for (char& c : who)
         if (c == '/' || c == '\\' || c == ':' || c == '.') c = '_';
+#ifdef _WIN32
+    // Windows refuses these in folder names, and CON, NUL, AUX, PRN, COM1-9 and LPT1-9 are reserved
+    for (char& c : who)
+        if (c == '?' || c == '*' || c == '"' || c == '<' || c == '>' || c == '|') c = '_';
+    {
+        std::string up;
+        for (char c : who) up += char(std::toupper((unsigned char)c));
+        while (!up.empty() && up.back() == ' ') up.pop_back();
+        const bool dev = up == "CON" || up == "NUL" || up == "AUX" || up == "PRN" ||
+                         (up.size() == 4 && (up.rfind("COM", 0) == 0 || up.rfind("LPT", 0) == 0) && up[3] >= '1' && up[3] <= '9');
+        if (dev) who += "_";
+    }
+#endif
     return u8str(u8path(userdir.empty() ? "." : userdir) / "SnapShots" / u8path(who));
 }
 

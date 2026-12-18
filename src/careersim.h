@@ -29,11 +29,16 @@ struct Profile {
     float flip_every = 0;     // jobs between car flips (0 never): buy a lot car, fix it, sell it
     float build_at = 3.0f;    // builds a bay when the cash is this many times its price
 };
-Profile profile(const std::string& name);  // "careful", "typical" (anything else), "sloppy"
+Profile profile(const std::string& name);  // "careful", "typical" (anything else), "sloppy", "active"
 
 struct Options {
     bool owner = false, december = false, crew = true;
     bool shops = false;  // Phase 6: open extra shops (locations.h) as a sensible player would
+    // Economy audit (Dec 17): the side systems an active player uses. smart_shops: hires the best manager reply,
+    // answers shop questions wisely, fires a skimmer once the deposits come up short.
+    bool haul = false, shows = false, service = false, trades = false, smart_shops = false;
+    bool rare = false;        // rare hires (N1-N10) and rare finds (U19-U25) as main.cpp runs them
+    float after_hours = 0;    // keep playing random jobs this long after everything is done
     Profile who;
 };
 
@@ -63,7 +68,16 @@ struct Career {
     double crew_paid = 0, crew_yours = 0, crew_parts = 0, supplies = 0, wasted = 0, flip_profit = 0, mekada_fee = 0, comeback_cost = 0;
     bool game_over = false, everything = false;
     double low_cash = 1e9, peak_cash = 0, hours = 0;
-    std::map<int, double> cash_at_hour;  // cash at the first job after each whole hour of play
+    std::map<int, double> cash_at_hour;
+    // Economy audit: money in (+) or out (-) by system, and the player's own bench minutes by system.
+    std::map<std::string, double> net, mins;
+    std::map<std::string, int> count;
+    double shop_down = 0, shop_resale = 0, rig_spent = 0;
+    // Content coverage (Fett, Dec 17): what this career saw.
+    std::vector<int> jobs_done;                       // story and special job ids
+    std::map<int, int> vehicles;                      // random/service/crew job vehicles by car id
+    std::vector<std::string> rare_met, finds_seen;    // rare hire kinds; rare find ids that came up
+    double everything_at = -1;  // cash at the first job after each whole hour of play
     Ledger ledger[5][2];
     double hours_at(const std::string& milestone) const;  // -1 when not reached
 };

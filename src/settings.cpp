@@ -338,6 +338,25 @@ void Settings::apply(const Options& o) {
     if (o.scale_set) scale = o.scale;
 }
 
+int fit_window(int w, int h, int sw, int sh) {
+    const int maxw = sw, maxh = sh - 40;  // the title bar sits above the usable area's top
+    if (w <= 0 || h <= 0 || maxw <= 0 || maxh <= 0 || (w <= maxw && h <= maxh)) return 0;
+    const double k = std::min(double(maxw) / w, double(maxh) / h);
+    return std::max(320, int(w * k));
+}
+
+static bool can_write(const std::filesystem::path& dir) {
+    std::error_code ec;
+    const fs::path probe = dir / ".write-test";
+    bool ok = false;
+    {
+        SDL_IOStream* io = SDL_IOFromFile(u8str(probe).c_str(), "wb");
+        if (io) { ok = SDL_WriteIO(io, "ok", 2) == 2; ok = SDL_CloseIO(io) && ok; }
+    }
+    fs::remove(probe, ec);
+    return ok;
+}
+
 std::string find_userdir(const std::string& override_dir) {
     std::error_code ec;
     if (!override_dir.empty()) {
@@ -345,7 +364,8 @@ std::string find_userdir(const std::string& override_dir) {
         return fs::is_directory(u8path(override_dir), ec) ? override_dir : "";
     }
     fs::path portable = u8path(home_dir()) / "userdata";
-    if (fs::is_directory(portable, ec)) return u8str(portable);
+    if (fs::is_directory(portable, ec) && can_write(portable)) return u8str(portable);
+    // a game folder that can't be written (Program Files, /opt, a read-only drive) saves in the player's own folder
     char* pref = SDL_GetPrefPath("gearhead-rebuild", "Gearhead Garage");
     if (!pref) return "";
     std::string out = pref;
