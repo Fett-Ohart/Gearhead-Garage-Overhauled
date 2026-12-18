@@ -88,6 +88,9 @@ struct Settings {
     void apply(const Options& o);    // command-line options win over the file
 };
 
+// A w x h window on a screen whose usable area is sw x sh (taskbar left out): the width it should shrink to, same
+// shape, leaving room for the title bar; 0 when it already fits.
+int fit_window(int w, int h, int sw, int sh);
 std::string find_userdir(const std::string& override_dir);  // creates it if needed; "" on failure
 std::string find_assets(const std::string& override_dir);   // first folder holding a built asset pack
 // Camera photos: dir/000.png, 001.png ... the first that doesn't exist yet (0x40d626 tries 0..999); "" if all taken.

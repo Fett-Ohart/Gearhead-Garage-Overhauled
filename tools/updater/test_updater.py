@@ -121,6 +121,8 @@ def main():
         r, out = run([a.bin, "--payload", patch, "--undo", "--dir", g])
         check(r == 0, "undo exit 0: " + out)
         check(tree(g) == before, "undo puts 1.0 back exactly")
+        check(not os.path.exists(os.path.join(g, "backups", "update-1.0-to-1.1", "files")),
+              "undo clears the old copies, so a re-apply takes fresh ones (not a resume)")
         # 4) apply again after undo
         r, out = run([a.bin, "--payload", patch, "--apply", "--dir", g])
         check(r == 0 and {k: v for k, v in tree(g).items() if not k.startswith("userdata")} == want_noud, "re-apply after undo")
@@ -130,6 +132,8 @@ def main():
             r, out = run([a.bin, "--payload", patch, "--apply", "--dir", g], env={"GHP_TEST_FAIL_AT": at})
             check(r == 4, f"fail at {at} -> rolled back exit 4: {r} {out[-300:]}")
             check(tree(g) == before, f"fail at {at} leaves 1.0 exactly")
+            check(not os.path.exists(os.path.join(g, "backups", "update-1.0-to-1.1", "files")),
+                  f"fail at {at}: a clean rollback leaves no copies to resume from")
         # 6) wrong version
         g = fresh()
         write(os.path.join(g, "VERSION.txt"), "version 0.9\n")

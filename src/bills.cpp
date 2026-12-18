@@ -10,6 +10,7 @@
 #include "calendar.h"
 #include "economy.h"
 #include "shopbays.h"
+#include "storeroom.h"
 
 namespace gh::bills {
 
@@ -173,6 +174,7 @@ void fresh_start(Mechanic& m) {
     m.job = -1;
     m.random_job = nullptr;
     m.job_start_bin.clear();
+    storeroom::clear_job_tags(m);  // no job is open anywhere now: the parts held for them are free to sell
     m.cash = 1000;
     m.lot_spaces = 0;
     locs::lose_all(m);  // the extra shops go with the rest

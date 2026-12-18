@@ -54,6 +54,7 @@ struct StoredPart {
     bool rusted = false;  // E3: picked up rust on the shelf (once)
     int cars = 0;  // H4: Mechanic::career_cars when shelved (a car bought later has a higher career number)
     int job = -1;  // B10: stored from the job car's Parts Bin during this job (Restart takes it back), else -1
+    int job_bay = -1;  // the bay that job is in (random jobs share one id); -1 in saves from before 1.4
 };
 // A StoreRoom note (K3b): something a customer really said in a box the player read ("got a 302 block if you
 // trade"). state: 0 open, 1 asked (by phone or Shop Mail), 2 done, 3 faded, 4 an offer waiting (price), 5 no deal.
@@ -79,6 +80,7 @@ struct SellItem {
     OwnedPart part;
     bool keep_ok = false;
     int job = -1;  // put there from the bin during this job: RESTART / walking out takes it back (storeroom::restart_job)
+    int job_bay = -1;  // the bay that job is in (random jobs share one id); -1 in saves from before 1.4
 };
 
 // Enhanced JunkYard (yardstock.h): one wreck in the rows, any model or type. parts: what nobody has pulled yet.
@@ -200,6 +202,7 @@ struct Mechanic {
     // slider); racks = where each rack stands on the floor plan (x, y in plan cells, turned 0/1); notes heard.
     int store_level = 0;
     std::vector<StoredPart> store;
+    std::vector<StoredPart> job_taken;  // shelf parts taken into an open job's Parts Bin: RESTART puts them back on the shelf
     int store_low = 2;
     std::vector<std::array<int, 3>> store_racks;
     std::vector<StoreNote> store_notes;

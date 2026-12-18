@@ -77,5 +77,6 @@
 #include "test_material.inc"
 #include "test_vehicle_audit.inc"
 #include "test_winter.inc"
+#include "test_pass2.inc"
 
 int main() { return check::run_all(); }

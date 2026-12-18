@@ -93,7 +93,13 @@ void fade_notes(Mechanic& m);  // after each paid job: old open notes fade (stat
 // B10: Restart puts the Parts Bin back as it was at the start, so parts stored from it during the job leave the
 // shelves again (no copies). Returns how many. job_ended clears the marks when a job is paid or dropped.
 int restart_job(Mechanic& m, int job_id);
-void job_ended(Mechanic& m);
+void job_ended(Mechanic& m);  // the open job in the current bay is paid or dropped: its marks go (other bays keep theirs)
+void clear_job_tags(Mechanic& m);  // Closed Down: no job is open anywhere
+// Marks a part as the open job's (job id and bay: random jobs share one id).
+void tag_for_job(Mechanic& m, StoredPart& s);
+void tag_for_job(Mechanic& m, SellItem& s);
+// A shelf part taken into the open job's Parts Bin: remembered so RESTART can put it back on the shelf.
+void taken_for_job(Mechanic& m, const StoredPart& s);
 
 // G4: a car to go with your parts. The model whose stock parts are best covered on the shelves (at least 3 in 4
 // distinct stock parts stored), until a car of that model has turned up at the auction once (stat

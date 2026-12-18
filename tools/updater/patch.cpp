@@ -380,6 +380,7 @@ Report apply(const Payload& p, const fs::path& game, Progress& prog) {
         r.r = ok ? Result::RolledBack : Result::Failed;
         r.msg = ok ? why + " Nothing was changed." : why + " Some files could not be put back; see backups folder.";
         write_log(bdir, r.log);
+        if (ok) { std::error_code rec; fs::remove_all(bdir / "files", rec); }  // all put back: a later try isn't a resume
         return r;
     };
     // stamp first in the backup so a failure can always restore it
@@ -472,6 +473,7 @@ Report undo(const Payload& p, const fs::path& game, Progress& prog) {
         if (ok) {
             std::error_code ec;
             fs::rename(bdir / "undo.json", bdir / "undo.done.json", ec);
+            fs::remove_all(bdir / "files", ec);  // undone: a later update takes fresh copies instead of resuming
             r.r = Result::Ok;
             r.msg = "Back to version " + f + ".";
         } else {

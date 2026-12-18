@@ -110,6 +110,29 @@ std::string put(const DefFor& def, Mechanic& m, OwnedPart p, const std::string& 
     return "";
 }
 
+// A job tag belongs to the open job: same job id, and (every random job has the same id) the same bay.
+// Tags from saves before 1.4 have no bay and match any.
+static bool ours(int tag, int tag_bay, const Mechanic& m) {
+    return tag >= 0 && tag == m.job && (tag_bay < 0 || tag_bay == m.bay);
+}
+static bool this_bay(int tag, int tag_bay, const Mechanic& m) { return tag >= 0 && (tag_bay < 0 || tag_bay == m.bay); }
+
+void tag_for_job(Mechanic& m, StoredPart& s) {
+    s.job = m.job;
+    s.job_bay = m.job >= 0 ? m.bay : -1;
+}
+void tag_for_job(Mechanic& m, SellItem& s) {
+    s.job = m.job;
+    s.job_bay = m.job >= 0 ? m.bay : -1;
+}
+
+void taken_for_job(Mechanic& m, const StoredPart& s) {
+    if (m.job < 0) return;
+    StoredPart t = s;
+    tag_for_job(m, t);
+    m.job_taken.push_back(t);
+}
+
 OwnedPart take(Mechanic& m, size_t i, bool to_bin) {
     if (i >= m.store.size()) return {};
     const OwnedPart p = m.store[i].part;
@@ -134,7 +157,7 @@ std::string repair(const DefFor& def, Mechanic& m, size_t i) {
     const float price = repair_price(def, m, i);
     if (m.cash < price) return "You don't have the cash!";
     m.cash -= price;
-    if (m.store[i].job >= 0 && m.store[i].job == m.job) m.job_spent += price;  // a job's part: its budget, and RESTART gives it back
+    if (ours(m.store[i].job, m.store[i].job_bay, m)) m.job_spent += price;  // a job's part: its budget, and RESTART gives it back
     add_stat(m, "spent", price);
     add_stat(m, "parts_repaired");
     p.condition = 3;
@@ -145,7 +168,7 @@ float scrap(const DefFor& def, Mechanic& m, size_t i) {
     if (i >= m.store.size()) return 0;
     const PartDef* d = part_def(def, m.store[i].part);
     const float pay = d ? junk_value(*d, m.store[i].part.condition, m.store[i].part.wiggle) : 0.0f;
-    if (m.store[i].job >= 0 && m.store[i].job == m.job) m.job_spent -= pay;  // RESTART takes the scrap money back too
+    if (ours(m.store[i].job, m.store[i].job_bay, m)) m.job_spent -= pay;  // RESTART takes the scrap money back too
     m.store.erase(m.store.begin() + long(i));
     m.cash += pay;
     add_stat(m, "earned", pay);
@@ -158,6 +181,7 @@ bool to_sell_pile(Mechanic& m, size_t i) {
     SellItem it;
     it.part = m.store[i].part;
     it.job = m.store[i].job;  // still the open job's: RESTART takes it back
+    it.job_bay = m.store[i].job_bay;
     m.store.erase(m.store.begin() + long(i));
     m.sell_pile.push_back(it);
     return true;
@@ -268,15 +292,34 @@ std::string job_note(const Mechanic& m, const Job& j, const CarDef* def) {
 int restart_job(Mechanic& m, int job_id) {
     const size_t was = m.store.size();
     if (job_id >= 0) {
-        m.store.erase(std::remove_if(m.store.begin(), m.store.end(), [&](const StoredPart& s) { return s.job == job_id; }), m.store.end());
-        m.sell_pile.erase(std::remove_if(m.sell_pile.begin(), m.sell_pile.end(), [&](const SellItem& s) { return s.job == job_id; }), m.sell_pile.end());
+        auto mine = [&](int tag, int bay) { return tag == job_id && (bay < 0 || bay == m.bay); };
+        m.store.erase(std::remove_if(m.store.begin(), m.store.end(), [&](const StoredPart& s) { return mine(s.job, s.job_bay); }), m.store.end());
+        m.sell_pile.erase(std::remove_if(m.sell_pile.begin(), m.sell_pile.end(), [&](const SellItem& s) { return mine(s.job, s.job_bay); }),
+                          m.sell_pile.end());
+        // shelf parts taken into the bin during the job: the bin is back as it was, so they go back on the shelf
+        for (auto it = m.job_taken.begin(); it != m.job_taken.end();) {
+            if (!mine(it->job, it->job_bay)) { ++it; continue; }
+            StoredPart s = *it;
+            s.job = -1;
+            s.job_bay = -1;
+            m.store.push_back(s);
+            it = m.job_taken.erase(it);
+        }
     }
-    return int(was - m.store.size());
+    return int(was > m.store.size() ? was - m.store.size() : 0);
 }
 
 void job_ended(Mechanic& m) {
-    for (StoredPart& s : m.store) s.job = -1;
-    for (SellItem& s : m.sell_pile) s.job = -1;
+    for (StoredPart& s : m.store) if (this_bay(s.job, s.job_bay, m)) { s.job = -1; s.job_bay = -1; }
+    for (SellItem& s : m.sell_pile) if (this_bay(s.job, s.job_bay, m)) { s.job = -1; s.job_bay = -1; }
+    m.job_taken.erase(std::remove_if(m.job_taken.begin(), m.job_taken.end(), [&](const StoredPart& s) { return this_bay(s.job, s.job_bay, m); }),
+                      m.job_taken.end());
+}
+
+void clear_job_tags(Mechanic& m) {
+    for (StoredPart& s : m.store) { s.job = -1; s.job_bay = -1; }
+    for (SellItem& s : m.sell_pile) { s.job = -1; s.job_bay = -1; }
+    m.job_taken.clear();
 }
 
 int match_model(const DefFor& def, const Mechanic& m) {
