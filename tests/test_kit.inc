@@ -407,3 +407,51 @@ TEST(kit_every_car) {
     }
     CHECK(cars == 14);   // every official car has a kit
 }
+
+// Player report on 1.3: a door "can't be taken off" (Assembly Error) while the Door Panels holding it are on the
+// INTERIOR tab, which the Body tab hides. The error now says where the part in the way is, both ways round.
+TEST(kit_door_blocked_by_inside_part_says_which_tab) {
+    KitOff guard;
+    gh::set_parts_kit(true);
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    CHECK(!d.interior.empty());
+    gh::Auto a(d);
+    a.fill_stock();
+    int door = -1, panels = -1, seats = -1;
+    for (const auto& p : d.parts) {
+        if (p.name == "Left Door") door = p.id;
+        if (p.name == "Door Panels") panels = p.id;
+        if (p.name == "Front Seats") seats = p.id;
+    }
+    CHECK(door >= 0 && panels >= 0 && seats >= 0);
+    if (!a.is_fitted(panels)) CHECK(a.attach(panels, 3));
+    gh::Workshop w;
+    w.tab = int(gh::Region::body);
+    w.interior = false;
+    for (int id : d.part(door)->remove_dep)  // only the panels in the way
+        if (id != panels && a.is_fitted(id)) a.remove(id);
+    CHECK(w.start_remove(a, door) == gh::Workshop::Start::refused);
+    CHECK(w.error == "You can't remove that part until the Door Panels are taken off. They're on the INTERIOR tab.");
+    CHECK(!w.click_part(a, door));
+    CHECK(w.error.find("They're on the INTERIOR tab.") != std::string::npos);
+    // On the INTERIOR tab the panels show: no note. The seats wait for the door, which only the Body tab shows.
+    w.interior = true;
+    CHECK(w.other_tab_note(a, panels).empty());
+    CHECK(w.other_tab_note(a, door) == " It's on the BODY tab.");
+    if (a.is_fitted(seats) && !a.can_remove(seats)) {
+        CHECK(!w.click_part(a, seats));
+        CHECK(w.error.find(" on the BODY tab.") != std::string::npos);
+    }
+    // Engine tab and cars with no INTERIOR tab: no note.
+    w.tab = int(gh::Region::engine);
+    CHECK(w.other_tab_note(a, door).empty());
+    gh::set_parts_kit(false);
+    gh::CarDef plain;
+    CHECK(load_def("Mustang", plain));
+    gh::Auto b(plain);
+    b.fill_stock();
+    gh::Workshop w2;
+    w2.tab = int(gh::Region::body);
+    CHECK(w2.other_tab_note(b, door).empty());
+}

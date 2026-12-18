@@ -49,6 +49,19 @@ TEST(felt_faces_in_pack) {  // when the pack has felt people, it has everyone, a
 }
 
 #include "../src/babble.h"
+// Player report on 1.3: the voice talked on for seconds after the box was closed. It now stops with the box.
+TEST(babble_stops_when_its_box_closes) {
+    using gh::babble::Cue;
+    std::string said;
+    CHECK(gh::babble::next_cue(false, "", said) == Cue::none);           // nothing said yet: nothing to stop
+    CHECK(gh::babble::next_cue(true, "face|Hi there", said) == Cue::say);
+    CHECK(gh::babble::next_cue(true, "face|Hi there", said) == Cue::none);  // same line: said once
+    CHECK(gh::babble::next_cue(true, "face|Next line", said) == Cue::say);
+    CHECK(gh::babble::next_cue(false, "", said) == Cue::hush);           // box closed: stop the voice
+    CHECK(gh::babble::next_cue(false, "", said) == Cue::none);
+    CHECK(gh::babble::next_cue(true, "face|Next line", said) == Cue::say);  // the same box again says it again
+}
+
 TEST(babble_voice_makes_a_short_quiet_clip) {
     gh::babble::Letters L;
     for (auto& v : L) { v.resize(4000); for (size_t k = 0; k < v.size(); ++k) v[k] = 0.5f * std::sin(float(k) * 0.1f); }

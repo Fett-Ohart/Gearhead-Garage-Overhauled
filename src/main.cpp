@@ -15311,11 +15311,11 @@ int main(int argc, char** argv) {
     std::string babble_said;
     auto babble_frame = [&] {
         const bool on = dlg.open() && !dlg.image().empty() && settings.updated() && settings.voice_volume > 0 && !std::getenv("GH_NO_BABBLE");
-        if (!on) { babble_said.clear(); return; }
-        const auto [id, mood] = gh::felt_portrait_parts(dlg.image());
-        const std::string key = dlg.image() + "|" + dlg.text();
-        if (id.empty() || key == babble_said) return;
-        babble_said = key;
+        const auto [id, mood] = on ? gh::felt_portrait_parts(dlg.image()) : std::pair<std::string, std::string>{};
+        // the voice stops when its box closes (it used to talk on for seconds after OK)
+        const gh::babble::Cue cue = gh::babble::next_cue(on && !id.empty(), on ? dlg.image() + "|" + dlg.text() : std::string(), babble_said);
+        if (cue == gh::babble::Cue::hush) sounds.stop("babble");
+        if (cue != gh::babble::Cue::say) return;
         if (!babble_loaded) {
             babble_loaded = true;
             for (int c = 0; c < 26; ++c) {

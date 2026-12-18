@@ -61,6 +61,16 @@ std::string Workshop::assembly_error(FitCheck::Code code, const std::string& par
     }
 }
 
+std::string Workshop::other_tab_note(const Auto& car, int part_id) const {
+    const CarDef& def = car.def();
+    const PartDef* d = def.part(part_id);
+    if (!d || def.interior.empty() || tab != int(Region::body) || int(d->region) != tab) return "";
+    const bool inside = def.is_interior(d->mesh);
+    if (inside == interior) return "";
+    const bool plural = !d->name.empty() && d->name.back() == 's';
+    return std::string(plural ? " They're" : " It's") + " on the " + (inside ? "INTERIOR" : "BODY") + " tab.";
+}
+
 bool Workshop::click_part(Auto& car, int part_id) {
     error.clear();
     const PartDef* d = car.def().part(part_id);
@@ -80,6 +90,7 @@ bool Workshop::click_part(Auto& car, int part_id) {
         status = "Remove first: " + names(car, c.parts);
         const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
         error = assembly_error(c.code, first ? first->name : "");
+        if (first) error += other_tab_note(car, first->id);
         return false;
     }
     if (std::string why = stance_remove_problem(car, *d); !why.empty()) {
@@ -116,6 +127,7 @@ bool Workshop::click_bin(Auto& car, int row) {
         int who = c.code == FitCheck::already_fitted || c.parts.empty() ? p.id : c.parts[0];
         const PartDef* wd = car.def().part(who);
         error = assembly_error(c.code, wd ? wd->name : d->name);
+        if (wd && who != p.id) error += other_tab_note(car, who);
         if (c.code == FitCheck::needs_parts) status = "Fit first: " + names(car, c.parts);
         else if (c.code == FitCheck::conflict) status = "In the way: " + names(car, c.parts);
         else status = d->name + " is already on";
@@ -230,6 +242,7 @@ Workshop::Start Workshop::start_remove(Auto& car, int part_id) {
     if (!c) {
         const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
         error = assembly_error(c.code, first ? first->name : "");
+        if (first) error += other_tab_note(car, first->id);
         return Start::refused;
     }
     if (std::string why = stance_remove_problem(car, *d); !why.empty()) {

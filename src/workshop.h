@@ -87,6 +87,10 @@ public:
     // Text of bin row `row` (empty when there is none).
     std::string bin_label(const Auto& car, int row) const;
 
+    // Enhanced: a part in the way that the current tab hides (a car with an INTERIOR tab shows its inside only
+    // there, and the Body tab leaves it out): where to find it, e.g. " They're on the INTERIOR tab." Empty otherwise.
+    std::string other_tab_note(const Auto& car, int part_id) const;
+
 private:
     static std::string names(const Auto& car, const std::vector<int>& ids);
 };
