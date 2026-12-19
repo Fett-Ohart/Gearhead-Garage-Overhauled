@@ -1366,7 +1366,7 @@
     "Pick a view, click the Impact Wrench, then click a part. It drops into the Parts Bin. A bolted part brings the view in close: click each bolt."
    ],
    "depth": [
-    "Drag a part from the Parts Bin onto the car to put it back, then bolt it in. Parts covering it come off first."
+    "Drag a part from the Parts Bin onto the car to put it back, then bolt it in. Parts covering it come off first: the game offers to take them off for you and shows each one going into the bin."
    ],
    "clip": {
     "file": "manual/clips/ratchet",
@@ -3150,7 +3150,7 @@
   "Tooltips": "comfort",
   "Overhauled or Classic at first launch": "enhanced_original",
   "Settings panel": "settings",
-  "Modern screens": "settings", "Part glow": "show_condition", "Empty bay": "enhanced_original",
+  "Modern screens": "settings", "Part glow": "show_condition", "Take those off too": "impact_wrench", "Empty bay": "enhanced_original",
   "Frame rate cap": "settings",
   "Keyboard shortcuts": "keys",
   "Camera views": "camera",

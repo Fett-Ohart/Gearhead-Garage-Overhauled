@@ -87,6 +87,16 @@ public:
     // Text of bin row `row` (empty when there is none).
     std::string bin_label(const Auto& car, int row) const;
 
+    // Overhauled "take those off too" (Fett, Dec 18): the parts that have to come off before part_id, in the order to
+    // take them off (each part's own blockers first, chains included). Empty when nothing is in the way, or when
+    // something in the chain can't come off (a loop, the Huge-tire lift rule).
+    std::vector<int> removal_chain(const Auto& car, int part_id) const;
+    // Takes a part off at once, bolts and all, into the Parts Bin (on_take runs). false if it can't come off now.
+    bool take_off_now(Auto& car, int part_id);
+    // The box's words for a chain: "The Door Panels come off with it. You'll need to put them back on later. Take
+    // them off?"
+    static std::string chain_question(const Auto& car, const std::vector<int>& chain);
+
     // Enhanced: a part in the way that the current tab hides (a car with an INTERIOR tab shows its inside only
     // there, and the Body tab leaves it out): where to find it, e.g. " They're on the INTERIOR tab." Empty otherwise.
     std::string other_tab_note(const Auto& car, int part_id) const;

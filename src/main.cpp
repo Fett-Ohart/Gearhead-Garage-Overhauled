@@ -829,6 +829,7 @@ int main(int argc, char** argv) {
     float overhead_cut = 1e30f;   // car-space height of the cut (refresh_hidden)
     bool overhead_off = false;
     std::map<std::string, std::array<float, 4>> cond_tints;  // Show Condition colors by mesh node
+    int chain_showing = -1;  // "take those off too": the part being taken off for you shows even if this tab hides it
     // Parts not drawn: those not fitted, and on the Engine / Body / Running Gear tabs, the other regions' parts.
     auto refresh_hidden = [&]() {
         car_hidden = car_state ? car_state->hidden_nodes() : std::vector<std::string>{};
@@ -846,6 +847,8 @@ int main(int argc, char** argv) {
         if (inside_tab && ui.current_name() == "workshop")
             for (const auto& dp : car.parts)
                 if (!car_def.is_interior(dp.node)) car_hidden.push_back(dp.node);
+        if (chain_showing >= 0)
+            if (const gh::PartDef* cd = car_def.part(chain_showing)) std::erase(car_hidden, cd->mesh);
         overhead_cut = 1e30f;
         if (inside_tab && ui.current_name() == "workshop" && settings.updated()) {
             std::map<std::string, std::pair<float, float>> ys;  // inside mesh -> (lowest, highest) y
@@ -2580,8 +2583,84 @@ int main(int argc, char** argv) {
         }
         return j;
     };
+    bool chain_on = false;  // "take those off too" running: the game is taking parts off, clicks wait
+    std::vector<int> chain_offer, chain_todo;  // the parts offered / still to take off, in order
+    int chain_target = -1, chain_phase = 0;    // the part clicked; 0 = look at the next part, 1 = take it off
+    Uint64 chain_at = 0;
+    gh::Camera chain_saved_cam;
+    auto chain_look = [&](int part_id) {  // the camera closes in on a part (as the Air Ratchet's zoom does)
+        const gh::PartDef* d = car_def.part(part_id);
+        if (!d) return;
+        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        auto grow = [&](const float* v) {
+            lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+            hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+        };
+        for (const auto& dp : car.parts)
+            if (dp.node == d->mesh)
+                for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) grow(car.vertices[i].pos);
+        for (const auto& b : d->bolts) { float v[3] = {b[0], b[1], b[2]}; grow(v); }
+        if (lo.x > hi.x) return;
+        const float r = std::max(0.5f * std::sqrt((hi.x - lo.x) * (hi.x - lo.x) + (hi.y - lo.y) * (hi.y - lo.y) + (hi.z - lo.z) * (hi.z - lo.z)),
+                                 car.radius() * 0.12f);
+        cam = chain_saved_cam;
+        cam.target = car_place.point({(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2});
+        cam.min_distance = std::min(cam.min_distance, r * 1.2f);
+        cam.distance = std::clamp(r * 2.6f, cam.min_distance, cam.max_distance);
+        sounds.play("sound/Sound16/misc/zoom1.wav");
+    };
+    auto chain_frame = [&]() {
+        if (!chain_on) return;
+        if (!car_state || ui.current_name() != "workshop" || shop.ratchet_on()) {  // left the Workshop: stop where it is
+            cam = chain_saved_cam;
+            chain_on = false; chain_todo.clear(); chain_showing = -1; chain_target = -1;
+            refresh_hidden();
+            return;
+        }
+        const Uint64 now = SDL_GetTicks();
+        if (now < chain_at) return;
+        if (!chain_todo.empty()) {
+            const int id = chain_todo.front();
+            if (chain_phase == 0) {
+                chain_showing = id;
+                refresh_hidden();
+                chain_look(id);
+                chain_phase = 1;
+                chain_at = now + 650;
+            } else {
+                if (shop.take_off_now(*car_state, id)) {
+                    sounds.play("sound/Sound16/rattle/rattle12.wav");
+                    rig_part_sound(id);
+                    if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_off");
+                }
+                chain_todo.erase(chain_todo.begin());
+                chain_showing = -1;
+                chain_phase = 0;
+                refresh_hidden();
+                chain_at = now + 300;
+            }
+            return;
+        }
+        // everything in the way is off: back to the part clicked, its bolts ready for the Air Ratchet
+        cam = chain_saved_cam;
+        chain_on = false;
+        const int target = chain_target;
+        chain_target = -1;
+        const auto r = shop.start_remove(*car_state, target);
+        if (r == gh::Workshop::Start::done) {
+            sounds.play("sound/Sound16/rattle/rattle12.wav");
+            rig_part_sound(target);
+        } else if (r == gh::Workshop::Start::ratchet) {
+            sounds.play("sound/Sound16/misc/magnet3.wav");
+            ratchet_zoom();
+        } else if (!shop.error.empty()) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
+        }
+        refresh_hidden();
+        save_mech();
+    };
     auto click_3d = [&](SDL_FPoint p) {
-        if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
+        if (!car_state || ui.current_name() != "workshop" || !in_view3d(p) || chain_on) return;
         if (camera_mode) {
             sounds.play("sound/Sound16/misc/camera.wav");
             photo_pending = true;
@@ -2664,6 +2743,11 @@ int main(int argc, char** argv) {
                     sounds.play("sound/Sound16/misc/magnet3.wav");
                     ratchet_zoom();
                     SDL_Log("air ratchet: %s, %zu bolts", shop.status.c_str(), car_def.part(pd.id)->bolts.size());
+                } else if (std::vector<int> chain = settings.updated() ? shop.removal_chain(*car_state, pd.id) : std::vector<int>{};
+                           !chain.empty()) {  // Overhauled: offer to take what's in the way off too (Fett, Dec 18)
+                    chain_offer = chain;
+                    chain_target = pd.id;
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Take It Off", gh::Workshop::chain_question(*car_state, chain), "chainoff"));
                 } else if (!shop.error.empty()) {
                     { show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error)); if (mech()) gh::add_stat(*mech(), "assembly_errors"); }
                 }
@@ -8675,7 +8759,7 @@ int main(int argc, char** argv) {
     SDL_FPoint drag_from{};
     // A bin part going on the car (0x41fc1f): button2, then the Air Ratchet puts its bolts in.
     auto put_on = [&](int row) {
-        if (!car_state || shop.ratchet_on()) return;
+        if (!car_state || shop.ratchet_on() || chain_on) return;
         auto r = shop.start_attach(*car_state, row);
         if (r == gh::Workshop::Start::refused) {
             if (!shop.error.empty()) { show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error)); if (mech()) gh::add_stat(*mech(), "assembly_errors"); }
@@ -10553,6 +10637,17 @@ int main(int argc, char** argv) {
             if (button == "yes") yard_pile_action("take");
             else if (!yard_pile.haggled) show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man", "Ask him for more?", "yardhaggle"));
             else yard_pile_action("not_now");
+        } else if (purpose == "chainoff") {  // "take those off too": yes starts it, no leaves everything as it is
+            if (button == "yes" && car_state && !chain_offer.empty() && ui.current_name() == "workshop") {
+                chain_todo = chain_offer;
+                chain_saved_cam = cam;
+                chain_phase = 0;
+                chain_at = SDL_GetTicks();
+                chain_on = true;
+            } else {
+                chain_target = -1;
+            }
+            chain_offer.clear();
         } else if (purpose == "yardkeepok") {
             if (button == "yes" && mech()) { gh::sellpile::ok_keep_parts(*mech()); save_mech(); yard_pile_start(); }
         } else if (purpose == "yardhaggle") {
@@ -15424,6 +15519,7 @@ int main(int argc, char** argv) {
     for (int n = 0; running; ++n) {
         sounds.update();
         babble_frame();
+        chain_frame();
         {
             const bool warm = settings.new_design() && settings.updated();
             gh::editor_warm_look(warm);
