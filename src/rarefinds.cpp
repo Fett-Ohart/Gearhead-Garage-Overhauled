@@ -85,8 +85,8 @@ const std::vector<Find>& finds() {
          "\"Keep her with the T,\" Hank says. \"They belong together.\"", "ford_model_aa_1930", 0, {}},
         // V2: Mrs. Pickett
         {"model_a", "ford_model_a_1930", R::visit, "badge:picketts_favourite+skill:2", "Mrs. Pickett", "mrs_pickett", "The Courting Car",
-         "\"Harold drove me to every dance in this Model A,\" Mrs. Pickett says softly. \"I'd like to see it run again.\"",
-         "A week later Mrs. Pickett is back with the keys. \"I can't drive it anymore, dear. Harold would want it with someone who cares.\"",
+         "\"Walter drove me to every dance in this Model A,\" Mrs. Pickett says softly. \"I'd like to see it run again.\"",
+         "A week later Mrs. Pickett is back with the keys. \"I can't drive it anymore, dear. Walter would want it with someone who cares.\"",
          "ford_model_a_1930", 0, {}},
         // V3: the traveling collector, two visits
         {"collector_1", "tbird", R::visit, "skill:2+jobs:30", "Walt Quinlan", "collector_2", "A Traveling Collector",

@@ -33,6 +33,8 @@ float pile_bonus(int count);
 float offer(const DefFor& def, const Mechanic& m, float rate, bool include_keep);
 // Moves part i of the car model's Parts Bin onto the pile. false when the pile is full or there is no such part.
 bool add(Mechanic& m, int car_id, size_t bin_index);
+// The player says the keep? parts may go too: OKs every pile item not held for an open job. Returns how many.
+int ok_keep_parts(Mechanic& m);
 // Puts pile item i back into the Parts Bin of its car model.
 void take_back(Mechanic& m, size_t i);
 // Sells the pile for price: the parts that went (all, or all but un-OK'd keep? parts) leave it and the cash is paid.

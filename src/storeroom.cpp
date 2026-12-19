@@ -1,4 +1,5 @@
 #include "storeroom.h"
+#include "changes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -283,7 +284,7 @@ std::string job_note(const Mechanic& m, const Job& j, const CarDef* def) {
                 for (const StoredPart& s : m.store)
                     if (s.part.car_id == j.car_id && s.part.id == id)
                         for (const PartDef& d : def->parts)
-                            if (d.id == id) return "A spare " + d.name + " for this one is in your StoreRoom.";
+                            if (d.id == id) return (!d.name.empty() && d.name.back() == 's' ? "Spare " + d.name + " for this one are" : "A spare " + d.name + " for this one is") + std::string(" in your StoreRoom.");
         }
     return n == 1 ? "You have a spare part for this one in your StoreRoom."
                   : "You have " + std::to_string(n) + " spare parts for this one in your StoreRoom.";
@@ -421,6 +422,7 @@ std::string fill_in(std::string t, const std::string& part, const std::string& m
     put("{part}", part);
     put("{model}", model);
     put("{price}", "$" + std::to_string(price));
+    fix_articles(t);  // "an Engine Block off an Indycar Racer"
     return t;
 }
 }  // namespace

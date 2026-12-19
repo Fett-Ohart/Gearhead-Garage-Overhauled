@@ -131,4 +131,15 @@ float person_pitch(const std::string& id, bool woman, const std::string& age, in
     return std::clamp(p, 0.75f, 1.3f);
 }
 
+Cue next_cue(bool face_box_open, const std::string& key, std::string& said) {
+    if (!face_box_open) {
+        if (said.empty()) return Cue::none;
+        said.clear();
+        return Cue::hush;
+    }
+    if (key == said) return Cue::none;
+    said = key;
+    return Cue::say;
+}
+
 }  // namespace gh::babble

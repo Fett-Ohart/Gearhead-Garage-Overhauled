@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <functional>
 
 #include "stance.h"
 
@@ -61,6 +62,73 @@ std::string Workshop::assembly_error(FitCheck::Code code, const std::string& par
     }
 }
 
+std::string Workshop::other_tab_note(const Auto& car, int part_id) const {
+    const CarDef& def = car.def();
+    const PartDef* d = def.part(part_id);
+    if (!d || def.interior.empty() || tab != int(Region::body) || int(d->region) != tab) return "";
+    const bool inside = def.is_interior(d->mesh);
+    if (inside == interior) return "";
+    const bool plural = !d->name.empty() && d->name.back() == 's';
+    return std::string(plural ? " They're" : " It's") + " on the " + (inside ? "INTERIOR" : "BODY") + " tab.";
+}
+
+std::vector<int> Workshop::removal_chain(const Auto& car, int part_id) const {
+    if (!car.find(part_id) || car.can_remove(part_id)) return {};
+    Auto copy = car;  // taken apart on paper, in order
+    std::vector<int> order, stack;
+    bool ok = true;
+    std::function<void(int)> peel = [&](int id) {
+        if (!ok) return;
+        if (std::find(stack.begin(), stack.end(), id) != stack.end() || stack.size() > 40) { ok = false; return; }
+        stack.push_back(id);
+        for (int guard = 0; ok && guard < 64; ++guard) {
+            FitCheck c = copy.can_remove(id);
+            if (c) break;
+            int next = -1;
+            for (int b : c.parts) {
+                if (copy.is_fitted(b)) { next = b; break; }
+                if (const FittedPart* f = copy.conflict(b)) { next = f->id; break; }
+            }
+            if (next < 0) { ok = false; break; }
+            peel(next);
+        }
+        stack.pop_back();
+        if (!ok || id == part_id) return;
+        const PartDef* d = copy.def().part(id);
+        if (!d || !stance_remove_problem(copy, *d).empty() || !copy.remove(id)) { ok = false; return; }
+        order.push_back(id);
+    };
+    peel(part_id);
+    if (!ok || !copy.can_remove(part_id)) return {};
+    return order;
+}
+
+bool Workshop::take_off_now(Auto& car, int part_id) {
+    const PartDef* d = car.def().part(part_id);
+    const FittedPart* f = car.find(part_id);
+    if (!d || !f || !car.can_remove(part_id) || !stance_remove_problem(car, *d).empty()) return false;
+    FittedPart taken = *f;
+    taken.bolts_out = 0;
+    car.remove(part_id);
+    const std::string said = on_take ? on_take(taken) : std::string();
+    bin.push_back(taken);
+    status = said.empty() ? "Removed " + d->name : said;
+    return true;
+}
+
+std::string Workshop::chain_question(const Auto& car, const std::vector<int>& chain) {
+    std::string list;
+    bool many = chain.size() > 1;
+    for (size_t i = 0; i < chain.size(); ++i) {
+        const PartDef* d = car.def().part(chain[i]);
+        const std::string n = d ? d->name : std::to_string(chain[i]);
+        if (chain.size() == 1 && !n.empty() && n.back() == 's') many = true;  // "the Door Panels come"
+        list += (i == 0 ? "" : i + 1 == chain.size() ? " and " : ", ") + n;
+    }
+    return "The " + list + (many ? " come" : " comes") + " off with it. You'll need to put " + (many ? "them" : "it") +
+           " back on later. Take " + (many ? "them" : "it") + " off?";
+}
+
 bool Workshop::click_part(Auto& car, int part_id) {
     error.clear();
     const PartDef* d = car.def().part(part_id);
@@ -80,6 +148,7 @@ bool Workshop::click_part(Auto& car, int part_id) {
         status = "Remove first: " + names(car, c.parts);
         const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
         error = assembly_error(c.code, first ? first->name : "");
+        if (first) error += other_tab_note(car, first->id);
         return false;
     }
     if (std::string why = stance_remove_problem(car, *d); !why.empty()) {
@@ -116,6 +185,7 @@ bool Workshop::click_bin(Auto& car, int row) {
         int who = c.code == FitCheck::already_fitted || c.parts.empty() ? p.id : c.parts[0];
         const PartDef* wd = car.def().part(who);
         error = assembly_error(c.code, wd ? wd->name : d->name);
+        if (wd && who != p.id) error += other_tab_note(car, who);
         if (c.code == FitCheck::needs_parts) status = "Fit first: " + names(car, c.parts);
         else if (c.code == FitCheck::conflict) status = "In the way: " + names(car, c.parts);
         else status = d->name + " is already on";
@@ -230,6 +300,7 @@ Workshop::Start Workshop::start_remove(Auto& car, int part_id) {
     if (!c) {
         const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
         error = assembly_error(c.code, first ? first->name : "");
+        if (first) error += other_tab_note(car, first->id);
         return Start::refused;
     }
     if (std::string why = stance_remove_problem(car, *d); !why.empty()) {

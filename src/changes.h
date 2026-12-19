@@ -22,6 +22,13 @@ const std::vector<Change>& changes();
 // words only, keeping capitals. The Original switch shows the old text untouched (callers skip this).
 std::string american_spelling(std::string text);
 
+// Player text helpers. counted(1, "part") = "1 part", counted(3, "part") = "3 parts" (many: a plural that isn't
+// one + "s"). a_or_an("Oil Pan") = "an". fix_articles turns each "a " before a vowel sound into "an " ("a Air
+// Filter" -> "an Air Filter"; "a one", "a uni...", "a use..." stay).
+std::string counted(long long n, const std::string& one, const std::string& many = "");
+std::string a_or_an(const std::string& word);
+void fix_articles(std::string& s);
+
 // The game's name: "Gearhead Garage: Overhauled" for this rebuild, plain "Gearhead Garage" under the Original switch
 // (window title, sign-in title).
 const char* game_title(bool original);

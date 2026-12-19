@@ -349,7 +349,7 @@
    "section": "Settings",
    "title": "The Esc Menu",
    "basics": [
-    "Press Esc for the menu: Resume, Settings, Saves, Records, Manual and Quit."
+    "Press Esc for the menu: Resume, Settings, Saves, Records, Manual, Keys and Quit."
    ],
    "depth": [
     "The clock and the auction stop while the menu is open. Esc again goes back to the game."
@@ -1366,7 +1366,7 @@
     "Pick a view, click the Impact Wrench, then click a part. It drops into the Parts Bin. A bolted part brings the view in close: click each bolt."
    ],
    "depth": [
-    "Drag a part from the Parts Bin onto the car to put it back, then bolt it in. Parts covering it come off first."
+    "Drag a part from the Parts Bin onto the car to put it back, then bolt it in. Parts covering it come off first: the game offers to take them off for you and shows each one going into the bin."
    ],
    "clip": {
     "file": "manual/clips/ratchet",
@@ -1641,7 +1641,7 @@
     "Engine and running gear parts are detailed: finned alternators, ribbed valve covers, carbs with their barrels, coil spring shocks."
    ],
    "depth": [
-    "An engine looks like its type: V8, straight six, four, diesel or bike twin. Original mode keeps the 1999 shapes."
+    "An engine looks like its type: V8, straight six, four, diesel or bike twin. Classic keeps the 1999 shapes."
    ],
    "see": [
     "new_parts",
@@ -2029,7 +2029,7 @@
     "80 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, a T-top Trans Am, and a Crown Victoria as a sedan, a police car and a taxi."
    ],
    "depth": [
-    "They work like the original cars: their own stock parts with real bolts, upgrades, and the tires and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for Skilled or Expert. Original mode has only the original cars."
+    "They work like the original cars: their own stock parts with real bolts, upgrades, and the tires and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for more skill. Classic has only the original cars."
    ],
    "see": [
     "tires",
@@ -3150,7 +3150,7 @@
   "Tooltips": "comfort",
   "Overhauled or Classic at first launch": "enhanced_original",
   "Settings panel": "settings",
-  "Modern screens": "settings", "Part glow": "show_condition", "Empty bay": "enhanced_original",
+  "Modern screens": "settings", "Part glow": "show_condition", "Take those off too": "impact_wrench", "Empty bay": "enhanced_original",
   "Frame rate cap": "settings",
   "Keyboard shortcuts": "keys",
   "Camera views": "camera",

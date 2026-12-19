@@ -39,7 +39,7 @@ bool style_goal_met(const std::string& goal, const Mechanic& m) {
 std::string style_goal_text(const std::string& goal) {
     if (goal == "jobs25") return "Finish 25 jobs";
     if (goal == "rival") return "Beat the rival garage";
-    if (goal == "pickett") return "Finish Mrs. Picketts jobs";
+    if (goal == "pickett") return "Finish Mrs. Pickett's jobs";
     if (goal == "trackday") return "Win the track day";
     if (goal == "santa") return "Finish the Santa job";
     if (goal == "scrap150") return "Scrap 150 parts";

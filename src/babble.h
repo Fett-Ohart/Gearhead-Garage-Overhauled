@@ -22,4 +22,9 @@ std::vector<float> make(const Letters& letters, const std::string& text, const s
 // nudged a little by their id so no two sound alike.
 float person_pitch(const std::string& id, bool woman, const std::string& age, int build);
 
+// Each frame: say = a new line in a box with a face (make and play it), hush = that box closed or lost its face
+// (stop what is still being said), none = nothing new. key: the box's face and text; said: the last line said.
+enum class Cue { none, say, hush };
+Cue next_cue(bool face_box_open, const std::string& key, std::string& said);
+
 }  // namespace gh::babble

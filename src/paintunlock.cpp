@@ -112,7 +112,7 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
         }
         out.push_back({"Colors", e.name, open, hint});
     }
-    out.push_back({"Colors", "Color Mixer", mixer_open(m), "Reach Handy"});
+    out.push_back({"Colors", "Color Mixer", mixer_open(m), paint_booth_in_game() ? "Reach Handy or build a Paint Booth" : "Reach Handy"});
     out.push_back({"Extras", "Gold Rims", look_open(m, LookOption::rim_gold), "Reach Expert"});
     out.push_back({"Extras", "Blackout Trim", look_open(m, LookOption::blackout), "Reach Handy"});
     out.push_back({"Extras", "Engine Bay Colors", look_open(m, LookOption::bay), "Reach Expert"});

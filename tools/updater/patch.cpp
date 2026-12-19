@@ -378,7 +378,7 @@ Report apply(const Payload& p, const fs::path& game, Progress& prog) {
         r.log.push_back("Putting everything back:");
         bool ok = roll_back(game, bdir, u, r.log);
         r.r = ok ? Result::RolledBack : Result::Failed;
-        r.msg = ok ? why + " Nothing was changed." : why + " Some files could not be put back; see backups folder.";
+        r.msg = ok ? why + " Nothing was changed." : why + " Some files could not be put back; see the backups folder.";
         write_log(bdir, r.log);
         if (ok) { std::error_code rec; fs::remove_all(bdir / "files", rec); }  // all put back: a later try isn't a resume
         return r;
