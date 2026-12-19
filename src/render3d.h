@@ -27,6 +27,10 @@ bool enhanced_3d();
 // scene, a clear coat on paint, mirror chrome and see-through tinted glass. There is no setting: Original mode keeps
 // the original look, Enhanced always gets this one (it falls back to the earlier Enhanced light if the GPU cannot).
 bool look3_active();
+// Look 3 on this GPU driver ("vulkan", "direct3d12"...)? Not on Direct3D 12 unless forced (render3d.cpp).
+inline bool look3_allowed_on(const char* gpu_driver, bool forced) {
+    return forced || !gpu_driver || std::string(gpu_driver) != "direct3d12";
+}
 
 class Renderer3D {
 public:

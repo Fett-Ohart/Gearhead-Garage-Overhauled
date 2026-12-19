@@ -66,6 +66,13 @@ TEST(sellpile_save_cap_take_back_and_price) {
     CHECK(sold == sp::kCap - 1 && m.sell_pile.size() == 1 && m.sell_pile[0].part.id == 102);
     CHECK(std::fabs(m.cash - (1000 + without)) < 0.01f);
     CHECK(sp::sell_all(m, def, 50, false) == 0 && std::fabs(m.cash - (1000 + without)) < 0.01f);  // nothing went
+    // Pass 3: keep? parts could never be OK'd. The Yard Man now asks; yes OKs them (not a parked job's parts).
+    CHECK(sp::offer(def, m, 0.7f, false) == 0);
+    m.sell_pile.push_back(m.sell_pile[0]);
+    m.sell_pile.back().job = 7;
+    CHECK(sp::ok_keep_parts(m) == 1 && m.sell_pile[0].keep_ok && !m.sell_pile[1].keep_ok);
+    CHECK(sp::offer(def, m, 0.7f, false) > 1000);
+    m.sell_pile.pop_back();
     CHECK(sp::sell_all(m, def, 50, true) == 1 && m.sell_pile.empty());
 }
 

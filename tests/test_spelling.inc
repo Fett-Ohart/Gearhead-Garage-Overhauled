@@ -7,6 +7,8 @@
 #include <regex>
 
 #include "changes.h"
+#include "buyers.h"
+#include "render3d.h"
 
 namespace {
 const std::regex& british_words() {
@@ -87,4 +89,29 @@ TEST(spelling_old_saves_still_load) {  // saves, settings and vehicle types writ
                                       {"labour", {1.5, 1.5, 1.5, 1.5, 2.5}}, {"size", "small"}, {"length", 130}},
                                      k, err));
     CHECK(k.tires == "quad" && k.labor[4] == 2.5f);
+}
+
+// Pass 3 (Dec 18): counts and a/an in player text ("1 parts", "a Expert", "a Oil Pan").
+TEST(player_text_counts_and_articles) {
+    CHECK(gh::counted(1, "part") == "1 part" && gh::counted(0, "part") == "0 parts" && gh::counted(3, "part") == "3 parts");
+    CHECK(gh::counted(1, "spare bay") == "1 spare bay" && gh::counted(2, "wreck") == "2 wrecks");
+    CHECK(gh::counted(2, "person", "people") == "2 people");
+    CHECK(gh::a_or_an("Expert") == "an" && gh::a_or_an("Handy") == "a" && gh::a_or_an("Indycar Racer") == "an");
+    CHECK(gh::a_or_an("one-off") == "a" && gh::a_or_an("") == "a");
+    std::string s = "It needs a Oil Pan off a Indycar Racer, a Carb and a one-ton jack.";
+    gh::fix_articles(s);
+    CHECK(s == "It needs an Oil Pan off an Indycar Racer, a Carb and a one-ton jack.");
+    gh::BuyerOffer o;
+    o.change = gh::BuyerChange::add_part;
+    o.amount = 900;
+    const std::string t = gh::buyer_text(o, "1967 Ford Mustang", "Air Filter");
+    CHECK(t.find("an Air Filter") != std::string::npos && t.find("a Air") == std::string::npos);
+}
+
+// Pass 3: Direct3D 12 draws with the hand-written shaders (a Windows player's Car Lot was a gray box).
+TEST(look3_off_on_direct3d12) {
+    CHECK(gh::look3_allowed_on("vulkan", false));
+    CHECK(!gh::look3_allowed_on("direct3d12", false));
+    CHECK(gh::look3_allowed_on("direct3d12", true));
+    CHECK(gh::look3_allowed_on(nullptr, false));
 }

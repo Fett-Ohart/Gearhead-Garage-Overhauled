@@ -12,7 +12,7 @@ const std::vector<Change>& changes() {
         {"Overhauled name", "This rebuild is called Gearhead Garage: Overhauled, shown on the window title, the program and the career recap. Original: Gearhead Garage.", true},
         {"Detailed parts", "Engine, running gear and interior parts on every vehicle have real shapes: finned alternators, starters with solenoids, carbs with float bowls, distributors with plug towers, ribbed transmissions, coil-spring shocks, brake calipers, leaf springs, turbos, air tanks, propane bottles and more, in the same spot and size as before. V8, inline, V6, diesel and hybrid engines each have their own look. Original: the 1999 plain shapes.", true},
         {"Realistic bolt counts", "Parts are held on by a sensible number of bolts in sensible spots: 4 to 6 lug nuts on a car wheel (8 to 10 on a semi), about 4 on hoods, doors, fenders, bumpers and seats, and at least 2 on small parts. Glass, stickers and tires need none. Original: the old counts, down to a single bolt.", true},
-        {"Pay grows with skill", "Random jobs and quick service jobs pay for the parts at catalog or repair price plus labor for every part and bolt, at a rate that grows with your skill (about 40 percent more for Mekada than for a Rookie). Repairing a part instead of buying it new is where you save. Never less than $25. Original: always the price of the parts plus 25%, as low as $2.", true},
+        {"Pay grows with skill", "Random jobs and quick service jobs pay for the parts at catalog or repair price plus labor for every part and bolt, at a rate that grows with your skill (about 40 percent more for Mekada than for Learning). Repairing a part instead of buying it new is where you save. Never less than $25. Original: always the price of the parts plus 25%, as low as $2.", true},
         {"Bigger jobs at higher skill", "Random jobs with more broken and missing parts come along more often as your skill level goes up. Original: the same mix of jobs at every level.", true},
         {"Tidier customer requests", "Fixes the odd words in what random customers say, and names missing parts in one sentence instead of one line each. Original: the old wording.", true},
         {"American spelling", "All the words in the game use American spelling: tire, color, gray, center, aluminum, license plate, hood and windshield. The tutorial says GRAY for worn-out parts. Original: the tutorial spells it the British way.", true},
@@ -48,7 +48,7 @@ const std::vector<Change>& changes() {
         {"More sound variety", "The air ratchet, part klunks, falling parts, footsteps, cash register, stickers, crows and passing cars sometimes play a different take. Original: one take of each.", true},
         {"Places that sound alive", "Each place has its own quiet background now and then: rain drums on the workshop roof and falls on the lot on wet days, crickets and a far owl at the lot by night, wind, a yard dog, rattling fences, clanks, and the magnet crane at the JunkYard, coughs and creaking chairs at the Auction, idling rigs, the highway, air brakes, a reefer unit, a backup beeper, the fuel pump, a CB radio and cab doors at the Truck Yard, church bells outdoors at Christmas and far fireworks on July 4 and New Year nights. The Catalog and the editors stay quiet. Original: no background sounds.", true},
         {"Garage life", "Once in a while a far-off dog, birds, a car horn, a train or someone hammering can be heard from the workshop. Pieces clunk into place in the Model Creator, and an achievement clicks like a torque wrench. Original: a quiet workshop.", true},
-        {"Esc opens the menu", "Esc opens a menu with Resume, Settings and Quit, and pauses the clock. Original: Esc quits the game.", true},
+        {"Esc opens the menu", "Esc opens a menu with Resume, Settings, Keys and Quit, and pauses the clock. Original: Esc quits the game.", true},
         {"Turn the camera with the mouse", "Drag with the right mouse button to turn the view, and use the wheel to zoom. Original: arrow keys only.", true},
         {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
         {"Your own cars in the game", "Cars you make in the Car Editor show up at the auction and in random jobs. Original: only the official cars.", true},
@@ -146,14 +146,14 @@ const std::vector<Change>& changes() {
         {"Attach Glow", "Settings Attach Glow On: while you drag a part from the Parts Bin, the spot where it goes on the vehicle glows softly, gold when it can go on now and pale blue when another part is still missing or in the way. Off at first.", false},
         {"Money sheet", "Garage Records has a Money tab: what came in and went out each game week (jobs, tips, sales, crew, hauling, car shows, parts, bills, supplies, the shop), with the last eight weeks. Original: no money sheet.", false},
         {"Job Timers", "Settings Job Timers: Normal, Relaxed or Off. Relaxed gives new deadlines half as long again (story deadlines too) and the auction floor bids and drops the hammer more slowly. Off: customers ask for no deadline and no rush, and the auction goes at the Relaxed pace. Owner mode always plays Normal, and the Ahead of Schedule and Rush Hour badges count only on Normal. Normal at first.", false},
-        {"Overhauled or Classic at first launch", "The first time the game starts, a box over the sign-in screen asks whether to play Overhauled or Classic. The Overhauled tick box on the sign-in screen and the Game setting change it any time after. Classic is the 1999 game, keeping only the sharp upscaled art (Artwork setting) and any window size.", false},
+        {"Overhauled or Classic at first launch", "The first time the game starts, a box over the sign-in screen asks whether to play Overhauled or Classic. The Overhauled tick box on the sign-in screen and the Game setting change it any time after. Classic is the 1999 game, keeping only the sharp upscaled art (Artwork setting), wide screens and any window size.", false},
         {"Settings panel", "Resolution, display (windowed, borderless or fullscreen), scaling, vsync, frame cap, volumes, artwork and this list, from the sign-in screen or the Esc menu. In Overhauled the settings sit on five tabs (Look, Sound, Game, Keys, Access), Reset puts the tab shown back to how it came (the window size and Overhauled or Classic stay), and typing finds a setting on any tab.", false},
-        {"Keyboard picture", "A drawn keyboard with every shortcut on its key and a mouse showing what each button does, opened from the Esc menu (Keys) or the Keys page (Picture). It follows your own key settings, has tabs for each screen, lights up any key you press, lets you click a key to change it, and can be saved as a picture. Original mode has it in the 1999 look.", false},
+        {"Keyboard picture", "A drawn keyboard with every shortcut on its key and a mouse showing what each button does, opened from the Esc menu (Keys) or the Keys page (Picture). It follows your own key settings, has tabs for each screen, lights up any key you press, lets you click a key to change it, and can be saved as a picture. Classic has it in the 1999 look.", false},
         {"Keys sheet", "Hold K to see every key for the screen you are on, shortcuts first, then the keys a screen keeps for itself. The key can be changed on the Keys page. A check makes sure no two actions share a key.", false},
         {"Continue plate", "A CONTINUE plate on the sign-in screen signs in the mechanic who played last in one click.", false},
         {"Controller", "Play with a game controller: the left stick moves the pointer, A clicks, B goes back, X right-clicks, Y shows condition, LB and RB change tabs, View opens the town map, Start the menu, the right stick turns the view and the triggers zoom. A hint strip shows while you use it. Settings Keys tab changes each button or turns it off.", false},
         {"Drag Lock", "Settings Drag Lock On (Keys tab): click a Parts Bin part to pick it up and click again to put it down, no holding the button. Right-click or Esc lets go. Off at first.", false},
-        {"Modern screens", "Any resolution your monitor offers, 4K included, windowed, borderless or fullscreen, keeping the 4:3 shape, with sharp, smooth or pixel scaling.", false},
+        {"Modern screens", "Any resolution your monitor offers, 4K included, windowed, borderless or fullscreen, filling wide screens (or 4:3 with bars when Wide Screen is off), with sharp, smooth or pixel scaling.", false},
         {"Part glow", "Pointing at a part on the car tints it by its condition, like the 1999 game: green good, yellow worn, red broken. On the Complete tab the whole group lights.", false},
         {"Empty bay", "Between jobs the Workshop shows the empty bay instead of a gray screen, and the camera eases as cars drive in and out.", false},
         {"Frame rate cap", "Limit the frame rate to 60, 75, 120, 144 or 240 fps.", false},
@@ -161,7 +161,7 @@ const std::vector<Change>& changes() {
         {"Camera views", "F5 front, F6 side, F7 top, F8 low, Home back to the start view (keys can be changed). Click the middle mouse button on a part to zoom to it.", false},
         {"Photo mode", "P in the workshop or the Car Lot shows the car over the whole screen with no buttons. Turn and zoom it, then Space or a click takes a clean photo with no logo. P or Esc goes back.", false},
         {"Sandbox", "Earning the Legend badge puts a Sandbox button next to that mechanic on the sign-in screen: a separate garage at Mekada with every color, finish and sticker unlocked and a million dollars that tops itself up. The career save is never touched.", false},
-        {"Achievements", "118 badges to earn, from your first job to Legend, with a box when you earn one. The Achievements tab in Garage Records shows each badge, its goal and the day you earned it. Secret ones stay hidden until earned, and finding one says how many secrets are found and how many are left. Older saves earn what they already show.", false},
+        {"Achievements", "142 badges to earn, from your first job to Legend, with a box when you earn one. The Achievements tab in Garage Records shows each badge, its goal and the day you earned it. Secret ones stay hidden until earned, and finding one says how many secrets are found and how many are left. Older saves earn what they already show.", false},
         {"Garage Records", "The Esc menu has a Records page (or press R): Stats shows your time, jobs, cars, money and parts in two columns, plus bike, off-road, big rig and holiday jobs, your best dyno pull, bays and bills, Photos is an album of every Camera shot, six a page (click a photo to see it big, arrow keys step through them), and Titles lists every title earned, how and when, marked Rare or Secret, with the one to show on the sign-in screen picked by a click.", false},
         {"Parts Bin sorting", "Click Sort above the Parts Bin to sort it by name, condition or tab. Ctrl+click parts to pick several, then drag one of them onto Repair or Scrap to do them all at once.", false},
         {"Catalog helpers", "A Find box under the catalog lists every part whose name holds what you type, from all tabs (click it, or press / or Ctrl+F). On a job, Order Missing buys every part the job still needs that is not on the car or in the Parts Bin.", false},
@@ -207,6 +207,32 @@ std::string american_spelling(std::string text) {
         i = e;
     }
     return out;
+}
+
+std::string counted(long long n, const std::string& one, const std::string& many) {
+    return std::to_string(n) + " " + (n == 1 || n == -1 ? one : many.empty() ? one + "s" : many);
+}
+
+namespace {
+bool vowel_sound(const std::string& s, size_t p) {
+    if (p >= s.size()) return false;
+    if (s.compare(p, 3, "one") == 0 || s.compare(p, 3, "uni") == 0 || s.compare(p, 3, "use") == 0 || s.compare(p, 2, "Eu") == 0 ||
+        s.compare(p, 3, "Uni") == 0 || s.compare(p, 3, "One") == 0)
+        return false;
+    if (s.compare(p, 3, "F-3") == 0 || s.compare(p, 4, "hour") == 0) return true;
+    const char ch = char(std::tolower(static_cast<unsigned char>(s[p])));
+    return ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u';
+}
+}  // namespace
+
+std::string a_or_an(const std::string& word) { return vowel_sound(word, 0) ? "an" : "a"; }
+
+void fix_articles(std::string& s) {
+    for (size_t p = 0; p + 2 < s.size(); ++p) {
+        const bool start = p == 0 || s[p - 1] == ' ' || s[p - 1] == '"';
+        if (!start || (s[p] != 'a' && s[p] != 'A') || s[p + 1] != ' ') continue;
+        if (vowel_sound(s, p + 2)) s.insert(p + 1, "n");
+    }
 }
 
 const char* game_title(bool original) { return original ? "Gearhead Garage" : "Gearhead Garage: Overhauled"; }

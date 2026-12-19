@@ -816,6 +816,13 @@ void Renderer3D::set_grime_texture(int w, int h, const uint8_t* rgba) {
 
 bool Renderer3D::init_look3() {
     if (std::getenv("GH_NO_LOOK3")) return false;
+    // Direct3D 12 (Windows PCs without Vulkan): look 3's shaders are converted from the Vulkan ones and have never
+    // been seen running there; a 1.3 player on Windows got a plain gray Car Lot. The hand-written Direct3D shaders
+    // (model.hlsl, the earlier Enhanced light) draw instead. GH_LOOK3_D3D12=1 tries look 3 anyway (for testing).
+    if (!look3_allowed_on(SDL_GetGPUDeviceDriver(dev_), std::getenv("GH_LOOK3_D3D12") != nullptr)) {
+        SDL_Log("3D: look 3 is off on Direct3D 12");
+        return false;
+    }
     const auto ds = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
     if (!SDL_GPUTextureSupportsFormat(dev_, kHdr, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER))
         return false;

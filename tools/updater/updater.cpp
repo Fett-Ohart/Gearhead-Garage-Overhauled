@@ -529,7 +529,7 @@ struct App {
             case Wrong: return status;
             case UpToDate: return L("uptodate", "Already up to date ({to}).");
             case Working: return undoing ? L("undoing", "Putting {have} back...") : L("working", "Installing {to}... ") + prog.current;
-            case Done: return undoing ? status : L("done", "All done! Your game is now {to}.") + (rep.replaced_changed ? "  (" + std::to_string(rep.replaced_changed) + " changed files replaced)" : "");
+            case Done: return undoing ? status : L("done", "All done! Your game is now {to}.") + (rep.replaced_changed ? "  (" + std::to_string(rep.replaced_changed) + (rep.replaced_changed == 1 ? " changed file replaced)" : " changed files replaced)") : "");
             case Failed: return status;
             case Undone: return status;
             case Checking: return L("checking", "Checking GitHub for updates...");

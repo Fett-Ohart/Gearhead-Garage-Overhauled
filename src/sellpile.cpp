@@ -60,6 +60,13 @@ bool add(Mechanic& m, int car_id, size_t bin_index) {
     return true;
 }
 
+int ok_keep_parts(Mechanic& m) {
+    int n = 0;
+    for (auto& it : m.sell_pile)
+        if (it.job < 0 && !it.keep_ok) { it.keep_ok = true; ++n; }
+    return n;
+}
+
 void take_back(Mechanic& m, size_t i) {
     if (i >= m.sell_pile.size()) return;
     const OwnedPart p = m.sell_pile[i].part;

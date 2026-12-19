@@ -109,7 +109,14 @@ TEST(mechanic_roster_files) {
     { std::ofstream(again.file(5)) << "{not json"; }
     again.load();
     CHECK(!again.at(5) && again.at(2));
+    {  // a deleted mechanic's car paint goes with it (the next one in the row started with that paint on car 1)
+        std::filesystem::create_directories(dir / "paint");
+        for (const char* f : {"2-1.png", "2-1.png.finish.png", "2-job.png", "12-1.png", "3-1.png"}) std::ofstream(dir / "paint" / f) << "x";
+    }
     again.remove(2);
+    CHECK(!std::filesystem::exists(dir / "paint" / "2-1.png") && !std::filesystem::exists(dir / "paint" / "2-1.png.finish.png") &&
+          !std::filesystem::exists(dir / "paint" / "2-job.png"));
+    CHECK(std::filesystem::exists(dir / "paint" / "12-1.png") && std::filesystem::exists(dir / "paint" / "3-1.png"));
     CHECK(!again.at(2) && !std::filesystem::exists(again.file(2)));
     std::filesystem::remove_all(dir);
 }

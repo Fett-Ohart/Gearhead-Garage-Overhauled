@@ -1,4 +1,5 @@
 #include "buyers.h"
+#include "changes.h"
 #include "painttaste.h"
 
 #include <algorithm>
@@ -129,6 +130,7 @@ std::string buyer_text(const BuyerOffer& o, const std::string& car_name, const s
     case BuyerChange::fresh_paint: t += " But I'd want a fresh coat of paint on it."; break;
     case BuyerChange::none: break;
     }
+    fix_articles(t);  // "an Oil Pan", "an Indycar Racer"
     return t;  // the as-is price comes up if the player says no (it does not fit in the box with the rest)
 }
 

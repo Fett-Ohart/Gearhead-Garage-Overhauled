@@ -891,6 +891,13 @@ void Roster::remove(int slot) {
         std::filesystem::remove(p, ec);
     }
     std::filesystem::remove_all(dir_ / "saves" / std::to_string(slot), ec);  // its autosaves and save slots (saves.h)
+    // ...and its car paint (paint/<slot>-<car>.png and the layer / finish files): a new mechanic in this row starts
+    // at car 1 again and used to get the deleted one's paint on its first cars
+    const std::string mine = std::to_string(slot) + "-";
+    std::vector<std::filesystem::path> gone;
+    for (std::filesystem::directory_iterator it(dir_ / "paint", ec), end; !ec && it != end; it.increment(ec))
+        if (u8str(it->path().filename()).rfind(mine, 0) == 0) gone.push_back(it->path());
+    for (const auto& p : gone) std::filesystem::remove(p, ec);
     slots_[size_t(slot)].reset();
 }
 

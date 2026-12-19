@@ -779,7 +779,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             e.pay = std::round(p->cost_max * 1.25f + 50.0f);
             char b[200];
             if (e.a == 0) std::snprintf(b, sizeof b, "And I want %d horsepower or more. Maybe the %s?", e.b, p->name.c_str());
-            else std::snprintf(b, sizeof b, "And it corners like a boat. Handling %d or better. Maybe the %s?", e.b, p->name.c_str());
+            else std::snprintf(b, sizeof b, "And it corners like a boat. Handling %s stars or better. Maybe the %s?", stars_text(e.b).c_str(), p->name.c_str());
             line = b;
             job.allow_custom = true;
         } else if (e.kind == Job::Extra::inside) {

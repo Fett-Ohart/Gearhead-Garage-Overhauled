@@ -58,7 +58,7 @@ std::vector<Event> settle(Mechanic& m) {
     m.stats["bills_paid"] += b.owed;
     econ::book(m, econ::line::bills, -b.owed);
     const bool was_cut = b.power_cut;
-    out.push_back({Kind::paid_up, "Bills Paid", "You're all paid up. " + dollars(b.owed) + " went to the power company and the landlord.", b.owed});
+    out.push_back({Kind::paid_up, "Bills Paid", "You're all paid up: " + dollars(b.owed) + " in back bills.", b.owed});
     reset_late(b);
     if (was_cut) out.push_back({Kind::power_back, "Power's Back", "The lights are back on in the shop."});
     return out;

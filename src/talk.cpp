@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include "talk.h"
+#include "changes.h"
 
 #include <algorithm>
 #include <cctype>
@@ -561,20 +562,7 @@ std::string expand(const Library& lib, const std::string& text, const Ctx& c, st
     return out;
 }
 
-void fix_articles(std::string& s) {
-    auto vowel = [](char ch) { ch = char(std::tolower(static_cast<unsigned char>(ch))); return ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u'; };
-    for (size_t p = 0; p + 2 < s.size(); ++p) {
-        const bool start = p == 0 || s[p - 1] == ' ' || s[p - 1] == '"';
-        if (!start || (s[p] != 'a' && s[p] != 'A') || s[p + 1] != ' ') continue;
-        char n = s[p + 2];
-        bool want_an = vowel(n);
-        if (s.compare(p + 2, 3, "one") == 0 || s.compare(p + 2, 3, "uni") == 0 || s.compare(p + 2, 3, "use") == 0 ||
-            s.compare(p + 2, 2, "Eu") == 0)
-            want_an = false;
-        if (s.compare(p + 2, 3, "F-3") == 0 || s.compare(p + 2, 4, "hour") == 0) want_an = true;
-        if (want_an) s.insert(p + 1, "n");
-    }
-}
+using gh::fix_articles;  // changes.h
 
 void capitals(std::string& s) {
     bool cap = true;
